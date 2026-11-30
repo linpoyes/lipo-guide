@@ -150,3 +150,25 @@ function noticePopup(n, {preview = false, onClose} = {}) {
   const card = d.querySelector(".nc"); ["pointerdown", "touchstart", "wheel"].forEach(ev => card.addEventListener(ev, hold, {passive: true})); d.querySelector(".nb").addEventListener("scroll", hold, {passive: true});
   d.onclick = e => { if (e.target.closest("[data-nh]")) return done(true); if (e.target === d || e.target.closest("[data-nc]")) done(false); };
 }
+
+// 載入中動畫（2026-11-30 使用者：「所有的載入中都換掉」）：徽章在紅日上浮動＋三顆朱紅點，賣場與後台共用；
+// cpLoader("文字")＝區塊版，cpLoader("文字", true)＝行內小版（試算、計數這類一行的地方）。CSS 第一次呼叫時注入。
+function cpLoader(text = "載入中", inline = false) {
+  if (!document.getElementById("cplCss")) { const st = document.createElement("style"); st.id = "cplCss"; st.textContent = `
+.cpl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 10px;color:var(--dim,#777);font-weight:800;font-size:14px;letter-spacing:.06em;grid-column:1/-1}
+.cpl-ic{position:relative;width:64px;height:64px;margin:18px 0 8px}
+.cpl-ic img{position:relative;width:64px;height:64px;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.25);animation:cplBob 1.6s ease-in-out infinite}
+.cpl-sun{position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(circle,rgba(215,38,30,.55) 0 45%,rgba(215,38,30,.18) 46% 66%,transparent 67%);animation:cplSun 1.6s ease-in-out infinite}
+.cpl-sun::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px dashed rgba(215,38,30,.55);animation:cplSpin 6s linear infinite}
+.cpl-dots{display:flex;gap:5px}.cpl-dots i{width:7px;height:7px;border-radius:50%;background:#D7261E;animation:cplDot 1s ease-in-out infinite}
+.cpl-dots i:nth-child(2){animation-delay:.15s}.cpl-dots i:nth-child(3){animation-delay:.3s}
+.cpl.in{flex-direction:row;display:inline-flex;padding:0;gap:8px;font-size:inherit;vertical-align:middle}
+.cpl.in .cpl-ic{width:20px;height:20px;margin:6px}.cpl.in .cpl-ic img{width:20px;height:20px;border-radius:6px;box-shadow:none}.cpl.in .cpl-sun{inset:-5px}.cpl.in .cpl-sun::after{border-width:1.5px}
+@keyframes cplBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes cplSun{0%,100%{transform:scale(.9);opacity:.75}50%{transform:scale(1.06);opacity:1}}
+@keyframes cplSpin{to{transform:rotate(360deg)}}
+@keyframes cplDot{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-6px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.cpl *,.cpl *::after{animation:none!important}}`; (document.head || document.documentElement).appendChild(st); }
+  const t = String(text).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+  return `<div class="cpl${inline ? " in" : ""}" role="status" aria-live="polite"><div class="cpl-ic"><span class="cpl-sun"></span><img src="badge.png?v=1" alt=""></div><b>${t}</b>${inline ? "" : '<span class="cpl-dots"><i></i><i></i><i></i></span>'}</div>`;
+}

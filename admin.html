@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-X49n1cmYNefByXrqGxY1NNrWZjS4WYeig8dJbVRMsbQ='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-TRWQtbEnZO8cPtrzOH5NYi5avTdcBNvZihf44wSdpvc='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202611301545">
+<meta name="build" content="202611301551">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -290,7 +290,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202611301545"></script>
+<script src="shop-core.js?v=202611301551"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -366,7 +366,7 @@ function drawApp() {
   $("outBtn").onclick = logout;
   const gp = document.querySelector("[data-gopw]"); if (gp) gp.onclick = () => { tab = "settings"; sessionStorage.setItem("cp-tab", tab); drawApp(); };
   document.querySelector(".tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; sessionStorage.setItem("cp-tab", tab); drawApp(); } };
-  ({audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card note">載入中…</div></div>'; drawAudit(); }, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
+  ({audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
 }
 
 
@@ -429,7 +429,7 @@ async function drawDash() {
   const main = $("main");
   main.innerHTML = `<h2>儀表板 <button class="btn ghost" id="dReload">重新整理</button></h2>
     <div class="filters">${[[1, "今日"], [7, "近 7 天"], [30, "近 30 天"], [90, "近 90 天"]].map(([k, n]) => `<button data-d="${k}" aria-pressed="${dashDays === k}">${n}</button>`).join("")}</div>
-    <div id="dBody">${dashData && dashData.days === dashDays ? "" : '<div class="empty">統計中…</div>'}</div>`;
+    <div id="dBody">${dashData && dashData.days === dashDays ? "" : cpLoader("統計中")}</div>`;
   main.querySelector(".filters").onclick = e => { const b = e.target.closest("[data-d]"); if (b) { dashDays = Number(b.dataset.d); sessionStorage.setItem("cp-dash-days", dashDays); dashData = null; drawDash(); } };
   $("dReload").onclick = e => busy(e.target, async () => { dashData = null; await drawDash(); });
   if (!dashData || dashData.days !== dashDays) {
@@ -485,7 +485,7 @@ async function drawDash() {
 /* ── 訂單 ── */
 async function drawOrders() {
   const main = $("main");
-  if (!orders) { main.innerHTML = '<div class="empty">載入訂單中…</div>'; try { await loadOrders(); } catch (e) { main.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; } }
+  if (!orders) { main.innerHTML = cpLoader("訂單載入中"); try { await loadOrders(); } catch (e) { main.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; } }
   if (!document.body.contains(main)) return; // 載入期間切到別的分頁：畫面已換掉，不再畫
   const today = new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"});
   const valid = orders.filter(o => o.status !== "已取消");
@@ -830,7 +830,7 @@ function editVideo(id) {
 function codeLabel(c) { return c.type === "amount" ? `折抵 ${money(c.value)}` : `${zhe(100 - c.value, 100)}（${c.value}% off）`; }
 /* ── 顧客評價管理（2026-11-30）── */
 async function drawReviews() {
-  $("mPanel").innerHTML = '<h3>顧客評價<button class="x" data-x>×</button></h3><div class="note">載入中…</div>'; openModal();
+  $("mPanel").innerHTML = '<h3>顧客評價<button class="x" data-x>×</button></h3>' + cpLoader(); openModal();
   $("mPanel").onclick = e => { if (e.target.closest("[data-x]")) closeModal(); };
   let list;
   try { list = (await admin("admin_reviews", {}, {tries: 2})).reviews; } catch (e) { $("mPanel").innerHTML = `<h3>顧客評價<button class="x" data-x>×</button></h3><div class="err">${esc(e.message)}</div>`; return; }
@@ -854,18 +854,18 @@ async function drawReviews() {
 function drawPush() {
   const opts = data.products.map(q => `<option value="${esc(q.id)}">${esc(q.name)}</option>`).join("");
   $("main").innerHTML = `<h2>LINE 推播</h2>
-    <div class="card" id="pqBox"><div class="note">讀取額度中…</div></div>
+    <div class="card" id="pqBox">${cpLoader("讀取額度中", true)}</div>
     <div class="card" id="pgForm">
       <div class="f"><label for="pgSeg">對象</label><select id="pgSeg"><option value="all">全部會員</option><option value="bought">買過指定商品</option><option value="inactive">一段時間未下單</option><option value="tier">累積消費達指定金額</option><option value="birthday">本月壽星</option><option value="cart">購物車未結帳</option></select></div>
       <div class="f" id="pgProdF" hidden><label for="pgProd">商品（含同款其他顏色）</label><select id="pgProd">${opts}</select></div>
       <div class="f" id="pgDaysF" hidden><label for="pgDays">未下單天數</label><input id="pgDays" type="number" inputmode="numeric" value="30"></div>
       <div class="f" id="pgMinF" hidden><label for="pgMin">累積消費（元）</label><input id="pgMin" type="number" inputmode="numeric" value="3000"></div>
-      <div class="live" id="pgCount">計算中…</div>
+      <div class="live" id="pgCount">${cpLoader("計算中", true)}</div>
       <div class="f"><label for="pgText">訊息內容</label><textarea id="pgText" rows="5" maxlength="1000" placeholder="開頭會自動加上【赤貧軍團】"></textarea></div>
       <div class="f"><label for="pgCard">附上商品卡片（選填）</label><select id="pgCard"><option value="">不附</option>${opts}</select></div>
       <div class="err" id="pgErr"></div>
       <div class="btns"><button class="btn ghost" id="pgTest">傳給自己測試</button><button class="btn" id="pgSend">傳送</button></div></div>
-    <h2>推播紀錄</h2><div class="card" id="pgLog"><div class="note">載入中…</div></div>`;
+    <h2>推播紀錄</h2><div class="card" id="pgLog">${cpLoader()}</div>`;
   const seg = () => ({type: $("pgSeg").value, productId: $("pgProd").value, days: Number($("pgDays").value) || 30, min: Number($("pgMin").value) || 0});
   let count = 0;
   const showQ = q => { if (!q) return; const left = q.limit < 0 ? Infinity : Math.max(0, q.limit - q.used);
@@ -873,7 +873,7 @@ function drawPush() {
       <span class="note" style="display:block;margin-top:6px">訂單通知、到貨通知、購物車提醒、評價邀請、生日禮也會用到額度</span>`; };
   let t = null;
   const preview = e => { if (e && !/^pg(Seg|Prod|Days|Min)$/.test(e.target.id)) return; clearTimeout(t); const sg = $("pgSeg").value; $("pgProdF").hidden = sg !== "bought"; $("pgDaysF").hidden = sg !== "inactive"; $("pgMinF").hidden = sg !== "tier";
-    $("pgCount").textContent = "計算中…"; t = setTimeout(() => admin("admin_pushPreview", {segment: seg()}, {tries: 2}).then(r => { count = r.count; $("pgCount").textContent = `符合 ${r.count} 位會員`; showQ(r.quota); }).catch(err => $("pgCount").textContent = err.message), 300); };
+    $("pgCount").innerHTML = cpLoader("計算中", true); t = setTimeout(() => admin("admin_pushPreview", {segment: seg()}, {tries: 2}).then(r => { count = r.count; $("pgCount").textContent = `符合 ${r.count} 位會員`; showQ(r.quota); }).catch(err => $("pgCount").textContent = err.message), 300); };
   $("pgForm").addEventListener("input", preview); $("pgForm").addEventListener("change", preview); preview();
   const body = test => ({segment: seg(), text: $("pgText").value.trim(), productId: $("pgCard").value, test});
   $("pgTest").onclick = e => busy(e.target, async () => { $("pgErr").textContent = ""; await admin("admin_pushSend", body(true)); toast("已傳到你的 LINE"); }).catch(err => $("pgErr").textContent = err.message);
@@ -1089,7 +1089,7 @@ function printReport(r) {
 }
 async function drawReport() {
   const main = $("main");
-  if (!orders) { main.innerHTML = '<div class="empty">載入訂單中…</div>'; try { await loadOrders(); } catch (e) { main.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; } }
+  if (!orders) { main.innerHTML = cpLoader("訂單載入中"); try { await loadOrders(); } catch (e) { main.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; } }
   if (!document.body.contains(main)) return; // 載入期間切到別的分頁：畫面已換掉，不再畫
   if (!expenses) { try { expenses = (await admin("admin_expenses", {}, {tries: 2})).expenses; } catch (e) { expenses = []; } }
   if (!document.body.contains(main)) return;
@@ -1345,7 +1345,7 @@ function drawSettings() {
       <span class="note" style="display:block;margin:-4px 0 8px">每則都會用到 LINE 官方帳號每月免費訊息額度（推播頁可看剩餘則數）</span>
       <div class="err" id="serr"></div><div class="btns"><button class="btn" id="sSave">儲存設定</button></div></div>
     </section><section data-sec="pay" ${st === "pay" ? "" : "hidden"}>
-    <h2>綠界金流</h2><div class="card" id="ecStatus"><div class="note">讀取中…</div></div><div class="card" id="ecCard" hidden>
+    <h2>綠界金流</h2><div class="card" id="ecStatus">${cpLoader("讀取中", true)}</div><div class="card" id="ecCard" hidden>
       <label class="check" style="margin-top:0"><input type="checkbox" id="ecOn">啟用線上付款（信用卡、ATM 虛擬帳號）</label>
       <label class="check"><input type="checkbox" id="ecStage">測試模式（綠界測試環境，不會真的扣款）</label>
       <div class="f"><label for="ecMid">商店代號 MerchantID</label><input id="ecMid" autocomplete="off" placeholder="與欣瀚資訊同一組"></div>
@@ -1363,7 +1363,7 @@ function drawSettings() {
       <span class="note">費率未稅，計算時自動加 5% 營業稅。預設為綠界一般會員公告費率；特約會員請依合約修改。</span>
       <div class="err" id="ferr"></div><div class="btns" id="fBtns" hidden><button class="btn ghost" id="fReset" style="flex:none">恢復綠界預設</button><button class="btn ink" id="fSave">儲存手續費設定</button></div></div>
     </section><section data-sec="logi" ${st === "logi" ? "" : "hidden"}>
-    <h2>綠界物流</h2><div class="card" id="lgStatus"><div class="note">讀取中…</div></div>
+    <h2>綠界物流</h2><div class="card" id="lgStatus">${cpLoader("讀取中", true)}</div>
     <div class="card">
       <label class="check" style="margin-top:0"><input type="checkbox" id="lgOn" ${s.logiOn === "TRUE" ? "checked" : ""}>啟用綠界物流（7-11 交貨便、黑貓宅急便）</label>
       <label class="check"><input type="checkbox" id="lgAuto" ${s.logiAuto !== "FALSE" ? "checked" : ""}>付款成功自動建立寄件單</label>
@@ -1378,11 +1378,11 @@ function drawSettings() {
       <span class="note">與金流同一組綠界特店。交貨便到任一 7-11 寄件；黑貓需另外預約收件或自行送至營業所。</span>
       <div class="err" id="lgErr"></div><div class="btns"><button class="btn ink" id="lgSave">儲存物流設定</button></div></div>
     </section><section data-sec="line" ${st === "line" ? "" : "hidden"}>
-    <h2>LINE 下單通知</h2><div class="card" id="lineBox"><div class="note">讀取中…</div></div>
-    </section><section data-sec="audit" ${st === "audit" ? "" : "hidden"}><h2>操作紀錄</h2><div id="auditBox"><div class="card note">載入中…</div></div>
+    <h2>LINE 下單通知</h2><div class="card" id="lineBox">${cpLoader("讀取中", true)}</div>
+    </section><section data-sec="audit" ${st === "audit" ? "" : "hidden"}><h2>操作紀錄</h2><div id="auditBox"><div class="card">${cpLoader()}</div></div>
     </section><section data-sec="acct" ${st === "acct" ? "" : "hidden"}>
     ${accountCard(isDefault)}
-    ${role() === "owner" ? '<h2>帳號與權限</h2><div id="usersBox"><div class="card note">載入中…</div></div>' : ""}</section>`;
+    ${role() === "owner" ? '<h2>帳號與權限</h2><div id="usersBox"><div class="card">' + cpLoader() + '</div></div>' : ""}</section>`;
   const nc = $("main").querySelector("[data-newcode]");
   if (nc) nc.onclick = () => { tab = "codes"; sessionStorage.setItem("cp-tab", tab); drawApp(); editCode(null); };
   // 賣場設定分組收合（2026-11-30 使用者：太多選項）：每個小標題變成一組，預設只展開「營業」「寄送與運費」，展開狀態記在本分頁
@@ -1491,7 +1491,7 @@ function postForm(f, target) {
 async function openFromHash() {
   const pm = location.hash.match(/^#print=(\w+)/);
   if (pm) { history.replaceState(null, "", location.pathname); // LINE 通知「列印託運單」：登入後直接開綠界列印頁
-    $("app").innerHTML = '<div class="empty">開啟託運單中…</div>';
+    $("app").innerHTML = cpLoader("開啟託運單中");
     try { postForm(await admin("admin_logiPrint", {orderNo: pm[1]}, {tries: 2})); return; } catch (e) { toast(e.message); drawApp(); }
   }
   const m = location.hash.match(/^#order=(\w+)/); if (!m) return;
@@ -1514,7 +1514,7 @@ async function adminLineBack() {
   history.replaceState(null, "", location.pathname);
   let saved = {}; try { saved = JSON.parse(sessionStorage.getItem("cp-alstate") || "{}"); sessionStorage.removeItem("cp-alstate"); } catch (e) {}
   if (!q.get("code") || saved.st !== q.get("state")) { drawLogin(); $("lerr").textContent = "LINE 登入未完成，請再試一次"; return true; }
-  $("app").innerHTML = '<div class="empty">LINE 驗證中…</div>';
+  $("app").innerHTML = cpLoader("LINE 驗證中");
   try {
     const r = await api({action: "adminLine", code: q.get("code"), state: q.get("state"), nonce: saved.nonce, invite: saved.invite || ""});
     token = r.token; lsSet("cp-admin", token); lsSet("cp-default-pw", "");
@@ -1537,7 +1537,7 @@ function inviteFromHash() {
 (async () => {
   if (await adminLineBack()) return;
   if (inviteFromHash()) return;
-  if (token) { $("app").innerHTML = '<div class="empty">載入中…</div>';
+  if (token) { $("app").innerHTML = '<div style="padding-top:22vh">' + cpLoader("後台載入中") + '</div>';
     loadAll().then(async () => { drawApp(); await openFromHash(); }).catch(e => { if (!token) return; $("app").innerHTML = `<div class="empty">${esc(e.message)}<br><br><button class="btn" data-reload>重新整理</button></div>`; }); }
   else drawLogin();
 })();
