@@ -34,8 +34,12 @@ async function api(body, {tries = 1, timeout = 60000} = {}) {
 
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 
+// 限時特價（2026-11-30）：salePrice 在 saleStart～saleEnd（台北時間 yyyy-MM-dd HH:mm）之間生效，與後端 onSale_ 一致
+const tpe = s => s ? Date.parse(String(s).replace(" ", "T") + (String(s).length <= 16 ? ":00" : "") + "+08:00") || 0 : 0;
+const onSale = (p, now = Date.now()) => p.salePrice > 0 && p.salePrice < p.price && (!p.saleStart || now >= tpe(p.saleStart)) && (!p.saleEnd || now < tpe(p.saleEnd));
+const effPrice = p => onSale(p) ? p.salePrice : p.price;
 function unitPrice(p, qty) {
-  let u = p.price;
+  let u = effPrice(p);
   for (const t of p.tiers || []) if (qty >= t.qty && t.price > 0 && t.price < u) u = t.price;
   return u;
 }
