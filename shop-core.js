@@ -1,5 +1,5 @@
 // 防點擊劫持（弱掃 2026-12-01）：GitHub Pages 不能設 X-Frame-Options／frame-ancestors，網頁被別人用 iframe 包起來就跳出來（跳不出就整頁隱藏）
-if (window.top !== window.self) { try { window.top.location.replace(window.location.href); } catch (e) { document.documentElement.style.display = "none"; } }
+if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location.replace(window.location.href); } catch (e) {} } // Chrome 會擋 iframe 改上層網址，所以先整頁隱藏
 // 賣場前台 shop.html 與後台 admin.html 共用：後端呼叫、計價、媒體網址。
 // 計價邏輯必須跟 gas/Code.gs 的 unitPrice_／quote_ 一致——前端只是預覽，成交金額一律以後端為準。
 
