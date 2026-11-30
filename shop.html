@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-h2kXQfZzO+xIJkv182zHSuxwXIMxXwA3bt/j7T9MTJs='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-LKfi+eO3oJdnYm11moEkeuVpknJlE6htMzNLwAgpNI8='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202611301156">
+<meta name="build" content="202611301346">
 <script>
 // 從 LINE 開啟且未登入：在載入任何東西之前就直接跳 LINE 登入（使用者 11-08：從官方 LINE 點進來登入要等）。與 shop.html 下方 lineAuthUrl 同一套參數。
 // 後台 LINE 登入的回呼（state 以 a_ 開頭）也會回到賣場：立刻轉給後台處理
@@ -547,6 +547,8 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .rev{border-top:1px solid var(--line);padding:10px 0}.rev .h{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim);font-weight:700}
 .rev p{margin:4px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.rev .reply{margin-top:6px;padding:8px 10px;background:var(--wash);border-radius:8px;font-size:14px;color:var(--dim)}
 .notify{width:100%;margin-top:10px}
+.sizeln{display:flex;align-items:center;gap:8px;margin:6px 0 2px;font-size:14px;color:var(--dim);font-weight:700}
+.sizeln b{flex:none;min-width:30px;text-align:center;border-radius:6px;padding:1px 8px;background:var(--ink);color:#fff;font-size:13px}
 .sugg{margin:12px 0 4px}.sugg h4{font-size:15px;margin:0 0 8px}
 .sugg .row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .sugg .it{flex:none;width:136px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 0 8px;overflow:hidden;text-align:left;color:var(--text)}
@@ -644,9 +646,9 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202611301156"></script>
-<script src="shop-core.js?v=202611301156"></script>
-<script src="tw-zip.js?v=202611301156"></script>
+<script src="track.js?v=202611301346"></script>
+<script src="shop-core.js?v=202611301346"></script>
+<script src="tw-zip.js?v=202611301346"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1003,6 +1005,7 @@ function openProduct(id) {
       ${sb.length > 1 ? `<div class="swatches" role="group" aria-label="款式">${sb.map(q => `<button type="button" data-sib="${esc(q.id)}" aria-pressed="${q.id === p.id}" class="${q.stock === 0 ? "out" : ""}">${esc(optName(q))}</button>`).join("")}</div>` : ""}
       ${sale ? `<div class="salebar"><span>限時特價</span>${p.saleEnd ? `<span>剩 <b id="saleCd">${cdText(tpe(p.saleEnd) - Date.now())}</b></span>` : ""}</div>` : ""}
       <div class="price"><b>${money(ep)}</b>${(o => o > ep ? `<s>${money(o)}</s>` : "")(sale ? Math.max(p.price, p.listPrice) : p.listPrice)}<span class="hint">${esc(catName(p.category))}${p.stock > 0 ? `・庫存 ${p.stock}` : ""}</span></div>
+      <div class="sizeln"><b>${esc(sizeName(p))}</b><span>${p.cvsOk ? `7-11 取貨${catalog.settings.shipFeeCvs ? " 運費 " + money(catalog.settings.shipFeeCvs) : "免運"}・一個包裹可放 ${p.cvsPer || 6} 件` : `限黑貓宅配・運費 ${money(catalog.settings.shipFee)}`}</span></div>
       ${p.tiers.length ? `<table class="tiers"><tr><th>多件優惠</th><th>每件</th></tr>
         <tr class="${u === ep ? "on" : ""}"><td>1 件</td><td>${money(ep)}</td></tr>
         ${p.tiers.map(t => `<tr class="${u === t.price && pQty >= t.qty ? "on" : ""}"><td>${t.qty} 件以上</td><td>${money(t.price)}　<span class="tierhint">${zhe(t.price, ep)}</span></td></tr>`).join("")}</table>` : ""}
@@ -1194,7 +1197,7 @@ function drawCart() {
         <div class="field"><label for="oLine">LINE ID（選填）</label><input id="oLine"></div>
         <div class="field"><label>寄送方式</label><div class="ships" id="ships">
           <button type="button" data-ship="${SHIP_HOME}" aria-pressed="${shipNow() === SHIP_HOME}">黑貓宅配<small>${money(catalog.settings.shipFee)}</small></button>
-          <button type="button" data-ship="${SHIP_CVS}" aria-pressed="${shipNow() === SHIP_CVS}" ${cvsAllowed() ? "" : "disabled"}>7-11 店到店<small>${money(catalog.settings.shipFeeCvs)}</small></button></div>
+          <button type="button" data-ship="${SHIP_CVS}" aria-pressed="${shipNow() === SHIP_CVS}" ${cvsAllowed() ? "" : "disabled"}>7-11 店到店<small>${catalog.settings.shipFeeCvs ? money(catalog.settings.shipFeeCvs) : "免運"}</small></button></div>
           ${cvsAllowed() ? "" : `<span class="hint">${cvsBig() ? "購物車含大件商品" : "數量超過一個 7-11 包裹"}，僅限黑貓宅配</span>`}</div>
         <div class="field" ${shipNow() === SHIP_HOME ? "" : "hidden"}><label for="oCounty">收件地址 <span class="zip" id="oZip"></span></label>
           <div class="addr3"><select id="oCounty" aria-label="縣市"><option value="">縣市</option>${Object.keys(TW_ZIP).map(c => `<option>${c}</option>`).join("")}</select>

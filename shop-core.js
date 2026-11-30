@@ -44,6 +44,12 @@ function unitPrice(p, qty) {
   return u;
 }
 
+// 尺寸等級（2026-11-30 使用者：小件 7-11、大件黑貓，不量尺寸）：存在 cvsOk／cvsPer（一個 7-11 包裹可放幾件）
+// 小＝6 件、中＝3 件、大＝1 件、特大＝限黑貓；購物車依占比加總，超過一個包裹只能黑貓
+const SIZES = [["S", "小", 6], ["M", "中", 3], ["L", "大", 1], ["X", "特大", 0]];
+const sizeOf = p => !p.cvsOk ? "X" : !p.cvsPer || p.cvsPer >= 6 ? "S" : p.cvsPer >= 3 ? "M" : "L";
+const sizeName = p => SIZES.find(s => s[0] === sizeOf(p))[1];
+
 // 折數顯示：單價 / 原價 → 9 折、85 折
 function zhe(part, whole) {
   if (!whole || part >= whole) return "";
