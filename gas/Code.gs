@@ -633,7 +633,7 @@ function transferReport_(req) {
   setOrderField_(String(o.orderNo), { payRef: v });
   sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・後五碼 " + v + "・$" + o.total, String(o.orderNo));
   linePush_(["【赤貧軍團】轉帳回報", "訂單編號：" + o.orderNo, "收件人：" + o.name, "金額：$" + Number(o.total).toLocaleString(), "帳號後五碼：" + v,
-    "確認入帳後請到後台標記已付款：https://linpoyes.github.io/lipo-guide/admin.html#order=" + o.orderNo].join("\n"));
+    "確認入帳後請到後台標記已付款：https://pianyi.tw/admin.html#order=" + o.orderNo].join("\n"));
   return { ok: true, payRef: v };
 }
 
@@ -758,7 +758,7 @@ const ADMIN = {
     const t = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, "");
     const exp = Date.now() + 7 * 86400000;
     p.setProperty("INV_" + hash_(t), JSON.stringify({ user: name, exp: exp, by: r.me.user }));
-    return { url: "https://linpoyes.github.io/lipo-guide/admin.html#inv=" + t, exp: Utilities.formatDate(new Date(exp), "Asia/Taipei", "yyyy/MM/dd HH:mm") };
+    return { url: "https://pianyi.tw/admin.html#inv=" + t, exp: Utilities.formatDate(new Date(exp), "Asia/Taipei", "yyyy/MM/dd HH:mm") };
   },
   admin_lineInviteSelf: r => ADMIN.admin_lineInvite(Object.assign({}, r, { name: r.me.user })), // 每個帳號都能綁定自己的 LINE
   admin_lineUnbindUser: r => {
@@ -1001,7 +1001,7 @@ const ADMIN = {
 /* ───────────── 7-11 電子地圖回傳 ───────────── */
 // 7-11 交貨便電子地圖（emap.presco.com.tw/c2cemap.ashx）選完門市會 POST：storeid／storename／storeaddress（大小寫不一，全部容錯）。
 // 回一個小頁面把門市帶回賣場網址的 #store=…；Apps Script 頁面在 iframe 裡，跳轉要用使用者點擊（target=_top），自動跳轉當備援。
-const SHOP_PAGE = "https://linpoyes.github.io/lipo-guide/shop.html";
+const SHOP_PAGE = "https://pianyi.tw/shop.html";
 const GH_REPO = "linpoyes/lipo-guide";
 const EXEC_URL = "https://script.google.com/macros/s/AKfycbxtUHvT661QSFsB8ACP0QSMq-8PCR9GIxFzXRFzArl4vswAy2YBd5ZbaSIrfGtcKls/exec"; // 固定部署網址（綠界回呼用）
 function storeReturn_(p) {
@@ -1216,7 +1216,7 @@ function shipFlex_(o, title) {
       String(o.payMethod) === "Transfer" ? [{ type: "text", text: "確認入帳後再寄出；客人回報後五碼時會另外通知。", size: "xs", color: "#B4691F", wrap: true, margin: "md" }] : []) },
     footer: { type: "box", layout: "horizontal", spacing: "sm", contents: [
       { type: "button", style: "primary", color: "#C9362C", height: "sm", action: { type: "clipboard", label: "全部複製", clipboardText: all.slice(0, 1000) } },
-      { type: "button", style: "secondary", height: "sm", action: { type: "uri", label: "填寄件代碼", uri: "https://linpoyes.github.io/lipo-guide/admin.html#order=" + o.orderNo } }] } } };
+      { type: "button", style: "secondary", height: "sm", action: { type: "uri", label: "填寄件代碼", uri: "https://pianyi.tw/admin.html#order=" + o.orderNo } }] } } };
 }
 function lineNotifyOrder_(orderNo, title) {
   try {
@@ -1230,8 +1230,8 @@ function lineNotifyOrder_(orderNo, title) {
       "寄送方式：" + o.shipMethod + "・" + (Number(o.packages) || 1) + (cvs ? " 個交貨便" : " 箱宅急便"),
       "收件人：" + o.name + "　" + o.phone, (cvs ? "門市：" : "地址：") + o.address, o.note ? "備註：" + o.note : "",
       shipLines_(o),
-      json_(o.shipments, []).length ? "列印託運單：https://linpoyes.github.io/lipo-guide/admin.html#print=" + o.orderNo : "",
-      "訂單明細：https://linpoyes.github.io/lipo-guide/admin.html#order=" + o.orderNo].filter(Boolean).join("\n"));
+      json_(o.shipments, []).length ? "列印託運單：https://pianyi.tw/admin.html#print=" + o.orderNo : "",
+      "訂單明細：https://pianyi.tw/admin.html#order=" + o.orderNo].filter(Boolean).join("\n"));
   } catch (e) {}
 }
 function lineWebhook_(e) {
@@ -1273,7 +1273,8 @@ function lineLoginReturn_(q) {
 }
 // 2026-11-08：LINE 改為直接導回賣場（shop.html?code&state），賣場在背景 POST lineLogin 換會員權杖——不再經過 Apps Script 頁面（那頁無法自動跳轉、上方還有 Google 提示列）。
 // 舊的 ?cb=linelogin 回呼保留，登入到一半的人不受影響。
-const LOGIN_SHOP = SHOP_PAGE;
+// LINE Login channel 只登記了舊網址的 Callback：登入一律回舊網址，GitHub Pages 會 301 轉到 pianyi.tw（保留 ?code&state）
+const LOGIN_SHOP = "https://linpoyes.github.io/lipo-guide/shop.html";
 function lineLoginPost_(req) {
   try {
     const r = lineExchange_(String(req.code || ""), String(req.state || ""), LOGIN_SHOP, String(req.nonce || ""));
@@ -1757,7 +1758,7 @@ function logiReply_(q) {
     if (shipped || arrived || done || back) sysLog_("綠界物流", "system", "物流狀態", o.orderNo + "・" + msg, String(o.orderNo));
     if (back && !PropertiesService.getScriptProperties().getProperty(key)) { // 退件、門市閉店等異常：通知管理者處理
       PropertiesService.getScriptProperties().setProperty(key, String(Date.now()));
-      linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n物流狀態：" + msg + "\n物流單號：" + sh.no + "\n請盡速處理：https://linpoyes.github.io/lipo-guide/admin.html#order=" + o.orderNo);
+      linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n物流狀態：" + msg + "\n物流單號：" + sh.no + "\n請盡速處理：https://pianyi.tw/admin.html#order=" + o.orderNo);
     }
     const pp = PropertiesService.getScriptProperties();
     if ((shipped || arrived || done) && !pp.getProperty(key)) {
@@ -1827,7 +1828,7 @@ function myship_(req) {
     linePush_(["【赤貧軍團】寄件代碼已產生", "訂單編號：" + o.orderNo, "收件人：" + o.name + "　" + o.phone, "門市：" + String(o.address).replace(/（店號.*?）.*$/, ""),
       "品名：" + json_(o.items, []).map(i => String(i.name).replace(/^.*?[｜|]\s*/, "") + "×" + i.qty).join("、"), "代收金額：$" + Number(o.total).toLocaleString(),
       "寄件代碼：" + code, req.due ? "請於 " + req.due + " 前至 7-11 ibon 輸入寄件代碼列印寄件單並寄出，逾期訂單將自動取消。" : "請至 7-11 ibon 輸入寄件代碼列印寄件單後寄出。",
-      "訂單明細：https://linpoyes.github.io/lipo-guide/admin.html#order=" + o.orderNo].join("\n"));
+      "訂單明細：https://pianyi.tw/admin.html#order=" + o.orderNo].join("\n"));
     return { ok: true };
   }
   if (req.op === "fail") {
@@ -1855,7 +1856,7 @@ function myship_(req) {
     if (s === "shipped") push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n7-11 賣貨便寄件代碼：" + sh.no + "\n商品送達取貨門市後，將再次通知您。");
     if (s === "arrived") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") + "\n請於 7 日內攜帶身分證件至門市取貨並付款 $" + Number(o.total).toLocaleString() + "。");
     if (s === "done") { if (!reviewInvite_(o)) push("【赤貧軍團】取件完成\n訂單編號：" + o.orderNo + "\n感謝您的訂購，期待再次為您服務。"); }
-    if (s === "back") linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n賣貨便狀態：" + sh.st + "\n寄件代碼：" + sh.no + "\n請確認：https://linpoyes.github.io/lipo-guide/admin.html#order=" + o.orderNo);
+    if (s === "back") linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n賣貨便狀態：" + sh.st + "\n寄件代碼：" + sh.no + "\n請確認：https://pianyi.tw/admin.html#order=" + o.orderNo);
     return { ok: true };
   }
   return { ok: false, error: "unknown op" };
@@ -1951,7 +1952,7 @@ function logiCostOf_(o) {
    客服：圖文選單「聯絡客服」送出固定文字 → 自動回覆客人，並推播通知管理者到官方帳號後台回覆。
    圖文選單：?action=lineSetup 只會建立一次（RICHMENU_V 記版本；改版就把 RICH_VER 加一），圖在網站 media/richmenu.jpg。
    follow／message 事件的 replyToken 只有 LINE 真的發出的才能用，所以偽造的請求不會讓我們亂發訊息。 */
-const LINE_SITE = "https://linpoyes.github.io/lipo-guide/";
+const LINE_SITE = "https://pianyi.tw/";
 const UTM = "?utm_source=LINE&utm_medium=oa";
 const LIFF_URL = "https://liff.line.me/2012457738-sW2OqmOO"; // 從 LINE 開賣場一律走 LIFF（免跳轉登入）
 const CS_TEXT = "聯絡客服";
@@ -2353,8 +2354,17 @@ function sysLogDetail_(who, role, action, detail, target) { sysLog_(who, role, a
    LIFF app 建在 LINE Login channel 2012457738，endpoint＝shop.html，botPrompt aggressive（同時邀加好友）。liffSetup_ 只建一次，ID 存 LIFF_ID。 */
 function liffSetup_() {
   const p = PropertiesService.getScriptProperties();
-  if (p.getProperty("LIFF_ID")) return { ok: true, liffId: p.getProperty("LIFF_ID") };
   const secret = p.getProperty("LINE_LOGIN_SECRET");
+  // 2026-12-01 改正式網域 pianyi.tw：LIFF 端點要跟賣場網域一致（liff.init 要求網址以端點開頭），端點不同就更新一次
+  if (p.getProperty("LIFF_ID")) {
+    if (p.getProperty("LIFF_ENDPOINT") === SHOP_PAGE) return { ok: true, liffId: p.getProperty("LIFF_ID") };
+    const t2 = JSON.parse(UrlFetchApp.fetch("https://api.line.me/oauth2/v3/token", { method: "post", muteHttpExceptions: true,
+      payload: { grant_type: "client_credentials", client_id: LINE_LOGIN_ID, client_secret: secret } }).getContentText());
+    const u = UrlFetchApp.fetch("https://api.line.me/liff/v1/apps/" + p.getProperty("LIFF_ID"), { method: "put", contentType: "application/json", muteHttpExceptions: true,
+      headers: { Authorization: "Bearer " + t2.access_token }, payload: JSON.stringify({ view: { type: "full", url: SHOP_PAGE } }) });
+    if (u.getResponseCode() === 200) p.setProperty("LIFF_ENDPOINT", SHOP_PAGE);
+    return { ok: u.getResponseCode() === 200, liffId: p.getProperty("LIFF_ID"), updated: SHOP_PAGE, code: u.getResponseCode(), detail: u.getContentText().slice(0, 200) };
+  }
   const tk = JSON.parse(UrlFetchApp.fetch("https://api.line.me/oauth2/v3/token", { method: "post", muteHttpExceptions: true,
     payload: { grant_type: "client_credentials", client_id: LINE_LOGIN_ID, client_secret: secret } }).getContentText());
   if (!tk.access_token) return { ok: false, error: "token", detail: JSON.stringify(tk).slice(0, 200) };
@@ -2466,7 +2476,7 @@ function productFlex_(p, title, text, medium) {
 function absImg_(src) {
   src = String(src || ""); if (!src) return "";
   if (src.indexOf("drive:") === 0) return "https://lh3.googleusercontent.com/d/" + src.slice(6) + "=w1200";
-  return /^https:\/\//.test(src) ? src : "https://linpoyes.github.io/lipo-guide/" + src.replace(/^\.?\//, "");
+  return /^https:\/\//.test(src) ? src : "https://pianyi.tw/" + src.replace(/^\.?\//, "");
 }
 
 /* ── 購物車提醒：會員的購物車同步到後端；放了 20 小時沒結帳 → 推一次 LINE（10:00–21:00 才送） ── */
@@ -2622,7 +2632,7 @@ function sharePage_(id) {
   const p = rows_("products").map(product_).find(x => x.id === id); if (!p) return "";
   const e = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const price = effPrice_(p), title = p.name + "｜赤貧軍團", desc = "NT$" + price.toLocaleString() + (price < p.price ? "（原價 $" + p.price.toLocaleString() + "）" : "") + (p.desc ? "・" + p.desc.replace(/\s+/g, " ").slice(0, 80) : "・赤貧軍團 RC 玩車商城");
-  const img = absImg_(p.images[0]) || "https://linpoyes.github.io/lipo-guide/og.png?v=5", url = "https://linpoyes.github.io/lipo-guide/p/" + id + ".html", go = "../shop.html#p=" + id;
+  const img = absImg_(p.images[0]) || "https://pianyi.tw/og.png?v=5", url = "https://pianyi.tw/p/" + id + ".html", go = "../shop.html#p=" + id;
   const html = '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' + e(title) + '</title>\n' +
     '<meta property="og:type" content="product"><meta property="og:site_name" content="赤貧軍團"><meta property="og:title" content="' + e(title) + '"><meta property="og:description" content="' + e(desc) + '">' +
     '<meta property="og:image" content="' + e(img) + '"><meta property="og:url" content="' + e(url) + '"><meta name="twitter:card" content="summary_large_image">\n' +
@@ -2690,7 +2700,7 @@ function weeklyReport_() {
     "訪客 " + k.visitors + " 人・瀏覽 " + k.views + " 次", "訂單 " + k.orders + " 筆・營收 " + money(k.revenue), "新會員 " + k.newMembers + " 人",
     L.last ? "LINE 好友 " + L.last.followers + " 人" + (L.change !== null ? "（" + (L.change >= 0 ? "+" : "") + L.change + "）" : "") + "・封鎖 " + L.last.blocks : "",
     "圖文選單點擊：" + menuTop, L.quota.limit > 0 ? "本月訊息額度剩 " + Math.max(0, L.quota.limit - L.quota.used) + " 則" : "",
-    "完整報表：https://linpoyes.github.io/lipo-guide/admin.html"].filter(Boolean).join("\n");
+    "完整報表：https://pianyi.tw/admin.html"].filter(Boolean).join("\n");
   return linePush_(text);
 }
 
