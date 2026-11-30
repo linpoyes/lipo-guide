@@ -229,9 +229,7 @@ function product_(r) {
     cvsPer: Number(r.cvsPer) || 0, homePer: Number(r.homePer) || 0,
     dims: String(r.dims || ""), weight: Number(r.weight) || 0,
   };
-  // 有填包裝尺寸＝系統自己算每個交貨便／每箱宅急便裝幾件，並決定能不能走 7-11（2026-11-09 使用者）
-  const c = packCaps_(o.dims, o.weight);
-  if (c) { o.cvsPer = c.cvs; o.homePer = c.home; o.cvsOk = c.cvs > 0; o.packAuto = true; }
+  // 寄送方式由使用者自己決定（2026-11-30：小件 7-11、大件黑貓，不量尺寸）；舊的尺寸資料由 migrateSimpleShip_ 換成 cvsOk／cvsPer
   return o;
 }
 function video_(r) {
@@ -372,6 +370,15 @@ function migrateNoEcpay_() {
 }
 // 2026-11-19 使用者：運費「是多少就收多少」由客人付 → 7-11 賣貨便照實際 38 元收（黑貓等簽約價再改）
 function migrateCvs38_() { const p = PropertiesService.getScriptProperties(); if (p.getProperty("MIG_CVS38")) return; p.setProperty("MIG_CVS38", "1"); setSetting_("shipFeeCvs", "38"); }
+// 2026-11-30 寄送簡化：有填尺寸的商品，把當時算出的結果（可否 7-11、7-11 一單幾件）寫成手動設定，清掉尺寸；黑貓一律一單一箱運費
+function migrateSimpleShip_() {
+  const p = PropertiesService.getScriptProperties(); if (p.getProperty("MIG_SIMPLESHIP")) return; p.setProperty("MIG_SIMPLESHIP", "1");
+  rows_("products").forEach(r => {
+    const c = packCaps_(String(r.dims || ""), Number(r.weight) || 0);
+    upsert_("products", "id", Object.assign({ id: String(r.id), dims: "", weight: "0", homePer: "0" }, c ? { cvsOk: c.cvs > 0 ? "TRUE" : "FALSE", cvsPer: String(c.cvs) } : {}));
+  });
+}
+
 function catalog_() {
   migrateNoEcpay_(); migrateCvs38_();
   migrateCloseOrders_();
@@ -379,6 +386,7 @@ function catalog_() {
   migrateNoRequireLine_();
   migrateIg_(); migrateIgMp4_(); migrateIg1115_();
   migrateGoLive_();
+  migrateSimpleShip_();
   migrate_(); migrateAe86_(); migrateDims_(); migrateNoFreeShip_(); migrateSupraWhite_(); migrateOfficialImgs_(); migrate1087_();
   try { expireOrders_(); } catch (e) {}
   try { remindWelcome_(); } catch (e) {}
@@ -2070,13 +2078,13 @@ function cron_() {
    catalog_ 每次要讀商品、影片、設定、訂單（算已售）四張表，加上冷啟動要 4–8 秒。結果放 CacheService 1 小時；
    後台任何寫入、下單、庫存變動都會清掉，所以不會看到舊資料。單一快取值上限 100KB，超過就不快取。 */
 function catalogCached_() {
-  const c = CacheService.getScriptCache(), hit = c.get("catalogJson14");
+  const c = CacheService.getScriptCache(), hit = c.get("catalogJson15");
   if (hit) return JSON.parse(hit);
   const d = catalog_(), j = JSON.stringify(d);
-  if (j.length < 95000) c.put("catalogJson14", j, 3600);
+  if (j.length < 95000) c.put("catalogJson15", j, 3600);
   return d;
 }
-function dropCatalog_() { try { CacheService.getScriptCache().remove("catalogJson14"); } catch (e) {} }
+function dropCatalog_() { try { CacheService.getScriptCache().remove("catalogJson15"); } catch (e) {} }
 
 
 /* ───────────── 後台操作紀錄（2026-11-09）─────────────

@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-0E4fZjvUpwpDNCxa89j1pCfdo3AhE4nQnYcXibRQGFM='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-0/2n5tEcwCl1Mu+ZcU0gYu/TdHevt/MkAIcvuhSgRLw='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202611251238">
+<meta name="build" content="202611301137">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -275,7 +275,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202611251238"></script>
+<script src="shop-core.js?v=202611301137"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -618,29 +618,15 @@ function drawProducts() {
       ${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 150))}" alt="">` : '<div class="ph"></div>'}
       <div class="info"><b class="pn">${esc(p.name)}</b>
         <small class="pm"><span class="pr">${money(p.price)}</span>・庫存 ${p.stock < 0 ? "不限" : p.stock}・已售 ${p.sold || 0}</small>
-        <span class="ptags">${[p.preorder && '<i class="w">即將開賣</i>', p.hot && '<i class="r">熱銷</i>', p.supplier && `<i>${esc(p.supplier)} ${p.commission}%</i>`, `<i>${p.cvsOk ? `7-11 每件 ${p.cvsPer || "∞"}・黑貓每箱 ${p.homePer || "∞"}` : `僅黑貓・每箱 ${p.homePer || "∞"}`}</i>`, p.tiers.length && `<i>多件優惠 ${p.tiers.length} 段</i>`, p.brand && `<i>${esc(p.brand)}</i>`].filter(Boolean).join("")}</span></div>
+        <span class="ptags">${[p.preorder && '<i class="w">即將開賣</i>', p.hot && '<i class="r">熱銷</i>', p.supplier && `<i>${esc(p.supplier)} ${p.commission}%</i>`, `<i>${p.cvsOk ? `7-11 小件${p.cvsPer ? `・一單 ${p.cvsPer} 件內` : ""}` : "黑貓大件"}</i>`, p.tiers.length && `<i>多件優惠 ${p.tiers.length} 段</i>`, p.brand && `<i>${esc(p.brand)}</i>`].filter(Boolean).join("")}</span></div>
       <div class="right"><span class="pill ${p.active ? "on" : "off"}">${p.active ? "上架" : "下架"}</span></div></button>`).join("") : '<div class="empty">尚無商品</div>'}</div>`;
   $("newP").onclick = () => editProduct(null);
   $("main").querySelector(".list").onclick = e => { const b = e.target.closest("[data-p]"); if (b) editProduct(b.dataset.p); };
-}
-// 裝箱計算：跟後端 packCaps_ 同一算法（7-11 賣貨便照規定：最長邊 45、三邊合計 105、10 公斤；黑貓用設定的紙箱、每箱 20 公斤）
-const homeBox = () => { const b = String(data.settings.homeBox || "40,30,20").split(/[,x×*\s]+/).map(Number).filter(n => n > 0); return b.length === 3 ? b : [40, 30, 20]; };
-function packCaps(d, kg) {
-  d = d.map(n => n + 1); // 每邊留 1 公分包材（同後端 PACK_PAD）
-  const fit = box => Math.max(...[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].map(p => Math.floor(box[0] / d[p[0]]) * Math.floor(box[1] / d[p[1]]) * Math.floor(box[2] / d[p[2]])));
-  const byKg = lim => kg > 0 ? Math.floor(lim / kg) : Infinity;
-  const cvsFit = () => { let best = 0;
-    [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].forEach(p => { const [x, y, z] = p.map(i => d[i]);
-      for (let a = 1; a * x <= 45; a++) for (let b = 1; b * y <= 45; b++) for (let c = 1; c * z <= 45; c++)
-        if (a * x + b * y + c * z <= 105) best = Math.max(best, a * b * c); });
-    return best; };
-  return {cvs: Math.min(cvsFit(), byKg(10)), home: Math.max(1, Math.min(fit(homeBox()), byKg(20)))};
 }
 function editProduct(id) {
   const src = id ? data.products.find(p => p.id === id) : null;
   const p = src ? JSON.parse(JSON.stringify(src)) : {name: "", category: "battery", price: "", listPrice: "", desc: "", images: [], tiers: [], stock: -1, active: true, hot: false, cvsOk: false,
     sort: Math.min(0, ...data.products.map(x => x.sort)) - 1};
-  const pd = String(p.dims || "").split(",").map(Number);
   const draw = () => {
     $("mPanel").innerHTML = `<h3>${id ? "編輯商品" : "新增商品"}<button class="x" data-x>×</button></h3>
       <div class="f"><label>商品圖片（第一張為封面）</label><div class="thumbs">
@@ -674,36 +660,24 @@ function editProduct(id) {
       <label class="check"><input type="checkbox" id="pa" ${p.active ? "checked" : ""}>上架</label>
       <label class="check"><input type="checkbox" id="ppo" ${p.preorder ? "checked" : ""}>即將開賣（顯示但不能下單）</label>
       <label class="check"><input type="checkbox" id="ph" ${p.hot ? "checked" : ""}>標示熱銷</label>
-      <h4 class="ph4">寄送與包裝</h4>
-      <div class="dims"><div class="f"><label for="pdl">長 cm</label><input id="pdl" type="number" inputmode="decimal" step="0.1" value="${pd[0] || ""}"></div>
-        <div class="f"><label for="pdw">寬 cm</label><input id="pdw" type="number" inputmode="decimal" step="0.1" value="${pd[1] || ""}"></div>
-        <div class="f"><label for="pdh">高 cm</label><input id="pdh" type="number" inputmode="decimal" step="0.1" value="${pd[2] || ""}"></div>
-        <div class="f"><label for="pwt">重量 kg</label><input id="pwt" type="number" inputmode="decimal" step="0.01" value="${p.weight || ""}"></div></div>
-      <span class="note" style="display:block;margin:-4px 0 8px">填包裝後（含盒）的尺寸，系統自動判斷可否走 7-11 及每件可裝數量（每邊已預留 1 公分包材）</span>
-      <div class="packres" id="packRes"></div>
-      <div id="packManual">
-      <label class="check"><input type="checkbox" id="pv" ${p.cvsOk ? "checked" : ""}>可 7-11 店到店（小件）</label>
-      <div class="f2"><div class="f"><label for="pcv">一個交貨便可裝幾件</label><input id="pcv" type="number" inputmode="numeric" min="0" value="${p.cvsPer || ""}" placeholder="不限"></div>
-        <div class="f"><label for="phm">一箱宅急便可裝幾件</label><input id="phm" type="number" inputmode="numeric" min="0" value="${p.homePer || ""}" placeholder="不限"></div></div></div>
+      <h4 class="ph4">寄送方式</h4>
+      <div class="seg" id="pship"><button type="button" data-cv="1" aria-pressed="${!!p.cvsOk}">7-11 小件<small>也可選黑貓</small></button>
+        <button type="button" data-cv="0" aria-pressed="${!p.cvsOk}">黑貓大件<small>僅限黑貓</small></button></div>
+      <div class="f" id="pcvF" ${p.cvsOk ? "" : "hidden"}><label for="pcv">7-11 一單最多幾件</label><input id="pcv" type="number" inputmode="numeric" min="0" value="${p.cvsPer || ""}" placeholder="不限"><span class="note">超過就只能選黑貓</span></div>
       <div class="err" id="perr"></div>
       <div class="btns">${id ? '<button class="btn danger" data-del style="flex:none">刪除</button>' : ""}<button class="btn" data-save>儲存</button></div>`;
   };
   const read = () => {
     p.name = $("pn").value.trim(); p.category = $("pc").value; p.price = Number($("pp").value) || 0; p.listPrice = Number($("pl").value) || 0;
-    p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; p.cvsOk = $("pv").checked; p.cvsPer = Number($("pcv").value) || 0; p.homePer = Number($("phm").value) || 0; p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked;
+    p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; p.cvsOk = !!$("pship").querySelector('[data-cv="1"][aria-pressed="true"]'); p.cvsPer = p.cvsOk ? Number($("pcv").value) || 0 : 0; p.homePer = 0; p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked;
     p.cost = Number($("pco").value) || 0; p.splitMode = ($("psm").querySelector('[aria-pressed="true"]') || {dataset: {sm: "profit"}}).dataset.sm; p.costBy = $("pcb").value;
-    const dm = ["pdl", "pdw", "pdh"].map(k => Number($(k).value) || 0); p.dims = dm.every(n => n > 0) ? dm.join(",") : ""; p.weight = Number($("pwt").value) || 0;
+    p.dims = ""; p.weight = 0;
     p.tiers = [...document.querySelectorAll("[data-tq]")].map((el, i) => ({qty: Number(el.value) || 0, price: Number(document.querySelector(`[data-tp="${i}"]`).value) || 0}));
   };
   draw(); openModal();
-  // 裝箱結果即時顯示（算法同後端 packCaps_）；有尺寸就隱藏手動欄位
-  const packShow = () => {
-    const d = ["pdl", "pdw", "pdh"].map(k => Number($(k).value) || 0), kg = Number($("pwt").value) || 0, c = d.every(n => n > 0) ? packCaps(d, kg) : null;
-    $("packManual").hidden = !!c;
-    $("packRes").innerHTML = c ? `<div class="${c.cvs ? "ok" : "no"}"><b>7-11 賣貨便</b><span>${c.cvs ? `一個包裹可裝 ${c.cvs} 個` : "超過賣貨便規格（最長邊 45、三邊合計 105 公分、10 公斤），僅限黑貓"}</span></div>
-      <div class="ok"><b>黑貓宅急便</b><span>每箱可裝 ${c.home} 個（${homeBox().join("×")} 紙箱）</span></div>` : "";
-  };
-  setTimeout(packShow);
+  // 寄送方式（2026-11-30 使用者：自己決定小件走 7-11、大件走黑貓，不量尺寸）
+  $("pship").addEventListener("click", e => { const b = e.target.closest("[data-cv]"); if (!b) return;
+    $("pship").querySelectorAll("[data-cv]").forEach(x => x.setAttribute("aria-pressed", x === b)); $("pcvF").hidden = b.dataset.cv !== "1"; });
   // 拆帳試算：以售價、每件成本、預估金流 2.75%＋物流（交貨便每件 / 可裝數）算一件的我方與貨主各得多少
   const splitShow = () => {
     const sup = $("psu").value.trim(); $("splitBox").hidden = !sup; if (!sup) return;
@@ -720,7 +694,6 @@ function editProduct(id) {
   $("mPanel").addEventListener("input", e => { if (e.target.matches("#pp,#pco,#psu,#pcm,#pcv")) splitShow(); });
   $("mPanel").addEventListener("change", e => { if (e.target.matches("#pcb")) splitShow(); });
   $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-sm]"); if (!b) return; $("psm").querySelectorAll("[data-sm]").forEach(x => x.setAttribute("aria-pressed", x === b)); splitShow(); });
-  $("mPanel").addEventListener("input", e => { if (e.target.matches("#pdl,#pdw,#pdh,#pwt")) packShow(); });
   $("mPanel").oninput = e => { if (e.target.matches("[data-tp],[data-tq],#pp")) { read(); [...document.querySelectorAll(".tierrow span")].forEach((s, i) => s.textContent = zhe(p.tiers[i].price, p.price)); } };
   $("mPanel").onclick = async e => {
     if (e.target.closest("[data-x]")) return closeModal();
