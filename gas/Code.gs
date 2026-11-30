@@ -63,7 +63,7 @@ const DEFAULT_SETTINGS = { shipFee: 150, shipFeeCvs: 60, freeShipOver: 0, lineUr
   // 手續費分攤：ratio＝先從營收扣手續費再依分潤比例拆（雙方按比例負擔）；us＝我方全付；owner＝貨主全付
   feeSplit: "ratio",
   // 2026-11-30 自動推播開關（每則都吃 LINE 官方帳號每月免費額度）＋生日禮折扣碼（空白＝不送）
-  cartRemindOn: "TRUE", reviewOn: "TRUE", restockOn: "TRUE", birthdayCode: "" };
+  cartRemindOn: "TRUE", reviewOn: "TRUE", restockOn: "TRUE", birthdayCode: "", joinRemindOn: "TRUE" };
 const ECPAY_STAGE = { mid: "3002607", key: "pwFHCqoQZGmho4w6", iv: "EkRm7iFT261dpevs" }; // 綠界公開的測試帳號（非機密）
 // 登入有效 10 天（使用者 2026-10-31：登入過的裝置不要一直登出）。
 // CacheService 最長只存 6 小時，所以 session 存在指令碼屬性：SESS_<token 雜湊> = 到期毫秒。
@@ -946,7 +946,7 @@ const ADMIN = {
     const keys = Object.keys(s);
     if (keys.some(k => integ.indexOf(k) >= 0) && !has_(r.me, "integrations")) throw new Error("此帳號沒有權限");
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
-    ["cartRemindOn", "reviewOn", "restockOn", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
+    ["cartRemindOn", "reviewOn", "restockOn", "joinRemindOn", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
   },
   admin_changeLogin: r => {
@@ -1961,6 +1961,13 @@ function lineEvent_(ev) {
     const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: welcomeMessages_(name, w) });
     // GAS 讀不到簽章標頭：只有 LINE 真的發出的事件 replyToken 才有效，回覆成功才記錄入會禮（擋偽造請求灌資料）
     if (w && rr && rr.getResponseCode() === 200) welcomeGrant_(uid, true);
+    if (rr && rr.getResponseCode() === 200) try { PropertiesService.getScriptProperties().setProperty("FOL_" + hash_(uid).replace(/[^A-Za-z0-9]/g, "").slice(0, 16), JSON.stringify({ uid: uid, t: Date.now() })); } catch (e) {}
+    return;
+  }
+  // 非會員在聊天室傳訊息（不是客服）：用 reply 回一張入會卡（reply 不吃每月額度），每人每天一次；客服照常在聊天室回覆
+  if (ev.type === "message" && ev.message && !(ev.message.type === "text" && (String(ev.message.text).trim() === CS_TEXT || CS_OLD.indexOf(String(ev.message.text).trim()) >= 0)) && !isMember_(uid)) {
+    const c = CacheService.getScriptCache(), k = "jn:" + hash_(uid).slice(0, 16);
+    if (!c.get(k)) { c.put(k, "1", 21600); const w = welcomeInfo_(); lineApi_("message/reply", { replyToken: ev.replyToken, messages: [joinFlex_(w)] }); }
     return;
   }
   if (ev.type === "message" && ev.message && ev.message.type === "text" && (String(ev.message.text).trim() === CS_TEXT || CS_OLD.indexOf(String(ev.message.text).trim()) >= 0)) {
@@ -2001,8 +2008,10 @@ function productCarousel_(n) {
 function welcomeFlex_(name, w) {
   const btn = (label, uri, primary) => ({ type: "button", style: primary ? "primary" : "secondary", color: primary ? "#D7261E" : undefined, height: "sm", action: { type: "uri", label: label, uri: uri } });
   const body = [
-    { type: "text", text: "歡迎加入赤貧軍團", weight: "bold", size: "xl", color: "#1A2130" },
-    { type: "text", text: (name ? name + " 您好，" : "您好，") + "感謝您加入赤貧軍團官方帳號。新品上架、優惠活動及訂單出貨進度，將於此即時通知您。", size: "sm", color: "#575D69", wrap: true, margin: "md" }];
+    { type: "text", text: w ? "一鍵加入會員，領取 " + w.label : "一鍵加入赤貧軍團會員", weight: "bold", size: "xl", color: "#1A2130", wrap: true },
+    { type: "text", text: (name ? name + " 您好，" : "您好，") + "感謝您加入官方帳號。按下方按鈕以 LINE 一鍵成為會員，免填資料。", size: "sm", color: "#575D69", wrap: true, margin: "md" },
+    { type: "box", layout: "vertical", margin: "md", spacing: "xs", contents: [w ? "・入會禮 " + w.label : "", "・消費累積積分，1 點折 1 元", "・出貨、到店即時 LINE 通知", "・會員專屬優惠券與生日禮"].filter(Boolean)
+      .map(t => ({ type: "text", text: t, size: "sm", color: "#1A2130", wrap: true })) }];
   if (w) body.push({ type: "box", layout: "vertical", margin: "lg", paddingAll: "14px", cornerRadius: "10px", backgroundColor: "#FFF1EF", borderColor: "#D7261E", borderWidth: "1px", contents: [
     { type: "text", text: "入會禮　" + w.label, weight: "bold", size: "lg", color: "#D7261E" },
     { type: "text", text: "折扣碼 " + w.code + (w.minSpend ? "・滿 $" + w.minSpend + " 可用" : "") + "・限用一次", size: "xs", color: "#575D69", margin: "sm", wrap: true },
@@ -2012,7 +2021,7 @@ function welcomeFlex_(name, w) {
     hero: { type: "image", url: LINE_SITE + "media/welcome.jpg?v=2", size: "full", aspectRatio: "3:2", aspectMode: "cover", action: { type: "uri", uri: LIFF_URL + UTM } },
     body: { type: "box", layout: "vertical", contents: body },
     footer: { type: "box", layout: "vertical", spacing: "sm", contents: [
-      btn(w ? "登入會員・領取入會禮" : "登入會員", LIFF_URL + UTM + "#member", true), btn("逛賣場", LIFF_URL + UTM), btn("電池充電計算", LINE_SITE + UTM + "#calc")] } } };
+      btn(w ? "一鍵加入會員・領 " + w.label.replace(/ ?折價券$/, "") : "一鍵加入會員", LIFF_URL + "?utm_source=LINE&utm_medium=join&utm_content=welcome#member", true), btn("先逛逛賣場", LIFF_URL + UTM)] } } };
 }
 const RICH_VER = "9"; // 9：各格帶 utm_content 記點擊（2026-11-30）
 function lineSetup_() {
@@ -2149,6 +2158,7 @@ function cron_() {
   try { res.cart = remindCarts_(); } catch (e) { res.cart = String(e.message || e).slice(0, 80); }
   try { if (!c.get("bday")) { const n = remindBirthdays_(); if (Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H")) >= 10) c.put("bday", "1", 21600); res.bday = n; } } catch (e) { res.bday = String(e.message || e).slice(0, 80); }
   try { res.restock = restockNotify_(); } catch (e) {}
+  try { res.join = remindJoin_(); } catch (e) { res.join = String(e.message || e).slice(0, 80); }
   try { if (!c.get("lstat")) { c.put("lstat", "1", 10800); res.linestats = lineStatsSync_(); } } catch (e) { res.linestats = String(e.message || e).slice(0, 80); }
   try { const pp = PropertiesService.getScriptProperties(); if (!pp.getProperty("MIG_SHARE1")) { pp.setProperty("MIG_SHARE1", "1"); res.share = ADMIN.admin_shareAll().pages; } } catch (e) { res.share = String(e.message || e).slice(0, 80); }
   return res;
@@ -2181,7 +2191,7 @@ const AUDIT_NAME = {
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
 const SET_NAME = { homeCod: "黑貓貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "黑貓運費", shipFeeCvs: "7-11 運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "賣場公告", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
   shipBarOn: "免運公告條", shipBar: "免運公告文字", feeCardPct: "信用卡費率", feeCardMin: "信用卡最低", feeCardOrder: "信用卡處理費", feeAtmPct: "ATM 費率", feeAtmMin: "ATM 最低", feeSplit: "手續費分攤",
-  welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
+  welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", joinRemindOn: "入會提醒", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
   logiOn: "綠界物流", logiStage: "物流測試模式", logiAuto: "自動建單", senderName: "寄件人", senderPhone: "寄件手機", senderZip: "寄件郵遞區號", senderAddr: "寄件地址", logiSize: "黑貓材積",
   logiFeeCvs: "交貨便運費成本", logiFeeHome: "黑貓運費成本", homeBox: "黑貓紙箱" };
 const AUDIT_ALERT = /^admin_(lineInvite|lineUnbindUser|deleteOrder|deleteProduct|deleteCode|deleteUser|saveUser|saveEcpay|lineSave|setGithubToken|setLoginSecret|deleteExpense)$/;
@@ -2651,7 +2661,7 @@ function lineStatsSync_() {
   return n;
 }
 const MENU_NAME_ = { shop: "逛賣場", "new": "新品上架", gift: "入會禮", orders: "我的訂單", battery: "電池充電", cs: "聯絡客服" };
-const CMP_NAME_ = { push: "分眾推播", cart: "購物車提醒", restock: "到貨通知", review: "評價邀請", birthday: "生日禮", welcome: "歡迎訊息" };
+const CMP_NAME_ = { join: "入會引導", push: "分眾推播", cart: "購物車提醒", restock: "到貨通知", review: "評價邀請", birthday: "生日禮", welcome: "歡迎訊息" };
 function lineDash_(cur, from) {
   const st = rows_("linestats").map(r => ({ date: String(r.date), followers: Number(r.followers) || 0, reach: Number(r.reach) || 0, blocks: Number(r.blocks) || 0, del: json_(r.delivery, {}) })).sort((a, b) => a.date < b.date ? -1 : 1);
   const inP = st.filter(x => x.date >= from), before = st.filter(x => x.date < from).slice(-1)[0], last = st.slice(-1)[0];
@@ -2678,4 +2688,34 @@ function weeklyReport_() {
     "圖文選單點擊：" + menuTop, L.quota.limit > 0 ? "本月訊息額度剩 " + Math.max(0, L.quota.limit - L.quota.used) + " 則" : "",
     "完整報表：https://linpoyes.github.io/lipo-guide/admin.html"].filter(Boolean).join("\n");
   return linePush_(text);
+}
+
+
+/* ── 引導加好友的人成為會員（2026-11-30 使用者：「加入 LINE 官方，想要讓客人引導變成會員」）──
+   官方帳號好友≠賣場會員（要用 LINE 登入過賣場才知道是誰、才能對到訂單）。從 LIFF 進賣場會自動登入＝一按就成為會員。
+   ① 歡迎訊息主按鈕改「一鍵加入會員」（reply，不吃額度）
+   ② 非會員在聊天室傳訊息 → reply 入會卡（不吃額度，每人 6 小時一次）
+   ③ 加好友 24 小時後仍未入會 → 推一次入會提醒（吃 1 則額度；設定 joinRemindOn 可關） */
+const isMember_ = uid => rows_("members").some(r => String(r.uid) === String(uid));
+function joinFlex_(w) {
+  return { type: "flex", altText: "加入赤貧軍團會員" + (w ? "，領取 " + w.label : ""), contents: { type: "bubble", size: "kilo",
+    body: { type: "box", layout: "vertical", spacing: "sm", contents: [
+      { type: "text", text: "【赤貧軍團】加入會員", size: "sm", color: "#C9362C", weight: "bold" },
+      { type: "text", text: w ? "一鍵入會，領取 " + w.label : "一鍵入會，享會員優惠", weight: "bold", size: "lg", wrap: true },
+      { type: "text", text: "以 LINE 登入即完成，免填資料。訂單出貨、到店都會在這裡通知您。", size: "sm", color: "#575D69", wrap: true }] },
+    footer: { type: "box", layout: "vertical", contents: [{ type: "button", style: "primary", color: "#C9362C", action: { type: "uri", label: "一鍵加入會員", uri: LIFF_URL + "?utm_source=LINE&utm_medium=join&utm_content=chat#member" } }] } } };
+}
+function remindJoin_() {
+  if (getSettings_().joinRemindOn === "FALSE") return 0;
+  const h = Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H")); if (h < 10 || h >= 21) return 0;
+  const p = PropertiesService.getScriptProperties(), all = p.getProperties(), now = Date.now(), mem = {}; rows_("members").forEach(r => mem[String(r.uid)] = 1);
+  let n = 0;
+  Object.keys(all).filter(k => k.indexOf("FOL_") === 0).forEach(k => {
+    const v = json_(all[k], null); if (!v || !v.uid) { p.deleteProperty(k); return; }
+    if (mem[v.uid] || now - v.t > 7 * 86400000) { p.deleteProperty(k); return; } // 已入會或超過 7 天：不再追
+    if (v.r || now - v.t < 24 * 3600000) return;
+    v.r = now; p.setProperty(k, JSON.stringify(v));
+    if (pushTo_(v.uid, [joinFlex_(welcomeInfo_())])) n++;
+  });
+  return n;
 }

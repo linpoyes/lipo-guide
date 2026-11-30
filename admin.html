@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-VOSZj++TlP2w5JE/N9HWAAy+i4pgjHExl2aWBvAVWck='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-+oLXh0ZaReBOmSLgBuYKKfKMYnMcUlHh0kymo6Dhkfc='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202611301509">
+<meta name="build" content="202611301519">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -283,7 +283,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202611301509"></script>
+<script src="shop-core.js?v=202611301519"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -1318,6 +1318,7 @@ function drawSettings() {
         ${has("codes") ? '<button type="button" class="btn ghost" data-newcode style="margin-top:6px;height:38px;flex:none">＋ 建立新的折扣碼</button>' : ""}</div>
       <div class="f"><label for="sbc">生日禮</label><select id="sbc"><option value="">不送</option>${data.codes.map(c => `<option value="${esc(c.code)}" ${String(s.birthdayCode || "").toUpperCase() === c.code.toUpperCase() ? "selected" : ""}>${esc(c.code)}・${c.type === "amount" ? "折 $" + c.value : "打 " + (100 - c.value) + " 折"}${c.minSpend ? "・滿 $" + c.minSpend : ""}${c.active ? "" : "（未啟用）"}</option>`).join("")}</select><span class="note">會員在會員中心設定生日後，生日當月以 LINE 送出；當月限用一次</span></div>
       <h4 class="ph4">自動推播</h4>
+      <label class="check"><input type="checkbox" id="sarJ" ${s.joinRemindOn !== "FALSE" ? "checked" : ""}>入會提醒（加好友 24 小時仍未成為會員）</label>
       <label class="check"><input type="checkbox" id="sarC" ${s.cartRemindOn !== "FALSE" ? "checked" : ""}>購物車提醒（加入購物車 20 小時未結帳）</label>
       <label class="check"><input type="checkbox" id="sarR" ${s.reviewOn !== "FALSE" ? "checked" : ""}>取件後邀請評價</label>
       <label class="check"><input type="checkbox" id="sarS" ${s.restockOn !== "FALSE" ? "checked" : ""}>到貨／開賣通知</label>
@@ -1382,7 +1383,7 @@ function drawSettings() {
   }).catch(err => $("lgErr").textContent = err.message);
   $("sSave").onclick = e => busy(e.target, async () => {
     await admin("admin_saveSettings", {settings: {shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, bankInfo: $("sbk").value.trim().slice(0, 300), homeCod: $("shc").checked ? "TRUE" : "FALSE", transferDays: String(Math.max(1, Math.min(14, Number($("std").value) || 3))),
-      birthdayCode: $("sbc").value, cartRemindOn: $("sarC").checked ? "TRUE" : "FALSE", reviewOn: $("sarR").checked ? "TRUE" : "FALSE", restockOn: $("sarS").checked ? "TRUE" : "FALSE"}});
+      birthdayCode: $("sbc").value, cartRemindOn: $("sarC").checked ? "TRUE" : "FALSE", joinRemindOn: $("sarJ").checked ? "TRUE" : "FALSE", reviewOn: $("sarR").checked ? "TRUE" : "FALSE", restockOn: $("sarS").checked ? "TRUE" : "FALSE"}});
     await loadAll(); toast("已儲存");
   }).catch(err => $("serr").textContent = err.message);
   if (has("integrations") && st === "pay") admin("admin_ecpayStatus", {}, {tries: 2}).then(r => {
