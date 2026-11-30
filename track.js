@@ -15,6 +15,8 @@
   if (!sid || Date.now() - last > 30 * 60000) { sid = rnd(); set(localStorage, "cp-sid", sid); }
   // 來源：utm_source 優先；其次 App 內建瀏覽器；再來看 referrer 網域
   const ua = navigator.userAgent, u = new URLSearchParams(location.search);
+  // 從 LINE 開（LIFF）時，第一次載入的網址參數包在 liff.state 裡
+  try { const ls = u.get("liff.state"); if (ls) new URLSearchParams((ls.split("#")[0].split("?")[1]) || "").forEach((v, k) => { if (!u.has(k)) u.set(k, v); }); } catch (e) {}
   let ref = ""; try { ref = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) {}
   if (ref === location.hostname) ref = "";
   const src = u.get("utm_source") || (/\bLine\//.test(ua) ? "LINE" : /FBAN|FBAV|FB_IAB/.test(ua) ? "Facebook" : /Instagram/.test(ua) ? "Instagram" : /Threads/.test(ua) ? "Threads" :
@@ -41,4 +43,8 @@
   addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
   addEventListener("pagehide", flush);
   cpTrack("view");
+  // 圖文選單各格、各種推播的點擊（utm_medium＋utm_content）；LIFF 會載入兩次，60 秒內同一來源只算一次
+  const cm = u.get("utm_medium");
+  if (cm && cm !== "oa") { const k = cm + (u.get("utm_content") ? ":" + u.get("utm_content") : ""), sk = "cp-cmp:" + k;
+    if (Date.now() - (Number(get(sessionStorage, sk)) || 0) > 60000) { set(sessionStorage, sk, String(Date.now())); cpTrack("cmp", {q: k}); } }
 })();

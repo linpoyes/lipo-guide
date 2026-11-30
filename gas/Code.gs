@@ -19,6 +19,8 @@ const SHEETS = {
   settings: ["key", "value"],
   // 流量（2026-11-08）：前台 track.js 送來的事件，一列一筆；ts＝台北時間 yyyy-MM-dd HH:mm:ss
   traffic:  ["ts", "vid", "sid", "type", "page", "pid", "q", "n", "src", "ref", "dev", "os"],
+  // LINE 官方帳號每日統計（insight API；2026-11-30 比照總覽系統「LINE 數據」）
+  linestats: ["date", "followers", "reach", "blocks", "delivery"],
   // LINE 會員名冊：登入時寫入／更新（uid＝LINE userId）
   members:  ["uid", "name", "pic", "friend", "firstAt", "lastAt", "logins", "birthday"],
   // 其他支出（報表拆帳用；scope＝all 全部商品分攤，或貨主名稱只攤該貨主）
@@ -34,7 +36,7 @@ const SHEETS = {
   pushes:   ["id", "at", "by", "segment", "count", "text"],
 };
 // 試算表分頁的中文名稱（給使用者自己打開試算表時看得懂）
-const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄" };
+const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", linestats: "LINE 數據" };
 // 寄送只有兩種（使用者 2026-10-31 定）：黑貓宅配（大件、遙控車）／7-11 店到店（商品勾「可超商寄送」的小件才可選）
 const SHIP_HOME = "黑貓宅配", SHIP_CVS = "7-11 店到店";
 // ordersOpen：全站是否開放下單（2026-11-07 使用者：商品先上架、先不開放下單）
@@ -1405,7 +1407,7 @@ function loginUrl_() {
    order 送出訂單／search 搜尋（n＝結果數）／video 看影片／login 按 LINE 登入。
    不存個資：vid＝瀏覽器隨機碼（localStorage）、sid＝工作階段（30 分鐘無動作換新）。自動化瀏覽器（navigator.webdriver）前台就不送。
    超過 TRAFFIC_KEEP_DAYS 的舊資料在寫入時順手刪掉，避免試算表越長越慢。 */
-const TRAFFIC_TYPES = ["view", "product", "cart", "checkout", "order", "search", "video", "login"];
+const TRAFFIC_TYPES = ["view", "product", "cart", "checkout", "order", "search", "video", "login", "cmp"];
 const TRAFFIC_KEEP_DAYS = 400;
 const ts_ = d => Utilities.formatDate(d, "Asia/Taipei", "yyyy-MM-dd HH:mm:ss");
 function track_(req) {
@@ -1545,7 +1547,7 @@ function dashboard_(r) {
   return { days: days, from: from, to: today, kpi: K, prev: P, series: series, sources: bySess("src"), devices: bySess("dev"), os: bySess("os"),
     products: products, searches: top_(sq, 12), zero: top_(zero, 8), funnel: funnel, heat: heat, pages: top_(pages, 6),
     videos: top_(Object.keys(vids).reduce((o, k) => (o[vName[k] || k] = vids[k], o), {}), 6), members: latestMembers,
-    welcomeUsed: welcome ? ords.filter(o => o.code.toUpperCase() === welcome).length : null, tracked: total };
+    welcomeUsed: welcome ? ords.filter(o => o.code.toUpperCase() === welcome).length : null, tracked: total, line: lineDash_(cur, from) };
 }
 function top_(obj, n) { return Object.keys(obj).map(k => [k, obj[k]]).sort((a, b) => b[1] - a[1]).slice(0, n); }
 
@@ -1948,7 +1950,7 @@ function lineEvent_(ev) {
     let name = ""; try { const r = lineApi_("profile/" + uid); if (r && r.getResponseCode() === 200) name = JSON.parse(r.getContentText()).displayName || ""; } catch (e) {}
     const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "您好，已為您轉接客服人員，請稍候。\n\n為加快處理，請提供訂單編號或商品名稱，客服人員將盡快於此回覆您。" }] });
     // 2026-11-10 使用者：客服直接在官方帳號聊天室回覆即可，不再推播到管理者私人 LINE；只留紀錄（回覆成功＝真事件才記）
-    if (rr && rr.getResponseCode() === 200) sysLog_(name || "LINE 使用者", "customer", "聯絡客服", "透過官方帳號選單要求客服", "");
+    if (rr && rr.getResponseCode() === 200) { sysLog_(name || "LINE 使用者", "customer", "聯絡客服", "透過官方帳號選單要求客服", ""); cmpLog_(ev.source && ev.source.userId, "richmenu:cs"); }
   }
 }
 // 歡迎訊息＝主卡片＋熱門商品圖卡（可左右滑，最多 6 件：熱銷優先、再依後台排序，排除售完）
@@ -1995,7 +1997,7 @@ function welcomeFlex_(name, w) {
     footer: { type: "box", layout: "vertical", spacing: "sm", contents: [
       btn(w ? "登入會員・領取入會禮" : "登入會員", LIFF_URL + UTM + "#member", true), btn("逛賣場", LIFF_URL + UTM), btn("電池充電計算", LINE_SITE + UTM + "#calc")] } } };
 }
-const RICH_VER = "8";
+const RICH_VER = "9"; // 9：各格帶 utm_content 記點擊（2026-11-30）
 function lineSetup_() {
   const p = PropertiesService.getScriptProperties();
   if (p.getProperty("RICHMENU_V") === RICH_VER) return { ok: true, done: true, result: p.getProperty("RICHMENU_RESULT") || "" };
@@ -2006,11 +2008,11 @@ function lineSetup_() {
   const area = (c, r, action) => ({ bounds: { x: c * cw, y: r * rh, width: c === 2 ? W - 2 * cw : cw, height: r === 1 ? Hh - rh : rh }, action: action });
   const uri = (label, u) => ({ type: "uri", label: label, uri: u });
   const menu = { size: { width: W, height: Hh }, selected: true, name: "赤貧軍團主選單 v" + RICH_VER, chatBarText: "選單", areas: [
-    area(0, 0, uri("逛賣場", LIFF_URL + "?utm_source=LINE&utm_medium=richmenu")),
-    area(1, 0, uri("新品上架", LIFF_URL + "?utm_source=LINE&utm_medium=richmenu#new")),
-    area(2, 0, uri("入會禮", LIFF_URL + "?utm_source=LINE&utm_medium=richmenu#member")),
-    area(0, 1, uri("我的訂單", LIFF_URL + "?utm_source=LINE&utm_medium=richmenu#orders")),
-    area(1, 1, uri("電池充電", LINE_SITE + "?utm_source=LINE&utm_medium=richmenu#calc")),
+    area(0, 0, uri("逛賣場", LIFF_URL + "?utm_source=LINE&utm_medium=richmenu&utm_content=shop")),
+    area(1, 0, uri("新品上架", LIFF_URL + "?utm_source=LINE&utm_medium=richmenu&utm_content=new#new")),
+    area(2, 0, uri("入會禮", LIFF_URL + "?utm_source=LINE&utm_medium=richmenu&utm_content=gift#member")),
+    area(0, 1, uri("我的訂單", LIFF_URL + "?utm_source=LINE&utm_medium=richmenu&utm_content=orders#orders")),
+    area(1, 1, uri("電池充電", LINE_SITE + "?utm_source=LINE&utm_medium=richmenu&utm_content=battery#calc")),
     area(2, 1, { type: "message", label: "聯絡客服", text: CS_TEXT })] };
   const log = [];
   try {
@@ -2130,6 +2132,8 @@ function cron_() {
   try { res.cart = remindCarts_(); } catch (e) { res.cart = String(e.message || e).slice(0, 80); }
   try { if (!c.get("bday")) { const n = remindBirthdays_(); if (Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H")) >= 10) c.put("bday", "1", 21600); res.bday = n; } } catch (e) { res.bday = String(e.message || e).slice(0, 80); }
   try { res.restock = restockNotify_(); } catch (e) {}
+  try { if (!c.get("lstat")) { c.put("lstat", "1", 10800); res.linestats = lineStatsSync_(); } } catch (e) { res.linestats = String(e.message || e).slice(0, 80); }
+  try { res.weekly = weeklyReport_(); } catch (e) { res.weekly = String(e.message || e).slice(0, 80); }
   try { const pp = PropertiesService.getScriptProperties(); if (!pp.getProperty("MIG_SHARE1")) { pp.setProperty("MIG_SHARE1", "1"); res.share = ADMIN.admin_shareAll().pages; } } catch (e) { res.share = String(e.message || e).slice(0, 80); }
   return res;
 }
@@ -2413,20 +2417,21 @@ function restockNotify_() {
   rows_("restock").forEach(r => {
     const p = prods[String(r.productId)]; if (r.notifiedAt || !p || !p.active || p.preorder || p.stock === 0) return;
     upsert_("restock", "id", { id: String(r.id), notifiedAt: ts_(new Date()) });
-    if (pushTo_(String(r.uid), [productFlex_(p, "到貨通知", "您關注的商品已可訂購，數量有限，歡迎選購。")])) n++;
+    if (pushTo_(String(r.uid), [productFlex_(p, "到貨通知", "您關注的商品已可訂購，數量有限，歡迎選購。", "restock")])) n++;
   });
   return n;
 }
 // 商品卡片（推播用）：圖、名稱、價格、立即選購
-function productFlex_(p, title, text) {
-  const img = absImg_(p.images[0]), price = effPrice_(p);
+const liffLink_ = (medium, hash) => LIFF_URL + "?utm_source=LINE&utm_medium=" + medium + (hash ? "#" + hash : "");
+function productFlex_(p, title, text, medium) {
+  const img = absImg_(p.images[0]), price = effPrice_(p), link = liffLink_(medium || "push", "p=" + p.id);
   return { type: "flex", altText: "【赤貧軍團】" + title + "：" + p.name, contents: { type: "bubble",
-    hero: img ? { type: "image", url: img, size: "full", aspectRatio: "4:3", aspectMode: "fit", backgroundColor: "#FFFFFF", action: { type: "uri", uri: LIFF_URL + "#p=" + p.id } } : undefined,
+    hero: img ? { type: "image", url: img, size: "full", aspectRatio: "4:3", aspectMode: "fit", backgroundColor: "#FFFFFF", action: { type: "uri", uri: link } } : undefined,
     body: { type: "box", layout: "vertical", spacing: "sm", contents: [
       { type: "text", text: "【赤貧軍團】" + title, size: "sm", color: "#C9362C", weight: "bold" },
       { type: "text", text: p.name, weight: "bold", size: "md", wrap: true },
       { type: "text", text: "NT$" + price.toLocaleString() + (price < p.price ? "（原價 $" + p.price.toLocaleString() + "）" : ""), size: "md", color: "#2A2F3A" }].concat(text ? [{ type: "text", text: text, size: "sm", color: "#6B7280", wrap: true }] : []) },
-    footer: { type: "box", layout: "vertical", contents: [{ type: "button", style: "primary", color: "#C9362C", action: { type: "uri", label: "立即選購", uri: LIFF_URL + "#p=" + p.id } }] } } };
+    footer: { type: "box", layout: "vertical", contents: [{ type: "button", style: "primary", color: "#C9362C", action: { type: "uri", label: "立即選購", uri: link } }] } } };
 }
 function absImg_(src) {
   src = String(src || ""); if (!src) return "";
@@ -2455,7 +2460,7 @@ function remindCarts_() {
     const items = json_(c.items, []).filter(i => prods[i.id] && prods[i.id].active && prods[i.id].stock !== 0 && !prods[i.id].preorder); if (!items.length) return;
     upsert_("carts", "uid", { uid: String(c.uid), remindedAt: ts_(new Date()) });
     const list = items.slice(0, 5).map(i => "・" + String(prods[i.id].name).replace(/^.*?[｜|]\s*/, "") + " ×" + i.qty).join("\n");
-    if (pushTo_(String(c.uid), [{ type: "text", text: "【赤貧軍團】購物車提醒\n您的購物車還有商品尚未結帳：\n" + list + (items.length > 5 ? "\n…等 " + items.length + " 項" : "") + "\n\n完成結帳：" + LIFF_URL + "#cart" }])) n++;
+    if (pushTo_(String(c.uid), [{ type: "text", text: "【赤貧軍團】購物車提醒\n您的購物車還有商品尚未結帳：\n" + list + (items.length > 5 ? "\n…等 " + items.length + " 項" : "") + "\n\n完成結帳：" + liffLink_("cart", "cart") }])) n++;
   });
   return n;
 }
@@ -2466,7 +2471,7 @@ function reviewInvite_(o) {
     if (!o || !o.lineUid || getSettings_().reviewOn === "FALSE") return false;
     const p = PropertiesService.getScriptProperties(), k = "RVI_" + o.orderNo; if (p.getProperty(k)) return true;
     p.setProperty(k, String(Date.now()));
-    return pushTo_(String(o.lineUid), [{ type: "text", text: "【赤貧軍團】取件完成\n訂單編號：" + o.orderNo + "\n感謝您的訂購。歡迎分享使用心得，您的評價是其他車友最好的參考：\n" + LIFF_URL + "#review=" + o.orderNo }]);
+    return pushTo_(String(o.lineUid), [{ type: "text", text: "【赤貧軍團】取件完成\n訂單編號：" + o.orderNo + "\n感謝您的訂購。歡迎分享使用心得，您的評價是其他車友最好的參考：\n" + liffLink_("review", "review=" + o.orderNo) }]);
   } catch (e) { return false; }
 }
 function reviewSubmit_(req) {
@@ -2537,7 +2542,7 @@ function birthdayPush_(uid) {
   const b = birthdayInfo_(); if (!b) return false;
   const p = PropertiesService.getScriptProperties(), k = "BDAY_" + hash_(uid).slice(0, 16) + "_" + today_().slice(0, 4);
   if (p.getProperty(k)) return false; p.setProperty(k, "1");
-  return pushTo_(uid, [{ type: "text", text: "【赤貧軍團】生日快樂\n祝您生日快樂！送上 " + b.label + "，生日當月使用。\n折扣碼：" + b.code + (b.minSpend ? "\n使用條件：消費滿 $" + b.minSpend : "") + "\n\n立即選購：" + LIFF_URL }]);
+  return pushTo_(uid, [{ type: "text", text: "【赤貧軍團】生日快樂\n祝您生日快樂！送上 " + b.label + "，生日當月使用。\n折扣碼：" + b.code + (b.minSpend ? "\n使用條件：消費滿 $" + b.minSpend : "") + "\n\n立即選購：" + liffLink_("birthday") }]);
 }
 function remindBirthdays_() {
   if (!birthdayInfo_()) return 0;
@@ -2570,7 +2575,7 @@ function pushSend_(r) {
   const prod = pid ? rows_("products").map(product_).find(p => p.id === pid) : null;
   if (!text && !prod) throw new Error("請輸入訊息內容或選擇商品");
   const msgs = []; if (text) msgs.push({ type: "text", text: "【赤貧軍團】" + text });
-  if (prod) msgs.push(productFlex_(prod, "推薦商品", ""));
+  if (prod) msgs.push(productFlex_(prod, "推薦商品", "", "push"));
   if (r.test) { const me = users_()[r.me.user] || {}, to = me.lineUid || (json_(PropertiesService.getScriptProperties().getProperty("LINE_USERS"), [])[0] || {}).id;
     if (!to) throw new Error("請先在「我的帳號」綁定 LINE"); if (!pushTo_(to, msgs)) throw new Error("傳送失敗，請確認 LINE 設定"); return { sent: 1, test: true }; }
   const to = segment_(r.segment || {}); if (!to.length) throw new Error("沒有符合條件的會員");
@@ -2600,4 +2605,61 @@ function sharePage_(id) {
     payload: JSON.stringify(Object.assign({ message: "商品分享頁 " + path, content: Utilities.base64Encode(html, Utilities.Charset.UTF_8), branch: "main" }, sha ? { sha: sha } : {})) });
   if (res.getResponseCode() >= 300) throw new Error("分享頁更新失敗 " + res.getResponseCode());
   return url;
+}
+
+
+/* ═════════════ LINE 數據（2026-11-30，比照總覽系統「LINE 數據」）═════════════
+   ① 官方帳號每日統計：insight/followers（好友、可觸及、封鎖）＋ insight/message/delivery（各類訊息送出則數），每天 cron 存一列；缺的日子每次補最多 10 天
+     （insight API 每小時 60 次共用、資料隔天才 ready）
+   ② 圖文選單點擊：LINE API 拿不到 → 每格網址帶 utm_content，track.js 記 cmp 事件 "richmenu:<格>"；客服格是傳訊息，webhook 收到時記一筆
+   ③ 推播成效：各種推播連結帶 utm_medium（push／cart／restock／review／birthday），點進來記 cmp
+   ④ 週報：每週一 10 點後推一則 LINE 摘要給管理者（吃 1 則額度×管理者人數） */
+function cmpLog_(uid, q) {
+  try { const v = "line" + hash_(String(uid || "x")).replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 12), sh = sheet_("traffic");
+    sh.getRange(sh.getLastRow() + 1, 1, 1, SHEETS.traffic.length).setNumberFormat("@").setValues([[ts_(new Date()), v, v, "cmp", "line", "", q, "0", "LINE", "", "手機", ""]]); } catch (e) {}
+}
+function lineStatsSync_() {
+  const have = {}; rows_("linestats").forEach(r => have[String(r.date)] = 1);
+  let n = 0;
+  for (let i = 1; i <= 30 && n < 10; i++) {
+    const d = Utilities.formatDate(new Date(Date.now() - i * 86400000), "Asia/Taipei", "yyyyMMdd"), key = d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6);
+    if (have[key]) continue;
+    n++;
+    try {
+      const f = JSON.parse(lineApi_("insight/followers?date=" + d).getContentText()), m = JSON.parse(lineApi_("insight/message/delivery?date=" + d).getContentText());
+      if (f.status !== "ready") continue;
+      const del = {}; ["broadcast", "targeting", "autoResponse", "welcomeResponse", "chat", "apiBroadcast", "apiPush", "apiMulticast", "apiNarrowcast", "apiReply"].forEach(k => { if (m[k]) del[k] = Number(m[k]); });
+      upsert_("linestats", "date", { date: key, followers: String(f.followers || 0), reach: String(f.targetedReaches || 0), blocks: String(f.blocks || 0), delivery: JSON.stringify(del) });
+    } catch (e) {}
+  }
+  return n;
+}
+const MENU_NAME_ = { shop: "逛賣場", "new": "新品上架", gift: "入會禮", orders: "我的訂單", battery: "電池充電", cs: "聯絡客服" };
+const CMP_NAME_ = { push: "分眾推播", cart: "購物車提醒", restock: "到貨通知", review: "評價邀請", birthday: "生日禮", welcome: "歡迎訊息" };
+function lineDash_(cur, from) {
+  const st = rows_("linestats").map(r => ({ date: String(r.date), followers: Number(r.followers) || 0, reach: Number(r.reach) || 0, blocks: Number(r.blocks) || 0, del: json_(r.delivery, {}) })).sort((a, b) => a.date < b.date ? -1 : 1);
+  const inP = st.filter(x => x.date >= from), before = st.filter(x => x.date < from).slice(-1)[0], last = st.slice(-1)[0];
+  const menu = {}, camp = {};
+  cur.filter(e => e.type === "cmp").forEach(e => { const [m, c] = String(e.q).split(":");
+    if (m === "richmenu") { const k = MENU_NAME_[c] || "其他"; menu[k] = (menu[k] || 0) + 1; } else { const k = CMP_NAME_[m] || m; camp[k] = (camp[k] || 0) + 1; } });
+  const sent = {}; inP.forEach(x => Object.keys(x.del).forEach(k => sent[k] = (sent[k] || 0) + x.del[k]));
+  const SENT_NAME = { apiPush: "自動通知（推播）", apiMulticast: "分眾推播", apiReply: "自動回覆", apiBroadcast: "群發（API）", broadcast: "群發（後台）", targeting: "分眾（後台）", autoResponse: "自動回應", welcomeResponse: "歡迎訊息", chat: "聊天", apiNarrowcast: "分眾（API）" };
+  return { last: last || null, change: last && before ? last.followers - before.followers : null, blocksChange: last && before ? last.blocks - before.blocks : null,
+    series: inP.map(x => ({ k: x.date.slice(5).replace("-", "/"), followers: x.followers, blocks: x.blocks })), quota: lineQuota_(),
+    menu: Object.keys(MENU_NAME_).map(k => [MENU_NAME_[k], menu[MENU_NAME_[k]] || 0]), campaigns: top_(camp, 8),
+    sent: top_(Object.keys(sent).reduce((o, k) => (o[SENT_NAME[k] || k] = sent[k], o), {}), 10), days: inP.length };
+}
+function weeklyReport_() {
+  const now = new Date(), dow = Number(Utilities.formatDate(now, "Asia/Taipei", "u")), h = Number(Utilities.formatDate(now, "Asia/Taipei", "H"));
+  if (dow !== 1 || h < 10) return "skip";
+  const p = PropertiesService.getScriptProperties(), wk = "WREP_" + Utilities.formatDate(now, "Asia/Taipei", "yyyy-MM-dd"); if (p.getProperty(wk)) return "done";
+  p.setProperty(wk, "1");
+  const d = dashboard_({ days: 7 }), k = d.kpi, L = d.line, money = n => "$" + Math.round(n).toLocaleString();
+  const menuTop = L.menu.filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0] + " " + x[1]).join("、") || "無";
+  const text = ["【赤貧軍團】上週營運週報", d.from.replace(/-/g, "/") + "－" + d.to.replace(/-/g, "/"),
+    "訪客 " + k.visitors + " 人・瀏覽 " + k.views + " 次", "訂單 " + k.orders + " 筆・營收 " + money(k.revenue), "新會員 " + k.newMembers + " 人",
+    L.last ? "LINE 好友 " + L.last.followers + " 人" + (L.change !== null ? "（" + (L.change >= 0 ? "+" : "") + L.change + "）" : "") + "・封鎖 " + L.last.blocks : "",
+    "圖文選單點擊：" + menuTop, L.quota.limit > 0 ? "本月訊息額度剩 " + Math.max(0, L.quota.limit - L.quota.used) + " 則" : "",
+    "完整報表：https://linpoyes.github.io/lipo-guide/admin.html"].filter(Boolean).join("\n");
+  return linePush_(text);
 }
