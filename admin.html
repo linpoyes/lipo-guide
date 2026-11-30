@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-+oLXh0ZaReBOmSLgBuYKKfKMYnMcUlHh0kymo6Dhkfc='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-5RTbFBza+YQ0Wpz+vmGrVo4VfafKFAwSR9u8ZViuvzY='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202611301519">
+<meta name="build" content="202611301521">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -283,7 +283,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202611301519"></script>
+<script src="shop-core.js?v=202611301521"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -1306,7 +1306,12 @@ function drawSettings() {
       <div class="f"><label for="sl">LINE 聯絡網址（選填）</label><input id="sl" value="${esc(s.lineUrl)}" placeholder="https://lin.ee/…"><span class="note">訂單完成頁顯示「LINE 聯絡」按鈕</span></div>
       <label class="check"><input type="checkbox" id="sbOn" ${s.shipBarOn ? "checked" : ""}>顯示免運公告條</label>
       <div class="f"><label for="sb">免運公告文字</label><input id="sb" value="${esc(s.shipBar)}" placeholder="空白＝自動顯示「全站滿 $${Number(s.freeShipOver || 0).toLocaleString()} 免運」"><span class="note">賣場上方那一條；空白會依免運門檻自動產生</span></div>
-      <div class="f"><label for="sn">賣場公告（開頁跳出）</label><textarea id="sn" rows="3" placeholder="空白＝不顯示">${esc(s.notice)}</textarea><span class="note">客人打開賣場時跳出一次；改內容會再跳</span></div>
+      <h4 class="ph4">賣場公告</h4>
+      <div class="f"><label for="snt">公告標題</label><input id="snt" value="${esc(s.noticeTitle || "")}" placeholder="例：12 月開賣公告"></div>
+      <div class="f"><label for="sn">公告內容 <button type="button" class="btn ghost" id="snB" style="height:28px;padding:0 10px;font-size:13px;flex:none;margin-left:6px"><b>B</b> 粗體</button></label><textarea id="sn" rows="5" placeholder="可換行分段；選取文字後按 B 變粗體">${esc(s.notice)}</textarea></div>
+      <div class="f"><label>公告圖片</label><div style="display:flex;gap:8px;align-items:center"><input id="sni" value="${esc(s.noticeImg || "")}" placeholder="上傳或貼上圖片網址" style="flex:1;min-width:0"><button type="button" class="btn ghost" id="sniUp" style="flex:none;height:42px">上傳</button></div>
+        ${s.noticeImg ? `<img src="${esc(imgUrl(s.noticeImg, 600))}" alt="" id="sniPrev" style="margin-top:8px;max-width:100%;max-height:180px;border-radius:10px;object-fit:cover">` : '<img alt="" id="sniPrev" hidden style="margin-top:8px;max-width:100%;max-height:180px;border-radius:10px;object-fit:cover">'}</div>
+      <div style="display:flex;gap:8px;margin:-2px 0 10px"><button type="button" class="btn ghost" id="snPrev" style="flex:none;height:40px">預覽公告</button><span class="note" style="align-self:center">開賣場時跳出，8 秒自動關；客人可選「今日不再顯示」</span></div>
       <div class="f"><label for="shw">熱門搜尋</label><input id="shw" value="${esc(s.hotWords || "")}" placeholder="空白＝依品牌與分類自動產生"><span class="note">以逗號分隔，最多顯示 8 個，例：漂移車, JXC, 2S 電池</span></div>
       <label class="check"><input type="checkbox" id="spOn" ${s.pointsOn !== "FALSE" ? "checked" : ""}>會員積分</label>
       <div class="f2"><div class="f"><label for="spR">每消費多少元得 1 點</label><input id="spR" type="number" inputmode="numeric" value="${esc(s.pointRate || 100)}"></div>
@@ -1381,8 +1386,16 @@ function drawSettings() {
       logiFeeCvs: String(Number($("lgFc").value) || 65), logiFeeHome: $("lgFh").value.replace(/[^\d,]/g, "") || "130,170,210,250"}});
     await loadAll(); toast("已儲存"); drawSettings();
   }).catch(err => $("lgErr").textContent = err.message);
+  // 公告：B 粗體（包成 **文字**）、上傳圖片、預覽（同賣場彈窗）
+  $("snB").onclick = () => { const t = $("sn"), a = t.selectionStart, b = t.selectionEnd; if (a === b) return toast("先選取要變粗體的文字");
+    t.setRangeText("**" + t.value.slice(a, b) + "**", a, b, "end"); t.focus(); };
+  $("sniUp").onclick = e => pickFiles("image/*").then(fs => fs[0] && busy(e.target, async () => { const src = await uploadImage(fs[0]); $("sni").value = src; $("sniPrev").src = imgUrl(src, 600); $("sniPrev").hidden = false; toast("圖片已上傳，記得儲存設定"); })).catch(err => toast(err.message));
+  $("snPrev").onclick = () => { if (!$("snt").value.trim() && !$("sn").value.trim() && !$("sni").value.trim()) return toast("尚無公告內容"); noticePopup({title: $("snt").value, text: $("sn").value, img: $("sni").value.trim()}, {preview: true}); };
   $("sSave").onclick = e => busy(e.target, async () => {
-    await admin("admin_saveSettings", {settings: {shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, bankInfo: $("sbk").value.trim().slice(0, 300), homeCod: $("shc").checked ? "TRUE" : "FALSE", transferDays: String(Math.max(1, Math.min(14, Number($("std").value) || 3))),
+    const hadNotice = !!(s.notice || s.noticeTitle || s.noticeImg), emptyNow = !$("snt").value.trim() && !$("sn").value.trim() && !$("sni").value.trim();
+    if (hadNotice && emptyNow && e.target.dataset.confirm !== "1") { e.target.dataset.confirm = "1"; e.target.textContent = "確認清除公告並儲存"; setTimeout(() => { e.target.dataset.confirm = ""; e.target.textContent = "儲存設定"; }, 5000); return; }
+    e.target.dataset.confirm = "";
+    await admin("admin_saveSettings", {settings: {shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, bankInfo: $("sbk").value.trim().slice(0, 300), homeCod: $("shc").checked ? "TRUE" : "FALSE", transferDays: String(Math.max(1, Math.min(14, Number($("std").value) || 3))),
       birthdayCode: $("sbc").value, cartRemindOn: $("sarC").checked ? "TRUE" : "FALSE", joinRemindOn: $("sarJ").checked ? "TRUE" : "FALSE", reviewOn: $("sarR").checked ? "TRUE" : "FALSE", restockOn: $("sarS").checked ? "TRUE" : "FALSE"}});
     await loadAll(); toast("已儲存");
   }).catch(err => $("serr").textContent = err.message);

@@ -115,3 +115,38 @@ document.addEventListener("error", e => {
   img.dataset.retry = "1";
   img.src = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w${m[2]}`;
 }, true);
+
+// 賣場公告彈窗（2026-11-30 照欣瀚賣場的做法）：圖片＋標題＋內文（**粗體**），8 秒自動關（客人碰到或捲動就不關），
+// 底部「今日不再顯示」「確認」。同一則公告按過「今日不再顯示」當天不再跳；內容改了會再跳。後台預覽傳 preview:true（不自動關、不記錄）。
+function noticePopup(n, {preview = false, onClose} = {}) {
+  const title = String(n.title || "").trim(), text = String(n.text || "").trim(), img = String(n.img || "").trim();
+  if (!title && !text && !img) return;
+  const KEY = "cp-notice-hide", sig = title + "|" + text + "|" + img, today = new Date().toLocaleDateString("sv-SE");
+  if (!preview) { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v && v.date === today && v.sig === sig) return; } catch (e) {} }
+  if (document.getElementById("noticePop")) return;
+  if (!document.getElementById("noticeCss")) { const st = document.createElement("style"); st.id = "noticeCss"; st.textContent = `
+.npop2{position:fixed;inset:0;z-index:90;background:rgba(20,18,16,.58);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;transition:opacity .2s}
+.npop2 .nc{position:relative;width:100%;max-width:460px;max-height:88vh;display:flex;flex-direction:column;background:var(--card,#fff);color:var(--text,#222);border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.35);transition:opacity .2s,transform .2s}
+.npop2 .nx{position:absolute;top:12px;right:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:22px;line-height:1}
+.npop2 .nb{overflow-y:auto;-webkit-overflow-scrolling:touch}.npop2 .nb img{display:block;width:100%;height:auto}
+.npop2 .nt{padding:24px 24px 26px;text-align:center}.npop2 .nt.noimg{padding:44px 26px 30px}
+.npop2 .nt h3{margin:0 0 12px;font-size:21px;line-height:1.4;text-wrap:balance}.npop2 .nt h3:last-child{margin:0}
+.npop2 .nt p{margin:0;font-size:16px;line-height:1.85;white-space:pre-wrap;color:var(--dim,#555)}.npop2 .nt p b{color:var(--text,#222)}
+.npop2 .nf{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line,#e5e5e5);flex-shrink:0}
+.npop2 .nf button{border-radius:10px;padding:11px 18px;font-size:15px;font-weight:700;white-space:nowrap}
+.npop2 .nf .h{background:transparent;color:var(--dim,#555);border:1px solid var(--line,#ddd)}.npop2 .nf .ok{background:var(--red,#C9362C);color:#fff;border:0;padding:11px 26px}`; document.head.appendChild(st); }
+  const esc2 = v => String(v).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const rich = t => esc2(t).replace(/\*\*([^*\n][^*]*?)\*\*/g, "<b>$1</b>").replace(/\*\*/g, "");
+  const d = document.createElement("div"); d.id = "noticePop"; d.className = "npop2";
+  d.innerHTML = `<div class="nc" role="dialog" aria-modal="true" aria-label="${esc2(title || "公告")}"><button class="nx" data-nc aria-label="關閉">×</button>
+    <div class="nb">${img ? `<img src="${esc2(imgUrl(img, 1200))}" alt="">` : ""}${title || text ? `<div class="nt${img ? "" : " noimg"}">${title ? `<h3>${esc2(title)}</h3>` : ""}${text ? `<p>${rich(text)}</p>` : ""}</div>` : ""}</div>
+    <div class="nf"><button class="h" data-nh>今日不再顯示</button><button class="ok" data-nc>確認</button></div></div>`;
+  document.body.appendChild(d);
+  let t = null;
+  const done = hide => { clearTimeout(t); if (hide && !preview) try { localStorage.setItem(KEY, JSON.stringify({date: today, sig})); } catch (e) {}
+    d.style.opacity = 0; setTimeout(() => { d.remove(); if (onClose) onClose(); }, 200); };
+  if (!preview) t = setTimeout(() => done(false), 8000);
+  const hold = () => clearTimeout(t);
+  const card = d.querySelector(".nc"); ["pointerdown", "touchstart", "wheel"].forEach(ev => card.addEventListener(ev, hold, {passive: true})); d.querySelector(".nb").addEventListener("scroll", hold, {passive: true});
+  d.onclick = e => { if (e.target.closest("[data-nh]")) return done(true); if (e.target === d || e.target.closest("[data-nc]")) done(false); };
+}
