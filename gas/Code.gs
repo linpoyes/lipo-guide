@@ -121,6 +121,7 @@ function doPost(e) {
     if (a === "memberCenter") return out_(memberCenter_(req));
     if (a === "transferReport") return out_(transferReport_(req));
     if (a === "order") return out_(placeOrder_(req));
+    if (a === "myship") return out_(myship_(req));
     if (a === "adminLine") { const r = adminLine_(req); return out_(r); }
     if (a === "login") { const r = login_(req.user, req.pass); audit_({ user: String(req.user || "").normalize("NFKC").trim(), role: r.role || "" }, r.ok ? "login" : "loginFail", req, null); return out_(r); }
     if (a === "track") return out_(track_(req));
@@ -537,7 +538,9 @@ function placeOrder_(req) {
     cache.put("ord:" + c.phone, String(nPhone + 1), 3600);
     cache.put("ord:all", String(nAll + 1), 600);
     if (req.clientId) cache.put("ordc:" + req.clientId, "1", 3600);
-    if (!online) { lineNotifyOrder_(orderNo, "新訂單通知"); customerOrderNotice_(orderNo); } // 線上付款的單等付款成功才通知
+    if (!online) { // Mac 的賣貨便自動取號 30 分鐘內有上線＝幾分鐘後會再推寄件代碼
+      const msAuto = c.shipMethod === SHIP_CVS && Date.now() - Number(PropertiesService.getScriptProperties().getProperty("MYSHIP_SEEN") || 0) < 1800000;
+      lineNotifyOrder_(orderNo, msAuto ? "新訂單・寄件代碼產生中" : "新訂單通知"); customerOrderNotice_(orderNo); } // 線上付款的單等付款成功才通知
     dropCatalog_(); // 庫存、已售數字變了
     sysLog_("顧客", "customer", "顧客下單", orderNo + "・" + c.name + "・" + q.lines.map(l => String(l.name).replace(/^.*?[｜|]\s*/, "") + "×" + l.qty).join("、") + "・$" + q.total + "（" + PAY_NAME_(pay) + "）", orderNo);
     const res = Object.assign({ ok: true, orderNo: orderNo, total: q.total, payMethod: pay }, offlinePay_({ payMethod: pay, createdAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm") }));
@@ -1703,6 +1706,89 @@ function shipLines_(o) {
   const list = json_(o.shipments, []); if (!list.length) return "";
   const cvs = list[0].sub === "UNIMARTC2C" || list[0].sub === "MYSHIP";
   return (list[0].sub === "MYSHIP" ? "賣貨便寄件代碼：" : cvs ? "交貨便代號：" : "黑貓託運單號：") + list.map(s => s.no).join("、") + (list[0].stage ? "（測試）" : "");
+}
+
+/* ───────────── 賣貨便自動取號（2026-11-30）─────────────
+   賣貨便沒有對外 API，但後台有官方「訂單匯入」（店取＋取貨付款）。使用者 Mac 上的 ~/myship-bot 每幾分鐘：
+     pending → 把待取號的 7-11 單填進官方範例檔匯入、取號 → done 寫回寄件代碼（訂單改已確認＝待寄件，LINE 通知管理者）
+     state   → 同步賣貨便貨態（已寄件／已送達／已取件／取消退回），通知客人
+     fail    → 匯入或取號失敗，通知管理者改用手動
+   金鑰只存在 Mac 的 ~/myship-bot/.key，這裡只放 SHA-256（公開 repo 也無法反推）。
+   注意：賣貨便取號後不能取消，4 天內沒寄出會自動取消；客人在賣場取消的單，不寄就好。 */
+const MYSHIP_KEY_HASH = "fcd2566c4655f9f95aafc658452f78083a3f240a5e821d5b58955c574284a371";
+function myship_(req) {
+  const hex = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(req.key || ""), Utilities.Charset.UTF_8)
+    .map(b => ("0" + (b & 255).toString(16)).slice(-2)).join("");
+  if (hex !== MYSHIP_KEY_HASH) return { ok: false, error: "auth" };
+  const p = PropertiesService.getScriptProperties();
+  p.setProperty("MYSHIP_SEEN", String(Date.now()));
+  const find = no => rows_("orders").find(x => String(x.orderNo) === String(no || ""));
+  if (req.op === "pending") {
+    const since = Date.now() - 10 * 86400000;
+    const list = rows_("orders").filter(o => String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.status) === "新訂單" &&
+      !json_(o.shipments, []).length && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
+      (Date.parse(String(o.createdAt).replace(" ", "T") + ":00+08:00") || 0) > since);
+    return { ok: true, orders: list.map(o => {
+      const f = Object.fromEntries(shipFields_(o)), ship = Math.min(100, Math.max(0, Number(o.shipping) || 0));
+      const goods = json_(o.items, []).map(i => (String(i.name).replace(/^.*?[｜|]\s*/, "") || i.name) + "×" + i.qty).join("、");
+      return { orderNo: String(o.orderNo), name: String(o.name), phone: String(o.phone), store: f["門市店號"], goods: (o.orderNo + "｜" + goods).slice(0, 200),
+        amount: Number(o.total) - ship, ship: ship, date: String(o.createdAt).slice(0, 10).replace(/-/g, "/") };
+    }) };
+  }
+  if (req.op === "active") { // 已自動取號、還沒取件完成的單 → Mac 去賣貨便查貨態
+    const since = Date.now() - 30 * 86400000, out = [];
+    rows_("orders").forEach(o => {
+      if (["已完成", "已取消"].indexOf(String(o.status)) >= 0) return;
+      json_(o.shipments, []).forEach(s => { if (s.sub === "MYSHIP" && s.auto && s.id && !/取件|取消|退/.test(String(s.st)) && (Date.parse(String(s.at).replace(" ", "T") + "+08:00") || 0) > since)
+        out.push({ orderNo: String(o.orderNo), cm: s.id, code: s.no, st: String(s.st) }); });
+    });
+    return { ok: true, orders: out };
+  }
+  if (req.op === "alert") { // Mac 端登入失效等狀況：同一種訊息 6 小時內只通知一次
+    const c = CacheService.getScriptCache(), k = "msal:" + hash_(String(req.msg || "")).slice(0, 10);
+    if (!c.get(k)) { c.put(k, "1", 21600); linePush_("【赤貧軍團】賣貨便自動取號暫停\n" + String(req.msg || "").slice(0, 300)); }
+    return { ok: true };
+  }
+  const o = find(req.orderNo); if (!o) return { ok: false, error: "查無訂單" };
+  if (req.op === "done") {
+    const code = String(req.code || "").replace(/[^0-9A-Za-z]/g, "").slice(0, 20); if (code.length < 8) return { ok: false, error: "代碼格式錯誤" };
+    const cur = json_(o.shipments, []); if (cur.some(s => s.no === code)) return { ok: true, dup: true };
+    const list = cur.concat([{ id: String(req.cm || "").slice(0, 30), no: code, sub: "MYSHIP", at: ts_(new Date()), st: "待寄件", auto: true, due: String(req.due || "").slice(0, 20), cost: logiFee_(true) }]);
+    setOrderField_(String(o.orderNo), Object.assign({ shipments: JSON.stringify(list) }, String(o.status) === "新訂單" ? { status: "已確認" } : {}));
+    sysLog_("賣貨便", "system", "賣貨便取號", o.orderNo + "・" + code + (req.cm ? "・" + req.cm : ""), String(o.orderNo));
+    linePush_(["【赤貧軍團】寄件代碼已產生", "訂單編號：" + o.orderNo, "收件人：" + o.name + "　" + o.phone, "門市：" + String(o.address).replace(/（店號.*?）.*$/, ""),
+      "品名：" + json_(o.items, []).map(i => String(i.name).replace(/^.*?[｜|]\s*/, "") + "×" + i.qty).join("、"), "代收金額：$" + Number(o.total).toLocaleString(),
+      "寄件代碼：" + code, req.due ? "請於 " + req.due + " 前至 7-11 ibon 輸入寄件代碼列印寄件單並寄出，逾期訂單將自動取消。" : "請至 7-11 ibon 輸入寄件代碼列印寄件單後寄出。",
+      "訂單明細：https://linpoyes.github.io/lipo-guide/admin.html#order=" + o.orderNo].join("\n"));
+    return { ok: true };
+  }
+  if (req.op === "fail") {
+    const n = Number(p.getProperty("MSF_" + o.orderNo) || 0) + 1; p.setProperty("MSF_" + o.orderNo, String(n));
+    const msg = String(req.msg || "").slice(0, 200);
+    sysLog_("賣貨便", "system", "賣貨便取號失敗", o.orderNo + "・第 " + n + " 次・" + msg, String(o.orderNo));
+    if (n >= 3 || req.final) { p.setProperty("MSF_" + o.orderNo, "3"); linePushMsg_([shipFlex_(o, "自動取號失敗，請手動建立寄件單")]) || linePush_("【赤貧軍團】自動取號失敗\n訂單編號：" + o.orderNo + "\n原因：" + msg + "\n請至賣貨便手動建立寄件單。"); }
+    return { ok: true, tries: n };
+  }
+  if (req.op === "state") { // 賣貨便貨態：shipped 已寄件／arrived 已送達門市／done 已取件／back 取消或退回
+    const s = String(req.state || ""), list = json_(o.shipments, []), sh = list.find(x => x.sub === "MYSHIP" && (x.no === String(req.code) || x.id === String(req.cm)));
+    if (!sh || ["shipped", "arrived", "done", "back"].indexOf(s) < 0) return { ok: false, error: "查無寄件資料" };
+    const key = "LGN_" + sh.no + "_" + s[0];
+    if (p.getProperty(key)) return { ok: true, dup: true };
+    p.setProperty(key, String(Date.now()));
+    sh.st = { shipped: "已寄件", arrived: "已送達門市", done: "已取件", back: String(req.msg || "取消或退回").slice(0, 40) }[s]; sh.upd = ts_(new Date());
+    const st = String(o.status), upd = { shipments: JSON.stringify(list) };
+    if (s === "done" && st !== "已取消") upd.status = "已完成";
+    if ((s === "shipped" || s === "arrived") && (st === "新訂單" || st === "已確認")) upd.status = "已出貨";
+    setOrderField_(String(o.orderNo), upd);
+    sysLog_("賣貨便", "system", "物流狀態", o.orderNo + "・" + sh.st, String(o.orderNo));
+    const uid = String(o.lineUid || ""), push = t => { if (uid) try { lineApi_("message/push", { to: uid, messages: [{ type: "text", text: t }] }); } catch (e) {} };
+    if (s === "shipped") push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n7-11 賣貨便寄件代碼：" + sh.no + "\n商品送達取貨門市後，將再次通知您。");
+    if (s === "arrived") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") + "\n請於 7 日內攜帶身分證件至門市取貨並付款 $" + Number(o.total).toLocaleString() + "。");
+    if (s === "done") push("【赤貧軍團】取件完成\n訂單編號：" + o.orderNo + "\n感謝您的訂購，期待再次為您服務。");
+    if (s === "back") linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n賣貨便狀態：" + sh.st + "\n寄件代碼：" + sh.no + "\n請確認：https://linpoyes.github.io/lipo-guide/admin.html#order=" + o.orderNo);
+    return { ok: true };
+  }
+  return { ok: false, error: "unknown op" };
 }
 
 
