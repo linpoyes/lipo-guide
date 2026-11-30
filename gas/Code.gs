@@ -2442,8 +2442,14 @@ function withExtras_(list) {
 }
 
 /* ── 到貨通知：售完或即將開賣的商品，會員按「到貨通知我」→ 可以買的時候推一次 LINE ── */
+// 弱掃 2026-12-01：會員寫入動作加頻率上限（同一會員每小時 n 次），避免登入後狂送灌爆試算表
+function memRate_(uid, kind, n) {
+  const c = CacheService.getScriptCache(), k = "mr:" + kind + ":" + hash_(uid).slice(0, 16), v = Number(c.get(k) || 0);
+  if (v >= n) return false; c.put(k, String(v + 1), 3600); return true;
+}
 function restockSub_(req) {
   const m = memberOf_(req.memberToken); if (!m) return { ok: false, error: "請先以 LINE 登入", needLogin: true };
+  if (!memRate_(m.uid, "rs", 30)) return { ok: false, error: "操作過於頻繁，請稍後再試" };
   if (!m.friend) return { ok: false, error: "請先加入赤貧軍團官方帳號好友" };
   const p = rows_("products").map(product_).find(x => x.id === String(req.productId || "")); if (!p) return { ok: false, error: "查無商品" };
   const id = hash_(m.uid + ":" + p.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
@@ -2482,6 +2488,7 @@ function absImg_(src) {
 /* ── 購物車提醒：會員的購物車同步到後端；放了 20 小時沒結帳 → 推一次 LINE（10:00–21:00 才送） ── */
 function cartSync_(req) {
   const m = memberOf_(req.memberToken); if (!m) return { ok: true };
+  if (!memRate_(m.uid, "cs", 120)) return { ok: true };
   const items = (Array.isArray(req.items) ? req.items : []).slice(0, 50).map(i => ({ id: String(i.id || "").slice(0, 20), qty: Math.max(1, Math.min(99, Math.floor(Number(i.qty) || 1))) })).filter(i => /^p[0-9a-z]+$/.test(i.id));
   const cur = rows_("carts").find(x => String(x.uid) === m.uid);
   if (!items.length) { if (cur) remove_("carts", "uid", m.uid); return { ok: true }; }
@@ -2516,6 +2523,7 @@ function reviewInvite_(o) {
 }
 function reviewSubmit_(req) {
   const m = memberOf_(req.memberToken); if (!m) return { ok: false, error: "請先以 LINE 登入", needLogin: true };
+  if (!memRate_(m.uid, "rv", 20)) return { ok: false, error: "操作過於頻繁，請稍後再試" };
   const o = rows_("orders").find(x => String(x.orderNo) === String(req.orderNo || ""));
   if (!o || String(o.lineUid) !== m.uid) return { ok: false, error: "查無訂單" };
   if (String(o.status) !== "已完成") return { ok: false, error: "訂單完成後才能評價" };
@@ -2569,6 +2577,7 @@ function birthdayCheck_(mem) {
 }
 function setBirthday_(req) {
   const m = memberOf_(req.memberToken); if (!m) return { ok: false, error: "請先以 LINE 登入", needLogin: true };
+  if (!memRate_(m.uid, "bd", 5)) return { ok: false, error: "操作過於頻繁，請稍後再試" };
   const md = String(req.md || ""), mm = Number(md.slice(0, 2)), dd = Number(md.slice(3, 5));
   if (!/^\d{2}-\d{2}$/.test(md) || mm < 1 || mm > 12 || dd < 1 || dd > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mm - 1]) return { ok: false, error: "請選擇正確的月份與日期" };
   const r = rows_("members").find(x => String(x.uid) === m.uid);
