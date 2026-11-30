@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-5RTbFBza+YQ0Wpz+vmGrVo4VfafKFAwSR9u8ZViuvzY='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-X49n1cmYNefByXrqGxY1NNrWZjS4WYeig8dJbVRMsbQ='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202611301524">
+<meta name="build" content="202611301530">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -45,6 +45,8 @@ svg{width:20px;height:20px}
 .tabs .wrap{display:flex;gap:4px}
 .tabs button{flex:1 1 0;min-width:0;border:0;border-radius:10px;padding:8px 0;font-size:14px;background:var(--card);color:var(--dim);font-weight:800;white-space:nowrap}
 .tabs button[aria-pressed=true]{background:var(--red);color:#fff}
+.tabs .subnav{margin-top:6px;gap:6px}.tabs .subnav button{flex:0 0 auto;padding:6px 16px;border-radius:999px;font-size:13px;background:transparent;border:1.5px solid var(--line)}
+.tabs .subnav button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 
 h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
@@ -142,7 +144,11 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .splitprev{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 10px}.splitprev:empty{display:none}
 .splitprev div{background:var(--wash);border-radius:10px;padding:8px 12px}.splitprev span{display:block;font-size:12px;color:var(--dim);font-weight:700}.splitprev b{font-size:20px}
 .splitprev small{grid-column:1/-1;font-size:12px;color:var(--faint);line-height:1.5}
-.ph4{margin:16px 0 8px;font-size:15px;border-top:1px solid var(--line);padding-top:14px}
+.ph4{margin:16px 0 8px;font-size:15px;border-top:1px solid var(--line);padding-top:14px}.ph4.first{margin-top:0;border-top:0;padding-top:0}
+details.grp{border-top:1px solid var(--line);padding:4px 0}details.grp:first-child{border-top:0}
+details.grp>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:12px 2px;font-size:16px;font-weight:800;cursor:pointer}
+details.grp>summary::-webkit-details-marker{display:none}details.grp>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);margin-right:6px;transition:transform .2s}
+details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{padding-bottom:10px}
 .dims{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.dims .f{margin-bottom:8px}
 .packres{display:grid;gap:6px;margin-bottom:10px}.packres div{display:flex;justify-content:space-between;gap:10px;border-radius:10px;padding:8px 12px;font-size:14px}
 .packres .ok{background:rgba(31,122,74,.12)}.packres .ok b{color:var(--ok)}.packres .no{background:rgba(179,38,30,.1)}.packres .no b{color:var(--bad)}.packres span{text-align:right;font-weight:700}
@@ -283,13 +289,16 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202611301524"></script>
+<script src="shop-core.js?v=202611301530"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
 let token = lsGet("cp-admin", "") || "";
 // 分級權限：分頁依角色顯示（後端也會擋，這裡只是不顯示用不到的）
-const TABS = [["dash", "儀表板"], ["orders", "訂單"], ["products", "商品"], ["videos", "影片"], ["codes", "折扣碼"], ["push", "推播"], ["report", "報表"], ["audit", "紀錄"], ["settings", "設定"]];
+const TABS = [["dash", "儀表板"], ["orders", "訂單"], ["products", "商品"], ["videos", "影片"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["report", "報表"], ["audit", "紀錄"], ["settings", "設定"]];
+// 2026-11-30 使用者：「太多選項」→ 上排只留 6 組；同組的分頁在下面一排切換（只有一項就不顯示）；操作紀錄收進「設定」
+const GROUPS = [["dash", "儀表板", ["dash"]], ["orders", "訂單", ["orders"]], ["prod", "商品", ["products", "videos"]], ["mkt", "行銷", ["codes", "push"]], ["report", "報表", ["report"]], ["settings", "設定", ["settings"]]];
+const groupOf = t => GROUPS.find(g => g[2].includes(t)) || GROUPS[GROUPS.length - 1];
 const ROLE_NAME = {owner: "超級管理員", staff: "營運", shipper: "出貨", viewer: "報表", custom: "自訂", customer: "顧客", system: "系統"};
 const role = () => (data && data.me && data.me.role) || "owner";
 // 權限（後端 PERMS 為準）：超級管理員全部；其他帳號看 data.me.perms
@@ -343,12 +352,14 @@ async function loadAll() { data = await admin("admin_all", {}, {tries: 3}); lsSe
 async function loadOrders() { const r = await admin("admin_orders", {}, {tries: 3}); orders = r.orders; unclaimed = r.unclaimed || []; }
 
 function drawApp() {
+  if (tab === "audit") tab = "settings", setTab = "audit";
   if (!myTabs().includes(tab)) tab = myTabs()[0];
+  const gs = GROUPS.map(g => [g[0], g[1], g[2].filter(t => myTabs().includes(t))]).filter(g => g[2].length), cg = gs.find(g => g[2].includes(tab)) || gs[0];
   $("app").innerHTML = `<header class="top"><div class="wrap"><img src="badge.png?v=1" alt=""><b>赤貧軍團</b><span>${esc(data.me ? data.me.user : "")}・${ROLE_NAME[role()]}</span>
       <a href="shop.html" target="_blank" rel="noopener">賣場</a><button id="outBtn">登出</button></div></header>
     <nav class="tabs"><div class="wrap">
-      ${TABS.filter(([k]) => myTabs().includes(k))
-        .map(([k, n]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${n}</button>`).join("")}</div></nav>
+      ${gs.map(([k, n, ts]) => `<button data-tab="${ts.includes(tab) ? tab : ts[0]}" aria-pressed="${cg[0] === k}">${n}</button>`).join("")}</div>
+      ${cg[2].length > 1 ? `<div class="wrap subnav">${cg[2].map(t => `<button data-tab="${t}" aria-pressed="${tab === t}">${TABS.find(x => x[0] === t)[1]}</button>`).join("")}</div>` : ""}</nav>
     ${lsGet("cp-default-pw", "") === "1" && role() === "owner" ? '<div class="wrap"><button class="pwwarn" data-gopw>目前為初始密碼，任何人都可能登入，請立即變更 ›</button></div>' : ""}
     <main class="wrap" id="main"></main>`;
   $("outBtn").onclick = logout;
@@ -1289,31 +1300,34 @@ let setTab = sessionStorage.getItem("cp-settab") || "shop";
 function drawSettings() {
   const s = data.settings, isDefault = lsGet("cp-default-pw", "") === "1";
   if (!has("settings") && !has("integrations")) { $("main").innerHTML = accountCard(isDefault); bindAccount(); return; }
-  const subs = [["shop", "賣場", "settings"], ["pay", "金流", "integrations"], ["logi", "物流", "integrations"], ["line", "LINE", "integrations"], ["acct", "帳號", ""]].filter(x => !x[2] || (x[2] === "owner" ? role() === "owner" : has(x[2])));
+  // 2026-11-30 使用者：只用賣貨便取貨付款＋黑貓貨到付款 → 綠界金流／物流兩個子分頁不顯示（程式與金鑰保留備用，要用把下面兩項加回來）
+  const subs = [["shop", "賣場", "settings"], ["line", "LINE", "integrations"], ["acct", "帳號", ""], ["audit", "紀錄", "owner"]].filter(x => !x[2] || (x[2] === "owner" ? role() === "owner" : has(x[2])));
   if (!subs.some(x => x[0] === setTab)) setTab = subs[0][0];
   const st = setTab;
   $("main").innerHTML = `<div class="filters subtabs" style="margin-top:14px">${subs.map(([k, n]) => `<button data-st="${k}" aria-pressed="${st === k}">${n}</button>`).join("")}</div>
     <section data-sec="shop" ${st === "shop" ? "" : "hidden"}><h2>賣場設定</h2><div class="card">
+      <h4 class="ph4 first">營業</h4>
       <label class="check" style="margin-top:0"><input type="checkbox" id="sopen" ${s.ordersOpen ? "checked" : ""}>開放下單</label>
-      <span class="note" style="display:block;margin:-6px 0 8px 28px">未勾選＝商品照常展示，購物車與結帳顯示「尚未開放下單」</span>
-      <div class="f2"><div class="f"><label for="sf">黑貓宅配運費</label><input id="sf" type="number" inputmode="numeric" value="${s.shipFee}"></div>
-        <div class="f"><label for="sc">7-11 店到店運費</label><input id="sc" type="number" inputmode="numeric" value="${s.shipFeeCvs}"></div></div>
-      <label class="check"><input type="checkbox" id="shc" ${s.homeCod === "TRUE" ? "checked" : ""}>黑貓貨到付款（已與黑貓簽代收契約）</label>
-      <span class="note" style="display:block;margin:-6px 0 8px 28px">勾選＝黑貓訂單改由司機代收；未勾選＝客人下單後銀行轉帳</span>
-      <div class="f"><label for="sbk">銀行轉帳資訊（黑貓宅配訂單）</label><textarea id="sbk" rows="3" placeholder="例：&#10;銀行 822 中國信託&#10;帳號 1234-5678-9012&#10;戶名 王小明">${esc(s.bankInfo || "")}</textarea><span class="note">下單完成頁、會員中心、LINE 通知會顯示；空白＝暫停宅配訂單</span></div>
-      <div class="f"><label for="std">轉帳期限（天）</label><input id="std" type="number" inputmode="numeric" value="${esc(s.transferDays || 3)}"><span class="note">期限內未標記已付款，訂單自動取消並退回庫存</span></div>
-      <div class="f"><label for="so">免運門檻</label><input id="so" type="number" inputmode="numeric" value="${s.freeShipOver || ""}" placeholder="不設"><span class="note">折扣後金額達門檻即免運（兩種寄送皆適用）</span></div>
-      <div class="f"><label for="sl">LINE 聯絡網址（選填）</label><input id="sl" value="${esc(s.lineUrl)}" placeholder="https://lin.ee/…"><span class="note">訂單完成頁顯示「LINE 聯絡」按鈕</span></div>
-      <label class="check"><input type="checkbox" id="sbOn" ${s.shipBarOn ? "checked" : ""}>顯示免運公告條</label>
-      <div class="f"><label for="sb">免運公告文字</label><input id="sb" value="${esc(s.shipBar)}" placeholder="空白＝自動顯示「全站滿 $${Number(s.freeShipOver || 0).toLocaleString()} 免運」"><span class="note">賣場上方那一條；空白會依免運門檻自動產生</span></div>
+      <span class="note" style="display:block;margin:-6px 0 8px 28px">未勾選＝商品照常展示，結帳顯示「尚未開放下單」</span>
+      <h4 class="ph4">寄送與運費</h4>
+      <span class="note" style="display:block;margin:-2px 0 10px">一律貨到付款：7-11 於門市取貨時付款，黑貓由司機代收</span>
+      <div class="f2"><div class="f"><label for="sc">7-11 取貨運費</label><input id="sc" type="number" inputmode="numeric" value="${s.shipFeeCvs}"><span class="note">0＝免運</span></div>
+        <div class="f"><label for="sf">黑貓宅配運費</label><input id="sf" type="number" inputmode="numeric" value="${s.shipFee}"><span class="note">每張訂單收一次</span></div></div>
+      ${has("integrations") ? `<div class="f"><label for="shf">黑貓實際運費（含稅）</label><input id="shf" type="number" inputmode="numeric" value="${Math.round((Number(String(s.logiFeeHome || "130").split(",")[0]) || 130) * 1.05)}"><span class="note">黑貓合約價；報表計算物流成本用</span></div>` : ""}
+      <div class="f"><label for="so">免運門檻</label><input id="so" type="number" inputmode="numeric" value="${s.freeShipOver || ""}" placeholder="不設"><span class="note">折扣後金額達門檻，兩種寄送都免運</span></div>
+      <label class="check"><input type="checkbox" id="sbOn" ${s.shipBarOn ? "checked" : ""}>賣場上方顯示運費公告條</label>
+      <div class="f"><label for="sb">公告條文字</label><input id="sb" value="${esc(s.shipBar)}" placeholder="例：7-11 取貨免運"></div>
       <h4 class="ph4">賣場公告</h4>
       <div class="f"><label for="snt">公告標題</label><input id="snt" value="${esc(s.noticeTitle || "")}" placeholder="例：12 月開賣公告"></div>
       <div class="f"><label for="sn">公告內容 <button type="button" class="btn ghost" id="snB" style="height:28px;padding:0 10px;font-size:13px;flex:none;margin-left:6px"><b>B</b> 粗體</button></label><textarea id="sn" rows="5" placeholder="可換行分段；選取文字後按 B 變粗體">${esc(s.notice)}</textarea></div>
       <div class="f"><label>公告圖片</label><div style="display:flex;gap:8px;align-items:center"><input id="sni" value="${esc(s.noticeImg || "")}" placeholder="上傳或貼上圖片網址" style="flex:1;min-width:0"><button type="button" class="btn ghost" id="sniUp" style="flex:none;height:42px">上傳</button></div>
         ${s.noticeImg ? `<img src="${esc(imgUrl(s.noticeImg, 600))}" alt="" id="sniPrev" style="margin-top:8px;max-width:100%;max-height:180px;border-radius:10px;object-fit:cover">` : '<img alt="" id="sniPrev" hidden style="margin-top:8px;max-width:100%;max-height:180px;border-radius:10px;object-fit:cover">'}</div>
       <div style="display:flex;gap:8px;margin:-2px 0 10px"><button type="button" class="btn ghost" id="snPrev" style="flex:none;height:40px">預覽公告</button><span class="note" style="align-self:center">開賣場時跳出，8 秒自動關；客人可選「今日不再顯示」</span></div>
+      <h4 class="ph4">搜尋與聯絡</h4>
       <div class="f"><label for="shw">熱門搜尋</label><input id="shw" value="${esc(s.hotWords || "")}" placeholder="空白＝依品牌與分類自動產生"><span class="note">以逗號分隔，最多顯示 8 個，例：漂移車, JXC, 2S 電池</span></div>
-      <label class="check"><input type="checkbox" id="spOn" ${s.pointsOn !== "FALSE" ? "checked" : ""}>會員積分</label>
+      <div class="f"><label for="sl">LINE 聯絡網址（選填）</label><input id="sl" value="${esc(s.lineUrl)}" placeholder="https://lin.ee/…"><span class="note">訂單完成頁顯示「LINE 聯絡」按鈕</span></div>
+      <h4 class="ph4">會員與優惠</h4>
+      <label class="check" style="margin-top:0"><input type="checkbox" id="spOn" ${s.pointsOn !== "FALSE" ? "checked" : ""}>會員積分</label>
       <div class="f2"><div class="f"><label for="spR">每消費多少元得 1 點</label><input id="spR" type="number" inputmode="numeric" value="${esc(s.pointRate || 100)}"></div>
         <div class="f"><label for="spM">單筆最多折抵 %</label><input id="spM" type="number" inputmode="numeric" value="${esc(s.pointMaxPct || 50)}"></div></div>
       <span class="note" style="display:block;margin:-4px 0 10px">1 點折抵 $1；已付款訂單才給點，取消或付款失敗自動收回</span>
@@ -1370,6 +1384,14 @@ function drawSettings() {
     ${role() === "owner" ? '<h2>帳號與權限</h2><div id="usersBox"><div class="card note">載入中…</div></div>' : ""}</section>`;
   const nc = $("main").querySelector("[data-newcode]");
   if (nc) nc.onclick = () => { tab = "codes"; sessionStorage.setItem("cp-tab", tab); drawApp(); editCode(null); };
+  // 賣場設定分組收合（2026-11-30 使用者：太多選項）：每個小標題變成一組，預設只展開「營業」「寄送與運費」，展開狀態記在本分頁
+  const sc = $("main").querySelector('[data-sec="shop"] > .card');
+  if (sc) { let cur = null, i = 0; const openG = JSON.parse(sessionStorage.getItem("cp-setgrp") || "null") || ["營業", "寄送與運費"];
+    [...sc.children].forEach(el => {
+      if (el.matches("h4.ph4")) { cur = document.createElement("details"); cur.className = "grp"; const n = el.textContent.trim(); cur.open = openG.includes(n); cur.innerHTML = `<summary>${esc(n)}</summary>`; el.replaceWith(cur); i++;
+        cur.addEventListener("toggle", () => sessionStorage.setItem("cp-setgrp", JSON.stringify([...sc.querySelectorAll("details.grp[open] > summary")].map(x => x.textContent)))); }
+      else if (cur && !el.matches(".err,.btns")) cur.append(el);
+    }); }
   $("main").querySelector(".subtabs").onclick = e => { const b = e.target.closest("[data-st]"); if (b) { setTab = b.dataset.st; sessionStorage.setItem("cp-settab", setTab); drawSettings(); } };
   bindAccount(); if (role() === "owner" && st === "acct") drawUsers(); if (st === "line") drawLine(); if (st === "audit" && role() === "owner") drawAudit();
   if (st === "logi") admin("admin_logiStatus", {}, {tries: 2}).then(r => {
@@ -1395,7 +1417,7 @@ function drawSettings() {
     const hadNotice = !!(s.notice || s.noticeTitle || s.noticeImg), emptyNow = !$("snt").value.trim() && !$("sn").value.trim() && !$("sni").value.trim();
     if (hadNotice && emptyNow && e.target.dataset.confirm !== "1") { e.target.dataset.confirm = "1"; e.target.textContent = "確認清除公告並儲存"; setTimeout(() => { e.target.dataset.confirm = ""; e.target.textContent = "儲存設定"; }, 5000); return; }
     e.target.dataset.confirm = "";
-    await admin("admin_saveSettings", {settings: {shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, bankInfo: $("sbk").value.trim().slice(0, 300), homeCod: $("shc").checked ? "TRUE" : "FALSE", transferDays: String(Math.max(1, Math.min(14, Number($("std").value) || 3))),
+    await admin("admin_saveSettings", {settings: {shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
       birthdayCode: $("sbc").value, cartRemindOn: $("sarC").checked ? "TRUE" : "FALSE", joinRemindOn: $("sarJ").checked ? "TRUE" : "FALSE", reviewOn: $("sarR").checked ? "TRUE" : "FALSE", restockOn: $("sarS").checked ? "TRUE" : "FALSE"}});
     await loadAll(); toast("已儲存");
   }).catch(err => $("serr").textContent = err.message);
