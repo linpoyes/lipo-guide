@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-jZ7XkzKMyxy81TCKYCm7s78EGIF0mDrgLdqHzQJ3d90=' 'sha256-muI7iOGdPaimKKDUM2i0vGdZtOlKBaSAAcTu5Sozt+Q='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-oQqXmypTY+XcBjqhXiJQ1fkAJt0thqlQmabBjWH9oDk='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202611301551">
+<meta name="build" content="202611301558">
 <script>
 // 從 LINE 開啟且未登入：在載入任何東西之前就直接跳 LINE 登入（使用者 11-08：從官方 LINE 點進來登入要等）。與 shop.html 下方 lineAuthUrl 同一套參數。
 // 後台 LINE 登入的回呼（state 以 a_ 開頭）也會回到賣場：立刻轉給後台處理
@@ -603,6 +603,10 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 @keyframes spBrush{to{transform:scaleX(1)}}
 @keyframes spFade{to{opacity:1}}
 @keyframes spWave{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* 同一次瀏覽再次開啟／重新整理：快速版（約 0.9 秒） */
+.splash.quick .sp-sun{animation-duration:.5s;animation-delay:0s}.splash.quick .sp-core img{animation-duration:.4s,2.4s;animation-delay:.1s,.6s}
+.splash.quick .sp-name i{animation-duration:.3s}.splash.quick .sp-name i:nth-child(1){animation-delay:.25s}.splash.quick .sp-name i:nth-child(2){animation-delay:.3s}.splash.quick .sp-name i:nth-child(3){animation-delay:.35s}.splash.quick .sp-name i:nth-child(4){animation-delay:.4s}
+.splash.quick .sp-brush{animation-duration:.3s;animation-delay:.45s}.splash.quick .sp-slogan{animation-duration:.3s;animation-delay:.55s}
 @media (prefers-reduced-motion:reduce){.splash *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
 </style>
 </head>
@@ -614,7 +618,7 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   <svg class="sp-wave" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 70 Q75 20 150 70 T300 70 T450 70 T600 70 T750 70 T900 70 T1050 70 T1200 70 T1350 70 T1500 70 T1650 70 T1800 70 T1950 70 T2100 70 T2250 70 T2400 70 V120 H0Z"/></svg>
   <svg class="sp-wave sp-wave2" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 80 Q75 40 150 80 T300 80 T450 80 T600 80 T750 80 T900 80 T1050 80 T1200 80 T1350 80 T1500 80 T1650 80 T1800 80 T1950 80 T2100 80 T2250 80 T2400 80 V120 H0Z"/></svg>
 </div>
-<script>try{if(sessionStorage.getItem("cp-splash")||/[#&](lm|code)=|[?&]code=/.test(location.href))document.getElementById("splash").remove();else sessionStorage.setItem("cp-splash","1")}catch(e){}</script>
+<script>try{var sp=document.getElementById("splash");if(/[#&](lm|code)=|[?&]code=/.test(location.href))sp.remove();else if(sessionStorage.getItem("cp-splash"))sp.className+=" quick";else sessionStorage.setItem("cp-splash","1")}catch(e){}</script>
 <header class="top"><div class="wrap">
   <a class="brand" href="./shop.html"><img src="badge.png?v=1" alt=""><span><b>赤貧軍團</b></span></a>
   <form class="search" id="searchForm" role="search">
@@ -692,9 +696,9 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202611301551"></script>
-<script src="shop-core.js?v=202611301551"></script>
-<script src="tw-zip.js?v=202611301551"></script>
+<script src="track.js?v=202611301558"></script>
+<script src="shop-core.js?v=202611301558"></script>
+<script src="tw-zip.js?v=202611301558"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1724,7 +1728,7 @@ if (lineBack || liffP) {
 }
 function hideSplash() {
   const sp = $("splash"); if (!sp || sp.dataset.out) return; sp.dataset.out = "1";
-  setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); }, Math.max(0, 1700 - performance.now()));
+  setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); }, Math.max(0, (sp.classList.contains("quick") ? 900 : 1700) - performance.now()));
 }
 setTimeout(hideSplash, 6000);
 renderAll();
