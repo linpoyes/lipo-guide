@@ -819,6 +819,7 @@ const ADMIN = {
       status: String(o.status), payStatus: String(o.payStatus), lineName: String(o.lineName || ""), lineUid: String(o.lineUid || ""), payMethod: String(o.payMethod || ""), payFee: Number(o.payFee) || 0,
       feeSrc: String(o.feeSrc || ""), paidAt: String(o.paidAt || ""), vaBank: String(o.vaBank || ""), vaAccount: String(o.vaAccount || ""), vaExpire: String(o.vaExpire || ""), pointsUsed: Number(o.pointsUsed) || 0, shipments: json_(o.shipments, []), logiCost: logiCostOf_(o), payRef: String(o.payRef || ""),
     })).reverse(),
+    unclaimed: unclaimed_(),
   }),
   admin_saveProduct: r => {
     const p = r.product || {};
@@ -1918,6 +1919,22 @@ function logiFee_(cvs, spec, island) {
   const list = String(s.logiFeeHome || "130,170,210,250").split(",").map(Number), i = Math.max(0, ["0001", "0002", "0003", "0004"].indexOf(spec || homeSpec_() || s.logiSize || "0001"));
   return tax((list[i] || list[0] || 130) + (island ? 90 : 0));
 }
+// 賣貨便未取件運費（2026-11-30 使用者）：照賣貨便 2026-08 起的規則，每月前 10 件未取包裹由平台補貼，第 11 件起賣家付一次運費。
+// 未取件＝賣貨便貨態 back 且文字含「未取／退回／退貨」（只寫「取消」的是取號後沒寄出、自動取消，不收費）。月份看貨態時間。
+// 報表把收費的那幾件當成「其他支出」攤到各商品（訂單本身可能已取消或沒付款，不能掛在訂單上）。
+const UNCLAIMED_FREE = 10;
+function unclaimed_() {
+  const by = {};
+  rows_("orders").forEach(o => json_(o.shipments, []).forEach(sh => {
+    if (sh.sub !== "MYSHIP" || sh.stage || !/未取|退回|退貨/.test(String(sh.st || ""))) return;
+    const d = String(sh.upd || o.createdAt).slice(0, 10);
+    (by[d.slice(0, 7)] = by[d.slice(0, 7)] || []).push({ orderNo: String(o.orderNo), date: d, code: String(sh.no || "") });
+  }));
+  const fee = logiFee_(true), out = [];
+  Object.keys(by).forEach(m => by[m].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
+    .forEach((x, i) => out.push(Object.assign(x, { nth: i + 1, cost: i >= UNCLAIMED_FREE ? fee : 0 }))));
+  return out;
+}
 function logiCostOf_(o) {
   const list = json_(o.shipments, []), cvs = String(o.shipMethod) === SHIP_CVS;
   if (list.length) return list.reduce((a, x) => a + (Number(x.cost) || logiFee_(x.sub === "UNIMARTC2C" || x.sub === "MYSHIP")), 0);
@@ -2133,7 +2150,6 @@ function cron_() {
   try { if (!c.get("bday")) { const n = remindBirthdays_(); if (Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H")) >= 10) c.put("bday", "1", 21600); res.bday = n; } } catch (e) { res.bday = String(e.message || e).slice(0, 80); }
   try { res.restock = restockNotify_(); } catch (e) {}
   try { if (!c.get("lstat")) { c.put("lstat", "1", 10800); res.linestats = lineStatsSync_(); } } catch (e) { res.linestats = String(e.message || e).slice(0, 80); }
-  try { res.weekly = weeklyReport_(); } catch (e) { res.weekly = String(e.message || e).slice(0, 80); }
   try { const pp = PropertiesService.getScriptProperties(); if (!pp.getProperty("MIG_SHARE1")) { pp.setProperty("MIG_SHARE1", "1"); res.share = ADMIN.admin_shareAll().pages; } } catch (e) { res.share = String(e.message || e).slice(0, 80); }
   return res;
 }
@@ -2613,7 +2629,7 @@ function sharePage_(id) {
      （insight API 每小時 60 次共用、資料隔天才 ready）
    ② 圖文選單點擊：LINE API 拿不到 → 每格網址帶 utm_content，track.js 記 cmp 事件 "richmenu:<格>"；客服格是傳訊息，webhook 收到時記一筆
    ③ 推播成效：各種推播連結帶 utm_medium（push／cart／restock／review／birthday），點進來記 cmp
-   ④ 週報：每週一 10 點後推一則 LINE 摘要給管理者（吃 1 則額度×管理者人數） */
+   ④ 週報：2026-11-30 使用者說不需要（看後台儀表板就好）→ 排程已拿掉，weeklyReport_ 保留未使用 */
 function cmpLog_(uid, q) {
   try { const v = "line" + hash_(String(uid || "x")).replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 12), sh = sheet_("traffic");
     sh.getRange(sh.getLastRow() + 1, 1, 1, SHEETS.traffic.length).setNumberFormat("@").setValues([[ts_(new Date()), v, v, "cmp", "line", "", q, "0", "LINE", "", "手機", ""]]); } catch (e) {}
