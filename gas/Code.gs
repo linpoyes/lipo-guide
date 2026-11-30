@@ -2643,7 +2643,7 @@ function lineDash_(cur, from) {
   cur.filter(e => e.type === "cmp").forEach(e => { const [m, c] = String(e.q).split(":");
     if (m === "richmenu") { const k = MENU_NAME_[c] || "其他"; menu[k] = (menu[k] || 0) + 1; } else { const k = CMP_NAME_[m] || m; camp[k] = (camp[k] || 0) + 1; } });
   const sent = {}; inP.forEach(x => Object.keys(x.del).forEach(k => sent[k] = (sent[k] || 0) + x.del[k]));
-  const SENT_NAME = { apiPush: "自動通知（推播）", apiMulticast: "分眾推播", apiReply: "自動回覆", apiBroadcast: "群發（API）", broadcast: "群發（後台）", targeting: "分眾（後台）", autoResponse: "自動回應", welcomeResponse: "歡迎訊息", chat: "聊天", apiNarrowcast: "分眾（API）" };
+  const SENT_NAME = { apiPush: "自動通知", apiMulticast: "分眾推播", apiReply: "自動回覆", apiBroadcast: "群發（API）", broadcast: "群發（後台）", targeting: "分眾（後台）", autoResponse: "自動回應", welcomeResponse: "歡迎訊息", chat: "聊天", apiNarrowcast: "分眾（API）" };
   return { last: last || null, change: last && before ? last.followers - before.followers : null, blocksChange: last && before ? last.blocks - before.blocks : null,
     series: inP.map(x => ({ k: x.date.slice(5).replace("-", "/"), followers: x.followers, blocks: x.blocks })), quota: lineQuota_(),
     menu: Object.keys(MENU_NAME_).map(k => [MENU_NAME_[k], menu[MENU_NAME_[k]] || 0]), campaigns: top_(camp, 8),
