@@ -834,13 +834,13 @@ const ADMIN = {
     if (!isNew && u[name].role === "owner" && role !== "owner" && Object.keys(u).filter(n => u[n].role === "owner").length < 2) throw new Error("至少要保留一個超級管理員");
     if (name === r.me.user && role !== "owner") throw new Error("不能降低自己的權限");
     if (pass) { setAdmin_(name, pass, role); if (!isNew) revokeUser_(name); }
-    else { u[name].role = role; saveUsers_(u); }
+    else if (!isNew) { u[name].role = role; saveUsers_(u); } // 新帳號上面 setAdmin_ 已寫入（12-01：u 是舊快照，u[name] 不存在 → Cannot set properties of undefined）
     // 自訂權限：只存合法的項目；改回預設角色就清掉
     const u2 = users_();
     if (role === "custom") u2[name].perms = (Array.isArray(r.perms) ? r.perms : []).filter(k => PERM_KEYS.indexOf(k) >= 0); else delete u2[name].perms;
     if (ADMIN_SAVE_PENDING_ === name) u2[name].pending = true;
     saveUsers_(u2);
-    if (ADMIN_SAVE_PENDING_ === name) { ADMIN_SAVE_PENDING_ = ""; return Object.assign({ name: name }, ADMIN.admin_lineInvite(Object.assign({}, r, { name: name }))); }
+    if (ADMIN_SAVE_PENDING_ === name || (isNew && !pass)) { ADMIN_SAVE_PENDING_ = ""; return Object.assign({ name: name }, ADMIN.admin_lineInvite(Object.assign({}, r, { name: name }))); } // 新帳號一律直接回邀請網址
     return { name: name };
   },
   admin_deleteUser: r => {
@@ -1520,7 +1520,8 @@ function dashboard_(r) {
   if (total > 0) {
     const tsCol = sh.getRange(2, 1, total, 1).getValues();
     let lo = 0; while (lo < total && String(tsCol[lo][0]) < prevFrom) lo++;
-    if (lo < total) ev = sh.getRange(2 + lo, 1, total - lo, SHEETS.traffic.length).getValues().map(a => { const o = {}; SHEETS.traffic.forEach((c, j) => o[c] = String(a[j])); return o; });
+    if (lo < total) ev = sh.getRange(2 + lo, 1, total - lo, SHEETS.traffic.length).getValues().map(a => { const o = {}; SHEETS.traffic.forEach((c, j) => o[c] = String(a[j])); return o; })
+      .filter(o => o.vid.indexOf("pentest") !== 0); // 弱掃腳本（tools/pentest.py）的測試流量不算
   }
   const cur = ev.filter(e => e.ts >= from), prev = ev.filter(e => e.ts < from);
   // 新訪客：全部資料裡第一次出現在本期間（只看保留期間內）
@@ -1573,7 +1574,9 @@ function dashboard_(r) {
   const products = Object.keys(pv).map(k => Object.assign(pv[k], { name: prodName[k] || k })).sort((a, b) => b.views + b.sold * 5 - (a.views + a.sold * 5)).slice(0, 10);
   // 搜尋關鍵字＋搜不到的字（找貨源的線索）
   const sq = {}, zero = {};
-  cur.filter(e => e.type === "search" && e.q).forEach(e => { const q = e.q.toLowerCase().trim(); sq[q] = (sq[q] || 0) + 1; if (e.n === "0") zero[q] = (zero[q] || 0) + 1; });
+  // 熱門搜尋只算像關鍵字的：去掉公式／網址／程式符號與超長字串（12-01 弱掃測試的 =importxml 出現在熱門搜尋）
+  const okQ = q => q.length <= 30 && !/^['=+\-@]|https?:|[<>{}()"\\]/.test(q);
+  cur.filter(e => e.type === "search" && e.q && okQ(e.q.trim())).forEach(e => { const q = e.q.toLowerCase().trim(); sq[q] = (sq[q] || 0) + 1; if (e.n === "0") zero[q] = (zero[q] || 0) + 1; });
   // 轉換漏斗（以工作階段計）
   const st = {}; cur.forEach(e => (st[e.sid] = st[e.sid] || {})[e.type] = 1);
   const sv = Object.keys(st).map(k => st[k]);
