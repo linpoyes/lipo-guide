@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-NKyzChhofSX4Mqv02+8ThhihBtEeth/oteLsg4QwAX8='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-FX7nAzaR4l2Rk4u/QClsUel+vkYoqXc1kw/jFt3QFpA='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011234">
+<meta name="build" content="202612011239">
 <script>
 // 從 LINE 開啟且未登入：在載入任何東西之前就直接跳 LINE 登入（使用者 11-08：從官方 LINE 點進來登入要等）。與 shop.html 下方 lineAuthUrl 同一套參數。
 // 後台 LINE 登入的回呼（state 以 a_ 開頭）也會回到賣場：立刻轉給後台處理
@@ -703,9 +703,9 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612011234"></script>
-<script src="shop-core.js?v=202612011234"></script>
-<script src="tw-zip.js?v=202612011234"></script>
+<script src="track.js?v=202612011239"></script>
+<script src="shop-core.js?v=202612011239"></script>
+<script src="tw-zip.js?v=202612011239"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1054,7 +1054,9 @@ function openProduct(id) {
   pQty = 1;
   let gi = 0;   // 目前第幾張；改數量會重畫整塊，要記住位置，不然會跳回第一張
   const nImg = p.images.length;
-  const imgs = p.images.length ? p.images.map(s => `<img src="${esc(imgUrl(s, BIG_W))}" alt="">`).join("") : `<div class="noimg">${svg(p.category || "all")}</div>`;
+  // 先顯示列表已載入的小圖（快取，立刻出現），大圖載好再換上：避免打開商品頁時大圖還在下載、整塊黑色（2026-12-01 使用者：點進去卡一半）
+  const imgs = p.images.length ? p.images.map(s => { const sm = imgUrl(s, CARD_W), big = imgUrl(s, BIG_W);
+    return `<img src="${esc(sm)}"${big !== sm ? ` data-big="${esc(big)}"` : ""} alt="" decoding="async">`; }).join("") : `<div class="noimg">${svg(p.category || "all")}</div>`;
   const sb = sibs(p);
   const draw = () => {
     const u = unitPrice(p, pQty), out = p.stock === 0, sale = onSale(p), ep = effPrice(p);
@@ -1082,6 +1084,7 @@ function openProduct(id) {
     clearInterval(cdT);
     if (sale && p.saleEnd) cdT = setInterval(() => { const el = $("saleCd"), left = tpe(p.saleEnd) - Date.now(); if (!el || !$("pSheet").classList.contains("open")) return clearInterval(cdT); if (left <= 0) { clearInterval(cdT); draw(); } else el.textContent = cdText(left); }, 1000);
     const g = $("pPanel").querySelector(".gallery");
+    g.querySelectorAll("img[data-big]").forEach(im => { const hi = new Image(); hi.onload = () => { im.src = hi.src; im.removeAttribute("data-big"); }; hi.src = im.dataset.big; });
     g.scrollLeft = gi * gStep(g);
     g.onscroll = () => { const i = Math.round(g.scrollLeft / gStep(g)); if (i !== gi) { gi = i; mark(); } };
     mark();
