@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-O5aefiFD/BVi/Z5CWlsR8wUcAV39sRGIKeA6rDY0Dl4='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-CjZiqoTi92ED1hySCBsnt2uJ+cs+9VdxaZfZ7tHREZQ='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011428">
+<meta name="build" content="202612011531">
 <script>
 // 從 LINE 開啟且未登入：在載入任何東西之前就直接跳 LINE 登入（使用者 11-08：從官方 LINE 點進來登入要等）。與 shop.html 下方 lineAuthUrl 同一套參數。
 // 後台 LINE 登入的回呼（state 以 a_ 開頭）也會回到賣場：立刻轉給後台處理
@@ -703,9 +703,9 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612011428"></script>
-<script src="shop-core.js?v=202612011428"></script>
-<script src="tw-zip.js?v=202612011428"></script>
+<script src="track.js?v=202612011531"></script>
+<script src="shop-core.js?v=202612011531"></script>
+<script src="tw-zip.js?v=202612011531"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -878,7 +878,7 @@ function renderLatest() {
   el.hidden = !ps.length;
   if (!ps.length) return;
   el.innerHTML = `<div class="lh"><b>最新上架</b><button type="button" data-allnew>全部新品 ›</button></div>
-    <div class="lr">${ps.map(p => `<button type="button" class="li" data-id="${esc(p.id)}">${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 200))}" alt="" loading="lazy">` : "<img alt=\"\">"}<i class="nb">NEW</i><div><span>${esc(p.name.replace(/^.*?[｜|]\s*/, "") || p.name)}</span><em>${money(p.price)}</em></div></button>`).join("")}</div>`;
+    <div class="lr">${ps.map(p => `<button type="button" class="li" data-id="${esc(p.id)}">${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 200))}" alt="" loading="lazy">` : "<img alt=\"\">"}<i class="nb">NEW</i><div><span>${esc(p.name.replace(/\s*[｜|]\s*/g, " ") || p.name)}</span><em>${money(p.price)}</em></div></button>`).join("")}</div>`;
   autoSlide(el.querySelector(".lr"));
 }
 // 最新上架自動輪播：每 3.5 秒往右一格、到底回頭；手指／滑鼠放上去就暫停（使用者 2026-11-08：要會動、凸顯）
@@ -939,7 +939,7 @@ function renderReels() {
 // 廣告牆的商品格：熱銷優先、再依後台排序；有影片的格數多時商品格照樣補滿兩列
 function wallTiles(nv) {
   const ps = catalog.products.filter(p => p.stock !== 0 && p.images[0]).sort((a, b) => (b.hot - a.hot) || a.sort - b.sort).slice(0, Math.max(4, 10 - nv * 2));
-  const short = n => n.replace(/^.*?[｜|]\s*/, "") || n;
+  const short = n => n.replace(/\s*[｜|]\s*/g, " ") || n;
   // 手機 3 欄只放 4 格、電腦 5 欄放 8 格：多出來的用 class 藏（不能用 nth-of-type，影片也是 button 會算進去）
   return ps.map((p, i) => `<button type="button" class="wtile${i >= 8 ? " m2 m3" : i >= 4 ? " m2" : ""}" data-pid="${esc(p.id)}"><img src="${esc(imgUrl(p.images[0], CARD_W))}" alt="" loading="lazy">${p.hot ? "<em>熱銷</em>" : isNew(p) ? "<em>新品</em>" : ""}<span>${esc(short(p.name))}　${money(p.price)}</span></button>`).join("");
 }
@@ -1388,7 +1388,7 @@ function ptsRow() {
 const PAY_TXT = o => o.payStatus === "paid" ? "已付款" : o.payMethod === "COD" ? (o.status === "已出貨" ? "已出貨・取貨付款" : "備貨中・取貨付款") : o.payMethod === "Transfer" ? (o.payRef ? "待確認入帳" : "待轉帳") : o.payStatus === "awaiting" ? (o.vaAccount ? "待轉帳" : "待付款") : o.payStatus === "failed" ? "付款失敗" : "未付款";
 function miniCards(ids) {
   const ps = ids.map(id => catalog.products.find(p => p.id === id)).filter(Boolean);
-  return ps.length ? `<div class="mcgrid">${ps.map(p => `<button type="button" data-open="${esc(p.id)}">${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 300))}" alt="" loading="lazy">` : "<i></i>"}<span>${esc(p.name.replace(/^.*?[｜|]\s*/, "") || p.name)}</span><b>${money(p.price)}</b></button>`).join("")}</div>` : "";
+  return ps.length ? `<div class="mcgrid">${ps.map(p => `<button type="button" data-open="${esc(p.id)}">${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 300))}" alt="" loading="lazy">` : "<i></i>"}<span>${esc(p.name.replace(/\s*[｜|]\s*/g, " ") || p.name)}</span><b>${money(p.price)}</b></button>`).join("")}</div>` : "";
 }
 function drawMC() {
   const P = $("mcPanel"), x = "<button class=\"close\" data-close aria-label=\"關閉\">×</button>";

@@ -589,7 +589,7 @@ function placeOrder_(req) {
       const msAuto = c.shipMethod === SHIP_CVS && Date.now() - Number(PropertiesService.getScriptProperties().getProperty("MYSHIP_SEEN") || 0) < 1800000;
       lineNotifyOrder_(orderNo, msAuto ? "新訂單・寄件代碼產生中" : "新訂單通知"); customerOrderNotice_(orderNo); } // 線上付款的單等付款成功才通知
     dropCatalog_(); // 庫存、已售數字變了
-    sysLog_("顧客", "customer", "顧客下單", orderNo + "・" + c.name + "・" + q.lines.map(l => String(l.name).replace(/^.*?[｜|]\s*/, "") + "×" + l.qty).join("、") + "・$" + q.total + "（" + PAY_NAME_(pay) + "）", orderNo);
+    sysLog_("顧客", "customer", "顧客下單", orderNo + "・" + c.name + "・" + q.lines.map(l => String(l.name).replace(/\s*[｜|]\s*/g, " ") + "×" + l.qty).join("、") + "・$" + q.total + "（" + PAY_NAME_(pay) + "）", orderNo);
     const res = Object.assign({ ok: true, orderNo: orderNo, total: q.total, payMethod: pay }, offlinePay_({ payMethod: pay, createdAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm") }));
     if (online) res.pay = ecpayForm_(rows_("orders").find(o => String(o.orderNo) === orderNo), pay);
     return res;
@@ -611,7 +611,7 @@ function offlinePay_(o) {
 function customerOrderNotice_(orderNo) {
   try {
     const o = rows_("orders").find(x => String(x.orderNo) === orderNo); if (!o || !o.lineUid) return;
-    const items = json_(o.items, []).map(i => "・" + String(i.name).replace(/^.*?[｜|]\s*/, "") + " ×" + i.qty).join("\n");
+    const items = json_(o.items, []).map(i => "・" + String(i.name).replace(/\s*[｜|]\s*/g, " ") + " ×" + i.qty).join("\n");
     const tr = String(o.payMethod) === "Transfer";
     const text = ["【赤貧軍團】訂單成立通知", "訂單編號：" + o.orderNo, items, "應付金額：$" + Number(o.total).toLocaleString(),
       tr ? "付款方式：銀行轉帳\n" + String(getSettings_().bankInfo || "").trim() + "\n請於 " + transferDue_(o) + " 前完成轉帳，逾期訂單將自動取消。\n轉帳後請至會員中心「我的訂單」回報帳號後五碼：" + SHOP_PAGE + "#orders"
@@ -1188,7 +1188,7 @@ function linePushMsg_(messages) {
 }
 // 寄件資料（跟後台「寄件資料」同一套欄位）：賣貨便寄件要 收件人／手機／取件門市；黑貓要 收件人／手機／地址
 function shipFields_(o) {
-  const goods = json_(o.items, []).map(i => (String(i.name).replace(/^.*?[｜|]\s*/, "") || i.name) + (i.qty > 1 ? "×" + i.qty : "")).join("、");
+  const goods = json_(o.items, []).map(i => (String(i.name).replace(/\s*[｜|]\s*/g, " ") || i.name) + (i.qty > 1 ? "×" + i.qty : "")).join("、");
   const name = goods.length > 30 ? goods.slice(0, 29) + "…" : goods;
   if (String(o.shipMethod) === SHIP_CVS) {
     const m = String(o.address).match(/^7-11 (.+?)門市（店號 (\w*)）(.*)$/) || [];
@@ -1678,7 +1678,7 @@ function logiCreate_(orderNo, again) {
   if (!cfg.on) throw new Error("綠界物流尚未啟用或寄件人資料不完整（設定 → 物流）");
   const n = Math.max(1, Number(o.packages) || 1), items = json_(o.items, []);
   const amt = Math.max(1, Math.min(20000, Math.round(Number(o.total) / n)));
-  const goods = logiText_(items.map(i => String(i.name).replace(/^.*?[｜|]\s*/, "") + "x" + i.qty).join(" "), 25) || "RC 商品";
+  const goods = logiText_(items.map(i => String(i.name).replace(/\s*[｜|]\s*/g, " ") + "x" + i.qty).join(" "), 25) || "RC 商品";
   const base = { MerchantID: cfg.mid, MerchantTradeDate: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy/MM/dd HH:mm:ss"),
     GoodsAmount: String(amt), GoodsName: goods, SenderName: cfg.sender.name, SenderCellPhone: cfg.sender.phone,
     ReceiverName: String(o.name), ReceiverCellPhone: String(o.phone), ServerReplyURL: EXEC_URL + "?cb=logi", Remark: logiText_(orderNo, 60) };
@@ -1799,7 +1799,7 @@ function myship_(req) {
       (Date.parse(String(o.createdAt).replace(" ", "T") + ":00+08:00") || 0) > since);
     return { ok: true, orders: list.map(o => {
       const f = Object.fromEntries(shipFields_(o)), ship = Math.min(100, Math.max(0, Number(o.shipping) || 0));
-      const goods = json_(o.items, []).map(i => (String(i.name).replace(/^.*?[｜|]\s*/, "") || i.name) + "×" + i.qty).join("、");
+      const goods = json_(o.items, []).map(i => (String(i.name).replace(/\s*[｜|]\s*/g, " ") || i.name) + "×" + i.qty).join("、");
       return { orderNo: String(o.orderNo), name: String(o.name), phone: String(o.phone), store: f["門市店號"], goods: (o.orderNo + "｜" + goods).slice(0, 200),
         amount: Number(o.total) - ship, ship: ship, date: String(o.createdAt).slice(0, 10).replace(/-/g, "/") };
     }) };
@@ -1826,7 +1826,7 @@ function myship_(req) {
     setOrderField_(String(o.orderNo), Object.assign({ shipments: JSON.stringify(list) }, String(o.status) === "新訂單" ? { status: "已確認" } : {}));
     sysLog_("賣貨便", "system", "賣貨便取號", o.orderNo + "・" + code + (req.cm ? "・" + req.cm : ""), String(o.orderNo));
     linePush_(["【赤貧軍團】寄件代碼已產生", "訂單編號：" + o.orderNo, "收件人：" + o.name + "　" + o.phone, "門市：" + String(o.address).replace(/（店號.*?）.*$/, ""),
-      "品名：" + json_(o.items, []).map(i => String(i.name).replace(/^.*?[｜|]\s*/, "") + "×" + i.qty).join("、"), "代收金額：$" + Number(o.total).toLocaleString(),
+      "品名：" + json_(o.items, []).map(i => String(i.name).replace(/\s*[｜|]\s*/g, " ") + "×" + i.qty).join("、"), "代收金額：$" + Number(o.total).toLocaleString(),
       "寄件代碼：" + code, req.due ? "請於 " + req.due + " 前至 7-11 ibon 輸入寄件代碼列印寄件單並寄出，逾期訂單將自動取消。" : "請至 7-11 ibon 輸入寄件代碼列印寄件單後寄出。",
       "訂單明細：https://pianyi.tw/admin.html#order=" + o.orderNo].join("\n"));
     return { ok: true };
@@ -1992,7 +1992,7 @@ function productCarousel_(n) {
   const ps = rows_("products").map(product_).filter(p => p.active && p.stock !== 0 && p.images.length).sort((a, b) => (b.hot - a.hot) || a.sort - b.sort).slice(0, n);
   if (!ps.length) return null;
   const img = src => /^drive:/.test(src) ? "https://lh3.googleusercontent.com/d/" + src.slice(6) + "=w1000" : /^https:/.test(src) ? src : LINE_SITE + src;
-  const short = nm => String(nm).replace(/^.*?[｜|]\s*/, "") || nm;
+  const short = nm => String(nm).replace(/\s*[｜|]\s*/g, " ") || nm;
   const bubble = p => ({ type: "bubble", size: "kilo",
     hero: { type: "image", url: img(p.images[0]), size: "full", aspectRatio: "4:3", aspectMode: "cover", action: { type: "uri", uri: LIFF_URL + UTM + "#p=" + p.id } },
     body: { type: "box", layout: "vertical", spacing: "xs", paddingAll: "14px", contents: [
@@ -2026,7 +2026,7 @@ function welcomeFlex_(name, w) {
     hero: { type: "image", url: LINE_SITE + "media/welcome.jpg?v=2", size: "full", aspectRatio: "3:2", aspectMode: "cover", action: { type: "uri", uri: LIFF_URL + UTM } },
     body: { type: "box", layout: "vertical", contents: body },
     footer: { type: "box", layout: "vertical", spacing: "sm", contents: [
-      btn(w ? "一鍵加入會員・領 " + w.label.replace(/ ?折價券$/, "") : "一鍵加入會員", LIFF_URL + "?utm_source=LINE&utm_medium=join&utm_content=welcome#member", true), btn("先逛逛賣場", LIFF_URL + UTM)] } } };
+      btn(w ? "一鍵加入會員・領 " + w.label.replace(/ ?(折價券|購物金)$/, "") : "一鍵加入會員", LIFF_URL + "?utm_source=LINE&utm_medium=join&utm_content=welcome#member", true), btn("先逛逛賣場", LIFF_URL + UTM)] } } };
 }
 const RICH_VER = "9"; // 9：各格帶 utm_content 記點擊（2026-11-30）
 function lineSetup_() {
@@ -2506,7 +2506,7 @@ function remindCarts_() {
     const at = Number(c.at) || 0; if (c.remindedAt || now - at < 20 * 3600000 || now - at > 72 * 3600000) return;
     const items = json_(c.items, []).filter(i => prods[i.id] && prods[i.id].active && prods[i.id].stock !== 0 && !prods[i.id].preorder); if (!items.length) return;
     upsert_("carts", "uid", { uid: String(c.uid), remindedAt: ts_(new Date()) });
-    const list = items.slice(0, 5).map(i => "・" + String(prods[i.id].name).replace(/^.*?[｜|]\s*/, "") + " ×" + i.qty).join("\n");
+    const list = items.slice(0, 5).map(i => "・" + String(prods[i.id].name).replace(/\s*[｜|]\s*/g, " ") + " ×" + i.qty).join("\n");
     if (pushTo_(String(c.uid), [{ type: "text", text: "【赤貧軍團】購物車提醒\n您的購物車還有商品尚未結帳：\n" + list + (items.length > 5 ? "\n…等 " + items.length + " 項" : "") + "\n\n完成結帳：" + liffLink_("cart", "cart") }])) n++;
   });
   return n;
