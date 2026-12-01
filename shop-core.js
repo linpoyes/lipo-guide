@@ -63,6 +63,9 @@ function zhe(part, whole) {
 function imgUrl(src, w = 800) {
   if (!src) return "";
   if (src.startsWith("drive:")) return `https://lh3.googleusercontent.com/d/${src.slice(6)}=w${w}`;
+  // 放在網站上的商品圖（2026-12-01）：列表、縮圖用 640px 小圖（media/<資料夾>/s/），商品頁大圖才用原圖
+  const m = src.match(/^(media\/(?:wnf)\/)([^/]+\.jpg)$/);
+  if (m && w <= 700) return m[1] + "s/" + m[2];
   return src;
 }
 function videoInfo(src) {

@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-0kVSUvX6dFHG8DOjnwGus+U8xnITvepikoDM9QnjxnU=' 'sha256-R2JZvuXV1PwBjnhp7rsDRD6wy4JfSAKXlmTowpRQ3LQ='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-0kVSUvX6dFHG8DOjnwGus+U8xnITvepikoDM9QnjxnU=' 'sha256-+POH2hsNEMvK3B3SSnt3Wbr5JnrgDMPJc8MluP+iw+4='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011208">
+<meta name="build" content="202612011226">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>赤貧軍團｜RC 鋰電池充電</title>
 <meta name="description" content="鋰電池充電計算、電壓對照、保養與安全知識。">
@@ -247,7 +247,7 @@ dd small{display:block;color:var(--dim);font-size:15px}
 .key .big{font-size:28px;font-weight:800;color:var(--ok);white-space:nowrap}
 .key .big small{font-size:15px;color:var(--dim);font-weight:600}
 
-/* 頁尾：主名「赤貧軍團」最大，下方一行「欣群企業 ｜ 欣瀚資訊」（使用者 2026-10-30 定） */
+/* 頁尾：主名「赤貧軍團」最大，下方一行「欣瀚資訊」（2026-12-01 使用者：拿掉欣群企業） */
 footer{margin:48px 0 0;padding:34px 0 calc(30px + env(safe-area-inset-bottom));border-top:1px solid var(--line);text-align:center}
 footer .team{display:flex;align-items:center;justify-content:center;gap:14px;font-size:28px;font-weight:900;line-height:1.2;color:var(--text);letter-spacing:.3em}
 footer .team span{margin-right:-.3em;white-space:nowrap}
@@ -587,7 +587,7 @@ input,select,textarea{font-size:max(16px,1em)}
 <footer>
   <img class="emblem" src="badge.png?v=1" alt="赤貧軍團" width="96" height="96">
   <div class="team"><span>赤貧軍團</span></div>
-  <div class="brand"><span class="g">欣群企業</span><i></i><span class="sv">欣瀚資訊</span></div>
+  <div class="brand"><span class="sv">欣瀚資訊</span></div>
 </footer>
 </div>
 
@@ -761,9 +761,9 @@ syncNav();
 </script>
 <script>
 // 開場動畫（同賣場）：頁面載好且至少播 1.7 秒（同一次瀏覽再開＝快速版 0.9 秒）才淡出；最久 4 秒
-(function(){var sp=document.getElementById("splash");if(!sp)return;var go=function(){if(sp.dataset.out)return;sp.dataset.out="1";setTimeout(function(){sp.classList.add("out");setTimeout(function(){sp.remove()},500)},Math.max(0,(sp.classList.contains("quick")?900:1700)-performance.now()))};
+(function(){var sp=document.getElementById("splash");if(!sp)return;var go=function(){if(sp.dataset.out)return;sp.dataset.out="1";setTimeout(function(){sp.classList.add("out");setTimeout(function(){sp.remove()},500)},Math.max(0,(sp.classList.contains("quick")?500:1500)-performance.now()))};
 if(document.readyState==="complete")go();else addEventListener("load",go);setTimeout(go,4000)})();
 </script>
-<script src="track.js?v=202612011208"></script>
+<script src="track.js?v=202612011226"></script>
 </body>
 </html>

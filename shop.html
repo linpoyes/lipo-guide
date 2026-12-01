@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-uopOf2b6TZRkchwMA9hErVO6F6EdOJ//ptxu5Ltdun0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-NKyzChhofSX4Mqv02+8ThhihBtEeth/oteLsg4QwAX8='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011208">
+<meta name="build" content="202612011226">
 <script>
 // 從 LINE 開啟且未登入：在載入任何東西之前就直接跳 LINE 登入（使用者 11-08：從官方 LINE 點進來登入要等）。與 shop.html 下方 lineAuthUrl 同一套參數。
 // 後台 LINE 登入的回呼（state 以 a_ 開頭）也會回到賣場：立刻轉給後台處理
@@ -687,8 +687,8 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   <div class="team"><span>赤貧軍團</span></div>
   <div class="fslogan">便宜治百病</div>
   <a class="fstore" href="https://www.google.com/maps/search/?api=1&amp;query=330%E6%A1%83%E5%9C%92%E5%B8%82%E6%A1%83%E5%9C%92%E5%8D%80%E7%A6%8F%E6%9E%97%E8%A1%9731%E8%99%9F" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7.2 7-12a7 7 0 0 0-14 0c0 4.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>店面　330 桃園市桃園區福林街 31 號</a>
-  <div class="brandline"><span class="g">欣群企業</span><i></i><span class="s">欣瀚資訊</span></div>
-  <nav class="flinks"><a href="./">鋰電池充電</a><button type="button" id="lookBtn">訂單查詢</button></nav>
+  <div class="brandline"><span class="s">欣瀚資訊</span></div>
+  <nav class="flinks"><a href="./">鋰電池充電</a></nav>
 </footer>
 
 <button class="cartbtn cartfab totop" id="toTop" aria-label="回到最上面" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -704,9 +704,9 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612011208"></script>
-<script src="shop-core.js?v=202612011208"></script>
-<script src="tw-zip.js?v=202612011208"></script>
+<script src="track.js?v=202612011226"></script>
+<script src="shop-core.js?v=202612011226"></script>
+<script src="tw-zip.js?v=202612011226"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1429,17 +1429,26 @@ function favRecent(full) {
   const f = lsGet("cp-fav", []), r = lsGet("cp-recent", []);
   return (f.length ? `<h4 class="mch">我的收藏</h4>${miniCards(f)}` : full ? '<div class="empty">還沒有收藏商品，在商品頁點愛心即可收藏</div>' : "") + (r.length ? `<h4 class="mch">最近瀏覽</h4>${miniCards(r.slice(0, 6))}` : "");
 }
+// 會員中心（2026-12-01 使用者：載入要 5 秒）：上次的資料存本機，打開立刻顯示、背景更新；開頁後先在背景預載
+const MC_KEY = "cp-mc";
+function mcCached() { const c = lsGet(MC_KEY, null); return c && c.tok === memTok && Date.now() - c.at < 7 * 86400000 ? c.d : null; }
+let mcPending = null;
+function mcFetch() {
+  if (!memTok) return Promise.reject(new Error("請先以 LINE 登入"));
+  return mcPending || (mcPending = api({action: "memberCenter", memberToken: memTok}, {tries: 2}).then(r => { mcData = r; lsSet(MC_KEY, {tok: memTok, at: Date.now(), d: r}); return r; }).finally(() => { mcPending = null; }));
+}
 async function openMember(tab) {
   if (tab) mcTab = tab;
+  if (!mcData && member) mcData = mcCached();
   drawMC(); openSheet("mcSheet");
   if (!member) return;
-  try { const r = await api({action: "memberCenter", memberToken: memTok}, {tries: 2}); mcData = r; drawMC(); drawMemBtn(); }
+  try { await mcFetch(); if ($("mcSheet").classList.contains("open")) drawMC(); drawMemBtn(); }
   catch (e) { if (/登入/.test(e.message)) { memTok = ""; member = null; lsSet("cp-mem", ""); drawMemBtn(); drawMC(); } else toast(e.message); }
 }
 $("mcPanel").onclick = e => {
   const t = e.target.closest("[data-mct]"); if (t) { mcTab = t.dataset.mct; drawMC(); return; }
   const lg = e.target.closest("[data-login]"); if (lg) return lineLogin(lg);
-  if (e.target.closest("[data-logout]")) { memTok = ""; member = null; mcData = null; lsSet("cp-mem", ""); drawMemBtn(); close("mcSheet"); toast("已登出"); return; }
+  if (e.target.closest("[data-logout]")) { memTok = ""; member = null; mcData = null; lsSet("cp-mem", ""); lsSet("cp-mc", null); drawMemBtn(); close("mcSheet"); toast("已登出"); return; }
   const rc = e.target.closest("[data-recheck]"); if (rc) { busy(rc, async () => { await loadMember(); drawMemBtn(); openMember(); }); return; }
   const op = e.target.closest("[data-open]"); if (op) { close("mcSheet"); openProduct(op.dataset.open); return; }
   const uc = e.target.closest("[data-usecode]");
@@ -1500,7 +1509,7 @@ $("lPanel").addEventListener("submit", e => {
       (r.pay && r.pay.bankInfo ? `<div class="tbox" style="margin-top:10px">${r.pay.bankInfo.split(/\n+/).filter(Boolean).map(l => `<p>${esc(l)}</p>`).join("")}<p class="due">請於 ${esc(r.pay.payDue)} 前轉帳 ${money(o.total)}</p></div>` : "");
   }).catch(err => { $("lkRes").innerHTML = `<div class="msg bad">${esc(err.message)}</div>`; });
 });
-$("lookBtn").onclick = $("ordBtn").onclick = () => member ? openMember("orders") : openLookup();
+$("ordBtn").onclick = () => member ? openMember("orders") : openLookup();
 drawMemBtn();
 /* 入會引導（2026-11-09 使用者：從網址進來的要直接加入 LINE 官方與會員）
    LINE 內建瀏覽器本來就會自動登入；其他瀏覽器（IG、FB、Google、直接輸入網址）未登入時，逛 4 秒或往下捲就跳出入會視窗：
@@ -1749,7 +1758,7 @@ if (lineBack || liffP) {
 }
 function hideSplash() {
   const sp = $("splash"); if (!sp || sp.dataset.out) return; sp.dataset.out = "1";
-  setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); }, Math.max(0, (sp.classList.contains("quick") ? 900 : 1700) - performance.now()));
+  setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 500); }, Math.max(0, (sp.classList.contains("quick") ? 500 : 1500) - performance.now()));
 }
 setTimeout(hideSplash, 6000);
 renderAll();
@@ -1768,6 +1777,7 @@ api(null, {tries: 3, timeout: 45000}).then(async d => {
   if (!((lineBack || liffOk) && member)) await loadMember(); // 登入回來時會員資料已隨登入結果帶回，不必再查
   drawMemBtn();
   if (catalog && !catalog.products.length) renderList(); // 即將開賣區塊依會員狀態換文字
+  if (member) { mcData = mcData || mcCached(); setTimeout(() => mcFetch().catch(() => {}), 1500); } // 會員中心背景預載
   if ((lineBack || liffOk) && member) toast(member.friend ? "登入成功，歡迎 " + (member.name || "會員") : "登入成功，加入官方帳號好友即可下單");
   if (lineBack && member && !lsGet("cp-afterlogin", "") && !/^#(member|orders|coupons|new|cart|lookup|p=.*|review=.*)$/.test(location.hash)) openMember("coupons"); // 登入完直接看到入會禮與會員權益
   if (lsGet("cp-afterlogin", "") && cart.length) { lsSet("cp-afterlogin", ""); step = "form"; drawCart(); openSheet("cSheet"); refreshQuote(); }
