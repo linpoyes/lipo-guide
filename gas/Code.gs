@@ -652,7 +652,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
   ["營運總覽", [["dash", "儀表板", ["admin_dashboard"]], ["report", "報表", ["admin_orders", "admin_expenses"]], ["expense", "登錄支出", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense"]]]],
-  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_setTracking", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch"]],
+  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_setTracking", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
@@ -775,6 +775,13 @@ const ADMIN = {
   },
   admin_logiCreate: r => ({ shipments: logiCreate_(String(r.orderNo), !!r.again) }),
   admin_logiPrint: r => logiPrint_(String(r.orderNo)),
+  // 賣貨便官方寄件單（10×14cm，含寄件 QR）：Mac 取號後自動產生 PDF 存雲端硬碟，這裡回傳給後台列印，貼包裹直接到 7-11 櫃台寄
+  admin_myshipLabel: r => {
+    const o = rows_("orders").find(x => String(x.orderNo) === String(r.orderNo)); if (!o) throw new Error("查無訂單");
+    const sh = json_(o.shipments, []).filter(x => x.auto && x.label);
+    if (!sh.length) throw new Error("寄件單產生中，請 5 分鐘後再試");
+    return { files: sh.map(x => ({ no: x.no, b64: Utilities.base64Encode(DriveApp.getFileById(x.label).getBlob().getBytes()) })) };
+  },
   admin_logiPrintBatch: r => logiPrintBatch_((r.orderNos || []).map(String)),
   admin_logiStatus: () => ({ logi: logiCfg_().public }),
   // 用正式商店代號送一張「故意缺門市」的單：只看綠界回什麼錯（金鑰錯／未開通物流／參數錯），不會真的成立
@@ -1811,7 +1818,7 @@ function myship_(req) {
     rows_("orders").forEach(o => {
       if (["已完成", "已取消"].indexOf(String(o.status)) >= 0) return;
       json_(o.shipments, []).forEach(s => { if (s.sub === "MYSHIP" && s.auto && s.id && !/取件|取消|退/.test(String(s.st)) && (Date.parse(String(s.at).replace(" ", "T") + "+08:00") || 0) > since)
-        out.push({ orderNo: String(o.orderNo), cm: s.id, code: s.no, st: String(s.st) }); });
+        out.push({ orderNo: String(o.orderNo), cm: s.id, code: s.no, st: String(s.st), label: !!s.label }); });
     });
     return { ok: true, orders: out };
   }
@@ -1829,8 +1836,19 @@ function myship_(req) {
     sysLog_("賣貨便", "system", "賣貨便取號", o.orderNo + "・" + code + (req.cm ? "・" + req.cm : ""), String(o.orderNo));
     linePush_(["【赤貧軍團】寄件代碼已產生", "訂單編號：" + o.orderNo, "收件人：" + o.name + "　" + o.phone, "門市：" + String(o.address).replace(/（店號.*?）.*$/, ""),
       "品名：" + json_(o.items, []).map(i => String(i.name).replace(/\s*[｜|]\s*/g, " ") + "×" + i.qty).join("、"), "代收金額：$" + Number(o.total).toLocaleString(),
-      "寄件代碼：" + code, req.due ? "請於 " + req.due + " 前至 7-11 ibon 輸入寄件代碼列印寄件單並寄出，逾期訂單將自動取消。" : "請至 7-11 ibon 輸入寄件代碼列印寄件單後寄出。",
+      "寄件代碼：" + code, (req.due ? "請於 " + req.due + " 前寄出，逾期訂單將自動取消。" : "") + "可直接列印寄件單貼在包裹上，到 7-11 櫃台寄件（或至 ibon 輸入寄件代碼列印）。",
+      "列印寄件單：https://pianyi.tw/admin.html?openExternalBrowser=1#label=" + o.orderNo,
       "訂單明細：https://pianyi.tw/admin.html#order=" + o.orderNo].join("\n"));
+    return { ok: true };
+  }
+  if (req.op === "label") { // Mac 從賣貨便產生的官方寄件單 PDF → 存媒體資料夾（只有擁有者可讀），記在 shipments[].label
+    const code = String(req.code || ""), list = json_(o.shipments, []), sh = list.find(x => x.no === code && x.auto);
+    if (!sh) return { ok: false, error: "no shipment" };
+    const bytes = Utilities.base64Decode(String(req.pdf || "")); if (bytes.length < 1000 || bytes.length > 5000000) return { ok: false, error: "pdf size" };
+    const folder = DriveApp.getFolderById(p.getProperty("MEDIA_FOLDER"));
+    if (sh.label) try { DriveApp.getFileById(sh.label).setTrashed(true); } catch (e) {}
+    sh.label = folder.createFile(Utilities.newBlob(bytes, "application/pdf", "賣貨便寄件單-" + code + ".pdf")).getId();
+    setOrderField_(String(o.orderNo), { shipments: JSON.stringify(list) });
     return { ok: true };
   }
   if (req.op === "fail") {
@@ -2204,7 +2222,7 @@ const AUDIT_NAME = {
   login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
-  admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_logiPrint: "列印託運單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出",
+  admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出",
   admin_deleteExpense: "刪除支出", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };

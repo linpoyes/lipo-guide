@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-8RvJeYAVoHS/6AE1IpXbYkFyy4+CO0wsa3LPnNu3Ejw='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-d59BVXLHuUPYUqPl3NruuDumPyj7n5Way/WctcxlCcw='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011537">
+<meta name="build" content="202612011546">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -292,7 +292,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612011537"></script>
+<script src="shop-core.js?v=202612011546"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -547,7 +547,7 @@ function trackBlock(o) {
   // 賣貨便自動取號的單：代碼與貨態都由系統維護，只顯示不給改（手動「更新」會蓋掉追蹤貨態用的資料）
   const auto = list.filter(x => x.auto);
   if (auto.length) return `<div class="ship"><div class="hd"><span>賣貨便寄件代碼</span></div>
-    ${auto.map(x => `<div class="trk"><b style="font-size:20px;letter-spacing:.04em">${esc(x.no)}</b><button class="btn" data-copy="${esc(x.no)}">複製</button></div>
+    ${auto.map(x => `<div class="trk"><b style="font-size:20px;letter-spacing:.04em">${esc(x.no)}</b><button class="btn" data-copy="${esc(x.no)}">複製</button><button class="btn ink" data-label>列印寄件單</button></div>
     <span class="note" style="display:block;margin-top:4px">${esc(x.st || "待寄件")}${x.due && !/寄件|送達|取件/.test(x.st || "") ? `・請於 ${esc(x.due)} 前至 7-11 ibon 列印寄出` : ""}</span>`).join("")}</div>`;
   return `<div class="ship"><div class="hd"><span>${cvs ? "賣貨便寄件代碼" : "黑貓託運單號"}</span></div>
     <div class="trk"><input id="trkIn" value="${esc(list.map(x => x.no).join(" "))}" placeholder="${cvs ? "賣貨便寄件代碼" : "託運單號"}（多件以空白分隔）" autocomplete="off">
@@ -567,6 +567,18 @@ async function copyText(t) {
 // LINE／FB／IG 內建瀏覽器不支援列印（window.print 沒反應）→ 改用 Safari／Chrome 開同一頁再印（LINE 認 ?openExternalBrowser=1）
 const IN_APP = /\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent);
 function extOpen(hash) { toast("LINE 內無法列印，改用瀏覽器開啟"); setTimeout(() => { location.href = location.pathname + "?openExternalBrowser=1" + (hash || ""); }, 600); }
+// 賣貨便官方寄件單 PDF（10×14cm）：印出來貼包裹，直接到 7-11 櫃台寄
+async function printLabel(no, btn) {
+  if (IN_APP) return extOpen("#label=" + no);
+  const w = btn ? window.open("", "_blank") : null; // 先開分頁才不會被擋（要在點擊當下開）
+  try {
+    const r = await admin("admin_myshipLabel", {orderNo: no}, {tries: 2});
+    r.files.forEach((f, i) => {
+      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))], {type: "application/pdf"}));
+      if (i === 0 && w) w.location = url; else if (i === 0) location.href = url; else window.open(url, "_blank");
+    });
+  } catch (e) { if (w) w.close(); toast(e.message); }
+}
 function printSlip(o) {
   if (IN_APP) return extOpen("#slip=" + o.orderNo);
   const cvs = o.shipMethod.startsWith("7-11"), f = shipFields(o);
@@ -613,6 +625,7 @@ function openOrder(no) {
   $("mPanel").onclick = e => {
     if (e.target.closest("[data-x]")) return closeModal();
     if (e.target.closest("[data-print]")) return printSlip(o);
+    const lb = e.target.closest("[data-label]"); if (lb) return printLabel(o.orderNo, lb);
     const cpb = e.target.closest("[data-copy]"); if (cpb) return copyText(cpb.dataset.copy).then(() => toast("已複製"));
     const lc = e.target.closest("[data-logi]");
     if (lc && lc.dataset.logi === "again" && lc.dataset.c !== "1") { lc.dataset.c = "1"; lc.textContent = "確認重新建單"; return; }
@@ -1516,6 +1529,8 @@ async function openFromHash() {
     try { postForm(await admin("admin_logiPrint", {orderNo: pm[1]}, {tries: 2})); return; } catch (e) { toast(e.message); drawApp(); }
   }
   if (location.hash === "#tab=report") { history.replaceState(null, "", location.pathname); tab = "report"; drawApp(); return; }
+  const lm = location.hash.match(/^#label=(\w+)/);
+  if (lm) { history.replaceState(null, "", location.pathname); tab = "orders"; drawApp(); return printLabel(lm[1]); }
   const sm = location.hash.match(/^#slip=(\w+)/), m = location.hash.match(/^#(?:order|slip)=(\w+)/); if (!m) return;
   history.replaceState(null, "", location.pathname);
   tab = "orders"; drawApp(); if (!orders) await loadOrders();
