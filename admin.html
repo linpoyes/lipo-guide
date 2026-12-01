@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-sl0zRVrvbs9o6LwCT8TmjwPO+DZKdLsE/Pq3sZAuzeU='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-cicBVCpcER9naMQBceZjuj/FnL/2GF3VVcYUDdQ10ww='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011637">
+<meta name="build" content="202612011653">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -200,6 +200,10 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 .hbr,.fr{display:grid;grid-template-columns:78px minmax(0,1fr) 74px;align-items:center;gap:8px;font-size:13px;font-weight:700}
 .hbr span,.fr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hbr i,.fr i{height:12px;border-radius:6px;background:var(--wash);overflow:hidden}.hbr b,.fr b{display:block;height:100%;border-radius:6px}
+.fbposts{display:grid;gap:8px}.fbposts a{display:flex;gap:10px;align-items:center;color:inherit;text-decoration:none;padding:6px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.fbposts img,.fbposts i{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none;background:var(--line)}.fbposts p{margin:0;min-width:0;display:grid;gap:2px}
+.fbposts b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fbposts small,.fbposts span{font-size:12px;color:var(--dim)}.fbposts em{font-style:normal;font-weight:700;color:var(--text)}
+@media (min-width:900px){.fbposts{grid-template-columns:1fr 1fr}}
 .fr i{height:20px}.fr b{background:linear-gradient(90deg,#C9362C,#D9774E)}
 .hbr em,.fr em{font-style:normal;text-align:right;font-weight:900}.hbr small,.fr small{display:block;color:var(--faint);font-size:11px}
 .donut{display:flex;align-items:center;gap:14px}.donut svg{width:120px;height:120px;flex:none}.donut .dn{fill:var(--text);font-size:15px;font-weight:900}
@@ -292,7 +296,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612011637"></script>
+<script src="shop-core.js?v=202612011653"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -486,6 +490,15 @@ async function drawDash() {
       <div class="card dc"><h3>圖文選單點擊</h3>${hbars(L.menu, " 次", "#06C755")}</div>
       <div class="card dc"><h3>推播點擊進站</h3>${L.campaigns.length ? hbars(L.campaigns, " 次", "#C9362C") : '<div class="note">尚無資料</div>'}
         <h4>訊息送出</h4>${L.sent.length ? hbars(L.sent, " 則", "#4A6FB5") : '<div class="note">尚無資料</div>'}</div>` : "")(d.line)}
+      ${(F => F ? `<div class="card dc wide"><h3>FB 粉絲專頁 <span class="note">${F.last ? `統計至 ${esc(F.last.date.slice(5).replace("-", "/"))}・每 3 小時更新` : "統計中"}</span></h3>
+        <div class="kpis lk">
+          ${card("追蹤者", F.last ? F.last.follows.toLocaleString() : "—", F.change !== null ? delta(F.last.follows, F.last.follows - F.change) : "", `本期新追蹤 ${F.kpi.newFollows.toLocaleString()}`)}
+          ${card("觸及人數", F.kpi.reach.toLocaleString(), delta(F.kpi.reach, F.prev.reach), "每日不重複人數合計")}
+          ${card("內容瀏覽", F.kpi.views.toLocaleString(), delta(F.kpi.views, F.prev.views), `互動 ${F.kpi.engage.toLocaleString()}・互動率 ${F.kpi.views ? (F.kpi.engage / F.kpi.views * 100).toFixed(1) : 0}%`)}
+          ${card("從 FB 進賣場", F.visits.toLocaleString(), delta(F.visits, F.visitsPrev), `粉專頁面瀏覽 ${F.kpi.pageViews.toLocaleString()}${F.orders ? `・下單 ${F.orders}` : ""}`)}</div>
+        ${F.series.length > 1 ? `<h4>觸及與互動走勢 <span class="lg"><i style="background:#1877F2"></i>觸及<i style="background:#C9362C"></i>互動</span></h4>${lineChart(F.series, ["reach", "engage"], ["#1877F2", "#C9362C"])}` : ""}
+        ${F.posts.length ? `<h4>最近貼文成效</h4><div class="fbposts">${F.posts.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${p.pic ? `<img src="${esc(p.pic)}" alt="" loading="lazy">` : "<i></i>"}<p><b>${esc(p.msg.split("\n")[0] || "（相片／影片）")}</b><small>${esc(p.at.slice(5, 16))}</small>
+          <span>瀏覽 <em>${p.views.toLocaleString()}</em>・點擊 <em>${p.clicks.toLocaleString()}</em>・心情 <em>${p.reacts.toLocaleString()}</em></span></p></a>`).join("")}</div>` : ""}</div>` : "")(d.fb)}
       <div class="card dc"><h3>轉換漏斗</h3><div class="fun">${d.funnel.map(([k, v], i) => `<div class="fr"><span>${k}</span><i><b style="width:${Math.max(2, v / f0 * 100)}%"></b></i><em>${v}${i ? `<small>${pct(v, d.funnel[i - 1][1])}%</small>` : ""}</em></div>`).join("")}</div>
         <div class="note">百分比＝從上一步留下來的比例；落差最大的那一步最值得優化</div></div>
       <div class="card dc"><h3>流量來源</h3>${hbars(d.sources, "", "#C9362C")}</div>

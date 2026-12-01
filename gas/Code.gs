@@ -21,6 +21,9 @@ const SHEETS = {
   traffic:  ["ts", "vid", "sid", "type", "page", "pid", "q", "n", "src", "ref", "dev", "os"],
   // LINE 官方帳號每日統計（insight API；2026-11-30 比照總覽系統「LINE 數據」）
   linestats: ["date", "followers", "reach", "blocks", "delivery"],
+  // FB 粉絲專頁每日統計與貼文成效（Graph API；2026-12-01 使用者：「後台也新增 FB 的觸擊率等數據」）
+  fbstats: ["date", "follows", "newFollows", "reach", "views", "engage", "pageViews"],
+  fbposts: ["id", "at", "msg", "pic", "url", "reach", "views", "clicks", "reacts", "upd"],
   // LINE 會員名冊：登入時寫入／更新（uid＝LINE userId）
   members:  ["uid", "name", "pic", "friend", "firstAt", "lastAt", "logins", "birthday"],
   // 其他支出（報表拆帳用；scope＝all 全部商品分攤，或貨主名稱只攤該貨主）
@@ -36,7 +39,7 @@ const SHEETS = {
   pushes:   ["id", "at", "by", "segment", "count", "text"],
 };
 // 試算表分頁的中文名稱（給使用者自己打開試算表時看得懂）
-const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", linestats: "LINE 數據" };
+const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
 // 寄送只有兩種（使用者 2026-10-31 定）：黑貓宅配（大件、遙控車）／7-11 店到店（商品勾「可超商寄送」的小件才可選）
 const SHIP_HOME = "黑貓宅配", SHIP_CVS = "7-11 店到店";
 // ordersOpen：全站是否開放下單（2026-11-07 使用者：商品先上架、先不開放下單）
@@ -1566,7 +1569,7 @@ function dashboard_(r) {
   return { days: days, from: from, to: today, kpi: K, prev: P, series: series, sources: bySess("src"), devices: bySess("dev"), os: bySess("os"),
     products: products, searches: top_(sq, 12), zero: top_(zero, 8), funnel: funnel, heat: heat, pages: top_(pages, 6),
     videos: top_(Object.keys(vids).reduce((o, k) => (o[vName[k] || k] = vids[k], o), {}), 6), members: latestMembers,
-    welcomeUsed: welcome ? ords.filter(o => o.code.toUpperCase() === welcome).length : null, tracked: total, line: lineDash_(cur, from) };
+    welcomeUsed: welcome ? ords.filter(o => o.code.toUpperCase() === welcome).length : null, tracked: total, line: lineDash_(cur, from), fb: fbDash_(ev, from, prevFrom) };
 }
 function top_(obj, n) { return Object.keys(obj).map(k => [k, obj[k]]).sort((a, b) => b[1] - a[1]).slice(0, n); }
 
@@ -2203,6 +2206,7 @@ function cron_() {
   try { res.restock = restockNotify_(); } catch (e) {}
   try { res.join = remindJoin_(); } catch (e) { res.join = String(e.message || e).slice(0, 80); }
   try { if (!c.get("lstat")) { c.put("lstat", "1", 10800); res.linestats = lineStatsSync_(); } } catch (e) { res.linestats = String(e.message || e).slice(0, 80); }
+  try { if (!c.get("fbstat")) { c.put("fbstat", "1", 10800); res.fbstats = fbStatsSync_(); } } catch (e) { res.fbstats = String(e.message || e).slice(0, 80); }
   try { const pp = PropertiesService.getScriptProperties(); if (!pp.getProperty("MIG_SHARE1")) { pp.setProperty("MIG_SHARE1", "1"); res.share = ADMIN.admin_shareAll().pages; } } catch (e) { res.share = String(e.message || e).slice(0, 80); }
   return res;
 }
@@ -2704,6 +2708,53 @@ function sharePage_(id) {
 function cmpLog_(uid, q) {
   try { const v = "line" + hash_(String(uid || "x")).replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 12), sh = sheet_("traffic");
     sh.getRange(sh.getLastRow() + 1, 1, 1, SHEETS.traffic.length).setNumberFormat("@").setValues([[ts_(new Date()), v, v, "cmp", "line", "", q, "0", "LINE", "", "手機", ""]]); } catch (e) {}
+}
+/* ── FB 粉絲專頁數據（2026-12-01）──
+   Meta App「赤貧軍團數據」(1896776598123072，只有 read_insights／pages_read_engagement／pages_show_list 讀取權限，未發布＝開發模式即可讀自己的粉專)。
+   粉專權杖（不會過期）存指令碼屬性 FB_PAGE_TOKEN、FB_PAGE_ID；權杖失效（改密碼、移除 App）時重新產生即可。
+   2025-11 起 Meta 停用 impressions 系列，改用 media_view：觸及＝page_total_media_view_unique、瀏覽＝page_media_view。
+   日期：Graph 的 end_time 是太平洋時間午夜，值屬於前一天 → 存 end_time 日期 −1。 */
+function fbApi_(path) {
+  const p = PropertiesService.getScriptProperties(), tk = p.getProperty("FB_PAGE_TOKEN"); if (!tk) return null;
+  const r = UrlFetchApp.fetch("https://graph.facebook.com/v21.0/" + path + (path.indexOf("?") < 0 ? "?" : "&") + "access_token=" + encodeURIComponent(tk), { muteHttpExceptions: true });
+  const j = json_(r.getContentText(), {}); if (j.error) throw new Error("FB：" + String(j.error.message).slice(0, 120)); return j;
+}
+function fbStatsSync_() {
+  const pid = PropertiesService.getScriptProperties().getProperty("FB_PAGE_ID"); if (!pid) return "未設定";
+  const day = d => Utilities.formatDate(d, "Asia/Taipei", "yyyy-MM-dd");
+  const M = { page_follows: "follows", page_daily_follows_unique: "newFollows", page_total_media_view_unique: "reach", page_media_view: "views", page_post_engagements: "engage", page_views_total: "pageViews" };
+  const j = fbApi_(pid + "/insights?period=day&metric=" + Object.keys(M).join(",") + "&since=" + day(new Date(Date.now() - 30 * 86400000)) + "&until=" + day(new Date(Date.now() + 86400000)));
+  const rows = {};
+  (j.data || []).forEach(m => (m.values || []).forEach(v => {
+    const d = day(new Date(Date.parse(v.end_time) - 86400000)); (rows[d] = rows[d] || { date: d })[M[m.name]] = String(Number(v.value) || 0);
+  }));
+  Object.keys(rows).forEach(d => upsert_("fbstats", "date", rows[d]));
+  let n = 0;
+  const posts = fbApi_(pid + "/published_posts?limit=12&fields=id,created_time,message,full_picture,permalink_url").data || [];
+  posts.forEach(p => {
+    const ins = {}; try { (fbApi_(p.id + "/insights?metric=post_total_media_view_unique,post_media_view,post_clicks,post_reactions_by_type_total").data || []).forEach(m => ins[m.name] = (m.values[0] || {}).value); } catch (e) {}
+    const re = ins.post_reactions_by_type_total || {};
+    upsert_("fbposts", "id", { id: p.id, at: ts_(new Date(p.created_time)), msg: String(p.message || "").slice(0, 120), pic: String(p.full_picture || ""), url: String(p.permalink_url || ""),
+      reach: String(Number(ins.post_total_media_view_unique) || 0), views: String(Number(ins.post_media_view) || 0), clicks: String(Number(ins.post_clicks) || 0),
+      reacts: String(Object.keys(re).reduce((a, k) => a + (Number(re[k]) || 0), 0)), upd: ts_(new Date()) }); n++;
+  });
+  return Object.keys(rows).length + " 天・" + n + " 篇";
+}
+function fbDash_(ev, from, prevFrom) {
+  if (!PropertiesService.getScriptProperties().getProperty("FB_PAGE_ID")) return null;
+  const st = rows_("fbstats").map(r => ({ date: String(r.date), follows: Number(r.follows) || 0, newFollows: Number(r.newFollows) || 0, reach: Number(r.reach) || 0, views: Number(r.views) || 0, engage: Number(r.engage) || 0, pageViews: Number(r.pageViews) || 0 }))
+    .sort((a, b) => a.date < b.date ? -1 : 1);
+  const inP = st.filter(x => x.date >= from), prev = st.filter(x => x.date >= prevFrom && x.date < from), sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
+  const K = {}, P = {}; ["newFollows", "reach", "views", "engage", "pageViews"].forEach(k => { K[k] = sum(inP, k); P[k] = sum(prev, k); });
+  const last = st.filter(x => x.follows).slice(-1)[0], before = st.filter(x => x.date < from && x.follows).slice(-1)[0];
+  // 從 FB 進賣場：utm_source=facebook（粉專連結、貼文）或 FB 內建瀏覽器
+  const fbEv = ev.filter(e => /facebook/i.test(e.src)), sess = (a, f) => Object.keys(a.filter(e => e.ts.slice(0, 10) >= f[0] && e.ts.slice(0, 10) < f[1]).reduce((o, e) => (o[e.sid] = 1, o), {})).length;
+  const far = "9999", visits = sess(fbEv, [from, far]), visitsPrev = sess(fbEv, [prevFrom, from]);
+  const orders = fbEv.filter(e => e.type === "order" && e.ts.slice(0, 10) >= from).length;
+  const posts = rows_("fbposts").map(r => ({ id: String(r.id), at: String(r.at), msg: String(r.msg), pic: String(r.pic), url: String(r.url), reach: Number(r.reach) || 0, views: Number(r.views) || 0, clicks: Number(r.clicks) || 0, reacts: Number(r.reacts) || 0 }))
+    .sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10);
+  return { last: last || null, change: last && before ? last.follows - before.follows : null, kpi: K, prev: P, visits: visits, visitsPrev: visitsPrev, orders: orders,
+    series: inP.map(x => ({ k: x.date.slice(5).replace("-", "/"), reach: x.reach, views: x.views, engage: x.engage })), posts: posts, days: inP.length };
 }
 function lineStatsSync_() {
   const have = {}; rows_("linestats").forEach(r => have[String(r.date)] = 1);
