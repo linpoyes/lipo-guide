@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-AeJrZyFf+wjaMELoWgfKdWtIi3Fw/soh/6etUb+b0e0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-WYu+CvdvjBBadqDUd6Qs095BZF5HhaxpZ9K8tfj7gs8='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011534">
+<meta name="build" content="202612011536">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -105,6 +105,8 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .toast.show{opacity:1}
 .modal{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
 .modal.open{display:flex}
+.modal,.modal .panel{overscroll-behavior:contain}
+body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 @media (min-width:700px){.modal.open{align-items:center}}
 .modal .panel{width:100%;max-width:620px;max-height:94vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 @media (min-width:700px){.modal .panel{border-radius:18px}}
@@ -290,7 +292,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612011534"></script>
+<script src="shop-core.js?v=202612011536"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -1484,8 +1486,15 @@ async function uploadImage(file) {
   return uploadFile(new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", {type: "image/jpeg"}));
 }
 
-function openModal() { $("modal").classList.add("open"); document.body.style.overflow = "hidden"; $("mPanel").scrollTop = 0; }
-function closeModal() { $("modal").classList.remove("open"); document.body.style.overflow = ""; $("mPanel").onclick = $("mPanel").oninput = null; }
+// 背景鎖定照賣場 lockBody（2026-11-09 踩過：iPhone 只設 overflow:hidden 擋不住觸控捲動，要 position:fixed＋記住捲動位置）
+let lockY = 0;
+function lockBody(on) {
+  const b = document.body;
+  if (on && !b.classList.contains("locked")) { lockY = scrollY; b.style.top = -lockY + "px"; b.classList.add("locked"); }
+  if (!on && b.classList.contains("locked")) { b.classList.remove("locked"); b.style.top = ""; scrollTo(0, lockY); }
+}
+function openModal() { $("modal").classList.add("open"); lockBody(true); $("mPanel").scrollTop = 0; }
+function closeModal() { $("modal").classList.remove("open"); lockBody(false); $("mPanel").onclick = $("mPanel").oninput = null; }
 $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 
 // 送簽好章的表單到綠界列印頁；target 省略＝本分頁（LINE 通知點進來不必再按一次，也不會被擋彈出視窗）
