@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-NKyzChhofSX4Mqv02+8ThhihBtEeth/oteLsg4QwAX8='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011226">
+<meta name="build" content="202612011227">
 <script>
 // 從 LINE 開啟且未登入：在載入任何東西之前就直接跳 LINE 登入（使用者 11-08：從官方 LINE 點進來登入要等）。與 shop.html 下方 lineAuthUrl 同一套參數。
 // 後台 LINE 登入的回呼（state 以 a_ 開頭）也會回到賣場：立刻轉給後台處理
@@ -221,7 +221,7 @@ h2::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;backgro
 .badge.soon{background:var(--chip);color:var(--bg);top:8px;left:8px}
 .badge.out{background:#555}
 /* 角標（2026-11-08 使用者：商品要凸顯 HOT、要會動）：HOT 會輕跳＋光澤掃過，NEW 只有光澤；系統設定「減少動態」時全部靜止 */
-.rib{position:absolute;top:10px;left:10px;z-index:2;overflow:hidden;font:900 12px/1 system-ui,sans-serif;letter-spacing:.12em;color:#fff;padding:6px 10px 5px;border-radius:7px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.rib{position:absolute;bottom:10px;left:10px;z-index:2;overflow:hidden;font:900 12px/1 system-ui,sans-serif;letter-spacing:.12em;color:#fff;padding:6px 10px 5px;border-radius:7px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 .rib.hot{background:linear-gradient(135deg,#FF5A1F,#D7261E);animation:ribHop 2.6s ease-in-out infinite}
 .rib.new{background:linear-gradient(135deg,#2F6BFF,#1F4FD1)}
 .rib::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:ribShine 3.2s ease-in-out infinite}
@@ -704,9 +704,9 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612011226"></script>
-<script src="shop-core.js?v=202612011226"></script>
-<script src="tw-zip.js?v=202612011226"></script>
+<script src="track.js?v=202612011227"></script>
+<script src="shop-core.js?v=202612011227"></script>
+<script src="tw-zip.js?v=202612011227"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
