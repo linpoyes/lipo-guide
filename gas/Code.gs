@@ -615,7 +615,7 @@ function customerOrderNotice_(orderNo) {
     const tr = String(o.payMethod) === "Transfer";
     const text = ["【赤貧軍團】訂單成立通知", "訂單編號：" + o.orderNo, items, "應付金額：$" + Number(o.total).toLocaleString(),
       tr ? "付款方式：銀行轉帳\n" + String(getSettings_().bankInfo || "").trim() + "\n請於 " + transferDue_(o) + " 前完成轉帳，逾期訂單將自動取消。\n轉帳後請至會員中心「我的訂單」回報帳號後五碼：" + SHOP_PAGE + "#orders"
-         : String(o.shipMethod) === SHIP_CVS ? "付款方式：7-11 取貨付款\n商品寄達門市後將通知您，請於取件時付款並出示證件。" : "付款方式：黑貓貨到付款\n商品送達時請將金額交給黑貓司機。"].join("\n");
+         : String(o.shipMethod) === SHIP_CVS ? "付款方式：7-11 取貨付款\n商品到店後 7-11 會以簡訊通知您，請於取件時付款並出示證件。" : "付款方式：黑貓貨到付款\n商品送達時請將金額交給黑貓司機。"].join("\n");
     lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: text.slice(0, 4900) }] });
   } catch (e) {}
 }

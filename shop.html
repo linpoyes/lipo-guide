@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-WdJ/e9x9f4ha6NTlQKVP73dE/9PyeTTstecSUr1cDyQ='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-/TC23Cg8GKk3rxXnv0QM0SEKM0DFrxj9LrUIBbr/JBU='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011351">
+<meta name="build" content="202612011426">
 <script>
 // 從 LINE 開啟且未登入：在載入任何東西之前就直接跳 LINE 登入（使用者 11-08：從官方 LINE 點進來登入要等）。與 shop.html 下方 lineAuthUrl 同一套參數。
 // 後台 LINE 登入的回呼（state 以 a_ 開頭）也會回到賣場：立刻轉給後台處理
@@ -703,9 +703,9 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612011351"></script>
-<script src="shop-core.js?v=202612011351"></script>
-<script src="tw-zip.js?v=202612011351"></script>
+<script src="track.js?v=202612011426"></script>
+<script src="shop-core.js?v=202612011426"></script>
+<script src="tw-zip.js?v=202612011426"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1275,7 +1275,7 @@ function drawCart() {
         ${catalog.settings.payReady ? `<div class="field"><label>付款方式</label><div class="ships" id="pays">
           <button type="button" data-pay="Credit" aria-pressed="${payM === "Credit"}">信用卡<small>一次付清</small></button>
           <button type="button" data-pay="ATM" aria-pressed="${payM === "ATM"}">ATM 轉帳<small>虛擬帳號・3 日內繳費</small></button></div></div>`
-          : `<div class="field"><label>付款方式</label><div class="payinfo">${shipNow() === SHIP_CVS ? "<b>7-11 取貨付款</b><small>商品寄達門市後，取件時付款</small>"
+          : `<div class="field"><label>付款方式</label><div class="payinfo">${shipNow() === SHIP_CVS ? "<b>7-11 取貨付款</b><small>商品到店後 7-11 會簡訊通知，取件時付款並核對證件</small>"
             : "<b>黑貓貨到付款</b><small>商品送達時付款給司機</small>"}</div></div>`}
         ${summary}
         <div class="msg bad" id="orderErr"></div>
