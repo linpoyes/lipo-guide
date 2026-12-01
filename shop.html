@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-CjZiqoTi92ED1hySCBsnt2uJ+cs+9VdxaZfZ7tHREZQ='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-uvIkECGrvG5AqRafJd/0X+DgOFsb8AfwF27EGzQCMeA='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="build" content="202612011537">
 <script>
@@ -1721,7 +1721,7 @@ function renderAll() {
 function lineAuthUrl() {
   const rnd = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
   const st = rnd(), nonce = rnd();
-  try { sessionStorage.setItem("cp-lstate", st + "|" + nonce); } catch (e) {}
+  try { localStorage.setItem("cp-lstate", st + "|" + nonce + "|" + Date.now()); } catch (e) {} // 不用 sessionStorage：Safari 經 LINE App 驗證會回到別的分頁
   return "https://access.line.me/oauth2/v2.1/authorize?response_type=code&client_id=2012457738&redirect_uri=" + encodeURIComponent("https://linpoyes.github.io/lipo-guide/shop.html") /* 必須與 LINE 後台登記的 Callback 完全一致 */
     + "&state=" + st + "&scope=openid%20profile&nonce=" + nonce + "&bot_prompt=aggressive";
 }
@@ -1732,7 +1732,8 @@ const lineBack = (() => {
   let back = location.hash; try { back = sessionStorage.getItem("cp-after-hash") || back; sessionStorage.removeItem("cp-after-hash"); } catch (e) {}
   history.replaceState(null, "", location.pathname + back); // 自動登入前要去的 #member／#orders 等，登入回來接著開
   if (!u.get("code")) return Promise.resolve(false);
-  let ls = ""; try { ls = sessionStorage.getItem("cp-lstate") || ""; sessionStorage.removeItem("cp-lstate"); } catch (e) {}
+  let ls = ""; try { ls = localStorage.getItem("cp-lstate") || ""; localStorage.removeItem("cp-lstate"); } catch (e) {}
+  if (!(Date.now() - (Number(ls.split("|")[2]) || 0) < 900000)) ls = "";
   const [st, nonce] = ls.split("|");
   if (st && st !== u.get("state")) return Promise.resolve(false); // state 對不上＝不是這個分頁發起的登入
   return api({action: "lineLogin", code: u.get("code"), state: u.get("state"), nonce: nonce || ""}, {timeout: 60000})
