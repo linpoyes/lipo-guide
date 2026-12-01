@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-U/AMlhc7EoaopWwtmo4rF2UXO2CVunRsLdf8eT9avaU='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-UnMoS9xDx3NSg76SnEKiMCT0T0IaKiJdUUT55h3B/Iw='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011716">
+<meta name="build" content="202612012150">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -296,7 +296,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612011716"></script>
+<script src="shop-core.js?v=202612012150"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -1580,8 +1580,31 @@ async function openFromHash() {
 }
 /* ── 後台 LINE 登入／綁定（2026-11-09）──
    LINE Login 的 Callback 只登記賣場網址，state 用 a_ 開頭，賣場頁會把 ?code&state 轉回這裡；state 自己比對防偽造。 */
+// 加入主畫面（獨立 App 模式）：LINE 驗證完會回到 Safari，跟主畫面 App 不共用登入資料（12-01 使用者：加入桌面沒辦法登入 LINE）
+// → 交接模式：state 帶交接碼＋nonce＋邀請碼，Safari 那邊完成驗證後把登入交給伺服器暫存，主畫面 App 輪詢取回
+const STANDALONE = !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
 function adminLineGo(invite) {
   const rnd = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+  if (STANDALONE) {
+    const hid = rnd() + rnd(), nonce = rnd(), st = "a_h" + hid + "." + nonce + "." + (invite || "");
+    const url = "https://access.line.me/oauth2/v2.1/authorize?response_type=code&client_id=2012457738&redirect_uri=" + encodeURIComponent("https://linpoyes.github.io/lipo-guide/shop.html")
+      + "&state=" + st + "&scope=openid%20profile&nonce=" + nonce;
+    $("app").innerHTML = `<div style="padding-top:22vh">${cpLoader("等待 LINE 登入")}<p style="text-align:center;color:var(--dim);font-weight:700;padding:0 24px">完成 LINE 登入後回到這裡，會自動進入後台</p>
+      <div style="text-align:center"><button type="button" class="btn ghost" id="hoCancel">取消</button></div></div>`;
+    let stop = false; $("hoCancel").onclick = () => { stop = true; drawLogin(); };
+    window.open(url, "_blank") || (location.href = url);
+    const t0 = Date.now();
+    (async function poll() {
+      if (stop) return;
+      if (Date.now() - t0 > 600000) { drawLogin(); $("lerr").textContent = "LINE 登入逾時，請再試一次"; return; }
+      try { const r = await api({action: "adminHandoff", hid});
+        if (r.token) { token = r.token; lsSet("cp-admin", token); lsSet("cp-default-pw", ""); await loadAll(); drawApp(); if (invite) toast("已完成 LINE 綁定，之後可直接用 LINE 登入"); return; }
+        if (r.error) { drawLogin(); $("lerr").textContent = r.error; return; }
+      } catch (e) {}
+      setTimeout(poll, 2500);
+    })();
+    return;
+  }
   const st = "a_" + rnd(), nonce = rnd();
   // localStorage：iPhone Safari 經 LINE App 驗證後常回到另一個分頁，sessionStorage 會不見（12-01 外部瀏覽器登不進去）
   try { localStorage.setItem("cp-alstate", JSON.stringify({st, nonce, invite, t: Date.now()})); } catch (e) {}
@@ -1591,6 +1614,16 @@ function adminLineGo(invite) {
 async function adminLineBack() {
   const q = new URLSearchParams(location.search); if (!/^a_/.test(q.get("state") || "")) return false;
   history.replaceState(null, "", location.pathname);
+  const ho = (q.get("state") || "").match(/^a_h([0-9a-f]{64})\.([0-9a-f]{32})\.([0-9a-f]*)$/);
+  if (ho) { // 交接模式：在 Safari 完成驗證，登入交給主畫面 App
+    $("app").innerHTML = cpLoader("LINE 驗證中");
+    try {
+      if (!q.get("code")) throw new Error("LINE 登入未完成，請回到主畫面 App 再試一次");
+      await api({action: "adminLine", code: q.get("code"), state: q.get("state"), nonce: ho[2], invite: ho[3], handoff: ho[1]});
+      $("app").innerHTML = `<div class="wrap login"><img src="badge.png?v=1" alt=""><h1>登入完成</h1><div class="card" style="text-align:center;font-weight:700">請回到主畫面的「赤貧軍團」後台，會自動進入。<br>這個頁面可以關閉。</div></div>`;
+    } catch (e) { $("app").innerHTML = `<div class="wrap login"><h1>登入失敗</h1><div class="card err">${esc(e.message)}</div></div>`; }
+    return true;
+  }
   let saved = {}; try { saved = JSON.parse(localStorage.getItem("cp-alstate") || "{}"); localStorage.removeItem("cp-alstate"); } catch (e) {}
   if (!(Date.now() - (saved.t || 0) < 900000)) saved = {};
   if (!q.get("code") || saved.st !== q.get("state")) { drawLogin(); $("lerr").textContent = "LINE 登入未完成，請再試一次"; return true; }

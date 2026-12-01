@@ -139,7 +139,20 @@ function doPost(e) {
     if (a === "reviewSubmit") return out_(reviewSubmit_(req));
     if (a === "orderLookup") return out_(orderLookup_(req));
     if (a === "setBirthday") return out_(setBirthday_(req));
-    if (a === "adminLine") { const r = adminLine_(req); return out_(r); }
+    if (a === "adminLine") {
+      const hid = /^[0-9a-f]{64}$/.test(String(req.handoff || "")) ? String(req.handoff) : "";
+      const r = adminLine_(req);
+      if (hid) { // 主畫面 App 交接：登入結果暫存 10 分鐘，只能取一次；Safari 這邊不拿權杖
+        CacheService.getScriptCache().put("ho:" + hid, JSON.stringify(r.ok === false ? { error: r.error } : { token: r.token }), 600);
+        return out_(r.ok === false ? r : { ok: true, handoff: true });
+      }
+      return out_(r);
+    }
+    if (a === "adminHandoff") {
+      const hid = String(req.hid || ""); if (!/^[0-9a-f]{64}$/.test(hid)) return out_({ ok: false, error: "格式錯誤" });
+      const c = CacheService.getScriptCache(), v = c.get("ho:" + hid); if (!v) return out_({ ok: true, wait: true });
+      c.remove("ho:" + hid); return out_(Object.assign({ ok: true }, JSON.parse(v)));
+    }
     if (a === "login") { const r = login_(req.user, req.pass); audit_({ user: String(req.user || "").normalize("NFKC").trim(), role: r.role || "" }, r.ok ? "login" : "loginFail", req, null); return out_(r); }
     if (a === "track") return out_(track_(req));
     if (a === "lineLogin") return out_(lineLoginPost_(req));
@@ -2187,6 +2200,14 @@ function cleanProps_() {
 // 7-11 取貨付款的單下單時不通知、等 Mac 取號後才推「寄件代碼已產生」；超過 20 分鐘還沒取到號（Mac 關機、斷網）就補發新訂單通知，請手動建單
 function myshipWatch_() {
   const p = PropertiesService.getScriptProperties(), now = Date.now(); let n = 0;
+  // Mac 離線警報（12-01 使用者：「幫我隨時關注」）：bot 每 5 分鐘回報 MYSHIP_SEEN，超過 30 分鐘沒消息就推一次（6 小時內不重複），恢復時再推一次
+  const seen = Number(p.getProperty("MYSHIP_SEEN") || 0), down = p.getProperty("MYSHIP_DOWN");
+  if (seen && now - seen > 1800000 && !down) {
+    p.setProperty("MYSHIP_DOWN", String(now));
+    linePush_("【赤貧軍團】賣貨便自動取號離線\n最後連線：" + ts_(new Date(seen)).slice(5, 16) + "\n可能是 Mac 斷網、關機或睡眠，期間的新訂單不會自動取號。\n請確認 Mac 開機並連上網路；恢復後會自動補取號並通知。");
+  } else if (down && now - seen < 600000) {
+    p.deleteProperty("MYSHIP_DOWN"); linePush_("【赤貧軍團】賣貨便自動取號已恢復\n離線期間的訂單會自動補取號。");
+  }
   rows_("orders").forEach(o => {
     if (String(o.shipMethod) !== SHIP_CVS || String(o.payMethod) !== "COD" || String(o.status) !== "新訂單" || json_(o.shipments, []).length) return;
     const age = now - (Date.parse(String(o.createdAt).replace(" ", "T") + ":00+08:00") || 0);
