@@ -587,7 +587,8 @@ function placeOrder_(req) {
     if (mem) try { remove_("carts", "uid", mem.uid); } catch (e) {}
     if (!online) { // Mac 的賣貨便自動取號 30 分鐘內有上線＝幾分鐘後會再推寄件代碼
       const msAuto = c.shipMethod === SHIP_CVS && Date.now() - Number(PropertiesService.getScriptProperties().getProperty("MYSHIP_SEEN") || 0) < 1800000;
-      lineNotifyOrder_(orderNo, msAuto ? "新訂單・寄件代碼產生中" : "新訂單通知"); customerOrderNotice_(orderNo); } // 線上付款的單等付款成功才通知
+      if (!msAuto) lineNotifyOrder_(orderNo, "新訂單通知"); // 會自動取號的單只發一則「寄件代碼已產生」（使用者 12-01：不要傳兩次）；20 分鐘沒取到號由 cron_ 補發
+      customerOrderNotice_(orderNo); } // 線上付款的單等付款成功才通知
     dropCatalog_(); // 庫存、已售數字變了
     sysLog_("顧客", "customer", "顧客下單", orderNo + "・" + c.name + "・" + q.lines.map(l => String(l.name).replace(/\s*[｜|]\s*/g, " ") + "×" + l.qty).join("、") + "・$" + q.total + "（" + PAY_NAME_(pay) + "）", orderNo);
     const res = Object.assign({ ok: true, orderNo: orderNo, total: q.total, payMethod: pay }, offlinePay_({ payMethod: pay, createdAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm") }));
@@ -2147,10 +2148,22 @@ function cleanProps_() {
   });
   return { deleted: del, kb: Math.round(size / 1024) };
 }
+// 7-11 取貨付款的單下單時不通知、等 Mac 取號後才推「寄件代碼已產生」；超過 20 分鐘還沒取到號（Mac 關機、斷網）就補發新訂單通知，請手動建單
+function myshipWatch_() {
+  const p = PropertiesService.getScriptProperties(), now = Date.now(); let n = 0;
+  rows_("orders").forEach(o => {
+    if (String(o.shipMethod) !== SHIP_CVS || String(o.payMethod) !== "COD" || String(o.status) !== "新訂單" || json_(o.shipments, []).length) return;
+    const age = now - (Date.parse(String(o.createdAt).replace(" ", "T") + ":00+08:00") || 0);
+    if (age < 1200000 || age > 10800000 || p.getProperty("MSW_" + o.orderNo)) return;
+    p.setProperty("MSW_" + o.orderNo, "1"); lineNotifyOrder_(String(o.orderNo), "新訂單・自動取號未完成，請手動建立寄件單"); n++;
+  });
+  return n;
+}
 function cron_() {
   try { migrateNoEcpay_(); migrateLogiLive_(); } catch (e) {}
   const c = CacheService.getScriptCache(); if (c.get("cronRan3")) return { ok: true, skipped: true }; c.put("cronRan3", "1", 900);
   const res = { ok: true, at: ts_(new Date()) };
+  try { res.msWatch = myshipWatch_(); } catch (e) { res.msWatch = String(e.message || e).slice(0, 80); }
   try { expireOrders_(true); res.expire = "ok"; } catch (e) { res.expire = String(e.message || e).slice(0, 100); }
   try { CacheService.getScriptCache().remove("wrem"); remindWelcome_(); res.remind = "ok"; } catch (e) { res.remind = String(e.message || e).slice(0, 100); }
   try { catalogCached_(); res.warm = "ok"; } catch (e) {} // 順便預熱型錄快取
