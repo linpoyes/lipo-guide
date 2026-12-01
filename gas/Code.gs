@@ -892,6 +892,7 @@ const ADMIN = {
   // 手動寄件（賣貨便／黑貓，2026-11-19）：填入寄件代碼或託運單號 → 存進 shipments、訂單改已出貨、LINE 通知客人
   admin_setTracking: r => {
     const o = rows_("orders").find(x => String(x.orderNo) === String(r.orderNo)); if (!o) throw new Error("查無訂單");
+    if (json_(o.shipments, []).some(x => x.auto)) throw new Error("此訂單由賣貨便自動取號，寄件代碼與貨態由系統更新，不需手動填寫"); // 覆寫會讓 Mac 端停止追蹤貨態
     const nos = String(r.tracking || "").normalize("NFKC").split(/[\s,、，]+/).map(x => x.replace(/[^0-9A-Za-z-]/g, "").slice(0, 30)).filter(x => x.length >= 6).slice(0, 10);
     const cvs = String(o.shipMethod) === SHIP_CVS, sub = cvs ? "MYSHIP" : "TCAT_MANUAL", at = ts_(new Date());
     const list = nos.map(no => ({ id: "", no: no, sub: sub, at: at, st: "已寄出", manual: true, cost: logiFee_(cvs) }));
