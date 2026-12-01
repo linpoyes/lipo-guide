@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-lLAZQIwX3LZrWpw/QnY8RZsmEiiP1C4YvijjGNTFO68='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-2HJExYcwRx7MENc++A6EyWBtQNiZS16hhtUbtUtn8Pc='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011239">
+<meta name="build" content="202612011241">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -290,7 +290,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612011239"></script>
+<script src="shop-core.js?v=202612011241"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -1049,7 +1049,7 @@ function printReport(r) {
   const kpi = [["成交金額", m(S(r.lines, "sale"))], ["訂單", r.os.length + " 筆"], ["件數", S(r.lines, "qty") + " 件"], ["成本", m(S(r.lines, "cogs"))],
     ["金流手續費", m(r.payFee)], ["物流費", m(r.logi)], ["其他支出", m(r.exp.reduce((a, x) => a + x.amount, 0))], ["淨利", m(S(r.lines, "profit"))],
     ["我方分潤", m(S(r.lines, "fee"))], ["應付貨主", m(S(r.lines, "payable"))]];
-  const sup = r.sup.map(g => `<section><h2>${esc(g.name)}<span>${[...new Set(g.lines.map(l => (l.mode === "commission" ? "銷售抽成 " : "淨利分成 ") + l.rate + "%"))].join("／")}</span></h2>
+  const sup = r.sup.map(g => `<section><h2>${esc(g.name)}${g.lines.some(l => l.mode === "commission") ? "（代賣）" : ""}<span>${[...new Set(g.lines.map(l => (l.mode === "commission" ? "銷售抽成 " : "淨利分成 ") + l.rate + "%"))].join("／")}</span></h2>
     <table><thead><tr><th>商品</th><th>件數</th><th>成交</th><th>成本</th><th>支出</th><th>淨利</th><th>我方</th><th>應付貨主</th></tr></thead><tbody>
     ${Object.values(g.prods).sort((a, b) => b.sale - a.sale).map(p => `<tr><td>${esc(short(p.name))}</td><td>${p.qty}</td><td>${m(p.sale)}</td><td>${m(p.cogs)}</td><td>${m(p.cost)}</td><td>${m(p.profit)}</td><td>${m(p.fee)}</td><td>${m(p.payable)}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td>合計</td><td>${S(g.lines, "qty")}</td><td>${m(S(g.lines, "sale"))}</td><td>${m(S(g.lines, "cogs"))}</td><td>${m(S(g.lines, "cost"))}</td><td>${m(S(g.lines, "profit"))}</td><td>${m(S(g.lines, "fee"))}</td><td>${m(S(g.lines, "payable"))}</td></tr></tfoot></table></section>`).join("");
@@ -1095,7 +1095,8 @@ async function drawReport() {
   if (!document.body.contains(main)) return;
   const r = rptCompute(), S = r.sum, canExp = has("expense");
   const supRows = r.sup.map(g => `<div class="card rcard">
-      <h3 class="rh">${esc(g.name)}<span class="pill on">${[...new Set(g.lines.map(l => (l.mode === "commission" ? "抽成 " : "成數 ") + l.rate + "%"))].join("／")}</span></h3>
+      <h3 class="rh">${esc(g.name)}${g.lines.some(l => l.mode === "commission") ? '<span class="pill warn">代賣</span>' : ""}<span class="pill on">${[...new Set(g.lines.map(l => (l.mode === "commission" ? "抽成 " : "成數 ") + l.rate + "%"))].join("／")}</span></h3>
+      ${g.lines.some(l => l.mode === "commission") ? `<div class="note" style="margin:-2px 0 8px">幫${esc(g.name.replace(/^.*（(.+)）$/, "$1"))}代賣的商品：我方抽成 ${[...new Set(g.lines.filter(l => l.mode === "commission").map(l => l.rate + "%"))].join("／")}，其餘為應付貨主</div>` : ""}
       <div class="rgrid"><div><small>成交金額（含運）</small><b>${money(S(g.lines, "sale"))}</b></div><div><small>成本</small><b>−${money(S(g.lines, "cogs"))}</b></div><div><small>手續費＋所有支出</small><b>−${money(S(g.lines, "cost"))}</b></div>
         <div><small>淨利</small><b>${money(S(g.lines, "profit"))}</b></div><div><small>我方分潤</small><b class="ok">${money(S(g.lines, "fee"))}</b></div>
         <div><small>應付貨主</small><b>${money(S(g.lines, "payable"))}</b></div><div><small>支出明細</small><b style="font-size:13px">金流 ${money(S(g.lines, "pf"))}・物流 ${money(S(g.lines, "logi"))}・其他 ${money(S(g.lines, "other"))}</b></div></div>
