@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-Jl2i+/id1tI0qA0NE++XyIvWc+bXKS4J1anj+9jJsHI='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-sl0zRVrvbs9o6LwCT8TmjwPO+DZKdLsE/Pq3sZAuzeU='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011622">
+<meta name="build" content="202612011637">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -292,7 +292,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612011622"></script>
+<script src="shop-core.js?v=202612011637"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -316,7 +316,7 @@ async function admin(action, body = {}, opts) {
   try { return await api({action, token, ...body}, opts); }
   catch (e) { if (e.message === "auth") { logout(); throw new Error("登入已逾時，請重新登入"); } throw e; }
 }
-function logout() { token = ""; lsSet("cp-admin", ""); drawLogin(); }
+function logout() { token = ""; lsSet("cp-admin", ""); lsSet("cp-adm-all", null); orders = null; ordersP = dashP = null; drawLogin(); }
 
 /* ── 登入 ── */
 function drawLogin() {
@@ -351,8 +351,27 @@ function drawLogin() {
 }
 
 /* ── 主畫面 ── */
-async function loadAll() { data = await admin("admin_all", {}, {tries: 3}); lsSet("cp-notrack", 1); }
-async function loadOrders() { const r = await admin("admin_orders", {}, {tries: 3}); orders = r.orders; unclaimed = r.unclaimed || []; }
+// 載入加速（12-01 使用者：後台載入慢）：①商品／設定先用本機快取（同一登入、3 天內）立刻畫，背景更新
+// ②開頁同時預抓訂單與儀表板（原本要切到該分頁才開始抓，GAS 每次 2–5 秒）。訂單有個資，只放記憶體不存本機。
+let ordersP = null, dashP = null;
+async function loadAll() {
+  const key = "cp-adm-all", c = lsGet(key, null), fresh = () => admin("admin_all", {}, {tries: 3}).then(d => { data = d; lsSet(key, {tk: token.slice(-10), at: Date.now(), d}); return d; });
+  lsSet("cp-notrack", 1); prefetch();
+  if (c && c.tk === token.slice(-10) && Date.now() - c.at < 3 * 86400000) {
+    data = c.d;
+    fresh().then(() => { if (!$("modal").classList.contains("open") && ["products", "videos", "codes"].includes(tab)) drawApp(); }).catch(() => {});
+    return;
+  }
+  await fresh();
+}
+function prefetch() {
+  orders = null; ordersP = admin("admin_orders", {}, {tries: 3}).then(r => { orders = r.orders; unclaimed = r.unclaimed || []; }).catch(() => {});
+  dashP = admin("admin_dashboard", {days: dashDays}, {tries: 2, timeout: 90000}).then(d => (dashData = dashData || d)).catch(() => null);
+}
+async function loadOrders() {
+  if (ordersP && !orders) { const p = ordersP; ordersP = null; await p; if (orders) return; } // 預抓失敗就重抓
+  const r = await admin("admin_orders", {}, {tries: 3}); orders = r.orders; unclaimed = r.unclaimed || [];
+}
 
 function drawApp() {
   if (tab === "audit") tab = "settings", setTab = "audit";
@@ -435,7 +454,7 @@ async function drawDash() {
   main.querySelector(".filters").onclick = e => { const b = e.target.closest("[data-d]"); if (b) { dashDays = Number(b.dataset.d); sessionStorage.setItem("cp-dash-days", dashDays); dashData = null; drawDash(); } };
   $("dReload").onclick = e => busy(e.target, async () => { dashData = null; await drawDash(); });
   if (!dashData || dashData.days !== dashDays) {
-    try { dashData = await admin("admin_dashboard", {days: dashDays}, {tries: 2, timeout: 90000}); }
+    try { dashData = (dashP && await dashP) || null; dashP = null; if (!dashData || dashData.days !== dashDays) dashData = await admin("admin_dashboard", {days: dashDays}, {tries: 2, timeout: 90000}); }
     catch (err) { if ($("dBody")) $("dBody").innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
   }
   if (!$("dBody")) return;
