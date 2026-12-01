@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-d59BVXLHuUPYUqPl3NruuDumPyj7n5Way/WctcxlCcw='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-Jl2i+/id1tI0qA0NE++XyIvWc+bXKS4J1anj+9jJsHI='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011616">
+<meta name="build" content="202612011622">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -292,7 +292,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612011616"></script>
+<script src="shop-core.js?v=202612011622"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -1339,6 +1339,8 @@ function drawSettings() {
       <span class="note" style="display:block;margin:-6px 0 8px 28px">未勾選＝商品照常展示，結帳顯示「尚未開放下單」</span>
       <h4 class="ph4">寄送與運費</h4>
       <span class="note" style="display:block;margin:-2px 0 10px">一律貨到付款：7-11 於門市取貨時付款，黑貓由司機代收</span>
+      <label class="check" style="margin-top:0"><input type="checkbox" id="shOn" ${s.homeOn !== "FALSE" ? "checked" : ""}>開放黑貓宅配</label>
+      <span class="note" style="display:block;margin:-6px 0 8px 28px">未勾選＝客人只能選 7-11 取貨</span>
       <div class="f2"><div class="f"><label for="sc">7-11 取貨運費</label><input id="sc" type="number" inputmode="numeric" value="${s.shipFeeCvs}"><span class="note">0＝免運</span></div>
         <div class="f"><label for="sf">黑貓宅配運費</label><input id="sf" type="number" inputmode="numeric" value="${s.shipFee}"><span class="note">每張訂單收一次</span></div></div>
       ${has("integrations") ? `<div class="f"><label for="shf">黑貓實際運費（含稅）</label><input id="shf" type="number" inputmode="numeric" value="${Math.round((Number(String(s.logiFeeHome || "130").split(",")[0]) || 130) * 1.05)}"><span class="note">黑貓合約價；報表計算物流成本用</span></div>` : ""}
@@ -1445,7 +1447,7 @@ function drawSettings() {
     const hadNotice = !!(s.notice || s.noticeTitle || s.noticeImg), emptyNow = !$("snt").value.trim() && !$("sn").value.trim() && !$("sni").value.trim();
     if (hadNotice && emptyNow && e.target.dataset.confirm !== "1") { e.target.dataset.confirm = "1"; e.target.textContent = "確認清除公告並儲存"; setTimeout(() => { e.target.dataset.confirm = ""; e.target.textContent = "儲存設定"; }, 5000); return; }
     e.target.dataset.confirm = "";
-    await admin("admin_saveSettings", {settings: {shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
+    await admin("admin_saveSettings", {settings: {homeOn: $("shOn").checked ? "TRUE" : "FALSE", shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
       birthdayCode: $("sbc").value, cartRemindOn: $("sarC").checked ? "TRUE" : "FALSE", joinRemindOn: $("sarJ").checked ? "TRUE" : "FALSE", reviewOn: $("sarR").checked ? "TRUE" : "FALSE", restockOn: $("sarS").checked ? "TRUE" : "FALSE"}});
     await loadAll(); toast("已儲存");
   }).catch(err => $("serr").textContent = err.message);
