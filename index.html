@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-0kVSUvX6dFHG8DOjnwGus+U8xnITvepikoDM9QnjxnU=' 'sha256-+POH2hsNEMvK3B3SSnt3Wbr5JnrgDMPJc8MluP+iw+4='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011227">
+<meta name="build" content="202612011234">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>赤貧軍團｜RC 鋰電池充電</title>
 <meta name="description" content="鋰電池充電計算、電壓對照、保養與安全知識。">
@@ -19,8 +19,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="赤貧軍團">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#F5F1EA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15181E" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F1EA">
 <!-- 圖示：icon-source.png（使用者提供的原圖，2026-10-30 換成「武士浪潮遙控越野徽章」）→ 主畫面圖示取中間卡片滿版，iOS 自己切圓角；改圖後把 ?v= 加一 -->
 <link rel="icon" type="image/png" href="favicon.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
@@ -31,7 +30,7 @@
    色票依「赤貧軍團」主視覺（brand-source.png：北齋浮世繪）：和紙米色底、普魯士藍、朱紅、墨黑。
    識讀優先：內文用墨色、次要文字對比度 WCAG AA 以上；紋理只放在橫幅，不放在文字底下。 */
 :root{
-  color-scheme:light dark;
+  color-scheme:light; /* 2026-12-01 使用者：客人頁一律米白和紙色，不跟系統深色模式 */
   --bg:#F5F1EA; --card:#FFFDF9; --line:#E6DED1; --text:#2A2F3A; --dim:#575D69; --faint:#7A7F89;
   --accent:#1C3F7C; --deep:#24467F; --ok:#2C7A52; --warn:#A85A00; --bad:#B3261E;
   --red:#C9362C; --onRed:#FFFFFF; --ink:#2B2F38; --inkLine:#1F2229;
@@ -40,7 +39,7 @@
   --hero:#24467F; --onHero:#FFFFFF; --heroDim:#C9D5EC;
   --gold:#94701F; --gray:#5F6472; --crimson:#B5302A;
 }
-@media (prefers-color-scheme: dark){
+@media not all{
   :root{
     --bg:#15181E; --card:#1D2129; --line:#2C313B; --text:#E6E1D8; --dim:#B4AFA6; --faint:#8C8880;
     --accent:#8FB0E6; --deep:#33507F; --ok:#66C495; --warn:#FFB650; --bad:#F08078;
@@ -54,7 +53,7 @@
 *{box-sizing:border-box}
 /* 浮水印「赤貧軍團」：整頁斜向平鋪，疊在內容上方但不擋點擊；濃度壓在 5% 以下，不影響閱讀 */
 body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22330%22%20height%3D%22200%22%3E%3Cg%20transform%3D%22rotate%28-24%20165%20100%29%22%20font-family%3D%22PingFang%20TC%2CNoto%20Sans%20TC%2CMicrosoft%20JhengHei%2Csans-serif%22%20font-weight%3D%22900%22%20fill%3D%22rgba%2826%2C33%2C48%2C0.05%29%22%3E%3Ctext%20x%3D%2230%22%20y%3D%2285%22%20font-size%3D%2230%22%20letter-spacing%3D%226%22%3E%E8%B5%A4%E8%B2%A7%E8%BB%8D%E5%9C%98%3C/text%3E%3Ctext%20x%3D%22175%22%20y%3D%22185%22%20font-size%3D%2230%22%20letter-spacing%3D%226%22%3E%E8%B5%A4%E8%B2%A7%E8%BB%8D%E5%9C%98%3C/text%3E%3C/g%3E%3C/svg%3E");background-size:330px 200px}
-@media (prefers-color-scheme: dark){body::after{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22330%22%20height%3D%22200%22%3E%3Cg%20transform%3D%22rotate%28-24%20165%20100%29%22%20font-family%3D%22PingFang%20TC%2CNoto%20Sans%20TC%2CMicrosoft%20JhengHei%2Csans-serif%22%20font-weight%3D%22900%22%20fill%3D%22rgba%28243%2C236%2C223%2C0.045%29%22%3E%3Ctext%20x%3D%2230%22%20y%3D%2285%22%20font-size%3D%2230%22%20letter-spacing%3D%226%22%3E%E8%B5%A4%E8%B2%A7%E8%BB%8D%E5%9C%98%3C/text%3E%3Ctext%20x%3D%22175%22%20y%3D%22185%22%20font-size%3D%2230%22%20letter-spacing%3D%226%22%3E%E8%B5%A4%E8%B2%A7%E8%BB%8D%E5%9C%98%3C/text%3E%3C/g%3E%3C/svg%3E")}}
+@media not all{body::after{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22330%22%20height%3D%22200%22%3E%3Cg%20transform%3D%22rotate%28-24%20165%20100%29%22%20font-family%3D%22PingFang%20TC%2CNoto%20Sans%20TC%2CMicrosoft%20JhengHei%2Csans-serif%22%20font-weight%3D%22900%22%20fill%3D%22rgba%28243%2C236%2C223%2C0.045%29%22%3E%3Ctext%20x%3D%2230%22%20y%3D%2285%22%20font-size%3D%2230%22%20letter-spacing%3D%226%22%3E%E8%B5%A4%E8%B2%A7%E8%BB%8D%E5%9C%98%3C/text%3E%3Ctext%20x%3D%22175%22%20y%3D%22185%22%20font-size%3D%2230%22%20letter-spacing%3D%226%22%3E%E8%B5%A4%E8%B2%A7%E8%BB%8D%E5%9C%98%3C/text%3E%3C/g%3E%3C/svg%3E")}}
 @media print{body::after{position:absolute}}
 
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:56px}
@@ -99,7 +98,7 @@ h2{display:flex;align-items:center;gap:10px;width:fit-content;max-width:100%;fon
   clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 h2::before{content:"";flex:none;width:16px;height:16px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff}
 h2 .tag.ok{background:#fff;color:#1F7A4A}
-@media (prefers-color-scheme: dark){h2{background:#262A35}}
+@media not all{h2{background:#262A35}}
 h2 .unit{font-size:15px;font-weight:600}
 h3{font-size:17px;line-height:1.4;margin:0 0 8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
@@ -764,6 +763,6 @@ syncNav();
 (function(){var sp=document.getElementById("splash");if(!sp)return;var go=function(){if(sp.dataset.out)return;sp.dataset.out="1";setTimeout(function(){sp.classList.add("out");setTimeout(function(){sp.remove()},500)},Math.max(0,(sp.classList.contains("quick")?500:1500)-performance.now()))};
 if(document.readyState==="complete")go();else addEventListener("load",go);setTimeout(go,4000)})();
 </script>
-<script src="track.js?v=202612011227"></script>
+<script src="track.js?v=202612011234"></script>
 </body>
 </html>
