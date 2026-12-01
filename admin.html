@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-cicBVCpcER9naMQBceZjuj/FnL/2GF3VVcYUDdQ10ww='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-U/AMlhc7EoaopWwtmo4rF2UXO2CVunRsLdf8eT9avaU='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612011653">
+<meta name="build" content="202612011716">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -296,7 +296,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612011653"></script>
+<script src="shop-core.js?v=202612011716"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -1302,11 +1302,11 @@ async function drawUsers() {
       <details class="pdet"><summary>重設密碼（備用登入）</summary><div class="f"><input type="password" data-pw autocomplete="new-password" placeholder="至少 4 碼"><span class="note">重設後該帳號所有裝置需重新登入</span></div></details>
       <div class="err" data-err></div>
       <div class="btns"><button class="btn danger" data-udel style="flex:none">刪除帳號</button><button class="btn ink" data-usave>儲存</button></div>`}
-    </details>`).join("") + `<details class="card ucard"><summary><span><b>＋ 新增帳號</b><small>建立後以 LINE 授權邀請綁定，免密碼登入</small></span></summary>
-      <div class="f"><label for="nuName">帳號名稱</label><input id="nuName" autocomplete="off" placeholder="英數字 2–20 碼，例：amy"></div>
+    </details>`).join("") + `<details class="card ucard"><summary><span><b>＋ 新增帳號</b><small>選好權限、產生邀請網址傳給對方，用 LINE 一鍵加入</small></span></summary>
       <div class="f"><label>角色</label>${roleOpts("shipper")}</div>
       <details class="pdet"><summary>調整權限</summary><div class="pgs">${grid({role: "shipper", perms: r.rolePerms.shipper})}</div></details>
-      <div class="err" id="uerr"></div><div class="btns"><button class="btn ink" id="nuSave">新增帳號</button></div></details>`;
+      <details class="pdet"><summary>自訂帳號名稱</summary><div class="f"><input id="nuName" autocomplete="off" placeholder="空白＝使用對方的 LINE 名稱"></div></details>
+      <div class="err" id="uerr"></div><div class="btns"><button class="btn ink" id="nuSave">產生邀請網址</button></div><div class="invout" id="nuOut"></div></details>`;
   const card = el => el.closest(".ucard");
   const permsIn = c => [...c.querySelectorAll("[data-pk]:checked")].map(i => i.dataset.pk);
   box.onchange = e => {
@@ -1346,10 +1346,17 @@ async function drawUsers() {
       toast(pw ? "已儲存並重設密碼" : "已儲存權限"); drawUsers();
     }).catch(err => c.querySelector("[data-err]").textContent = err.message);
   };
+  const invBox = r2 => `<input readonly value="${esc(r2.url)}"><div class="btns" style="margin-top:6px"><button type="button" class="btn ink" data-copy="${esc(r2.url)}">複製網址</button>
+        <a class="btn lineb" style="text-decoration:none" href="https://line.me/R/msg/text/?${encodeURIComponent("赤貧軍團管理後台邀請，請用 LINE 開啟並完成綁定：" + r2.url)}" target="_blank" rel="noopener">用 LINE 傳送</a></div><span class="note">${esc(r2.exp)} 前有效・使用一次即失效</span>`;
   $("nuSave").onclick = e => busy(e.target, async () => {
     const c = card(e.target); $("uerr").textContent = "";
     const nm = $("nuName").value.trim();
-    await admin("admin_saveUser", {name: nm, pass: "", role: c.querySelector("[data-role]").value, perms: permsIn(c)});
+    const res = await admin("admin_saveUser", {name: nm, pass: "", role: c.querySelector("[data-role]").value, perms: permsIn(c)});
+    if (res && res.url) { // 邀請制：網址直接顯示在這張卡，帳號清單裡也多一筆「待綁定」
+      $("nuOut").innerHTML = invBox(res); toast("已產生邀請網址");
+      const keep = $("nuOut").innerHTML; await drawUsers();
+      const nc = [...$("usersBox").querySelectorAll(".ucard")].pop(); nc.open = true; $("nuOut").innerHTML = keep; nc.scrollIntoView({behavior: "smooth", block: "start"}); return;
+    }
     toast("已新增帳號"); await drawUsers();
     // 建好直接產生 LINE 授權邀請
     const nc = [...$("usersBox").querySelectorAll(".ucard")].find(x => x.dataset.u === nm);

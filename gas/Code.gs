@@ -807,8 +807,13 @@ const ADMIN = {
       line: u[n].lineUid ? { name: u[n].lineName || "", pic: u[n].linePic || "", at: u[n].lineAt || "" } : null, invite: inviteOf_(n) })), roles: ROLES,
     perms: PERMS.map(g => [g[0], g[1].map(p => [p[0], p[1]])]), rolePerms: ROLE_PERMS }; },
   admin_saveUser: r => {
+    // 帳號名稱留空＝邀請制（12-01 使用者：「新增帳號要有網址，我開權限、出網址」）：先建待綁定帳號，對方用邀請網址以 LINE 綁定時改成 LINE 名稱
+    if (!String(r.name || "").trim()) {
+      const u0 = users_(); let tmp; do { tmp = "待綁定-" + Utilities.getUuid().slice(0, 4); } while (u0[tmp]);
+      r = Object.assign({}, r, { name: tmp }); ADMIN_SAVE_PENDING_ = tmp;
+    }
     const name = String(r.name || "").normalize("NFKC").trim(), role = String(r.role || ""), pass = String(r.pass || "").normalize("NFKC").trim();
-    if (!/^[\w.@-]{2,20}$/.test(name)) throw new Error("帳號限英數字 2–20 碼");
+    if (!/^[\w.@\-\u3400-\u9fff]{2,20}$/.test(name)) throw new Error("帳號限中英數字 2–20 字");
     if (!ROLES[role]) throw new Error("請選擇權限");
     const u = users_(), isNew = !u[name];
     if (isNew && pass && pass.length < 4) throw new Error("密碼至少 4 碼");
@@ -820,7 +825,10 @@ const ADMIN = {
     // 自訂權限：只存合法的項目；改回預設角色就清掉
     const u2 = users_();
     if (role === "custom") u2[name].perms = (Array.isArray(r.perms) ? r.perms : []).filter(k => PERM_KEYS.indexOf(k) >= 0); else delete u2[name].perms;
+    if (ADMIN_SAVE_PENDING_ === name) u2[name].pending = true;
     saveUsers_(u2);
+    if (ADMIN_SAVE_PENDING_ === name) { ADMIN_SAVE_PENDING_ = ""; return Object.assign({ name: name }, ADMIN.admin_lineInvite(Object.assign({}, r, { name: name }))); }
+    return { name: name };
   },
   admin_deleteUser: r => {
     const u = users_(), name = String(r.name || "");
@@ -2280,7 +2288,7 @@ function auditDetail_(a, r, b, out) {
     case "admin_deleteOrder": return ["訂單 " + r.orderNo, String(r.orderNo)];
     case "admin_saveCode": return ["折扣碼 " + ((r.codeObj || {}).code || "") + "・" + (((r.codeObj || {}).type === "amount") ? "折 $" : "打折 ") + ((r.codeObj || {}).value || "") + ((r.codeObj || {}).active ? "" : "（停用）"), String((r.codeObj || {}).code || "")];
     case "admin_deleteCode": return ["折扣碼 " + r.code, String(r.code)];
-    case "admin_saveUser": return ["帳號 " + r.name + "：" + (b ? (ROLES[b.role] || b.role) + "→" : "新增 ") + (ROLES[r.role] || r.role) + (r.role === "custom" ? "（" + (r.perms || []).join("、") + "）" : "") + (r.pass ? "・重設密碼" : ""), String(r.name)];
+    case "admin_saveUser": return ["帳號 " + (r.name || "（邀請網址）") + "：" + (b ? (ROLES[b.role] || b.role) + "→" : "新增 ") + (ROLES[r.role] || r.role) + (r.role === "custom" ? "（" + (r.perms || []).join("、") + "）" : "") + (r.pass ? "・重設密碼" : ""), String(r.name)];
     case "admin_deleteUser": return ["帳號 " + r.name, String(r.name)];
     case "admin_lineInvite": case "admin_lineUnbindUser": return ["帳號 " + r.name, String(r.name)];
     case "admin_changeLogin": return [r.newUser && r.newUser !== r.me.user ? "帳號改名為 " + r.newUser + "・變更密碼" : "變更密碼", ""];
@@ -2369,6 +2377,7 @@ function lineIdent_(code, nonce) {
     payload: { id_token: tok.id_token, client_id: LINE_LOGIN_ID, nonce: nonce } }).getContentText());
   return idt.sub ? { uid: idt.sub, name: idt.name || "", pic: idt.picture || "" } : null;
 }
+let ADMIN_SAVE_PENDING_ = "";
 function adminLine_(req) {
   const id = String(req.code || "") && String(req.nonce || "") ? lineIdent_(String(req.code), String(req.nonce)) : null;
   if (!id) return { ok: false, error: "LINE 驗證失敗，請再試一次" };
@@ -2379,6 +2388,11 @@ function adminLine_(req) {
     if (!inv || inv.exp < Date.now() || !u[inv.user]) return { ok: false, error: "邀請連結無效或已過期，請向超級管理員索取新連結" };
     if (name && name !== inv.user) return { ok: false, error: "此 LINE 已綁定帳號「" + name + "」，一個 LINE 只能綁定一個帳號" };
     name = inv.user;
+    if (u[name].pending) { // 邀請制建立的帳號：改用對方的 LINE 名稱（重名就加數字）
+      const base = (String(id.name || "").normalize("NFKC").replace(/[^\w.@\-\u3400-\u9fff]/g, "").slice(0, 16) || "成員");
+      let nn = base.length >= 2 ? base : base + "01", i = 2; while (u[nn]) nn = base.slice(0, 16) + (i++);
+      u[nn] = u[name]; delete u[nn].pending; delete u[name]; name = nn;
+    }
     Object.assign(u[name], { lineUid: id.uid, lineName: id.name, linePic: id.pic, lineAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm") });
     saveUsers_(u); p.deleteProperty(k);
     try { sysLogDetail_(name, u[name].role, "LINE 綁定帳號", "帳號 " + name + " 綁定 LINE「" + id.name + "」（邀請人 " + inv.by + "）", name); } catch (e) {}
@@ -2723,7 +2737,7 @@ function fbStatsSync_() {
   const pid = PropertiesService.getScriptProperties().getProperty("FB_PAGE_ID"); if (!pid) return "未設定";
   const day = d => Utilities.formatDate(d, "Asia/Taipei", "yyyy-MM-dd");
   const M = { page_follows: "follows", page_daily_follows_unique: "newFollows", page_total_media_view_unique: "reach", page_media_view: "views", page_post_engagements: "engage", page_views_total: "pageViews" };
-  const j = fbApi_(pid + "/insights?period=day&metric=" + Object.keys(M).join(",") + "&since=" + day(new Date(Date.now() - 30 * 86400000)) + "&until=" + day(new Date(Date.now() + 86400000)));
+  const j = fbApi_(pid + "/insights?period=day&metric=" + Object.keys(M).join(",") + "&since=" + day(new Date(Date.now() - (rows_("fbstats").length < 80 ? 90 : 7) * 86400000)) + "&until=" + day(new Date(Date.now() + 86400000)));
   const rows = {};
   (j.data || []).forEach(m => (m.values || []).forEach(v => {
     const d = day(new Date(Date.parse(v.end_time) - 86400000)); (rows[d] = rows[d] || { date: d })[M[m.name]] = String(Number(v.value) || 0);
