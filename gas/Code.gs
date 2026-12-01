@@ -634,7 +634,7 @@ function transferReport_(req) {
   setOrderField_(String(o.orderNo), { payRef: v });
   sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・後五碼 " + v + "・$" + o.total, String(o.orderNo));
   linePush_(["【赤貧軍團】轉帳回報", "訂單編號：" + o.orderNo, "收件人：" + o.name, "金額：$" + Number(o.total).toLocaleString(), "帳號後五碼：" + v,
-    "確認入帳後請到後台標記已付款：https://pianyi.tw/admin.html#order=" + o.orderNo].join("\n"));
+    "確認入帳後請到後台標記已付款：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].join("\n"));
   return { ok: true, payRef: v };
 }
 
@@ -1225,7 +1225,7 @@ function shipFlex_(o, title) {
       String(o.payMethod) === "Transfer" ? [{ type: "text", text: "確認入帳後再寄出；客人回報後五碼時會另外通知。", size: "xs", color: "#B4691F", wrap: true, margin: "md" }] : []) },
     footer: { type: "box", layout: "horizontal", spacing: "sm", contents: [
       { type: "button", style: "primary", color: "#C9362C", height: "sm", action: { type: "clipboard", label: "全部複製", clipboardText: all.slice(0, 1000) } },
-      { type: "button", style: "secondary", height: "sm", action: { type: "uri", label: "填寄件代碼", uri: "https://pianyi.tw/admin.html#order=" + o.orderNo } }] } } };
+      { type: "button", style: "secondary", height: "sm", action: { type: "uri", label: "填寄件代碼", uri: "https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo } }] } } };
 }
 function lineNotifyOrder_(orderNo, title) {
   try {
@@ -1239,8 +1239,8 @@ function lineNotifyOrder_(orderNo, title) {
       "寄送方式：" + o.shipMethod + "・" + (Number(o.packages) || 1) + (cvs ? " 個交貨便" : " 箱宅急便"),
       "收件人：" + o.name + "　" + o.phone, (cvs ? "門市：" : "地址：") + o.address, o.note ? "備註：" + o.note : "",
       shipLines_(o),
-      json_(o.shipments, []).length ? "列印託運單：https://pianyi.tw/admin.html#print=" + o.orderNo : "",
-      "訂單明細：https://pianyi.tw/admin.html#order=" + o.orderNo].filter(Boolean).join("\n"));
+      json_(o.shipments, []).length ? "列印託運單：https://pianyi.tw/admin.html?openExternalBrowser=1#print=" + o.orderNo : "",
+      "訂單明細：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].filter(Boolean).join("\n"));
   } catch (e) {}
 }
 function lineWebhook_(e) {
@@ -1767,7 +1767,7 @@ function logiReply_(q) {
     if (shipped || arrived || done || back) sysLog_("綠界物流", "system", "物流狀態", o.orderNo + "・" + msg, String(o.orderNo));
     if (back && !PropertiesService.getScriptProperties().getProperty(key)) { // 退件、門市閉店等異常：通知管理者處理
       PropertiesService.getScriptProperties().setProperty(key, String(Date.now()));
-      linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n物流狀態：" + msg + "\n物流單號：" + sh.no + "\n請盡速處理：https://pianyi.tw/admin.html#order=" + o.orderNo);
+      linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n物流狀態：" + msg + "\n物流單號：" + sh.no + "\n請盡速處理：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo);
     }
     const pp = PropertiesService.getScriptProperties();
     if ((shipped || arrived || done) && !pp.getProperty(key)) {
@@ -1809,7 +1809,9 @@ function myship_(req) {
     return { ok: true, orders: list.map(o => {
       const f = Object.fromEntries(shipFields_(o)), ship = Math.min(100, Math.max(0, Number(o.shipping) || 0));
       const goods = json_(o.items, []).map(i => (String(i.name).replace(/\s*[｜|]\s*/g, " ") || i.name) + "×" + i.qty).join("、");
-      return { orderNo: String(o.orderNo), name: String(o.name), phone: String(o.phone), store: f["門市店號"], goods: (o.orderNo + "｜" + goods).slice(0, 200),
+      // 賣貨便會擋「違規字」（12-01 完整車名被退：名稱含有違規字），所以只送訂單編號＋件數；完整品名在 LINE 通知與後台
+      const qty = json_(o.items, []).reduce((a, i) => a + (Number(i.qty) || 0), 0);
+      return { orderNo: String(o.orderNo), name: String(o.name), phone: String(o.phone), store: f["門市店號"], goods: o.orderNo + " 共" + qty + "件",
         amount: Number(o.total) - ship, ship: ship, date: String(o.createdAt).slice(0, 10).replace(/-/g, "/") };
     }) };
   }
@@ -1838,7 +1840,7 @@ function myship_(req) {
       "品名：" + json_(o.items, []).map(i => String(i.name).replace(/\s*[｜|]\s*/g, " ") + "×" + i.qty).join("、"), "代收金額：$" + Number(o.total).toLocaleString(),
       "寄件代碼：" + code, (req.due ? "請於 " + req.due + " 前寄出，逾期訂單將自動取消。" : "") + "可直接列印寄件單貼在包裹上，到 7-11 櫃台寄件（或至 ibon 輸入寄件代碼列印）。",
       "列印寄件單：https://pianyi.tw/admin.html?openExternalBrowser=1#label=" + o.orderNo,
-      "訂單明細：https://pianyi.tw/admin.html#order=" + o.orderNo].join("\n"));
+      "訂單明細：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].join("\n"));
     return { ok: true };
   }
   if (req.op === "label") { // Mac 從賣貨便產生的官方寄件單 PDF → 存媒體資料夾（只有擁有者可讀），記在 shipments[].label
@@ -1876,7 +1878,7 @@ function myship_(req) {
     if (s === "shipped") push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n7-11 賣貨便寄件代碼：" + sh.no + "\n商品送達取貨門市後，將再次通知您。");
     if (s === "arrived") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") + "\n請於 7 日內攜帶身分證件至門市取貨並付款 $" + Number(o.total).toLocaleString() + "。");
     if (s === "done") { if (!reviewInvite_(o)) push("【赤貧軍團】取件完成\n訂單編號：" + o.orderNo + "\n感謝您的訂購，期待再次為您服務。"); }
-    if (s === "back") linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n賣貨便狀態：" + sh.st + "\n寄件代碼：" + sh.no + "\n請確認：https://pianyi.tw/admin.html#order=" + o.orderNo);
+    if (s === "back") linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n賣貨便狀態：" + sh.st + "\n寄件代碼：" + sh.no + "\n請確認：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo);
     return { ok: true };
   }
   return { ok: false, error: "unknown op" };
