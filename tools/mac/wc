@@ -1,0 +1,3 @@
+#!/bin/zsh
+# 以「視窗截圖（縮一半）」上的座標點擊：y 加上視窗頂端 33
+exec $HOME/.chipin-work/u click $1 $(( $2 + 33 ))

@@ -1,0 +1,3 @@
+#!/bin/zsh
+# Quartz 操作使用者的 Chrome：shot <視窗id> <檔> ｜ click x y ｜ scroll dy x y ｜ key code [cmd] [shift]
+exec "$HOME/.chipin-work/qv/bin/python" "$(cd "$(dirname "$0")" && pwd)/ui.py" "$@"
