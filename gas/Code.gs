@@ -1900,10 +1900,6 @@ function myship_(req) {
         amount: Number(o.total) - ship, ship: ship, date: String(o.createdAt).slice(0, 10).replace(/-/g, "/") };
     }) };
   }
-  if (req.op === "tmpPre") { // 暫時：堆高機設缺貨中（用完即刪）
-    const r = rows_("products").find(x => String(x.id) === "pmx5jpfwr"); if (!r) return { ok: false, error: "no product" };
-    sheet_("products").getRange(r._row, SHEETS.products.indexOf("preorder") + 1).setNumberFormat("@").setValue("TRUE"); dropCatalog_(); return { ok: true };
-  }
   if (req.op === "active") { // 已自動取號、還沒取件完成的單 → Mac 去賣貨便查貨態
     const since = Date.now() - 30 * 86400000, out = [];
     rows_("orders").forEach(o => {
