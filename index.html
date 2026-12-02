@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-0kVSUvX6dFHG8DOjnwGus+U8xnITvepikoDM9QnjxnU=' 'sha256-+POH2hsNEMvK3B3SSnt3Wbr5JnrgDMPJc8MluP+iw+4='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612021250">
+<meta name="build" content="202612021258">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>赤貧軍團｜RC 鋰電池充電</title>
 <meta name="description" content="鋰電池充電計算、電壓對照、保養與安全知識。">
@@ -75,7 +75,16 @@ header{padding:16px 0 12px}
 .pillar::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(12,14,20,.05) 0%,rgba(12,14,20,.35) 45%,rgba(12,14,20,.88) 78%,rgba(12,14,20,.95) 100%)}
 .pillar:nth-child(1){background-image:url(pillar-battery.jpg?v=1)}.pillar:nth-child(2){background-image:url(pillar-car.jpg?v=1)}.pillar:nth-child(3){background-image:url(pillar-teach.jpg?v=1)}
 .pillar b,.pillar span{text-shadow:0 1px 3px rgba(0,0,0,.8)}
-@media (min-width:700px){.pillar{min-height:190px}}
+/* 電腦版（12-02 使用者：好怪——扁長卡片把插圖裁掉、圖示壓在畫上）：左邊正方形插圖、右邊文字；手機維持直式 */
+@media (min-width:700px){
+  .pillars .pillar{min-height:0;height:132px;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:6px;padding:0 14px 0 146px;
+    background-size:auto 100%;background-position:left center}
+  .pillars .pillar::before{background:linear-gradient(90deg,transparent 0,transparent 100px,var(--ink) 132px,var(--ink) 100%)}
+  .pillars .pillar i{display:none}
+  .pillars .pillar b{font-size:20px}
+  .pillars .pillar span{font-size:13px;letter-spacing:0}
+}
+@media (min-width:700px) and (max-width:1099px){.pillars .pillar{padding-left:132px;background-size:auto 100%}.pillars .pillar span{white-space:normal}.pillars .pillar s{white-space:nowrap}}
 .pillar i{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff}
 .pillar i svg{width:26px;height:26px}
 .pillar b{font-size:17px;font-weight:900;letter-spacing:.02em;line-height:1.25;white-space:nowrap}
@@ -768,6 +777,6 @@ syncNav();
 (function(){var sp=document.getElementById("splash");if(!sp)return;var go=function(){if(sp.dataset.out)return;sp.dataset.out="1";setTimeout(function(){sp.classList.add("out");setTimeout(function(){sp.remove()},500)},Math.max(0,(sp.classList.contains("quick")?500:1500)-performance.now()))};
 if(document.readyState==="complete")go();else addEventListener("load",go);setTimeout(go,4000)})();
 </script>
-<script src="track.js?v=202612021250"></script>
+<script src="track.js?v=202612021258"></script>
 </body>
 </html>
