@@ -1271,7 +1271,7 @@ function shipFields_(o) {
   const name = goods.length > 30 ? goods.slice(0, 29) + "…" : goods;
   if (String(o.shipMethod) === SHIP_CVS) {
     const m = String(o.address).match(/^7-11 (.+?)門市（店號 (\w*)）(.*)$/) || [];
-    return [["訂單編號", String(o.orderNo)], ["收件人", String(o.name)], ["手機", String(o.phone)], ["門市店號", m[2] || ""], ["門市", m[1] ? m[1] + "門市" : String(o.address)], ["品名", name],
+    return [["訂單編號", String(o.orderNo)], ["收件人", String(o.name)], ["手機", String(o.phone)], ["門市店號", m[2] || ""], ["門市", m[1] ? m[1].replace(/門市$/, "") + "門市" : String(o.address)], ["品名", name],
       ["代收金額", String(o.payMethod) === "COD" ? String(Number(o.total)) : "0"]];
   }
   const m = String(o.address).match(/^(\d{3})(.*)$/) || [];
@@ -1847,7 +1847,7 @@ function logiReply_(q) {
       pp.setProperty(key, String(Date.now()));
       const cvs = sh.sub === "UNIMARTC2C";
       if (shipped) push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n" + (cvs ? "7-11 交貨便代號：" : "黑貓宅急便託運單號：") + sh.no + (cvs ? "\n商品送達取貨門市後，將再次通知您。" : "\n可至黑貓宅急便官網查詢配送進度。"));
-      if (arrived) push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/（店號.*?）/, "") + "\n請於 7 日內攜帶身分證件至門市取貨。");
+      if (arrived) push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）/, "") + "\n請於 7 日內攜帶身分證件至門市取貨。");
       if (done && !reviewInvite_(o)) push("【赤貧軍團】取件完成\n訂單編號：" + o.orderNo + "\n感謝您的訂購，期待再次為您服務。");
     }
   } catch (e) {}
@@ -1909,7 +1909,7 @@ function myship_(req) {
     const list = cur.concat([{ id: String(req.cm || "").slice(0, 30), no: code, sub: "MYSHIP", at: ts_(new Date()), st: "待寄件", auto: true, due: String(req.due || "").slice(0, 20), cost: logiFee_(true) }]);
     setOrderField_(String(o.orderNo), Object.assign({ shipments: JSON.stringify(list) }, String(o.status) === "新訂單" ? { status: "已確認" } : {}));
     sysLog_("賣貨便", "system", "賣貨便取號", o.orderNo + "・" + code + (req.cm ? "・" + req.cm : ""), String(o.orderNo));
-    linePush_(["【赤貧軍團】寄件代碼已產生", "訂單編號：" + o.orderNo, "收件人：" + o.name + "　" + o.phone, "門市：" + String(o.address).replace(/（店號.*?）.*$/, ""),
+    linePush_(["【赤貧軍團】寄件代碼已產生", "訂單編號：" + o.orderNo, "收件人：" + o.name + "　" + o.phone, "門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）.*$/, ""),
       "品名：" + json_(o.items, []).map(i => String(i.name).replace(/\s*[｜|]\s*/g, " ") + "×" + i.qty).join("、"), "代收金額：$" + Number(o.total).toLocaleString(),
       "寄件代碼：" + code, (req.due ? "請於 " + req.due + " 前寄出，逾期訂單將自動取消。" : "") + "可直接列印寄件單貼在包裹上，到 7-11 櫃台寄件（或至 ibon 輸入寄件代碼列印）。",
       "列印寄件單：https://pianyi.tw/admin.html?openExternalBrowser=1#label=" + o.orderNo,
@@ -1949,7 +1949,7 @@ function myship_(req) {
     sysLog_("賣貨便", "system", "物流狀態", o.orderNo + "・" + sh.st, String(o.orderNo));
     const uid = String(o.lineUid || ""), push = t => { if (uid) try { lineApi_("message/push", { to: uid, messages: [{ type: "text", text: t }] }); } catch (e) {} };
     if (s === "shipped") push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n7-11 賣貨便寄件代碼：" + sh.no + "\n商品送達取貨門市後，將再次通知您。");
-    if (s === "arrived") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") + "\n請於 7 日內攜帶身分證件至門市取貨並付款 $" + Number(o.total).toLocaleString() + "。");
+    if (s === "arrived") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") + "\n請於 7 日內攜帶身分證件至門市取貨並付款 $" + Number(o.total).toLocaleString() + "。");
     if (s === "done") { if (!reviewInvite_(o)) push("【赤貧軍團】取件完成\n訂單編號：" + o.orderNo + "\n感謝您的訂購，期待再次為您服務。"); }
     if (s === "back") linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n賣貨便狀態：" + sh.st + "\n寄件代碼：" + sh.no + "\n請確認：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo);
     return { ok: true };
