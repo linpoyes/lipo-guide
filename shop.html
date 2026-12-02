@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-Pkk66kxJjOwJck9WWyL6i9gFI58Nl5xuGbaIIGBINpc='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-gtzNee8Jp48j7ffIyGksGjx8ibNZ4fo1JPFlTJ+oJd8='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612021038">
+<meta name="build" content="202612021044">
 <script>
 // 從 LINE 開啟且未登入：在載入任何東西之前就直接跳 LINE 登入（使用者 11-08：從官方 LINE 點進來登入要等）。與 shop.html 下方 lineAuthUrl 同一套參數。
 // 後台 LINE 登入的回呼（state 以 a_ 開頭）也會回到賣場：立刻轉給後台處理
@@ -220,7 +220,7 @@ h2::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;backgro
 .badge.soon{background:var(--chip);color:var(--bg);top:8px;left:8px}
 .badge.out{background:#555}
 /* 角標（2026-11-08 使用者：商品要凸顯 HOT、要會動）：HOT 會輕跳＋光澤掃過，NEW 只有光澤；系統設定「減少動態」時全部靜止 */
-.rib{position:absolute;bottom:10px;left:10px;z-index:2;overflow:hidden;font:900 12px/1 system-ui,sans-serif;letter-spacing:.12em;color:#fff;padding:6px 10px 5px;border-radius:7px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.rib{position:absolute;bottom:10px;left:10px;z-index:2;overflow:hidden;white-space:nowrap;padding-right:9px!important;font:900 12px/1 system-ui,sans-serif;letter-spacing:.12em;color:#fff;padding:6px 10px 5px;border-radius:7px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 .rib.hot{background:linear-gradient(135deg,#FF5A1F,#D7261E);animation:ribHop 2.6s ease-in-out infinite}
 .rib.new{background:linear-gradient(135deg,#2F6BFF,#1F4FD1)}
 .rib::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:ribShine 3.2s ease-in-out infinite}
@@ -482,7 +482,7 @@ input,select,textarea{font-size:max(16px,1em)}
 .slogan{position:relative;display:flex;align-items:center;justify-content:center;gap:2px;margin:12px 0 4px;padding:16px 70px 16px 16px;border-radius:14px;overflow:hidden;
   background:linear-gradient(100deg,#17181D 0%,#22252D 60%,#17181D 100%);color:#fff;box-shadow:inset 0 -3px 0 #D7261E}
 .slogan::before{content:"";position:absolute;left:-10%;right:-10%;top:58%;height:30%;background:linear-gradient(90deg,transparent,rgba(215,38,30,.55) 20%,rgba(215,38,30,.55) 80%,transparent);transform:skewX(-20deg) rotate(-2deg);filter:blur(1px)}
-.slogan b{position:relative;font-size:clamp(26px,8vw,44px);font-weight:900;letter-spacing:.32em;text-indent:.32em;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.slogan b{position:relative;white-space:nowrap;font-size:clamp(22px,7vw,44px);font-weight:900;letter-spacing:.28em;text-indent:.32em;text-shadow:0 3px 0 rgba(0,0,0,.4)}
 .slogan .sq{position:relative;font-style:normal;font-size:clamp(22px,6vw,36px);font-weight:900;color:#D7261E}
 .slogan .seal{position:absolute;right:14px;top:50%;transform:translateY(-50%) rotate(-8deg);width:46px;height:46px;border:2.5px solid #E5372E;border-radius:6px;color:#E5372E;
   font-size:13px;font-weight:900;line-height:1.15;display:flex;align-items:center;justify-content:center;text-align:center;letter-spacing:.1em;background:rgba(229,55,46,.08)}
@@ -703,9 +703,9 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612021038"></script>
-<script src="shop-core.js?v=202612021038"></script>
-<script src="tw-zip.js?v=202612021038"></script>
+<script src="track.js?v=202612021044"></script>
+<script src="shop-core.js?v=202612021044"></script>
+<script src="tw-zip.js?v=202612021044"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1076,7 +1076,7 @@ function openProduct(id) {
       ${p.desc ? `<div class="desc">${esc(p.desc)}</div>` : ""}
       <div class="buyrow">
         <div class="stepper"><button data-q="-1" aria-label="減少">−</button><span>${pQty}</span><button data-q="1" aria-label="增加">＋</button></div>
-        <button class="btn" data-add ${out || !canBuy(p) ? "disabled" : ""}>${out ? "已售完" : !canBuy(p) ? "即將開賣，敬請期待" : `加入購物車　${money(u * pQty)}`}</button>
+        <button class="btn" data-add style="display:inline-flex;align-items:center;justify-content:center;gap:10px;flex-wrap:nowrap;font-size:clamp(15px,4.4vw,17px)" ${out || !canBuy(p) ? "disabled" : ""}>${out ? "已售完" : !canBuy(p) ? "即將開賣，敬請期待" : `<span style="white-space:nowrap">加入購物車</span><span style="white-space:nowrap">${money(u * pQty)}</span>`}</button>
       </div>
       ${out || !canBuy(p) ? `<button type="button" class="btn ghost notify" data-notify ${lsGet("cp-notify", []).includes(p.id) ? "disabled" : ""}>${lsGet("cp-notify", []).includes(p.id) ? "已登記，可訂購時以 LINE 通知您" : out ? "到貨通知我" : "開賣通知我"}</button>` : ""}
       ${p.reviews && p.reviews.length ? `<div class="revs" id="revs"><h4>顧客評價 <span class="stars">${stars(p.rating.avg)}</span> ${p.rating.avg}</h4>${p.reviews.map(r => `<div class="rev"><div class="h"><span><span class="stars">${stars(r.stars)}</span>　${esc(r.name)}</span><span>${esc(r.at)}</span></div>${r.text ? `<p>${esc(r.text)}</p>` : ""}${r.reply ? `<div class="reply">賣家回覆：${esc(r.reply)}</div>` : ""}</div>`).join("")}</div>` : ""}
