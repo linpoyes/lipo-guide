@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-RvLZLGd9hfnaC+YYuSnmc4mS8oUw/m5qNDMI+2nG/jE='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-3128KeuoNcsQyyCTPEBnGV6KZLCMUnpocQBmr1Ia3xw='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612021123">
+<meta name="build" content="202612021125">
 <script>
 // 從 LINE 開啟且未登入：在載入任何東西之前就直接跳 LINE 登入（使用者 11-08：從官方 LINE 點進來登入要等）。與 shop.html 下方 lineAuthUrl 同一套參數。
 // 後台 LINE 登入的回呼（state 以 a_ 開頭）也會回到賣場：立刻轉給後台處理
@@ -548,7 +548,7 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .notify{width:100%;margin-top:10px}
 .sizeln{display:flex;align-items:center;gap:8px;margin:6px 0 2px;font-size:14px;color:var(--dim);font-weight:700}
 .sizeln b{flex:none;min-width:30px;text-align:center;border-radius:6px;padding:1px 8px;background:var(--ink);color:#fff;font-size:13px}
-.sugg{margin:12px 0 4px}.sugg h4{font-size:15px;margin:0 0 8px}
+.sugg{margin:12px 0 4px}.sugg h4{font-size:15px;margin:0 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.sugg h4 small{font-size:12px;color:var(--green,#2C7A52);font-weight:800}
 .sugg .row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .sugg .it{flex:none;width:136px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 0 8px;overflow:hidden;text-align:left;color:var(--text)}
 .sugg .it img,.sugg .it i{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fff}
@@ -703,9 +703,9 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612021123"></script>
-<script src="shop-core.js?v=202612021123"></script>
-<script src="tw-zip.js?v=202612021123"></script>
+<script src="track.js?v=202612021125"></script>
+<script src="shop-core.js?v=202612021125"></script>
+<script src="tw-zip.js?v=202612021125"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1029,7 +1029,7 @@ const cdText = ms => { const t = Math.max(0, Math.floor(ms / 1000)), d = Math.fl
   return (d ? d + " 天 " : "") + z(h) + ":" + z(m) + ":" + z(x); };
 // 搭配推薦／購物車加購的橫滑小卡：點卡片看商品、按「＋」直接加入
 function suggRow(ids) {
-  const ps = ids.map(id => catalog.products.find(q => q.id === id)).filter(Boolean).slice(0, 6);
+  const ps = ids.map(id => catalog.products.find(q => q.id === id)).filter(Boolean).slice(0, 8);
   return `<div class="sugg"><div class="row">${ps.map(q => `<div class="it"><button type="button" data-sopen="${esc(q.id)}" style="all:unset;display:block;cursor:pointer">${q.images[0] ? `<img src="${esc(imgUrl(q.images[0], 300))}" alt="" loading="lazy">` : "<i></i>"}<span>${esc(q.name)}</span></button>
     <div class="pr"><b>${money(effPrice(q))}</b>${canBuy(q) && q.stock !== 0 ? `<button type="button" data-sadd="${esc(q.id)}" aria-label="加入購物車">＋ 加購</button>` : ""}</div></div>`).join("")}</div></div>`;
 }
@@ -1129,11 +1129,23 @@ function saveCart() {
   cartSyncT = setTimeout(() => { const j = JSON.stringify(cart); if (!memTok || !member || j === cartSynced) return; cartSynced = j; api({action: "cartSync", memberToken: memTok, items: cart}).catch(() => { cartSynced = null; }); }, 2500);
 }
 // 加購推薦：購物車內商品的「搭配購買」聯集，排除已在購物車（含同款其他顏色）的
-function cartSugg() {
-  if (!catalog) return "";
+// 12-02 使用者：結帳也要加購區、增加曝光 → 搭配商品優先，不足用熱銷／新品補滿；
+// 7-11 只寄一個包裹（黑貓暫停時）：只推「加進來仍放得進同一個包裹」的商品，標「同包裹寄出・運費不變」
+function suggIds(n) {
+  if (!catalog) return [];
   const inCart = new Set(cart.map(l => l.id)), grp = new Set(cart.map(l => (catalog.products.find(q => q.id === l.id) || {}).group).filter(Boolean));
-  const ids = [...new Set(cart.flatMap(l => (catalog.products.find(q => q.id === l.id) || {}).rel || []))].filter(id => { const q = catalog.products.find(x => x.id === id); return q && !inCart.has(id) && !(q.group && grp.has(q.group)) && canBuy(q) && q.stock !== 0; });
-  return ids.length ? `<div class="sugg"><h4>加購推薦</h4>${suggRow(ids.slice(0, 6)).replace('<div class="sugg">', "").replace(/<\/div>$/, "")}</div>` : "";
+  const share = cvsShare(), fits = q => q.cvsOk && q.cvsPer > 0 && share + 1 / q.cvsPer <= 1 + 1e-9;
+  const ok = q => q && !inCart.has(q.id) && !(q.group && grp.has(q.group)) && canBuy(q) && q.stock !== 0 && (homeOn() || fits(q));
+  const rel = [...new Set(cart.flatMap(l => (catalog.products.find(q => q.id === l.id) || {}).rel || []))].map(id => catalog.products.find(x => x.id === id));
+  const pop = catalog.products.slice().sort((a, b) => (b.hot - a.hot) || ((b.sold || 0) - (a.sold || 0)));
+  const seen = new Set(), out = [];
+  rel.concat(pop).forEach(q => { if (out.length < n && ok(q) && !seen.has(q.group || q.id)) { seen.add(q.group || q.id); out.push(q.id); } });
+  return out;
+}
+function cartSugg(title = "加購推薦") {
+  const ids = suggIds(8); if (!ids.length) return "";
+  const same = !cvsBig() && cvsAllowed();
+  return `<div class="sugg"><h4>${title}${same ? '<small>同一個包裹寄出・運費不變</small>' : ""}</h4>${suggRow(ids).replace('<div class="sugg">', "").replace(/<\/div>$/, "")}</div>`;
 }
 function addToCart(id, qty) {
   cpTrack("cart", {pid: id, n: qty});
@@ -1282,6 +1294,7 @@ function drawCart() {
           : `<div class="field"><label>付款方式</label><div class="payinfo">${shipNow() === SHIP_CVS ? "<b>7-11 取貨付款</b><small>商品到店後 7-11 會簡訊通知，取件時付款並核對證件</small>"
             : "<b>黑貓貨到付款</b><small>商品送達時付款給司機</small>"}</div></div>`}
         ${summary}
+        ${cartSugg("結帳前再看看")}
         <div class="msg bad" id="orderErr"></div>
         <label class="idok"><input type="checkbox" id="idOk" required>收件人姓名與身分證件相同</label>
         <div class="buyrow"><button type="button" class="btn ghost" data-step="cart" style="flex:none;width:96px">返回</button><button class="btn" id="submitBtn">${catalog.settings.payReady ? "前往付款" : "送出訂單"}</button></div>
@@ -1293,7 +1306,7 @@ function drawCart() {
 }
 
 $("cPanel").addEventListener("click", e => {
-  const sa = e.target.closest("[data-sadd]"); if (sa) { addToCart(sa.dataset.sadd, 1); serverQuote = null; drawCart(); refreshQuote(); toast("已加入購物車"); return; }
+  const sa = e.target.closest("[data-sadd]"); if (sa) { if (step === "form") saveDraft(); addToCart(sa.dataset.sadd, 1); cpTrack("cart", {pid: sa.dataset.sadd, q: "upsell:" + step}); serverQuote = null; drawCart(); refreshQuote(); toast("已加購，金額已更新"); return; }
   const so = e.target.closest("[data-sopen]"); if (so) { close("cSheet"); openProduct(so.dataset.sopen); return; }
   const cq = e.target.closest("[data-cq]");
   if (cq) {
