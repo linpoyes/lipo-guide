@@ -5,7 +5,7 @@ $T/../chrome_go.sh >/dev/null || exit 1
 $S/qv/bin/python - "$1" <<'PY'
 import sys
 from PIL import Image
-S="$HOME/.chipin-work"
+import os; S=os.path.expanduser("~/.chipin-work")
 im=Image.open(S+"/fb/w.png").convert("RGB"); W,H=im.size
 # 找圖片邊界：中間那一列／那一行裡非深色的範圍
 cy=H//2; row=[x for x in range(W) if sum(im.getpixel((x,cy)))>90]
