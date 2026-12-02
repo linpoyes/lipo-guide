@@ -28,6 +28,9 @@ const SHEETS = {
   members:  ["uid", "name", "pic", "friend", "firstAt", "lastAt", "logins", "birthday"],
   // 其他支出（報表拆帳用；scope＝all 全部商品分攤，或貨主名稱只攤該貨主）
   expenses: ["id", "date", "item", "amount", "note", "scope"],
+  // 合夥帳採購單（2026-12-01 使用者：初始資金、叫貨成本、餘額；幾號到貨、到幾個、還缺多少、多少錢）
+  // arrivals＝到貨紀錄 JSON [{date, qty}]；已到貨＝合計、未到貨＝qty − 已到貨
+  purchases: ["id", "date", "vendor", "item", "productId", "qty", "unitCost", "arrivals", "note", "updatedAt"],
   // 綠界物流貨態回報原始紀錄（核對貨態判斷用）
   logilog:  ["ts", "orderNo", "id", "code", "msg"],
   // 後台操作紀錄（2026-11-09 使用者：超級管理員要看得到每個人的每個動作）
@@ -39,7 +42,7 @@ const SHEETS = {
   pushes:   ["id", "at", "by", "segment", "count", "text"],
 };
 // 試算表分頁的中文名稱（給使用者自己打開試算表時看得懂）
-const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
+const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", purchases: "採購", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
 // 寄送只有兩種（使用者 2026-10-31 定）：黑貓宅配（大件、遙控車）／7-11 店到店（商品勾「可超商寄送」的小件才可選）
 const SHIP_HOME = "黑貓宅配", SHIP_CVS = "7-11 店到店";
 // ordersOpen：全站是否開放下單（2026-11-07 使用者：商品先上架、先不開放下單）
@@ -420,6 +423,10 @@ function migrateGroupSupra_() {
   rows_("products").forEach(r => { const m = String(r.name).match(/迷你漂移遙控車｜Supra (.+)$/); if (m && !String(r.group || "")) upsert_("products", "id", { id: String(r.id), group: "Supra 迷你漂移車", groupLabel: m[1].trim() }); });
 }
 // 2026-11-30 使用者：7-11 取貨免運（賣貨便 38 元由我方吸收，報表記物流成本）、大件黑貓照收運費
+function migrateCapital_() { // 2026-12-02：合夥初始資金 20 萬（兩人各出資 10 萬，見合夥議定表）；已有設定就不動
+  const p = PropertiesService.getScriptProperties(); if (p.getProperty("MIG_CAPITAL")) return; p.setProperty("MIG_CAPITAL", "1");
+  if (!(Number(getSettings_().capital) > 0)) setSetting_("capital", "200000");
+}
 function migrateNoHome_() { // 2026-12-01 使用者：黑貓暫時先不用 → 只開 7-11（後台 設定 → 賣場 可再打開）
   const p = PropertiesService.getScriptProperties(); if (p.getProperty("MIG_NOHOME")) return; p.setProperty("MIG_NOHOME", "1"); setSetting_("homeOn", "FALSE");
 }
@@ -438,7 +445,7 @@ function catalog_() {
   migrateNoRequireLine_();
   migrateIg_(); migrateIgMp4_(); migrateIg1115_();
   migrateGoLive_();
-  migrateSimpleShip_(); migrateGroupSupra_(); migrateCvsFree_(); migrateHomeCod_(); migrateNoHome_();
+  migrateSimpleShip_(); migrateGroupSupra_(); migrateCvsFree_(); migrateHomeCod_(); migrateNoHome_(); migrateCapital_();
   migrate_(); migrateAe86_(); migrateDims_(); migrateNoFreeShip_(); migrateSupraWhite_(); migrateOfficialImgs_(); migrate1087_();
   try { expireOrders_(); } catch (e) {}
   try { remindWelcome_(); } catch (e) {}
@@ -486,7 +493,7 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
     const u = unitPrice_(p, qty);
     if (p.preorder) errors.push(p.name + " 即將開賣，尚未開放訂購");
     // 供貨商與抽成在下單當下記進訂單（之後改商品設定不影響舊單的報表）
-    lines.push({ id: p.id, name: p.name, qty: qty, price: effPrice_(p), unit: u, total: u * qty, supplier: p.supplier, commission: p.commission, cost: p.cost, splitMode: p.splitMode, costBy: p.costBy });
+    lines.push({ id: p.id, name: p.name, qty: qty, retail: Number(p.price) || 0, price: effPrice_(p), unit: u, total: u * qty, supplier: p.supplier, commission: p.commission, cost: p.cost, splitMode: p.splitMode, costBy: p.costBy });
     subtotal += u * qty;
     tierSaving += (effPrice_(p) - u) * qty;
   });
@@ -671,7 +678,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    超級管理員（owner）永遠全部權限，另外獨有：帳號管理、重設他人密碼。
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
-  ["營運總覽", [["dash", "儀表板", ["admin_dashboard"]], ["report", "報表", ["admin_orders", "admin_expenses"]], ["expense", "登錄支出", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense"]]]],
+  ["營運總覽", [["dash", "儀表板", ["admin_dashboard"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_purchases", "admin_savePurchase", "admin_deletePurchase"]]]],
   ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_setTracking", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile"]],
@@ -948,6 +955,23 @@ const ADMIN = {
     return { id: id };
   },
   admin_deleteExpense: r => { remove_("expenses", "id", r.id); },
+  admin_purchases: () => ({ purchases: rows_("purchases").map(x => ({ id: String(x.id), date: String(x.date), vendor: String(x.vendor || ""), item: String(x.item), productId: String(x.productId || ""),
+    qty: Number(x.qty) || 0, unitCost: Number(x.unitCost) || 0, arrivals: json_(x.arrivals, []), note: String(x.note || "") })).sort((a, b) => b.date.localeCompare(a.date)) }),
+  admin_savePurchase: r => {
+    const x = r.purchase || {}, qty = Math.round(Number(x.qty) || 0), unit = Math.round((Number(x.unitCost) || 0) * 100) / 100;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || ""))) throw new Error("請選擇採購日期");
+    if (!String(x.item || "").trim()) throw new Error("請填寫品項");
+    if (!(qty > 0)) throw new Error("採購數量需大於 0");
+    if (!(unit >= 0)) throw new Error("進貨單價不正確");
+    const arr = (Array.isArray(x.arrivals) ? x.arrivals : []).map(a => ({ date: String(a.date || "").slice(0, 10), qty: Math.round(Number(a.qty) || 0) }))
+      .filter(a => /^\d{4}-\d{2}-\d{2}$/.test(a.date) && a.qty > 0).slice(0, 50);
+    if (arr.reduce((t, a) => t + a.qty, 0) > qty) throw new Error("到貨數量超過採購數量");
+    const id = x.id || "b" + Date.now().toString(36);
+    upsert_("purchases", "id", { id: id, date: x.date, vendor: String(x.vendor || "").trim().slice(0, 40), item: String(x.item).trim().slice(0, 60), productId: String(x.productId || "").slice(0, 20),
+      qty: String(qty), unitCost: String(unit), arrivals: JSON.stringify(arr), note: String(x.note || "").slice(0, 100), updatedAt: ts_(new Date()) });
+    return { id: id };
+  },
+  admin_deletePurchase: r => { remove_("purchases", "id", r.id); },
   // 一次性設定 GitHub 權杖（只存在指令碼屬性，不進版控）；需要 repo contents 寫入權限
   admin_setGithubToken: r => { PropertiesService.getScriptProperties().setProperty("GH_TOKEN", String(r.ghToken || "")); },
   admin_deleteOrder: r => { remove_("orders", "orderNo", r.orderNo); },
@@ -2247,13 +2271,13 @@ function cron_() {
    catalog_ 每次要讀商品、影片、設定、訂單（算已售）四張表，加上冷啟動要 4–8 秒。結果放 CacheService 1 小時；
    後台任何寫入、下單、庫存變動都會清掉，所以不會看到舊資料。單一快取值上限 100KB，超過就不快取。 */
 function catalogCached_() {
-  const c = CacheService.getScriptCache(), hit = c.get("catalogJson22");
+  const c = CacheService.getScriptCache(), hit = c.get("catalogJson23");
   if (hit) return JSON.parse(hit);
   const d = catalog_(), j = JSON.stringify(d);
-  if (j.length < 95000) c.put("catalogJson22", j, 3600);
+  if (j.length < 95000) c.put("catalogJson23", j, 3600);
   return d;
 }
-function dropCatalog_() { try { CacheService.getScriptCache().remove("catalogJson22"); } catch (e) {} }
+function dropCatalog_() { try { CacheService.getScriptCache().remove("catalogJson23"); } catch (e) {} }
 
 
 /* ───────────── 後台操作紀錄（2026-11-09）─────────────
@@ -2265,7 +2289,7 @@ const AUDIT_NAME = {
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
   admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出",
-  admin_deleteExpense: "刪除支出", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
+  admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
 const SET_NAME = { homeOn: "黑貓宅配", homeCod: "黑貓貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "黑貓運費", shipFeeCvs: "7-11 運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
@@ -2318,6 +2342,7 @@ function auditDetail_(a, r, b, out) {
     case "admin_changeLogin": return [r.newUser && r.newUser !== r.me.user ? "帳號改名為 " + r.newUser + "・變更密碼" : "變更密碼", ""];
     case "admin_logiCreate": case "admin_logiPrint": return ["訂單 " + r.orderNo + (r.again ? "（重新建單）" : ""), String(r.orderNo)];
     case "admin_logiPrintBatch": return [(r.orderNos || []).length + " 筆訂單", (r.orderNos || []).join(",")];
+    case "admin_savePurchase": { const x = r.purchase || {}; return [(x.item || "") + " ×" + (x.qty || "") + " @" + (x.unitCost || "") + "・到貨 " + (x.arrivals || []).reduce((t, v) => t + (Number(v.qty) || 0), 0), String(x.id || "")]; }
     case "admin_saveExpense": return [((r.expense || {}).item || "") + " $" + ((r.expense || {}).amount || ""), String((r.expense || {}).id || "")];
     case "admin_saveVideo": return ["「" + ((r.video || {}).title || "") + "」", String((r.video || {}).id || "")];
     case "admin_upload": return [String(r.name || "") + "（" + String(r.mime || "") + "）", ""];

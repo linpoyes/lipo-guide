@@ -2,29 +2,29 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-UnMoS9xDx3NSg76SnEKiMCT0T0IaKiJdUUT55h3B/Iw='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-9p4huywZULY99hJOp/yGWdZOxdXiqy1nlNaMpnjy5s8='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612012210">
+<meta name="build" content="202612020955">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
 <link rel="icon" type="image/png" href="favicon.png?v=2">
 <style>
 :root{
-  color-scheme:light dark;
+  color-scheme:light; /* 12-02 使用者：電腦深色模式下後台變黑 → 後台也一律淺色（同賣場） */
   /* 2026-11-10 護眼調整（同賣場）：朱紅、綠降飽和；圖表改低彩度色 */
   --bg:#F5F1EA; --card:#FFFDF9; --line:#E6DED1; --text:#2A2F3A; --dim:#575D69; --faint:#7A7F89;
   --accent:#1C3F7C; --red:#C9362C; --ink:#2B2F38; --ok:#2C7A52; --warn:#A85A00; --bad:#B3261E;
   --sel:rgba(28,63,124,.10); --wash:rgba(26,33,48,.055);
 }
-@media (prefers-color-scheme: dark){
+@media not all{
   :root{
     --bg:#15181E; --card:#1D2129; --line:#2C313B; --text:#E6E1D8; --dim:#B4AFA6; --faint:#8C8880;
     --accent:#8FB0E6; --red:#E2584D; --ink:#22262E; --ok:#66C495; --warn:#FFB650; --bad:#F08078;
     --sel:rgba(127,168,236,.17); --wash:rgba(243,236,223,.06);
   }
 }
-@media (prefers-color-scheme: dark){.btn.ink,.x{background:#2C313B}}
+@media not all{.btn.ink,.x{background:#2C313B}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 .f input:disabled,.f select:disabled{opacity:.6;cursor:not-allowed;border-style:dashed}
@@ -225,6 +225,9 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 .stats b{font-size:20px;font-weight:900}
 
 .rcard{margin-bottom:12px}
+.bookseg{margin:0 0 12px}.rgrid b.bad{color:var(--bad)}.rgrid i{display:block;font-style:normal;font-size:11px;color:var(--faint);font-weight:700;margin-top:2px}
+.otable tr.tot td{font-weight:800;border-top:2px solid var(--text)}.otable.pur td small{display:block;color:var(--dim);font-weight:600}.otable td.warnc{color:var(--warn);font-weight:800}
+.btn.sm{height:32px;padding:0 10px;font-size:13px;flex:none}.arr{margin-bottom:6px}
 .subtabs{position:sticky;top:110px;z-index:5;background:var(--bg);padding:6px 0}
 .subtabs button{flex:1;font-size:15px;min-height:40px}
 .rh{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-size:17px}
@@ -296,7 +299,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612012210"></script>
+<script src="shop-core.js?v=202612020955"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -705,7 +708,7 @@ function drawProducts() {
       ${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 150))}" alt="">` : '<div class="ph"></div>'}
       <div class="info"><b class="pn">${esc(p.name)}</b>
         <small class="pm"><span class="pr">${money(p.price)}</span>・庫存 ${p.stock < 0 ? "不限" : p.stock}・已售 ${p.sold || 0}</small>
-        <span class="ptags">${[p.preorder && '<i class="w">即將開賣</i>', p.hot && '<i class="r">熱銷</i>', p.supplier && `<i>${esc(p.supplier)} ${p.commission}%</i>`, `<i>尺寸 ${sizeName(p)}${p.cvsOk ? "" : "・限黑貓"}</i>`, p.tiers.length && `<i>多件優惠 ${p.tiers.length} 段</i>`, p.brand && `<i>${esc(p.brand)}</i>`].filter(Boolean).join("")}</span></div>
+        <span class="ptags">${[p.preorder && '<i class="w">即將開賣</i>', p.hot && '<i class="r">熱銷</i>', p.supplier ? `<i>代售・${esc(p.supplier)} ${p.commission}%</i>` : "<i>合夥</i>", `<i>尺寸 ${sizeName(p)}${p.cvsOk ? "" : "・限黑貓"}</i>`, p.tiers.length && `<i>多件優惠 ${p.tiers.length} 段</i>`, p.brand && `<i>${esc(p.brand)}</i>`].filter(Boolean).join("")}</span></div>
       <div class="right"><span class="pill ${p.active ? "on" : "off"}">${p.active ? "上架" : "下架"}</span></div></button>`).join("") : '<div class="empty">尚無商品</div>'}</div>`;
   $("newP").onclick = () => editProduct(null);
   $("main").querySelector(".list").onclick = e => { const b = e.target.closest("[data-p]"); if (b) editProduct(b.dataset.p); };
@@ -734,8 +737,10 @@ function editProduct(id) {
           <span>${zhe(t.price, Number(p.price)) || ""}</span><button data-trm="${i}" aria-label="刪除">×</button></div>`).join("")}</div>
         <button class="btn ghost" data-tadd style="align-self:flex-start">＋ 新增級距</button><span class="note">例：2 件以上每件 $900、3 件以上每件 $850</span></div>
       <div class="f"><label for="pd">商品介紹</label><textarea id="pd">${esc(p.desc)}</textarea></div>
-      <h4 class="ph4">成本與拆帳</h4>
-      <div class="f2"><div class="f"><label for="pco">每件成本</label><input id="pco" type="number" inputmode="decimal" min="0" value="${p.cost || ""}" placeholder="未填＝0"></div>
+      <h4 class="ph4">帳別與成本</h4>
+      <div class="f"><div class="seg" id="pacct"><button type="button" data-acct="partner" aria-pressed="${!p.supplier}">合夥商品<small>合夥資金進貨・計入合夥帳</small></button>
+        <button type="button" data-acct="consign" aria-pressed="${!!p.supplier}">代售商品<small>貨主的商品・抽成計入代售帳</small></button></div></div>
+      <div class="f2"><div class="f"><label for="pco" id="pcoL">${p.supplier ? "每件成本" : "每件進貨成本"}</label><input id="pco" type="number" inputmode="decimal" min="0" value="${p.cost || ""}" placeholder="未填＝0"></div>
         <div class="f"><label for="psu">貨主（代售商品）</label><input id="psu" list="supList" value="${esc(p.supplier || "")}" placeholder="空白＝自有商品">
           <datalist id="supList">${[...new Set(data.products.map(x => x.supplier).filter(Boolean))].map(b => `<option value="${esc(b)}">`).join("")}</datalist></div></div>
       <div id="splitBox" ${p.supplier ? "" : "hidden"}>
@@ -796,8 +801,16 @@ function editProduct(id) {
     $("splitPrev").innerHTML = price ? `<div><span>每賣一件・我方</span><b>${money(us)}</b></div><div><span>應付貨主</span><b>${money(owner)}</b></div><small>${note}${mode === "profit" && $("pcb").value === "us" && cost ? "；成本由我方出資，已從淨利扣除" : ""}</small>` : "";
   };
   setTimeout(splitShow);
-  $("mPanel").addEventListener("input", e => { if (e.target.matches("#pp,#pco,#psu,#pcm")) splitShow(); });
+  $("mPanel").addEventListener("input", e => { if (e.target.matches("#pp,#pco,#psu,#pcm")) splitShow();
+    if (e.target.matches("#psu")) $("pacct").querySelectorAll("[data-acct]").forEach(x => x.setAttribute("aria-pressed", (x.dataset.acct === "consign") === !!e.target.value.trim())); });
   $("mPanel").addEventListener("change", e => { if (e.target.matches("#pcb")) splitShow(); });
+  // 帳別（12-02 使用者：上架時勾選，帳要分開）：合夥＝無貨主、填進貨成本；代售＝貨主預設「赤貧軍團（老闆）」、銷售抽成 5%、成本貨主負擔
+  $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-acct]"); if (!b) return;
+    $("pacct").querySelectorAll("[data-acct]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    if (b.dataset.acct === "partner") { $("psu").value = ""; $("pcoL").textContent = "每件進貨成本"; }
+    else { if (!$("psu").value.trim()) $("psu").value = "赤貧軍團（老闆）"; $("psm").querySelectorAll("[data-sm]").forEach(x => x.setAttribute("aria-pressed", x.dataset.sm === "commission"));
+      if (!$("pcm").value) $("pcm").value = 5; $("pcb").value = "owner"; $("pcoL").textContent = "每件成本"; }
+    splitShow(); });
   $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-sm]"); if (!b) return; $("psm").querySelectorAll("[data-sm]").forEach(x => x.setAttribute("aria-pressed", x === b)); splitShow(); });
   $("mPanel").oninput = e => { if (e.target.matches("[data-tp],[data-tq],#pp")) { read(); [...document.querySelectorAll(".tierrow span")].forEach((s, i) => s.textContent = zhe(p.tiers[i].price, p.price)); } };
   $("mPanel").onclick = async e => {
@@ -994,7 +1007,7 @@ function editCode(code) {
 /* ── 報表（2026-11-07）：營業概況＋代銷結算（供貨商 × 抽成 %）＋商品明細，可匯出 CSV、列印 ──
    計算口徑：排除「已取消」；商品金額＝成交單價×數量（已含多件優惠）；折扣碼依各品項金額比例分攤；
    運費另計、不分給供貨商；抽成與供貨商以「下單當下」記在訂單裡的值為準。 */
-let rpt = {range: "month", from: "", to: "", withUnpaid: false}; // 預設只算已付款（使用者 2026-11-07：有收錢才出貨）
+let rpt = {range: "month", from: "", to: "", withUnpaid: false, book: sessionStorage.getItem("cp-book") || "partner"}; // 預設只算已付款（使用者 2026-11-07：有收錢才出貨）
 const ymd = d => d.toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"});
 function rptRange() {
   const now = new Date(), y = +ymd(now).slice(0, 4), m = +ymd(now).slice(5, 7);
@@ -1008,7 +1021,7 @@ function rptRange() {
 /* 拆帳（使用者 2026-11-08 定）：淨利＝成交金額 − 金流手續費 − 所有支出，再依各商品的「我方分潤 %」拆分，其餘歸貨主。
    成交金額＝商品（扣折扣碼與積分折抵）＋向客人收的運費；支出＝金流手續費＋物流費＋其他支出（報表下方登錄）。
    每張訂單的運費、手續費、物流費依品項金額比例攤到品項；其他支出依期間內各品項成交金額比例攤（指定貨主的只攤該貨主）。 */
-let expenses = null;
+let expenses = null, purchases = null;
 function feeSection(r) {
   const F = feeData(r), m = money;
   const card = (k, v, sub) => `<div><small>${k}</small><b>${v}</b>${sub ? `<i>${sub}</i>` : ""}</div>`;
@@ -1024,6 +1037,60 @@ function feeSection(r) {
     <span class="note">淨費用＝手續費＋物流費−運費收入；折扣碼與積分已從商品金額扣除，不重複計入費用合計</span></div>`;
 }
 // 初始資金與回本：以「全部期間」已付款訂單的我方分潤累計，扣掉我方出資的成本與支出前已在淨利內處理
+// 合夥帳資金概況（全部期間）：資金餘額＝初始資金 − 採購金額 ＋ 合夥商品實收 − 合夥營運費用
+function fundCard() {
+  const cap = Number(data.settings.capital) || 0, edit = has("settings") ? '<button class="btn ghost" id="capEdit" style="flex:none;height:34px;padding:0 12px">修改</button>' : "";
+  const keep = {...rpt}; Object.assign(rpt, {range: "custom", from: "2000-01-01", to: "2100-12-31"});
+  const all = rptCompute(); Object.assign(rpt, keep);
+  const pl = all.lines.filter(l => !l.supplier);
+  const buy = (purchases || []).reduce((a, x) => a + x.qty * x.unitCost, 0);
+  const owed = (purchases || []).reduce((a, x) => a + (x.qty - x.arrivals.reduce((t, v) => t + v.qty, 0)) * x.unitCost, 0);
+  const income = all.sum(pl, "sale"), cost = all.sum(pl, "cost"), bal = cap - buy + income - cost;
+  return `<div class="card capcard" id="capBox"><div class="caphd"><b>資金概況（全部期間）</b>${edit}</div>
+    <div class="rgrid"><div><small>初始資金</small><b>${money(cap)}</b></div><div><small>採購金額</small><b>−${money(buy)}</b></div><div><small>合夥商品實收（含運）</small><b>${money(income)}</b></div>
+      <div><small>營運費用</small><b>−${money(cost)}</b><i>金流・物流・其他支出</i></div><div><small>資金餘額</small><b class="${bal >= 0 ? "ok" : "bad"}">${bal < 0 ? "−" : ""}${money(Math.abs(bal))}</b></div><div><small>未到貨金額</small><b>${money(owed)}</b><i>已付款、廠商尚未出貨</i></div></div>
+    <div class="note">資金餘額＝初始資金 − 採購金額 ＋ 合夥商品實收 − 營運費用</div></div>`;
+}
+// 採購明細：每張採購單＝品項、數量、單價；到貨可分批登錄（日期＋數量），自動算已到貨／未到貨與金額
+function purchaseCard() {
+  const can = has("expense"), list = purchases || [];
+  const arrived = x => x.arrivals.reduce((t, v) => t + v.qty, 0);
+  const tot = list.reduce((a, x) => (a.amt += x.qty * x.unitCost, a.q += x.qty, a.got += arrived(x), a.short += (x.qty - arrived(x)) * x.unitCost, a), {amt: 0, q: 0, got: 0, short: 0});
+  return `<div class="card"><div class="tscroll"><table class="otable rt pur"><tr><th>採購日期</th><th>品項</th><th>採購數量</th><th>進貨單價</th><th>採購金額</th><th>已到貨</th><th>未到貨</th><th>未到貨金額</th>${can ? "<th></th>" : ""}</tr>
+    ${list.map(x => { const g = arrived(x), left = x.qty - g; return `<tr><td>${esc(x.date.slice(5))}</td><td>${esc(x.item)}${x.vendor ? `<small>${esc(x.vendor)}</small>` : ""}${x.arrivals.length ? `<small>到貨：${x.arrivals.map(a => esc(a.date.slice(5)) + "×" + a.qty).join("、")}</small>` : ""}</td>
+      <td>${x.qty}</td><td>${money(x.unitCost)}</td><td>${money(x.qty * x.unitCost)}</td><td>${g}</td><td class="${left ? "warnc" : ""}">${left}</td><td>${money(left * x.unitCost)}</td>
+      ${can ? `<td><button class="btn ghost sm" data-pur="${esc(x.id)}">${left ? "登錄到貨" : "編輯"}</button></td>` : ""}</tr>`; }).join("") || `<tr><td colspan="${can ? 9 : 8}">尚無採購紀錄</td></tr>`}
+    ${list.length ? `<tr class="tot"><td>合計</td><td></td><td>${tot.q}</td><td></td><td>${money(tot.amt)}</td><td>${tot.got}</td><td>${tot.q - tot.got}</td><td>${money(tot.short)}</td>${can ? "<td></td>" : ""}</tr>` : ""}</table></div>
+    ${can ? '<div class="btns" style="margin-top:10px"><button class="btn ink" data-pur="">＋ 新增採購單</button></div>' : ""}</div>`;
+}
+function purchaseForm(x) {
+  const p = x || {date: ymd(new Date()), vendor: "", item: "", productId: "", qty: "", unitCost: "", arrivals: [], note: ""};
+  const opts = data.products.filter(q => !q.supplier).map(q => `<option value="${esc(q.id)}" ${q.id === p.productId ? "selected" : ""}>${esc(q.name.replace(/\s*[｜|]\s*/g, " "))}</option>`).join("");
+  $("mPanel").innerHTML = `<h3>${x ? "採購單" : "新增採購單"}<button class="x" data-x>×</button></h3>
+    <div class="f2"><div class="f"><label for="bd">採購日期</label><input id="bd" type="date" value="${esc(p.date)}"></div><div class="f"><label for="bv">廠商（選填）</label><input id="bv" value="${esc(p.vendor)}"></div></div>
+    <div class="f"><label for="bp">對應商品（選填）</label><select id="bp"><option value="">—</option>${opts}</select></div>
+    <div class="f"><label for="bi">品項</label><input id="bi" value="${esc(p.item)}" placeholder="例：SCANIA 730S 甩尾拖車 標準版"></div>
+    <div class="f2"><div class="f"><label for="bq">採購數量</label><input id="bq" type="number" inputmode="numeric" min="1" value="${p.qty}"></div><div class="f"><label for="bu">進貨單價</label><input id="bu" type="number" inputmode="decimal" min="0" value="${p.unitCost}"></div></div>
+    <div class="f"><label>到貨紀錄</label><div id="barr">${p.arrivals.map(a => `<div class="f2 arr"><input type="date" value="${esc(a.date)}"><input type="number" inputmode="numeric" min="1" value="${a.qty}" placeholder="到貨數量"></div>`).join("")}</div>
+      <button type="button" class="btn ghost" id="baAdd" style="align-self:flex-start">＋ 登錄到貨</button><span class="note" id="bsum"></span></div>
+    <div class="f"><label for="bn">備註（選填）</label><input id="bn" value="${esc(p.note)}"></div>
+    <div class="err" id="berr"></div><div class="btns">${x ? '<button class="btn danger" id="bDel" style="flex:none">刪除</button>' : ""}<button class="btn ink" id="bSave">儲存</button></div>`;
+  openModal();
+  const sumUp = () => { const q = Number($("bq").value) || 0, u = Number($("bu").value) || 0, g = [...$("barr").querySelectorAll(".arr")].reduce((t, r) => t + (Number(r.children[1].value) || 0), 0);
+    $("bsum").textContent = `採購金額 ${money(q * u)}・已到貨 ${g}・未到貨 ${Math.max(0, q - g)}（${money(Math.max(0, q - g) * u)}）`; };
+  $("bp").onchange = () => { const q = data.products.find(z => z.id === $("bp").value); if (q && !$("bi").value) $("bi").value = q.name.replace(/\s*[｜|]\s*/g, " "); if (q && !$("bu").value && q.cost) $("bu").value = q.cost; sumUp(); };
+  $("baAdd").onclick = () => { $("barr").insertAdjacentHTML("beforeend", `<div class="f2 arr"><input type="date" value="${ymd(new Date())}"><input type="number" inputmode="numeric" min="1" placeholder="到貨數量" value="${Math.max(0, (Number($("bq").value) || 0) - [...$("barr").querySelectorAll(".arr")].reduce((t, r) => t + (Number(r.children[1].value) || 0), 0)) || ""}"></div>`); sumUp(); };
+  $("mPanel").oninput = sumUp; sumUp();
+  $("mPanel").onclick = e => { if (e.target.closest("[data-x]")) closeModal(); };
+  if ($("bDel")) $("bDel").onclick = e => { const b = e.target; if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "確認刪除"; return; }
+    busy(b, async () => { await admin("admin_deletePurchase", {id: x.id}); purchases = null; closeModal(); toast("已刪除採購單"); drawReport(); }).catch(err => $("berr").textContent = err.message); };
+  $("bSave").onclick = e => busy(e.target, async () => {
+    $("berr").textContent = "";
+    const arrivals = [...$("barr").querySelectorAll(".arr")].map(r => ({date: r.children[0].value, qty: Number(r.children[1].value) || 0})).filter(a => a.date && a.qty > 0);
+    await admin("admin_savePurchase", {purchase: {id: x ? x.id : "", date: $("bd").value, vendor: $("bv").value.trim(), item: $("bi").value.trim(), productId: $("bp").value, qty: Number($("bq").value), unitCost: Number($("bu").value), arrivals, note: $("bn").value.trim()}});
+    purchases = null; closeModal(); toast("已儲存採購單"); drawReport();
+  }).catch(err => $("berr").textContent = err.message);
+}
 function capitalCard() {
   const cap = Number(data.settings.capital) || 0, edit = has("settings") ? '<button class="btn ghost" id="capEdit" style="flex:none;height:34px;padding:0 12px">修改</button>' : "";
   const keep = rpt.range, f = rpt.from, t = rpt.to; rpt.range = "custom"; rpt.from = "2000-01-01"; rpt.to = "2100-12-31";
@@ -1046,7 +1113,10 @@ function rptCompute() {
       const sh = i.total / base;
       const disc = Math.round((o.codeDiscount + (o.pointsUsed || 0)) * sh), net = i.total - disc;
       const ship = Math.round((o.shipping || 0) * sh), pf = Math.round((o.payFee || 0) * sh), logi = Math.round((o.logiCost || 0) * sh);
-      lines.push({date: o.createdAt.slice(0, 10), orderNo: o.orderNo, status: o.status, paid: o.payStatus === "paid", name: i.name, qty: i.qty, unit: i.unit,
+      // 零售價：下單時快照（12-02 起）；舊訂單用目前商品售價，查不到就用成交單價
+      const retail = Number(i.retail) || Number((data.products.find(p => p.id === i.id) || {}).price) || Number(i.price) || i.unit;
+      lines.push({date: o.createdAt.slice(0, 10), orderNo: o.orderNo, status: o.status, paid: o.payStatus === "paid", name: i.name, qty: i.qty, unit: i.unit, pid: i.id || "",
+        retailAmt: retail * i.qty, promo: Math.max(0, retail * i.qty - i.total) + disc,
         gross: i.total, disc, net, ship, sale: net + ship, pf, logi, other: 0, supplier: i.supplier || "", rate: i.supplier ? Number(i.commission) || 0 : 100,
         cogs: Math.round((Number(i.cost) || 0) * i.qty), mode: i.splitMode === "commission" ? "commission" : "profit", costBy: i.costBy === "owner" ? "owner" : "us"});
     }
@@ -1056,7 +1126,8 @@ function rptCompute() {
   const exp = (expenses || []).filter(x => x.date >= from && x.date <= to)
     .concat(unc.filter(x => x.cost > 0).map(x => ({id: "", auto: true, date: x.date, amount: x.cost, scope: "all", item: "賣貨便未取件運費", note: "訂單 " + x.orderNo + "・當月第 " + x.nth + " 件"})));
   for (const x of exp) {
-    const pool = lines.filter(l => x.scope === "all" || l.supplier === x.scope), tot = pool.reduce((a, l) => a + l.sale, 0);
+    // 帳要分開（12-02 使用者）：「全部」的支出只攤到合夥商品；代售商品只承擔指定給該貨主的支出
+    const pool = lines.filter(l => x.scope === "all" ? !(l.supplier && l.mode === "commission") : l.supplier === x.scope), tot = pool.reduce((a, l) => a + l.sale, 0);
     if (!tot) continue;
     let left = x.amount; pool.forEach((l, k) => { const v = k === pool.length - 1 ? left : Math.round(x.amount * l.sale / tot); l.other += v; left -= v; });
   }
@@ -1150,9 +1221,22 @@ async function drawReport() {
   if (!orders) { main.innerHTML = cpLoader("訂單載入中"); try { await loadOrders(); } catch (e) { main.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; } }
   if (!document.body.contains(main)) return; // 載入期間切到別的分頁：畫面已換掉，不再畫
   if (!expenses) { try { expenses = (await admin("admin_expenses", {}, {tries: 2})).expenses; } catch (e) { expenses = []; } }
+  if (!purchases) { try { purchases = (await admin("admin_purchases", {}, {tries: 2})).purchases; } catch (e) { purchases = []; } }
   if (!document.body.contains(main)) return;
   const r = rptCompute(), S = r.sum, canExp = has("expense");
-  const supRows = r.sup.map(g => `<div class="card rcard">
+  // 代售帳（老闆的貨，銷售抽成）：零售價、活動折扣、實收、抽成、應付貨主
+  const cl = r.lines.filter(l => l.supplier && l.mode === "commission"), pl = r.lines.filter(l => !(l.supplier && l.mode === "commission"));
+  const cg = {}; cl.forEach(l => { const g = cg[l.supplier] = cg[l.supplier] || {name: l.supplier, lines: [], prods: {}}; g.lines.push(l);
+    const p = g.prods[l.name] = g.prods[l.name] || {name: l.name, qty: 0, retailAmt: 0, promo: 0, net: 0, fee: 0, payable: 0}; ["qty", "retailAmt", "promo", "net", "fee"].forEach(k => p[k] += l[k]); p.payable = p.net - p.fee; });
+  const consignHtml = Object.values(cg).map(g => { const T = k => S(g.lines, k), rates = [...new Set(g.lines.map(l => l.rate + "%"))].join("／");
+    return `<div class="card rcard"><h3 class="rh">${esc(g.name)}<span class="pill warn">代售</span><span class="pill on">抽成 ${rates}</span></h3>
+      <div class="rgrid"><div><small>零售價合計</small><b>${money(T("retailAmt"))}</b></div><div><small>活動折扣</small><b>−${money(T("promo"))}</b><i>特價・多件優惠・折扣碼・積分</i></div><div><small>實收金額</small><b>${money(T("net"))}</b></div>
+        <div><small>分潤 ${rates}</small><b class="ok">${money(T("fee"))}</b></div><div><small>應付貨主</small><b>${money(T("net") - T("fee"))}</b><i>實收金額 − 分潤</i></div><div><small>件數</small><b>${T("qty")}</b></div></div>
+      <div class="tscroll"><table class="otable rt"><tr><th>商品</th><th>件數</th><th>零售價合計</th><th>活動折扣</th><th>實收金額</th><th>分潤</th><th>應付貨主</th></tr>
+        ${Object.values(g.prods).sort((a, b) => b.net - a.net).map(p => `<tr><td>${esc(p.name.replace(/\s*[｜|]\s*/g, " "))}</td><td>${p.qty}</td><td>${money(p.retailAmt)}</td><td>${p.promo ? "−" + money(p.promo) : "—"}</td><td>${money(p.net)}</td><td>${money(p.fee)}</td><td>${money(p.payable)}</td></tr>`).join("")}
+        <tr class="tot"><td>合計</td><td>${T("qty")}</td><td>${money(T("retailAmt"))}</td><td>${T("promo") ? "−" + money(T("promo")) : "—"}</td><td>${money(T("net"))}</td><td>${money(T("fee"))}</td><td>${money(T("net") - T("fee"))}</td></tr></table></div>
+      <span class="note">運費由客人支付、直接抵付物流費，不列入貨主結算</span></div>`; }).join("");
+  const supRows = r.sup.filter(g => g.lines.some(l => l.mode !== "commission")).map(g => `<div class="card rcard">
       <h3 class="rh">${esc(g.name)}${g.lines.some(l => l.mode === "commission") ? '<span class="pill warn">代賣</span>' : ""}<span class="pill on">${[...new Set(g.lines.map(l => (l.mode === "commission" ? "抽成 " : "成數 ") + l.rate + "%"))].join("／")}</span></h3>
       ${g.lines.some(l => l.mode === "commission") ? `<div class="note" style="margin:-2px 0 8px">幫${esc(g.name.replace(/^.*（(.+)）$/, "$1"))}代賣的商品：我方抽成 ${[...new Set(g.lines.filter(l => l.mode === "commission").map(l => l.rate + "%"))].join("／")}，其餘為應付貨主</div>` : ""}
       <div class="rgrid"><div><small>成交金額（含運）</small><b>${money(S(g.lines, "sale"))}</b></div><div><small>成本</small><b>−${money(S(g.lines, "cogs"))}</b></div><div><small>手續費＋所有支出</small><b>−${money(S(g.lines, "cost"))}</b></div>
@@ -1175,20 +1259,27 @@ async function drawReport() {
     <div class="note" style="margin-bottom:8px">${r.from} ～ ${r.to}・${rpt.withUnpaid ? "含未付款訂單（僅供參考，未收款不出貨）" : "只算已付款"}・排除已取消</div>
     ${(n => n ? `<div class="card" style="margin-bottom:10px;padding:10px 14px;border-color:var(--warn)"><b>${n} 筆手續費為估算</b><span class="note" style="display:block">尚未取得綠界實際扣款金額，系統每 30 分鐘自動向綠界查詢後更新</span></div>` : "")(r.os.filter(o => o.payFee && o.feeSrc !== "ecpay" && /^(Credit|ATM)/.test(o.payMethod)).length)}
     ${!rpt.withUnpaid && r.unpaid.length ? `<div class="card" style="margin-bottom:10px;padding:10px 14px"><b>待付款 ${r.unpaid.length} 筆・${money(r.unpaid.reduce((a, o) => a + o.total, 0))}</b><span class="note" style="display:block">尚未收款、未出貨，不列入營收與拆帳；收款後自動計入</span></div>` : ""}
-    <div class="stats"><div><small>成交金額（含運）</small><b>${money(S(r.lines, "sale"))}</b></div><div><small>訂單</small><b>${r.os.length}</b></div><div><small>件數</small><b>${S(r.lines, "qty")}</b></div></div>
-    <div class="stats"><div><small>成本＋手續費＋支出</small><b>${money(S(r.lines, "cogs") + S(r.lines, "cost"))}</b></div><div><small>淨利</small><b>${money(S(r.lines, "profit"))}</b></div><div><small>我方分潤</small><b>${money(S(r.lines, "fee"))}</b></div></div>
-    <div class="stats"><div><small>應付貨主</small><b>${money(S(r.lines, "payable"))}</b></div><div><small>物流費</small><b>${money(r.logi)}</b></div><div><small>金流手續費</small><b>${money(r.payFee)}</b></div></div>
-    <div class="note" style="margin:-4px 0 10px">淨利＝成交 − 成本 − 手續費 − 物流費 − 其他支出；淨利分成依成數拆、銷售抽成我方取售價 %</div>
-    ${capitalCard()}
-    <h2>貨主結算</h2>${supRows || '<div class="empty">此期間沒有代營運商品的訂單</div>'}
+    <div class="seg bookseg" id="bookSeg"><button type="button" data-book="partner" aria-pressed="${rpt.book === "partner"}">合夥帳<small>合夥資金進貨的商品</small></button><button type="button" data-book="consign" aria-pressed="${rpt.book === "consign"}">代售帳<small>代售貨主商品・抽成</small></button></div>
+    ${rpt.book === "consign" ? `
+    <div class="stats"><div><small>零售價合計</small><b>${money(S(cl, "retailAmt"))}</b></div><div><small>活動折扣</small><b>−${money(S(cl, "promo"))}</b></div><div><small>實收金額</small><b>${money(S(cl, "net"))}</b></div></div>
+    <div class="stats"><div><small>分潤</small><b>${money(S(cl, "fee"))}</b></div><div><small>應付貨主</small><b>${money(S(cl, "net") - S(cl, "fee"))}</b></div><div><small>件數</small><b>${S(cl, "qty")}</b></div></div>
+    <h2>貨主結算</h2>${consignHtml || '<div class="empty">此期間沒有代售商品的訂單</div>'}` : `
+    <div class="stats"><div><small>成交金額（含運）</small><b>${money(S(pl, "sale"))}</b></div><div><small>件數</small><b>${S(pl, "qty")}</b></div><div><small>進貨成本</small><b>${money(S(pl, "cogs"))}</b></div></div>
+    <div class="stats"><div><small>營運費用</small><b>${money(S(pl, "cost"))}</b></div><div><small>淨利</small><b>${money(S(pl, "profit"))}</b></div><div><small>訂單</small><b>${r.os.filter(o => o.items.some(i => !(i.supplier && i.splitMode === "commission"))).length}</b></div></div>
+    <div class="note" style="margin:-4px 0 10px">淨利＝成交 − 進貨成本 − 金流手續費 − 物流費 − 其他支出（本期間）</div>
+    ${fundCard()}
+    <h2>採購明細</h2>${purchaseCard()}
+    ${supRows.trim() && r.sup.some(g => g.lines.some(l => l.mode !== "commission")) ? `<h2>淨利分成商品</h2>${supRows}` : ""}
     ${feeSection(r)}
-    <h2>其他支出</h2>${expRows}`;
+    <h2>營運費用（其他支出）</h2>${expRows}`}`;
   main.querySelector(".filters").onclick = e => {
     const b = e.target.closest("[data-r]"); if (b) { rpt.range = b.dataset.r; drawReport(); }
     if (e.target.closest("[data-paid]")) { rpt.withUnpaid = !rpt.withUnpaid; drawReport(); }
   };
   ["rf", "rt"].forEach(id => { const el = $(id); if (el) el.onchange = () => { rpt[id === "rf" ? "from" : "to"] = el.value; drawReport(); }; });
   $("rPrint").onclick = () => printReport(r);
+  $("bookSeg").onclick = e => { const b = e.target.closest("[data-book]"); if (!b) return; rpt.book = b.dataset.book; sessionStorage.setItem("cp-book", rpt.book); drawReport(); };
+  main.querySelectorAll("[data-pur]").forEach(b => b.onclick = () => purchaseForm((purchases || []).find(x => x.id === b.dataset.pur)));
   const ce = $("capEdit");
   if (ce) ce.onclick = () => { const box = $("capBox"); box.innerHTML = `<div class="f2"><div class="f"><label for="capIn">初始資金</label><input id="capIn" type="number" inputmode="numeric" value="${Number(data.settings.capital) || ""}"></div><div class="f" style="justify-content:flex-end"><button class="btn ink" id="capSave">儲存</button></div></div>`;
     $("capSave").onclick = e => busy(e.target, async () => { await admin("admin_saveSettings", {settings: {capital: String(Math.max(0, Number($("capIn").value) || 0))}}); await loadAll(); toast("已儲存"); drawReport(); }).catch(err => toast(err.message)); };
