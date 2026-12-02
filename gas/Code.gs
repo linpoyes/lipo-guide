@@ -1625,7 +1625,7 @@ function dashboard_(r) {
   const pv = {}; const bump = (id, k, v) => { if (!id) return; const x = pv[id] || (pv[id] = { id: id, views: 0, carts: 0, sold: 0, rev: 0 }); x[k] += v; };
   cur.forEach(e => { if (e.type === "product") bump(e.pid, "views", 1); if (e.type === "cart") bump(e.pid, "carts", Number(e.n) || 1); });
   oCur.forEach(o => o.items.forEach(i => { bump(String(i.id), "sold", Number(i.qty) || 0); bump(String(i.id), "rev", Number(i.total) || 0); }));
-  const products = Object.keys(pv).map(k => Object.assign(pv[k], { name: prodName[k] || k })).sort((a, b) => b.views + b.sold * 5 - (a.views + a.sold * 5)).slice(0, 10);
+  const products = Object.keys(pv).map(k => Object.assign(pv[k], { id: k, name: prodName[k] || k })).sort((a, b) => b.views + b.sold * 5 - (a.views + a.sold * 5)).slice(0, 10);
   // 搜尋關鍵字＋搜不到的字（找貨源的線索）
   const sq = {}, zero = {};
   // 熱門搜尋只算像關鍵字的：去掉公式／網址／程式符號與超長字串（12-01 弱掃測試的 =importxml 出現在熱門搜尋）
