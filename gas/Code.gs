@@ -30,7 +30,7 @@ const SHEETS = {
   expenses: ["id", "date", "item", "amount", "note", "scope"],
   // 合夥帳採購單（2026-12-01 使用者：初始資金、叫貨成本、餘額；幾號到貨、到幾個、還缺多少、多少錢）
   // arrivals＝到貨紀錄 JSON [{date, qty}]；已到貨＝合計、未到貨＝qty − 已到貨
-  purchases: ["id", "date", "vendor", "item", "productId", "qty", "unitCost", "arrivals", "note", "updatedAt"],
+  purchases: ["id", "date", "vendor", "item", "productId", "qty", "unitCost", "arrivals", "note", "updatedAt", "poNo"],
   // 綠界物流貨態回報原始紀錄（核對貨態判斷用）
   logilog:  ["ts", "orderNo", "id", "code", "msg"],
   // 後台操作紀錄（2026-11-09 使用者：超級管理員要看得到每個人的每個動作）
@@ -678,7 +678,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    超級管理員（owner）永遠全部權限，另外獨有：帳號管理、重設他人密碼。
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
-  ["營運總覽", [["dash", "儀表板", ["admin_dashboard"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_purchases", "admin_savePurchase", "admin_deletePurchase"]]]],
+  ["營運總覽", [["dash", "儀表板", ["admin_dashboard"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases"]]]],
   ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_setTracking", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile"]],
@@ -956,7 +956,7 @@ const ADMIN = {
   },
   admin_deleteExpense: r => { remove_("expenses", "id", r.id); },
   admin_purchases: () => ({ purchases: rows_("purchases").map(x => ({ id: String(x.id), date: String(x.date), vendor: String(x.vendor || ""), item: String(x.item), productId: String(x.productId || ""),
-    qty: Number(x.qty) || 0, unitCost: Number(x.unitCost) || 0, arrivals: json_(x.arrivals, []), note: String(x.note || "") })).sort((a, b) => b.date.localeCompare(a.date)) }),
+    qty: Number(x.qty) || 0, unitCost: Number(x.unitCost) || 0, arrivals: json_(x.arrivals, []), note: String(x.note || ""), poNo: String(x.poNo || "") })).sort((a, b) => b.date.localeCompare(a.date)) }),
   admin_savePurchase: r => {
     const x = r.purchase || {}, qty = Math.round(Number(x.qty) || 0), unit = Math.round((Number(x.unitCost) || 0) * 100) / 100;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || ""))) throw new Error("請選擇採購日期");
@@ -972,6 +972,24 @@ const ADMIN = {
     return { id: id };
   },
   admin_deletePurchase: r => { remove_("purchases", "id", r.id); },
+  // 貼上供應商採購單匯入（12-02 使用者）：前端解析成多筆，一次寫入；同一張單號已匯入過就擋下
+  admin_importPurchases: r => {
+    const po = String(r.poNo || "").trim().slice(0, 40), list = Array.isArray(r.items) ? r.items.slice(0, 200) : [];
+    if (!list.length) throw new Error("沒有可匯入的品項");
+    const exist = rows_("purchases"); // 同時補上新欄位表頭
+    if (po && exist.some(x => String(x.poNo) === po)) throw new Error("採購單 " + po + " 已匯入過");
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || "")) ? String(r.date) : Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd");
+    const cols = SHEETS.purchases, sh = sheet_("purchases"), now = ts_(new Date()), base = Date.now();
+    const vals = list.map((x, i) => {
+      const qty = Math.round(Number(x.qty) || 0), unit = Math.round((Number(x.unitCost) || 0) * 100) / 100, item = String(x.item || "").trim().slice(0, 80);
+      if (!item || !(qty > 0) || !(unit >= 0)) throw new Error("第 " + (i + 1) + " 項資料不完整");
+      const o = { id: "b" + (base + i).toString(36), date: date, vendor: String(r.vendor || "").trim().slice(0, 40), item: item, productId: "", qty: String(qty), unitCost: String(unit),
+        arrivals: "[]", note: po ? "採購單 " + po : "", updatedAt: now, poNo: po };
+      return cols.map(c => safeCell_(String(o[c] === undefined ? "" : o[c])));
+    });
+    sh.getRange(sh.getLastRow() + 1, 1, vals.length, cols.length).setNumberFormat("@").setValues(vals);
+    return { n: vals.length };
+  },
   // 一次性設定 GitHub 權杖（只存在指令碼屬性，不進版控）；需要 repo contents 寫入權限
   admin_setGithubToken: r => { PropertiesService.getScriptProperties().setProperty("GH_TOKEN", String(r.ghToken || "")); },
   admin_deleteOrder: r => { remove_("orders", "orderNo", r.orderNo); },
@@ -2289,7 +2307,7 @@ const AUDIT_NAME = {
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
   admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出",
-  admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
+  admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
 const SET_NAME = { homeOn: "黑貓宅配", homeCod: "黑貓貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "黑貓運費", shipFeeCvs: "7-11 運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
@@ -2342,6 +2360,7 @@ function auditDetail_(a, r, b, out) {
     case "admin_changeLogin": return [r.newUser && r.newUser !== r.me.user ? "帳號改名為 " + r.newUser + "・變更密碼" : "變更密碼", ""];
     case "admin_logiCreate": case "admin_logiPrint": return ["訂單 " + r.orderNo + (r.again ? "（重新建單）" : ""), String(r.orderNo)];
     case "admin_logiPrintBatch": return [(r.orderNos || []).length + " 筆訂單", (r.orderNos || []).join(",")];
+    case "admin_importPurchases": return ["採購單 " + (r.poNo || "") + "・" + (r.items || []).length + " 項・$" + (r.items || []).reduce((t, x) => t + (Number(x.qty) || 0) * (Number(x.unitCost) || 0), 0), String(r.poNo || "")];
     case "admin_savePurchase": { const x = r.purchase || {}; return [(x.item || "") + " ×" + (x.qty || "") + " @" + (x.unitCost || "") + "・到貨 " + (x.arrivals || []).reduce((t, v) => t + (Number(v.qty) || 0), 0), String(x.id || "")]; }
     case "admin_saveExpense": return [((r.expense || {}).item || "") + " $" + ((r.expense || {}).amount || ""), String((r.expense || {}).id || "")];
     case "admin_saveVideo": return ["「" + ((r.video || {}).title || "") + "」", String((r.video || {}).id || "")];
