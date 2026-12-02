@@ -2293,6 +2293,7 @@ function cron_() {
   try { res.join = remindJoin_(); } catch (e) { res.join = String(e.message || e).slice(0, 80); }
   try { if (!c.get("lstat")) { c.put("lstat", "1", 10800); res.linestats = lineStatsSync_(); } } catch (e) { res.linestats = String(e.message || e).slice(0, 80); }
   try { if (!c.get("fbstat")) { c.put("fbstat", "1", 10800); res.fbstats = fbStatsSync_(); } } catch (e) { res.fbstats = String(e.message || e).slice(0, 80); }
+  try { res.fbNew = fbNewProductPost_(); } catch (e) { res.fbNew = String(e.message || e).slice(0, 120); }
   try { const pp = PropertiesService.getScriptProperties(); if (!pp.getProperty("MIG_SHARE1")) { pp.setProperty("MIG_SHARE1", "1"); res.share = ADMIN.admin_shareAll().pages; } } catch (e) { res.share = String(e.message || e).slice(0, 80); }
   return res;
 }
@@ -2809,6 +2810,52 @@ function cmpLog_(uid, q) {
    粉專權杖（不會過期）存指令碼屬性 FB_PAGE_TOKEN、FB_PAGE_ID；權杖失效（改密碼、移除 App）時重新產生即可。
    2025-11 起 Meta 停用 impressions 系列，改用 media_view：觸及＝page_total_media_view_unique、瀏覽＝page_media_view。
    日期：Graph 的 end_time 是太平洋時間午夜，值屬於前一天 → 存 end_time 日期 −1。 */
+/* 新品自動發文（2026-12-02 使用者：上架新商品要自動發 FB）
+   cron 每 30 分鐘檢查：上架中、非缺貨中、庫存不為 0、且不在 FB_SEEN_IDS 的商品 → 排程「隔天 12:30」一篇新品貼文（避開每日 20:00 的排程文）。
+   同一天陸續上架的會合併成一篇（刪掉已排的那篇、重排）。第一次執行只把現有商品記為已發。關閉：指令碼屬性 FB_AUTOPOST=OFF。
+   貼文不放網址（FB 會壓低外連），結尾「留言 +1 私訊連結」。需要 FB_PAGE_TOKEN 有 pages_manage_posts（12-02 已換永不過期的發文權杖）。 */
+function fbPost_(path, payload, method) {
+  const tk = PropertiesService.getScriptProperties().getProperty("FB_PAGE_TOKEN");
+  const r = UrlFetchApp.fetch("https://graph.facebook.com/v21.0/" + path, { method: method || "post", muteHttpExceptions: true, payload: Object.assign({ access_token: tk }, payload || {}) });
+  const j = json_(r.getContentText(), {}); if (j.error) throw new Error("FB：" + String(j.error.message).slice(0, 160)); return j;
+}
+function fbImgUrl_(src) {
+  src = String(src || ""); if (/^https?:/.test(src)) return src;
+  const m = src.match(/^drive:(.+)$/); if (m) return "https://lh3.googleusercontent.com/d/" + m[1] + "=w1200";
+  return "https://pianyi.tw/" + src.replace(/^\//, "");
+}
+function fbNewProductPost_(opts) {
+  opts = opts || {};
+  const p = PropertiesService.getScriptProperties(); if (!p.getProperty("FB_PAGE_ID") || p.getProperty("FB_AUTOPOST") === "OFF") return "off";
+  const all = rows_("products").map(product_);
+  const seen = json_(p.getProperty("FB_SEEN_IDS"), null);
+  if (!seen) { p.setProperty("FB_SEEN_IDS", JSON.stringify(all.map(x => x.id))); return "seeded " + all.length; }
+  const ok = x => x.active && !x.preorder && x.stock !== 0;
+  const fresh = opts.forceIds ? all.filter(x => opts.forceIds.indexOf(x.id) >= 0) : all.filter(x => ok(x) && seen.indexOf(x.id) < 0);
+  if (!fresh.length) return "none";
+  const day = Utilities.formatDate(new Date(Date.now() + 86400000), "Asia/Taipei", "yyyy-MM-dd");
+  const ts = Math.floor(Date.parse(day + "T12:30:00+08:00") / 1000);
+  const pend = opts.forceIds ? null : json_(p.getProperty("FB_NEWPOST"), null);
+  let ids = fresh.map(x => x.id);
+  if (pend && pend.day === day && pend.postId) { try { fbPost_(pend.postId, {}, "delete"); } catch (e) {} ids = pend.ids.filter(id => ids.indexOf(id) < 0).concat(ids); }
+  const list = ids.map(id => all.find(x => x.id === id)).filter(Boolean);
+  const nm = x => String(x.name).replace(/\s*[｜|]\s*/g, " "), price = x => "$" + Number(effPrice_(x) || x.price).toLocaleString();
+  const CTA = "\n\n📦 7-11 取貨付款，不用先匯款\n💬 想要賣場連結？留言「+1」小編馬上私訊給你（附 LINE 會員 $50 購物金）";
+  const msg = list.length === 1
+    ? "【新品上架】" + nm(list[0]) + " 🆕\n\n" + String(list[0].desc || "").trim() + "\n\n💰 " + price(list[0]) + CTA
+    : "【新品上架】這次上架 " + list.length + " 款新車 🆕\n\n" + list.map(x => "・" + nm(x) + "　" + price(x)).join("\n") + CTA;
+  const imgs = (list.length === 1 ? list[0].images.slice(0, 4) : list.map(x => x.images[0])).filter(Boolean).slice(0, 6).map(fbImgUrl_);
+  const media = [];
+  imgs.forEach(u => { try { media.push(fbPost_(p.getProperty("FB_PAGE_ID") + "/photos", { url: u, published: "false", temporary: "true" }).id); } catch (e) {} });
+  const pl = { message: msg, published: "false", scheduled_publish_time: String(ts) };
+  media.forEach((id, i) => pl["attached_media[" + i + "]"] = JSON.stringify({ media_fbid: id }));
+  const r = fbPost_(p.getProperty("FB_PAGE_ID") + "/feed", pl);
+  if (opts.forceIds) return { postId: r.id, day: day, msg: msg, imgs: media.length };
+  p.setProperty("FB_NEWPOST", JSON.stringify({ day: day, postId: r.id, ids: ids }));
+  p.setProperty("FB_SEEN_IDS", JSON.stringify(seen.concat(fresh.map(x => x.id))));
+  linePush_("【赤貧軍團】已排新品 FB 貼文\n發文時間：" + day.slice(5).replace("-", "/") + " 12:30\n商品：" + list.map(nm).join("、") + "\n要修改請到 FB 粉專的規劃工具。");
+  return "scheduled " + ids.length;
+}
 function fbApi_(path) {
   const p = PropertiesService.getScriptProperties(), tk = p.getProperty("FB_PAGE_TOKEN"); if (!tk) return null;
   const r = UrlFetchApp.fetch("https://graph.facebook.com/v21.0/" + path + (path.indexOf("?") < 0 ? "?" : "&") + "access_token=" + encodeURIComponent(tk), { muteHttpExceptions: true });
