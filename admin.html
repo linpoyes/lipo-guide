@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-zxHDg3njmph1oiq+JISHzheIg5bwC75T9CdR7WX1zCc='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-P/zoNYxo07f+o6OaUfF8STZ4Syo8XDQFxFDeg5spHfs='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612021121">
+<meta name="build" content="202612021123">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -216,7 +216,9 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 .hx i{background:none!important;font-size:10px;color:var(--faint);font-style:normal;aspect-ratio:auto;text-align:center}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{display:inline-flex;gap:6px;align-items:center;background:var(--wash);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700}
 .chips b{color:var(--red)}.chips.warn span{background:rgba(168,90,0,.12)}
-.dt td:not(:first-child),.dt th:not(:first-child){text-align:right;white-space:nowrap}
+.dt td:not(:first-child),.dt th:not(:first-child){text-align:right;white-space:nowrap;padding-left:14px}
+.dt th{padding:6px 0;border-bottom:1.5px solid var(--text);font-size:13px;color:var(--dim)}.dt th:first-child{text-align:left}.dt td{padding:8px 0}.dt td:first-child{padding-right:8px}
+.dt td:not(:first-child){font-variant-numeric:tabular-nums}
 .mems{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
 .mems div{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .mems img,.mems div>i{width:38px;height:38px;border-radius:50%;flex:none;background:var(--wash)}
@@ -306,7 +308,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612021121"></script>
+<script src="shop-core.js?v=202612021123"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -516,8 +518,8 @@ async function drawDash() {
       <div class="card dc"><h3>裝置</h3>${donut(d.devices)}</div>
       <div class="card dc"><h3>作業系統</h3>${hbars(d.os, "", "#7A64B8")}</div>
       <div class="card dc wide"><h3>熱門時段（瀏覽次數）</h3>${heatmap(d.heat)}<div class="note">顏色越深＝越多人在逛；適合排在這些時段發 LINE 推播與上新品</div></div>
-      <div class="card dc wide"><h3>商品表現</h3>${d.products.length ? `<table class="otable dt"><tr><th>商品</th><th>瀏覽</th><th>加購</th><th>售出</th><th>營收</th><th>加購率</th></tr>
-        ${d.products.map(p => `<tr><td>${esc(p.name.replace(/\s*[｜|]\s*/g, " ") || p.name)}</td><td>${p.views}</td><td>${p.carts}</td><td>${p.sold}</td><td>${money(p.rev)}</td><td>${p.views ? pct(p.carts, p.views) + "%" : "—"}</td></tr>`).join("")}</table>` : '<div class="note">尚無資料</div>'}</div>
+      <div class="card dc wide"><h3>商品表現</h3>${d.products.length ? `<div class="tscroll"><table class="otable dt"><tr><th>商品</th><th>瀏覽</th><th>加購</th><th>售出</th><th>營收</th><th>加購率</th></tr>
+        ${d.products.map(p => `<tr><td>${esc(p.name.replace(/\s*[｜|]\s*/g, " ") || p.name)}</td><td>${p.views}</td><td>${p.carts}</td><td>${p.sold}</td><td>${money(p.rev)}</td><td>${p.views ? pct(p.carts, p.views) + "%" : "—"}</td></tr>`).join("")}</table></div>` : '<div class="note">尚無資料</div>'}</div>
       <div class="card dc"><h3>熱門搜尋</h3>${d.searches.length ? `<div class="chips">${d.searches.map(([q, n]) => `<span>${esc(q)}<b>${n}</b></span>`).join("")}</div>` : '<div class="note">尚無資料</div>'}
         ${d.zero.length ? `<h4>搜不到的關鍵字</h4><div class="chips warn">${d.zero.map(([q, n]) => `<span>${esc(q)}<b>${n}</b></span>`).join("")}</div><div class="note">客人想買但賣場沒有：進貨或上架的參考</div>` : ""}</div>
       <div class="card dc"><h3>短影音觀看</h3>${hbars(d.videos, " 次", "#C98A2A")}<h4>頁面瀏覽</h4>${hbars(d.pages.map(([k, v]) => [{"shop.html": "賣場", "index.html": "電池教學"}[k] || k, v]), "", "#4A6FB5")}</div>
