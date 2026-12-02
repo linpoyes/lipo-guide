@@ -2858,7 +2858,7 @@ function fbNewProductPost_(opts) {
 }
 function fbApi_(path) {
   const p = PropertiesService.getScriptProperties(), tk = p.getProperty("FB_PAGE_TOKEN"); if (!tk) return null;
-  const r = UrlFetchApp.fetch("https://graph.facebook.com/v21.0/" + path + (path.indexOf("?") < 0 ? "?" : "&") + "access_token=" + encodeURIComponent(tk), { muteHttpExceptions: true });
+  let r; try { r = UrlFetchApp.fetch("https://graph.facebook.com/v21.0/" + path + (path.indexOf("?") < 0 ? "?" : "&") + "access_token=" + encodeURIComponent(tk), { muteHttpExceptions: true }); } catch (e) { throw new Error("FB 連線失敗（網址格式）"); } // 不把含權杖的網址帶進錯誤訊息
   const j = json_(r.getContentText(), {}); if (j.error) throw new Error("FB：" + String(j.error.message).slice(0, 120)); return j;
 }
 function fbStatsSync_() {
