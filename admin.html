@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-uUIdnh7jAHlUUzJCpuwXIdZreowmsv2W4Olpzqi6RvM='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-0IGppIVKe3ehA0xP8WAQ77R4CEEuCpGZeuI7VYlOF8k='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612021009">
+<meta name="build" content="202612021012">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -302,7 +302,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612021009"></script>
+<script src="shop-core.js?v=202612021012"></script>
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
@@ -617,27 +617,67 @@ async function printLabel(no, btn) {
     });
   } catch (e) { if (w) w.close(); toast(e.message); }
 }
+// Code 128-B 條碼（SVG）：出貨單上的寄件代碼／訂單編號可用掃描器讀取
+const C128 = "212222,222122,222221,121223,121322,131222,122213,122312,132212,221213,221312,231212,112232,122132,122231,113222,123122,123221,223211,221132,221231,213212,223112,312131,311222,321122,321221,312212,322112,322211,212123,212321,232121,111323,131123,131321,112313,132113,132311,211313,231113,231311,112133,112331,132131,113123,113321,133121,313121,211331,231131,213113,213311,213131,311123,311321,331121,312113,312311,332111,314111,221411,431111,111224,111422,121124,121421,141122,141221,112214,112412,122114,122411,142112,142211,241211,221114,413111,241112,134111,111242,121142,121241,114212,124112,124211,411212,421112,421211,212141,214121,412121,111143,111341,131141,114113,114311,411113,411311,113141,114131,311141,411131,211412,211214,211232,2331112".split(",");
+function barcode128(text, h = 46) {
+  const codes = [104].concat([...String(text)].map(c => Math.max(0, Math.min(94, c.charCodeAt(0) - 32))));
+  codes.push(codes.reduce((a, v, i) => a + v * (i || 1), 0) % 103, 106);
+  let x = 10, bars = "";
+  codes.forEach(v => [...C128[v]].forEach((w, k) => { w = +w; if (k % 2 === 0) bars += `<rect x="${x}" y="0" width="${w}" height="${h}"/>`; x += w; }));
+  return `<svg viewBox="0 0 ${x + 10} ${h}" preserveAspectRatio="none" style="width:100%;height:${h}px;display:block" fill="#000">${bars}</svg>`;
+}
+// 出貨單（12-02 使用者：美化、專業）：A4 黑白，頁首品牌＋寄件代碼條碼、訂單資訊、收件資訊、撿貨明細、金額、作業簽核
 function printSlip(o) {
   if (IN_APP) return extOpen("#slip=" + o.orderNo);
-  const cvs = o.shipMethod.startsWith("7-11"), f = shipFields(o);
-  const html = `<!doctype html><meta charset="utf-8"><title>${esc(o.orderNo)}</title><style>
-    @page{size:A4;margin:14mm}body{font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#000}
-    .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #000;padding-bottom:8px}
-    .hd b{font-size:26px;letter-spacing:.1em}.no{font-size:22px;font-weight:900;letter-spacing:.06em}
-    .to{border:3px solid #000;border-radius:10px;padding:14px 18px;margin:16px 0}
-    .to .k{font-size:14px;color:#555}.to .v{font-size:24px;font-weight:800;margin-bottom:8px;word-break:break-all}
-    .ship{display:inline-block;background:#000;color:#fff;font-weight:900;font-size:20px;padding:4px 14px;border-radius:6px}
-    table{width:100%;border-collapse:collapse;margin-top:10px;font-size:17px}th,td{border:1.5px solid #000;padding:8px 10px;text-align:left}
-    th{background:#eee}td.c{width:60px;text-align:center}.foot{margin-top:18px;font-size:14px;color:#333}</style>
-    <div class="hd"><b>赤貧軍團　出貨單</b><span class="no">${(o.shipments || []).length ? esc(o.shipments.map(x => x.no).join("、")) : esc(o.orderNo)}</span></div>
-    ${(o.shipments || []).length ? `<p style="margin:4px 0 0;text-align:right;font-size:14px">${cvs ? "寄件代碼" : "託運單號"}・訂單編號 ${esc(o.orderNo)}</p>` : ""}
-    <p><span class="ship">${esc(o.shipMethod)}・${o.packages || 1} ${cvs ? "個交貨便" : "箱宅急便"}</span>　下單 ${esc(o.createdAt)}　${o.payStatus === "paid" ? "已付款" : "未付款"}</p>
-    <div class="to">${f.filter(([k]) => !["品名", "包裹數"].includes(k)).map(([k, v]) => v ? `<div class="k">${k}</div><div class="v">${esc(v)}</div>` : "").join("")}</div>
-    <table><tr><th>品項</th><th>數量</th><th>撿貨</th></tr>${o.items.map(i => `<tr><td>${esc(i.name)}</td><td class="c">${i.qty}</td><td class="c">□</td></tr>`).join("")}</table>
-    <div class="foot">應收金額 ${money(o.total)}（運費 ${o.shipping ? money(o.shipping) : "免運"}）</div>`;
+  const cvs = o.shipMethod.startsWith("7-11"), f = Object.fromEntries(shipFields(o)), sh = o.shipments || [];
+  const code = sh.length ? sh[0].no : o.orderNo, due = (sh.find(x => x.due) || {}).due || "";
+  const base = location.href.replace(/[^/]*$/, ""), made = new Date().toLocaleString("sv-SE", {timeZone: "Asia/Taipei"}).slice(0, 16);
+  const sub = o.items.reduce((a, i) => a + i.total, 0), disc = (o.codeDiscount || 0) + (o.pointsUsed || 0), qty = o.items.reduce((a, i) => a + i.qty, 0);
+  const pay = o.payMethod === "COD" ? (cvs ? "7-11 取貨付款" : "黑貓貨到付款") : o.payStatus === "paid" ? "已付款" : "未付款";
+  const html = `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>出貨單_${esc(code)}</title><style>
+    @page{size:A4;margin:12mm 12mm 14mm}:root{color-scheme:light}*{box-sizing:border-box}html,body{background:#fff}
+    body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#111;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .top{display:grid;grid-template-columns:1fr 290px;gap:16px;align-items:center;padding-bottom:12px;border-bottom:3px solid #111}
+    .brand{display:flex;align-items:center;gap:12px}.brand img{width:58px;height:58px;border-radius:12px}
+    .brand b{display:block;font-size:26px;letter-spacing:.22em;line-height:1.1}.brand small{display:block;font-size:12px;letter-spacing:.32em;color:#444;font-weight:700;margin-top:4px}
+    .bc{border:2px solid #111;border-radius:10px;padding:8px 10px 6px;text-align:center}.bc small{display:block;font-size:10.5px;letter-spacing:.12em;color:#444;font-weight:700;text-align:left}
+    .bc strong{display:block;font-size:22px;letter-spacing:.14em;margin-top:4px;font-variant-numeric:tabular-nums}
+    .meta{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0;border:1.5px solid #111;border-radius:10px;overflow:hidden}
+    .meta div{padding:8px 10px;border-right:1px solid #CFCFCF}.meta div:last-child{border-right:0}.meta small{display:block;font-size:10.5px;color:#555;font-weight:700;letter-spacing:.06em}.meta b{font-size:14px}
+    .to{display:grid;grid-template-columns:1.1fr 1fr;border:2.5px solid #111;border-radius:12px;overflow:hidden}
+    .to .h{grid-column:1/-1;background:#111;color:#fff;font-weight:800;letter-spacing:.2em;padding:6px 14px;font-size:13px;display:flex;justify-content:space-between}
+    .to .c{padding:10px 14px}.to .c+.c{border-left:1px solid #CFCFCF}.to small{display:block;font-size:11px;color:#555;font-weight:700}.to b{display:block;font-size:20px;margin:2px 0 8px;word-break:break-all}
+    h2{font-size:13px;letter-spacing:.2em;margin:16px 0 6px;padding-left:9px;border-left:4px solid #111}
+    table{width:100%;border-collapse:collapse}th{background:#111;color:#fff;font-size:11.5px;letter-spacing:.08em;padding:7px 8px;text-align:right}
+    td{padding:9px 8px;border-bottom:1px solid #D6D6D6;text-align:right;font-variant-numeric:tabular-nums;font-size:13.5px}
+    th:nth-child(2),td:nth-child(2){text-align:left}td:first-child,th:first-child{text-align:center;width:34px}td.ck{text-align:center;width:56px}td.ck i{display:inline-block;width:18px;height:18px;border:2px solid #111;border-radius:4px}
+    tbody tr:nth-child(even) td{background:#F6F6F6}
+    .sum{display:grid;grid-template-columns:1fr 280px;gap:16px;margin-top:12px}
+    .note{border:1.5px dashed #888;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#333;min-height:64px}.note small{display:block;font-weight:800;color:#111;margin-bottom:4px;letter-spacing:.1em}
+    .amt div{display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px solid #E2E2E2}.amt .tot{border-bottom:0;border-top:2.5px solid #111;margin-top:4px;padding-top:8px;font-size:18px;font-weight:900}
+    .sign{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}.sign div{border-top:1.5px solid #111;padding-top:5px;font-size:11.5px;color:#444;font-weight:700;letter-spacing:.1em}
+    footer{margin-top:18px;padding-top:8px;border-top:1px solid #CFCFCF;display:flex;justify-content:space-between;font-size:10.5px;color:#666}
+  </style><body>
+  <div class="top"><div class="brand"><img src="${base}badge.png"><div><b>赤貧軍團</b><small>出 貨 單 ・ PACKING SLIP</small></div></div>
+    <div class="bc"><small>${sh.length ? (cvs ? "7-11 寄件代碼" : "託運單號") : "訂單編號"}</small>${barcode128(code)}<strong>${esc(code)}</strong></div></div>
+  <div class="meta"><div><small>訂單編號</small><b>${esc(o.orderNo)}</b></div><div><small>下單時間</small><b>${esc(o.createdAt)}</b></div>
+    <div><small>寄送方式</small><b>${cvs ? "7-11 店到店" : "黑貓宅急便"}・${o.packages || 1} ${cvs ? "件" : "箱"}</b></div><div><small>${due ? "寄件期限" : "付款方式"}</small><b>${esc(due || pay)}</b></div></div>
+  <div class="to"><div class="h"><span>收 件 資 訊</span><span>${esc(pay)}</span></div>
+    <div class="c"><small>收件人</small><b>${esc(o.name)}</b><small>手機</small><b>${esc(o.phone)}</b></div>
+    <div class="c">${cvs ? `<small>取件門市</small><b>${esc(f["門市"] || "")}</b><small>門市店號</small><b>${esc(f["店號"] || "")}</b>`
+      : `<small>郵遞區號</small><b>${esc(f["郵遞區號"] || "")}</b><small>地址</small><b>${esc(f["地址"] || o.address)}</b>`}</div></div>
+  <h2>商品明細</h2>
+  <table><thead><tr><th>#</th><th>品項</th><th>單價</th><th>數量</th><th>小計</th><th>撿貨</th></tr></thead><tbody>
+    ${o.items.map((i, k) => `<tr><td>${k + 1}</td><td>${esc(i.name.replace(/\s*[｜|]\s*/g, " "))}</td><td>${money(i.unit)}</td><td>${i.qty}</td><td>${money(i.total)}</td><td class="ck"><i></i></td></tr>`).join("")}</tbody></table>
+  <div class="sum"><div class="note"><small>備註</small>${o.note ? esc(o.note) : "—"}</div>
+    <div class="amt"><div><span>商品小計（${qty} 件）</span><b>${money(sub)}</b></div>${disc ? `<div><span>折扣</span><b>−${money(disc)}</b></div>` : ""}
+      <div><span>運費</span><b>${o.shipping ? money(o.shipping) : "免運"}</b></div><div class="tot"><span>${o.payMethod === "COD" ? "代收金額" : "訂單金額"}</span><span>${money(o.total)}</span></div></div></div>
+  <div class="sign"><div>撿貨</div><div>包裝</div><div>出貨日期</div></div>
+  <footer><span>赤貧軍團・桃園市桃園區福林街 31 號・pianyi.tw</span><span>列印 ${made}</span></footer></body></html>`;
   const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
   document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
-  setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 2000); }, 300);
+  const go = () => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 3000); };
+  const img = fr.contentDocument.querySelector("img"); if (img && !img.complete) { img.onload = img.onerror = () => setTimeout(go, 100); } else setTimeout(go, 300);
 }
 function openOrder(no) {
   const o = orders.find(x => x.orderNo === no);
