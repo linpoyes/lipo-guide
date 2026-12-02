@@ -850,6 +850,18 @@ const ADMIN = {
     if (ADMIN_SAVE_PENDING_ === name || (isNew && !pass)) { ADMIN_SAVE_PENDING_ = ""; return Object.assign({ name: name }, ADMIN.admin_lineInvite(Object.assign({}, r, { name: name }))); } // 新帳號一律直接回邀請網址
     return { name: name };
   },
+  // 帳號改名（12-02 使用者：自訂帳號要能取名字）：搬 USERS 的鍵、邀請連結跟著改；該帳號既有登入失效（session 存帳號名稱）
+  admin_renameUser: r => {
+    const u = users_(), from = String(r.name || ""), to = String(r.newName || "").normalize("NFKC").trim();
+    if (!u[from]) throw new Error("查無此帳號");
+    if (from === r.me.user) throw new Error("自己的帳號請在「我的帳號」變更");
+    if (!/^[\w.@\-\u3400-\u9fff]{2,20}$/.test(to)) throw new Error("名稱限中英數字 2–20 字");
+    if (u[to]) throw new Error("已有同名帳號");
+    u[to] = u[from]; delete u[to].pending; delete u[from]; saveUsers_(u); revokeUser_(from);
+    const p = PropertiesService.getScriptProperties(), all = p.getProperties();
+    Object.keys(all).forEach(k => { if (k.indexOf("INV_") !== 0) return; const v = json_(all[k], null); if (v && v.user === from) { v.user = to; p.setProperty(k, JSON.stringify(v)); } });
+    return { name: to };
+  },
   admin_deleteUser: r => {
     const u = users_(), name = String(r.name || "");
     if (!u[name]) return;
@@ -2305,7 +2317,7 @@ function dropCatalog_() { try { CacheService.getScriptCache().remove("catalogJso
 const AUDIT_NAME = {
   login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
-  admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
+  admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
   admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出",
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
@@ -2354,6 +2366,7 @@ function auditDetail_(a, r, b, out) {
     case "admin_deleteOrder": return ["訂單 " + r.orderNo, String(r.orderNo)];
     case "admin_saveCode": return ["折扣碼 " + ((r.codeObj || {}).code || "") + "・" + (((r.codeObj || {}).type === "amount") ? "折 $" : "打折 ") + ((r.codeObj || {}).value || "") + ((r.codeObj || {}).active ? "" : "（停用）"), String((r.codeObj || {}).code || "")];
     case "admin_deleteCode": return ["折扣碼 " + r.code, String(r.code)];
+    case "admin_renameUser": return ["帳號 " + r.name + " → " + r.newName, String(r.newName || "")];
     case "admin_saveUser": return ["帳號 " + (r.name || "（邀請網址）") + "：" + (b ? (ROLES[b.role] || b.role) + "→" : "新增 ") + (ROLES[r.role] || r.role) + (r.role === "custom" ? "（" + (r.perms || []).join("、") + "）" : "") + (r.pass ? "・重設密碼" : ""), String(r.name)];
     case "admin_deleteUser": return ["帳號 " + r.name, String(r.name)];
     case "admin_lineInvite": case "admin_lineUnbindUser": return ["帳號 " + r.name, String(r.name)];

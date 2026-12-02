@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-mv+UxhN8bBQ2TaMDxBP/y05Su1eaYPNuTKJcJIXUorA='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-9Lklt74u0XDb/PvgN0VItnALz6vigW62swUAhT4BKZQ='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612021021">
+<meta name="build" content="202612021022">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -306,7 +306,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612021021"></script>
+<script src="shop-core.js?v=202612021022"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1490,6 +1490,7 @@ async function drawUsers() {
       <summary>${u.line && u.line.pic ? `<img class="lav" src="${esc(u.line.pic)}" alt="">` : ""}<span><b>${esc(u.name)}${u.name === data.me.user ? "（我）" : ""}</b><small>${u.line ? `LINE：${esc(u.line.name)}・${esc(u.line.at.slice(5))} 綁定` : u.invite ? `邀請待綁定（${esc(u.invite)} 前有效）` : "未綁定 LINE"}</small><small>${esc(summary(u))}</small></span><span class="pill ${u.role === "owner" ? "new" : "on"}">${ROLE_NAME[u.role] || u.role}</span></summary>
       <div class="lbind">${u.line ? `<span class="pill on">已綁定 LINE</span><button type="button" class="btn ghost" data-lunb>解除綁定</button>` : `<button type="button" class="btn lineb" data-linv>${u.invite ? "重新產生" : "產生"} LINE 授權邀請</button>`}<div class="invout" data-invout></div></div>
       ${u.role === "owner" && u.name === data.me.user ? '<div class="note">超級管理員擁有全部權限；自己的密碼請在上方「我的帳號」變更</div>' : `
+      <div class="f"><label>帳號名稱</label><input data-nm value="${esc(u.name)}" autocomplete="off" placeholder="中英數字 2–20 字"></div>
       <div class="f"><label>角色</label>${roleOpts(u.role)}</div>
       <details class="pdet" ${u.role === "custom" ? "open" : ""}><summary>調整權限</summary><div class="pgs">${grid(u)}</div></details>
       <details class="pdet"><summary>重設密碼（備用登入）</summary><div class="f"><input type="password" data-pw autocomplete="new-password" placeholder="至少 4 碼"><span class="note">重設後該帳號所有裝置需重新登入</span></div></details>
@@ -1536,7 +1537,10 @@ async function drawUsers() {
       const pw = c.querySelector("[data-pw]").value.normalize("NFKC").trim();
       if (pw && pw.length < 4) throw new Error("密碼至少 4 碼");
       await admin("admin_saveUser", {name: c.dataset.u, role: c.querySelector("[data-role]").value, perms: permsIn(c), pass: pw});
-      toast(pw ? "已儲存並重設密碼" : "已儲存權限"); drawUsers();
+      const nm = c.querySelector("[data-nm]").value.normalize("NFKC").trim();
+      if (nm && nm !== c.dataset.u) { await admin("admin_renameUser", {name: c.dataset.u, newName: nm}); toast("已儲存，帳號改名為「" + nm + "」"); }
+      else toast(pw ? "已儲存並重設密碼" : "已儲存權限");
+      drawUsers();
     }).catch(err => c.querySelector("[data-err]").textContent = err.message);
   };
   const invBox = r2 => `<input readonly value="${esc(r2.url)}"><div class="btns" style="margin-top:6px"><button type="button" class="btn ink" data-copy="${esc(r2.url)}">複製網址</button>
