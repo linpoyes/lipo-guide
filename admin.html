@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-U2FzArZZIzjutV9OvI/JdXptndWmWYORUlty9+0XTWU='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-RKrvokuYHzHd2GAlBW1+XySJJghMxBXP+WHShz8z9vU='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612021025">
+<meta name="build" content="202612021027">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -306,7 +306,7 @@ details.fold[open] summary i{color:var(--faint)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612021025"></script>
+<script src="shop-core.js?v=202612021027"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -677,7 +677,7 @@ function printSlip(o) {
     footer{margin-top:18px;padding-top:8px;border-top:1px solid #CFCFCF;display:flex;justify-content:space-between;font-size:10.5px;color:#666}
   </style><body>
   <div class="top"><div class="brand"><img src="${base}badge.png"><div><b>赤貧軍團</b><small>出 貨 單</small></div></div>
-    <div class="bc"><div class="qr">${qrSvg(code, 96)}</div><div class="qt"><small>${sh.length ? (cvs ? "7-11 寄件代碼" : "託運單號") : "訂單編號"}</small><strong>${esc(code)}</strong>${due ? `<em>寄件期限 ${esc(due)}</em>` : ""}</div></div></div>
+    <div class="bc"><div class="qr">${qrSvg(code, 96)}</div><div class="qt"><small>${sh.length ? (cvs ? "7-11 寄件代碼" : "託運單號") : "訂單編號"}</small><strong>${esc(code)}</strong><em>訂單 ${esc(o.orderNo)}</em></div></div></div>
   <div class="meta"><div><small>訂單編號</small><b>${esc(o.orderNo)}</b></div><div><small>下單時間</small><b>${esc(o.createdAt)}</b></div>
     <div><small>寄送方式</small><b>${cvs ? "7-11 店到店" : "黑貓宅急便"}・${o.packages || 1} ${cvs ? "件" : "箱"}</b></div><div><small>${due ? "寄件期限" : "付款方式"}</small><b>${esc(due || pay)}</b></div></div>
   <div class="to"><div class="h"><span>收 件 資 訊</span><span>${esc(pay)}</span></div>
