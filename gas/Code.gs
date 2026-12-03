@@ -618,7 +618,7 @@ function placeOrder_(req) {
     const nPhone = Number(cache.get("ord:" + c.phone) || 0), nAll = Number(cache.get("ord:all") || 0);
     if (!req.clientId || !cache.get("ordc:" + req.clientId)) { // 重送同一張不算
       if (nPhone >= 5) return "下單次數過多，請稍後再試或與我們聯絡";
-      if (nAll >= 30) return "目前訂單量較大，請稍後再試";
+      if (nAll >= 150) return "目前訂單量較大，請稍後再試"; // 全站 10 分鐘上限（防灌單；12-04 參展前由 30 調高，同手機 1 小時 5 張的限制不變）
     }
     return "";
   };
@@ -643,8 +643,11 @@ function placeOrder_(req) {
   if (!c.address) return { ok: false, error: c.shipMethod === SHIP_CVS ? "請選擇 7-11 門市" : "請填寫收件地址" };
   let invInfo = ""; // 電子發票（12-03，預設關閉）：開啟時才收發票資料
   if (bool_(getSettings_().invoiceOn)) { try { invInfo = JSON.stringify(invClean_(req.invoice)); } catch (e) { return { ok: false, error: e.message }; } }
+  // 2026-12-04 同時下單（使用者：參展時 20 人同時下單會不會當掉）：鎖內只做「查重、檢查、寫訂單、扣庫存」，
+  // LINE 通知、紀錄、低庫存檢查移到鎖外（after），每張單佔鎖時間縮短；排隊最久 45 秒（前端逾時 60 秒），等不到回中文訊息（clientId 冪等，重按不會重複下單）
   const lock = LOCK_();
-  lock.waitLock(20000);
+  try { lock.waitLock(45000); } catch (e) { return { ok: false, error: "目前下單人數較多，請稍候幾秒再按一次送出" }; }
+  let after = null;
   try {
     // 冪等：同一個 clientId 只成立一張單（前端重送不會重複下單）
     const dup = req.clientId && rowsBy_("orders", "clientId", [req.clientId])[0];
@@ -682,20 +685,26 @@ function placeOrder_(req) {
     cache.put("ord:" + c.phone, String(Number(cache.get("ord:" + c.phone) || 0) + 1), 3600);
     cache.put("ord:all", String(Number(cache.get("ord:all") || 0) + 1), 600);
     if (req.clientId) cache.put("ordc:" + req.clientId, "1", 3600);
-    if (mem) try { remove_("carts", "uid", mem.uid); } catch (e) {}
-    if (!online) { // Mac 的賣貨便自動取號 30 分鐘內有上線＝幾分鐘後會再推寄件代碼
-      const msAuto = c.shipMethod === SHIP_CVS && Date.now() - Number(PROPS_().getProperty("MYSHIP_SEEN") || 0) < 1800000;
-      if (q.preorder) lineNotifyOrder_(orderNo, "預購訂單通知・到貨後出貨"); // 含預購商品：自動取號會等到貨才做，所以下單當下一定通知
-      else if (!msAuto) lineNotifyOrder_(orderNo, "新訂單通知"); // 會自動取號的單只發一則「寄件代碼已產生」（使用者 12-01：不要傳兩次）；20 分鐘沒取到號由 cron_ 補發
-      customerOrderNotice_(orderNo); } // 線上付款的單等付款成功才通知
     dropCatalog_(true); // 庫存、已售數字變了（Supabase 模式：只標記，不讓客人多等重建型錄）
-    try { lowStockCheck_(); } catch (e) {}
-    sysLog_("顧客", "customer", "顧客下單", orderNo + "・" + c.name + "・" + q.lines.map(l => String(l.name).replace(/\s*[｜|]\s*/g, " ") + "×" + l.qty).join("、") + "・$" + q.total + "（" + PAY_NAME_(pay) + "）", orderNo);
     const res = Object.assign({ ok: true, orderNo: orderNo, total: q.total, payMethod: pay }, offlinePay_({ payMethod: pay, createdAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm") }));
     if (online) res.pay = ecpayForm_(rowsBy_("orders", "orderNo", [orderNo])[0], pay);
+    // 以下不影響庫存與訂單正確性，放鎖外做
+    after = () => {
+      if (mem) try { remove_("carts", "uid", mem.uid); } catch (e) {}
+      if (!online) { // Mac 的賣貨便自動取號 30 分鐘內有上線＝幾分鐘後會再推寄件代碼
+        const msAuto = c.shipMethod === SHIP_CVS && Date.now() - Number(PROPS_().getProperty("MYSHIP_SEEN") || 0) < 1800000;
+        try {
+          if (q.preorder) lineNotifyOrder_(orderNo, "預購訂單通知・到貨後出貨"); // 含預購商品：自動取號會等到貨才做，所以下單當下一定通知
+          else if (!msAuto) lineNotifyOrder_(orderNo, "新訂單通知"); // 會自動取號的單只發一則「寄件代碼已產生」（使用者 12-01：不要傳兩次）；20 分鐘沒取到號由 cron_ 補發
+        } catch (e) { console.error("下單通知失敗 " + orderNo + "：" + e); }
+        try { customerOrderNotice_(orderNo); } catch (e) {} } // 線上付款的單等付款成功才通知
+      try { lowStockCheck_(); } catch (e) {}
+      try { sysLog_("顧客", "customer", "顧客下單", orderNo + "・" + c.name + "・" + q.lines.map(l => String(l.name).replace(/\s*[｜|]\s*/g, " ") + "×" + l.qty).join("、") + "・$" + q.total + "（" + PAY_NAME_(pay) + "）", orderNo); } catch (e) {}
+    };
     return res;
   } finally {
     lock.releaseLock();
+    if (after) after();
   }
 }
 
