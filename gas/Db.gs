@@ -442,17 +442,18 @@ function dbMaint_(act, req) {
       const norm = (c, v) => { v = String(v); if (ty[c] === "n") return v.trim() === "" || !isFinite(Number(v)) ? "" : String(Number(v)); if (ty[c] === "j") { try { return JSON.stringify(JSON.parse(v)); } catch (e) { return v; } } return v; };
       let raw = 0;
       const key = DB_KEYS[k], bm = {}; if (key) b.forEach(r => bm[String(r[key])] = bm[String(r[key])] || r);
+      if (key) { const am = {}; a.forEach(r => am[String(r[key])] = 1); b.forEach(r => { if (!am[String(r[key])]) diffs.push([r[key], "(只在資料庫)"]); }); }
       a.forEach((r, i) => {
-        const s = key ? bm[String(r[key])] : b[i]; if (!s) { if (!key || String(r[key]) !== "") diffs.push([key ? r[key] : i, "(missing)"]); return; }
+        const s = key ? bm[String(r[key])] : b[i]; if (!s) { if (!key || String(r[key]) !== "") diffs.push([key ? r[key] : i, "(只在試算表)"]); return; }
         SHEETS[k].forEach(c => { if (norm(c, r[c]) !== norm(c, s[c])) diffs.push([key ? r[key] : i, c, String(r[c]).slice(0, 60), String(s[c]).slice(0, 60)]); else if (String(r[c]) !== String(s[c])) raw++; });
       });
-      out[k] = { sheet: a.length, db: b.length, diffs: diffs.length, rawTextDiffs: raw, sample: diffs.slice(0, 5) };
+      out[k] = { sheet: a.length, db: b.length, diffs: diffs.length, onlySheet: diffs.filter(d => d[1] === "(只在試算表)").length, onlyDb: diffs.filter(d => d[1] === "(只在資料庫)").length, rawTextDiffs: raw, sample: diffs.slice(0, 5) };
     });
     return { ok: true, tables: out };
   }
-  // 回退用：Supabase → 試算表（整表覆寫）。只有在目前後端是 sheets 時可以跑（先切回 sheets、再把切換期間的新資料寫回試算表）
+  // 回退用：Supabase → 試算表（整表覆寫，含切換期間的新訂單）。回退順序：dbToSheets → 立刻 dbBackend value=sheets → dbParity 確認
   if (act === "dbToSheets") {
-    if (SB_()) return { ok: false, error: "請先 dbBackend value=sheets 再寫回" };
+    if (req.confirm !== "overwrite-sheets") return { ok: false, error: "會整表覆寫試算表，請帶 confirm=overwrite-sheets" };
     const ss = SpreadsheetApp.openById(sheetId_()), out = {}, t0 = Date.now();
     const tables = (Array.isArray(req.tables) && req.tables.length ? req.tables : dbTables_()).filter(t => dbTables_().indexOf(t) >= 0);
     tables.forEach(k => {

@@ -47,7 +47,8 @@ async function sbSnap(id, timeout = 8000) {
   } catch (e) { return null; } finally { clearTimeout(t); }
 }
 async function loadCatalog(opt = {}) {
-  const s = await sbSnap(SB_SNAP);
+  const early = window.__snapP; window.__snapP = null; // shop.html <head> 已先發出的請求
+  const s = early ? await early : await sbSnap(SB_SNAP);
   if (s && Array.isArray(s.body.products)) {
     const d = s.body, at = Date.parse(s.built_at) || 0;
     if (d.reviewsSplit) { // 評價很多時另存：先給空陣列，背景補上
