@@ -92,7 +92,7 @@ function imgUrl(src, w = 800) {
   if (!src) return "";
   if (src.startsWith("drive:")) return `https://lh3.googleusercontent.com/d/${src.slice(6)}=w${w}`;
   // 放在網站上的商品圖（2026-12-01）：列表、縮圖用 640px 小圖（media/<資料夾>/s/），商品頁大圖才用原圖
-  const m = src.match(/^(media\/(?:wnf)\/)([^/]+\.jpg)$/);
+  const m = src.match(/^(media\/(?:wnf|u)\/)([^/]+\.jpg)$/); // u＝後台上傳（2026-12-03 起圖片直接存網站，附 640px 小圖）
   if (m && w <= 700) return m[1] + "s/" + m[2];
   return src;
 }
@@ -139,15 +139,7 @@ async function busy(btn, fn) {
   } catch (e) {}
 })();
 
-// 雲端硬碟圖片偶爾載入失敗（lh3 一次抓太多張會被擋）：失敗就改走 Drive 縮圖網址重試一次
-document.addEventListener("error", e => {
-  const img = e.target;
-  if (!(img instanceof HTMLImageElement) || img.dataset.retry) return;
-  const m = img.src.match(/lh3\.googleusercontent\.com\/d\/([\w-]+)=w(\d+)/);
-  if (!m) return;
-  img.dataset.retry = "1";
-  img.src = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w${m[2]}`;
-}, true);
+// （2026-12-03 安全審查：圖片已全部自架在 media/，移除雲端硬碟 lh3 失敗改走 drive.google.com 縮圖的重試）
 
 // 賣場公告彈窗（2026-11-30 照欣瀚賣場的做法）：圖片＋標題＋內文（**粗體**），8 秒自動關（客人碰到或捲動就不關），
 // 底部「今日不再顯示」「確認」。同一則公告按過「今日不再顯示」當天不再跳；內容改了會再跳。後台預覽傳 preview:true（不自動關、不記錄）。
@@ -220,6 +212,7 @@ function cpPixel(id) {
   n.push = n; n.loaded = true; n.version = "2.0"; n.queue = [];
   const sc = document.createElement("script"); sc.async = true; sc.src = "https://connect.facebook.net/en_US/fbevents.js";
   document.head.appendChild(sc);
+  fbq("set", "autoConfig", false, id); // 關掉自動偵測（不讓像素自己抓按鈕與表單內容；隱私權政策寫「不含姓名、手機、地址」）
   fbq("init", id); fbq("track", "PageView"); cpPxOn = true;
 }
 function cpPx(ev, data) { if (cpPxOn && window.fbq) try { fbq("track", ev, Object.assign({currency: "TWD"}, data || {})); } catch (e) {} }

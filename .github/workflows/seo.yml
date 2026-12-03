@@ -14,13 +14,13 @@ concurrency:
   group: seo
   cancel-in-progress: false
 permissions:
-  contents: write
+  contents: write   # 只需推 p/ 與 sitemap.xml；不用任何 secrets
 jobs:
   seo:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4（釘選 commit，避免標籤被改寫；2026-12-03 安全審查）
         with:
           fetch-depth: 0
           filter: blob:none

@@ -2,9 +2,10 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net https://www.facebook.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://www.facebook.com https://connect.facebook.net; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net https://connect.facebook.net">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; script-src 'self'; script-src-attr 'none'; upgrade-insecure-requests">
+<script src="guard.js?v=1"></script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612031909">
+<meta name="build" content="202612032003">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>退換貨與隱私權政策｜赤貧軍團</title>
 <meta name="description" content="赤貧軍團網路賣場的退換貨政策（七天鑑賞期）、隱私權政策與商家資訊。">
@@ -152,11 +153,12 @@ footer nav a{text-decoration:none}
 <h3>蒐集的資料</h3>
 <table>
   <tr><th>訂購</th><td>收件人姓名、手機、取件門市（或收件地址）、LINE ID（選填）、備註、訂單內容與金額（C001 辨識個人者、C093 財務交易）</td></tr>
-  <tr><th>LINE 會員</th><td>LINE 使用者識別碼、顯示名稱、大頭貼、是否為官方帳號好友、積分與等級（C001）</td></tr>
+  <tr><th>LINE 會員</th><td>LINE 使用者識別碼、顯示名稱、大頭貼、是否為官方帳號好友、積分與等級、登入時間；購物車內容（用於購物車提醒）、到貨通知登記（C001）</td></tr>
   <tr><th>會員選填</th><td>生日月日，用於生日禮（C011 個人描述）</td></tr>
   <tr><th>退款時</th><td>退款用的銀行帳戶，僅用於該次退款（C002 辨識財務者）</td></tr>
   <tr><th>電子發票</th><td>如本店開立電子發票：載具條碼（手機條碼或自然人憑證）、愛心碼，或統一編號與發票抬頭（C001）</td></tr>
   <tr><th>推薦好友</th><td>如參加推薦好友活動：推薦碼與推薦關係，用於發放推薦獎勵</td></tr>
+  <tr><th>商品評價</th><td>如您評價商品：評分與評論內容；公開顯示時姓名遮罩（例：王*明）</td></tr>
   <tr><th>瀏覽紀錄</th><td>匿名訪客代碼、瀏覽的頁面與商品、搜尋字、來源網站、裝置與作業系統類型；不含姓名或聯絡方式</td></tr>
 </table>
 
@@ -186,7 +188,7 @@ footer nav a{text-decoration:none}
 <p>本站目前未使用第三方廣告 Cookie。如日後啟用廣告成效追蹤（Meta Pixel），將由 Meta Platforms 透過 Cookie 接收您在本站的瀏覽商品、加入購物車、結帳與下單事件（商品編號與金額，不含姓名、手機與地址），用於衡量與投放廣告；您可在瀏覽器封鎖第三方 Cookie，或於 Facebook 的「廣告偏好設定」管理。</p>
 
 <h3>資料安全</h3>
-<p>全站使用 HTTPS 加密傳輸；資料庫僅限後端程式存取，後台依人員職務分級授權並保留操作紀錄。</p>
+<p>全站使用 HTTPS 加密傳輸；網站的程式、圖片與影片都放在本站自己的主機，不載入第三方字型或程式庫（LINE 登入與 Meta 像素除外）。資料庫每張資料表都啟用列級安全控管，網頁只讀得到公開的商品目錄，訂單與會員資料僅限後端程式存取；後台依人員職務分級授權並保留操作紀錄。</p>
 
 <h3>政策修訂</h3>
 <p>本政策如有修訂，將公告於本頁並更新下方日期。</p>

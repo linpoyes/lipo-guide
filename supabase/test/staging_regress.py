@@ -142,9 +142,9 @@ for t in ["orders", "members", "products", "carts", "reviews", "audit", "setting
     r = anon(t + "?select=*&limit=1")
     check("RLS：公開金鑰讀不到 " + t, isinstance(r, dict) and r.get("status") in (401, 403), r)
 sp = anon("shop_products?select=*&limit=3")
-check("公開檢視 shop_products 沒有敏感欄位", isinstance(sp, list) and not any(k in (sp[0] if sp else {}) for k in ("cost", "supplier", "commission", "splitMode", "costBy")), sp[:1] if isinstance(sp, list) else sp)
+check("shop_products 檢視已移除（12-03 安全審查）", not isinstance(sp, list), sp)
 r = anon("catalog_snapshot?select=id")
-check("公開金鑰只看得到型錄快照列", isinstance(r, list) and all(x["id"] in ("list", "reviews", "stg_list", "stg_reviews") for x in r), r)
+check("公開金鑰只看得到型錄快照列", isinstance(r, list) and all(x["id"] in ("list", "reviews") for x in r), r)
 # 被攔下的外部呼叫
 bl = stg.maint("stgBlocked")["blocked"]
 print("   攔下的外部寫入：", len(bl)); [print("     ", b["m"], b["url"][:90]) for b in bl[:15]]

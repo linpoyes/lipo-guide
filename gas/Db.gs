@@ -234,7 +234,7 @@ function remove_(k, keyCol, key) {
   dbFlush_(k);
 }
 function setCell_(k, row, col, value) {
-  if (!SB_()) { sheet_(k).getRange(row._row, SHEETS[k].indexOf(col) + 1).setNumberFormat("@").setValue(String(value)); return; }
+  if (!SB_()) { sheet_(k).getRange(row._row, SHEETS[k].indexOf(col) + 1).setNumberFormat("@").setValue(safeCell_(String(value))); return; } // 公式注入防護（安全審查 2026-12-03）
   const key = DB_KEYS[k], o = {}; o[col] = toDb_(k, col, value);
   sb_("patch", k + "?" + sbEq_(key, row[key]), o);
   dbFlush_(k);
@@ -387,7 +387,8 @@ function dbMaint_(act, req) {
   const real = PropertiesService.getScriptProperties();
   // 設定 Supabase 連線（只存指令碼屬性；兩個部署共用）
   if (act === "dbConfig") {
-    if (req.url) real.setProperty("SUPABASE_URL", String(req.url).trim());
+    // 安全審查 2026-12-03：只接受 Supabase 專案網址（Mac 金鑰外洩時，不能把資料庫連線改到別人的主機、帶走 service key 與全部資料）
+    if (req.url) { const u = String(req.url).trim().replace(/\/$/, ""); if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(u)) return { ok: false, error: "url 只接受 https://<ref>.supabase.co" }; real.setProperty("SUPABASE_URL", u); }
     if (req.serviceKey) real.setProperty("SUPABASE_SERVICE_KEY", String(req.serviceKey).trim());
     return { ok: true, url: real.getProperty("SUPABASE_URL") || "", keySet: !!real.getProperty("SUPABASE_SERVICE_KEY"), env: DEPLOY_ENV, mode: dbMode_() };
   }

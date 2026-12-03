@@ -50,8 +50,8 @@ def cols(spec):
 
 sql = ["-- 赤貧軍團賣場 Supabase 結構（由 supabase/gen_schema.py 產生，不要手改；改欄位請改產生器再重跑）",
        "-- 每張表都有 _seq（插入順序＝試算表列順序，rows_ 依此排序）；沒有自然主鍵的表（traffic／logilog／audit）以 _seq 為主鍵。",
-       "-- RLS 全開、沒有任何 policy＝anon／authenticated 一律讀寫不到；只有 service_role（Apps Script）能存取。",
-       "-- 對外只開：catalog_snapshot 的公開列（型錄快照）與 shop_products 檢視（只有公開欄位）。", ""]
+       "-- RLS 全開＋FORCE，每張表一條 restrictive「deny_client」policy（anon／authenticated 一律 false）；只有 service_role（Apps Script，BYPASSRLS）能存取。",
+       "-- 對外只開：catalog_snapshot 的 list／reviews 兩列（型錄快照，唯讀）。2026-12-03 安全審查：shop_products 檢視已移除（security definer、沒有程式在用）。", ""]
 for t, (pk, spec) in T.items():
     cs = cols(spec)
     lines = ['  "_seq" bigint generated always as identity' + (" primary key" if pk is None else " unique")]
@@ -62,7 +62,10 @@ for t, (pk, spec) in T.items():
     for c in IDX.get(t, []):
         sql.append('create index if not exists %s_%s_idx on public.%s (%s);' % (t, c.lower(), t, q(c)))
     sql.append("alter table public.%s enable row level security;" % t)
-    sql.append("revoke all on public.%s from anon, authenticated;" % t)
+    sql.append("alter table public.%s force row level security;" % t)
+    sql.append("revoke all on public.%s from anon, authenticated, public;" % t)
+    sql.append("drop policy if exists deny_client on public.%s;" % t)
+    sql.append("create policy deny_client on public.%s as restrictive for all to anon, authenticated using (false) with check (false);" % t)
     sql.append("")
 
 sql.append("""-- 型錄快照：Apps Script 在後台寫入／下單／排程時把 catalog_() 的結果整包寫進來，賣場直接向 Supabase 讀（不經 Apps Script 冷啟動）。
@@ -75,19 +78,14 @@ create table if not exists public.catalog_snapshot (
   dirty boolean not null default false
 );
 alter table public.catalog_snapshot enable row level security;
-revoke all on public.catalog_snapshot from anon, authenticated;
+alter table public.catalog_snapshot force row level security;
+revoke all on public.catalog_snapshot from anon, authenticated, public;
 grant select on public.catalog_snapshot to anon;
 drop policy if exists catalog_snapshot_public on public.catalog_snapshot;
-create policy catalog_snapshot_public on public.catalog_snapshot for select to anon using (id in ('list', 'reviews', 'stg_list', 'stg_reviews'));
+create policy catalog_snapshot_public on public.catalog_snapshot for select to anon using (id in ('list', 'reviews'));  -- 測試部署已刪（12-03 切換），stg_ 列不再公開
 
--- 公開商品檢視（只有上架商品、只有公開欄位；不含 cost／supplier／commission／splitMode／costBy／dims／weight）。
--- 以 postgres 身分執行（security_invoker = false）才能繞過 products 的 RLS；欄位白名單就是這裡。
-create or replace view public.shop_products with (security_invoker = false) as
-  select "id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "hot", "sort", "cvsOk", "brand", "preorder",
-         "cvsPer", "homePer", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "updatedAt", "preorderOpen", "preorderEta", "scale"
-  from public.products where upper("active") = 'TRUE';
-revoke all on public.shop_products from anon, authenticated;
-grant select on public.shop_products to anon;
+-- （舊的 shop_products 公開檢視已於 2026-12-03 安全審查移除：security definer 會繞過 RLS，且沒有任何程式在用）
+drop view if exists public.shop_products;
 
 -- 儀表板「新訪客」：每個訪客第一次出現的時間（只回傳第一次出現在 p_from 之後的，資料量小）
 create or replace function public.traffic_first_seen(p_from text)
@@ -154,8 +152,12 @@ grant execute on function public.truncate_table(text) to service_role;
 
 -- 預設權限：之後新建的表也不給 anon／authenticated（Supabase 預設會給）
 alter default privileges in schema public revoke all on tables from anon, authenticated;
-alter default privileges in schema public revoke all on functions from anon, authenticated;
+alter default privileges in schema public revoke all on functions from anon, authenticated, public;
 alter default privileges in schema public revoke all on sequences from anon, authenticated;
+-- 既有的 identity 序列與函式也收回（Supabase 建表時序列預設給 anon／authenticated USAGE/SELECT/UPDATE；12-03 安全審查發現）
+revoke all on all sequences in schema public from anon, authenticated, public;
+revoke all on all functions in schema public from anon, authenticated, public;
+grant execute on all functions in schema public to service_role;
 """)
 open(os.path.join(HERE, "schema.sql"), "w").write("\n".join(sql))
 types = {t: {n: ty for n, ty in cols(spec) if ty != "t"} for t, (pk, spec) in T.items()}

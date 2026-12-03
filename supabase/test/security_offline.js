@@ -1,0 +1,143 @@
+// 安全審查 2026-12-03 的離線回歸測試：用 gasmock（記憶體假試算表、外部呼叫全攔）直接跑 gas/Code.gs＋Db.gs，不碰正式資料、不耗 Apps Script 版本。
+// 用法：node supabase/test/security_offline.js   （最後一行 FAIL=0 才算通過）
+"use strict";
+const { createGas } = require("./gasmock");
+const crypto = require("crypto");
+const OK = [], BAD = [];
+const check = (n, c, d) => { (c ? OK : BAD).push(n); console.log((c ? "  ok  " : "  ✗✗  ") + n + (c ? "" : "  → " + JSON.stringify(d).slice(0, 200))); };
+const KEY = "testkey-" + crypto.randomBytes(8).toString("hex");
+const sha = s => crypto.createHash("sha256").update(s).digest("hex");
+
+function fresh(extraProps) {
+  const g = createGas({ env: "production", props: Object.assign({ SHEET_ID: "SHEET", GH_TOKEN: "x", MYSHIP_KEY_HASH: sha(KEY) }, extraProps || {}) });
+  const S = g.run("SHEETS"), TAB = g.run("TAB"), sp = g.spreadsheet;
+  const put = (k, objs) => { const sh = sp.insertSheet(TAB[k]); sh.getRange(1, 1, 1, S[k].length).setValues([S[k]]);
+    if (objs.length) sh.getRange(2, 1, objs.length, S[k].length).setValues(objs.map(o => S[k].map(c => o[c] === undefined ? "" : String(o[c])))); };
+  put("products", [
+    { id: "pa1", name: "測試車 A", category: "car", price: 1000, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 3, active: "TRUE", cvsOk: "TRUE", cvsPer: 6, preorder: "FALSE" },
+    { id: "pb2", name: "測試車 B</script><script>alert(1)</script>", category: "car", price: 500, images: '["media/wnf/g01.jpg"]', tiers: "[]", stock: -1, active: "TRUE", cvsOk: "TRUE", cvsPer: 6, preorder: "FALSE", desc: '"><img src=x onerror=alert(1)>' },
+  ]);
+  put("codes", [{ code: "WELCOME50", type: "amount", value: 50, minSpend: 0, limit: 0, used: 0, active: "TRUE", member: "TRUE" }]);
+  put("settings", [["ordersOpen", "TRUE"], ["requireLine", "FALSE"], ["shipFeeCvs", "38"], ["homeOn", "FALSE"], ["welcomeCode", "WELCOME50"], ["logiOn", "FALSE"], ["logiStage", "FALSE"]].map(([key, value]) => ({ key, value })));
+  ["orders", "videos", "traffic", "members", "audit", "logilog", "restock", "carts", "reviews", "pushes", "expenses", "purchases", "linestats", "fbstats", "fbposts"].forEach(k => put(k, []));
+  return g;
+}
+const order = (g, phone, items, extra) => g.post(Object.assign({ action: "order", clientId: "c" + Math.random(), items: items || [{ id: "pb2", qty: 1 }],
+  customer: { name: "王小明", phone: phone, shipMethod: "7-11 店到店", address: "7-11 福龍門市（店號 259002）桃園市" } }, extra || {}));
+
+console.log("== 計價與下單");
+let g = fresh();
+let q = g.post({ action: "quote", items: [{ id: "pa1", qty: 3 }, { id: "pa1", qty: 3 }, { id: "pa1", qty: 3 }], shipMethod: "7-11 店到店" }).quote;
+check("同商品拆行合併成一行", q.lines.length === 1 && q.lines[0].qty === 9, q.lines);
+check("合併後庫存不足", q.errors.some(e => /庫存不足/.test(e)), q.errors);
+q = g.post({ action: "quote", items: [{ id: "pb2", qty: "1e400" }, { id: "pb2", qty: -3 }, { id: "pb2", qty: 0.5 }], shipMethod: "7-11 店到店" }).quote;
+check("數量 1e400／負數／小數 全丟掉", q.lines.length === 0, q.lines);
+q = g.post({ action: "quote", items: [{ id: "pb2", qty: 5000 }], shipMethod: "7-11 店到店" }).quote;
+check("數量上限 99", q.lines[0].qty === 99, q.lines[0]);
+q = g.post({ action: "quote", items: [{ id: "pb2", qty: 1, price: 1, unit: 1, total: 1, gift: true }], shipMethod: "7-11 店到店" }).quote;
+check("前端單價／贈品欄位無效", q.lines[0].unit === 500 && !q.gift, q.lines[0]);
+let r = order(g, "0911000001", [{ id: "pa1", qty: 2 }, { id: "pa1", qty: 2 }]);
+check("拆行下單超賣被擋", r.ok === false && /庫存不足/.test(r.error), r);
+for (let i = 0; i < 60; i++) g.post({ action: "quote", items: [{ id: "pb2", qty: 1 }], code: "GUESS" + i, shipMethod: "7-11 店到店" });
+q = g.post({ action: "quote", items: [{ id: "pb2", qty: 1 }], code: "GUESSX", shipMethod: "7-11 店到店" }).quote;
+check("折扣碼猜 60 次後暫停", /嘗試次數過多/.test(q.codeError), q.codeError);
+g = fresh();
+for (let i = 0; i < 5; i++) { g.cache["ord:0922000001"] = "0"; r = order(g, "0922000001"); }
+g.cache["ord:0922000001"] = "0";
+r = order(g, "0922000001");
+check("同手機未完成訂單 5 張上限", r.ok === false && /5 筆未完成/.test(r.error), r);
+g = fresh(); g.cache["ord:all"] = "30";
+r = order(g, "0933000001"); check("全站 10 分鐘 30 張上限", r.ok === false && /訂單量較大/.test(r.error), r);
+g = fresh();
+g.run(`upsert_("orders", "orderNo", { orderNo: "CP1", phone: "0944000001", code: "WELCOME50", status: "已完成", payStatus: "paid", items: "[]" })`);
+g.run(`PROPS_().setProperty("MEM_" + hash_("mt1"), JSON.stringify({ uid: "Unew", name: "新帳號", friend: true, exp: Date.now() + 86400000 }))`);
+r = order(g, "0944000001", [{ id: "pb2", qty: 1 }], { code: "WELCOME50", memberToken: "mt1" });
+check("入會禮同手機換 LINE 帳號重領被擋", r.ok === false && /限用一次/.test(r.error), r);
+
+console.log("== 後台交接登入（確認碼）");
+g = fresh();
+const hid = "a".repeat(64);
+g.cache["ho:" + hid] = JSON.stringify({ token: "TOKEN123", cc: "654321", n: 0 });
+r = g.post({ action: "adminHandoff", hid }); check("沒帶確認碼 → 要求輸入、不給權杖", r.need === "code" && !r.token, r);
+for (let i = 0; i < 4; i++) r = g.post({ action: "adminHandoff", hid, code: "000000" });
+check("錯 4 次仍要求輸入", r.need === "code" && r.wrong, r);
+r = g.post({ action: "adminHandoff", hid, code: "000000" }); check("錯第 5 次作廢", /錯誤次數過多/.test(r.error || "") && !g.cache["ho:" + hid], r);
+g.cache["ho:" + hid] = JSON.stringify({ token: "TOKEN123", cc: "654321", n: 0 });
+r = g.post({ action: "adminHandoff", hid, code: "654321" }); check("正確確認碼才拿到權杖（一次性）", r.token === "TOKEN123" && !g.cache["ho:" + hid], r);
+
+console.log("== 綠界回呼");
+g = fresh({ ECPAY_ON: "FALSE" });
+g.run(`upsert_("orders", "orderNo", { orderNo: "CP26120300000001", phone: "0955000001", status: "新訂單", payStatus: "unpaid", payMethod: "COD", total: "538", items: "[]" })`);
+const mac = (p, key, iv, algo) => { const s = Object.keys(p).sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1).map(k => k + "=" + p[k]).join("&");
+  const raw = g.run(`dotNetEncode_(${JSON.stringify("HashKey=" + key + "&" + s + "&HashIV=" + iv)})`).toLowerCase(); return crypto.createHash(algo).update(raw).digest("hex").toUpperCase(); };
+let p = { MerchantID: "3002607", MerchantTradeNo: "CP2612030000000199", RtnCode: "1", TradeAmt: "538", PaymentType: "Credit_CreditCard" }; p.CheckMacValue = mac(p, "pwFHCqoQZGmho4w6", "EkRm7iFT261dpevs", "sha256");
+r = g.postRaw(Object.assign({ cb: "ecpay" }, p), ""); check("金流停用時不收付款通知", /^0\|/.test(r), r);
+check("貨到付款單沒有被標記付款", g.run(`rowsBy_("orders","orderNo",["CP26120300000001"])[0].payStatus`) === "unpaid", "");
+g = fresh({ ECPAY_ON: "TRUE" }); // 測試模式＋啟用：測試金鑰驗得過，但前綴不可對到貨到付款單
+g.run(`upsert_("orders", "orderNo", { orderNo: "CP26120300000001", phone: "0955000001", status: "新訂單", payStatus: "unpaid", payMethod: "COD", total: "538", items: "[]" })`);
+r = g.postRaw(Object.assign({ cb: "ecpay" }, p), "");
+check("前綴對不到貨到付款單", g.run(`rowsBy_("orders","orderNo",["CP26120300000001"])[0].payStatus`) === "unpaid", r);
+g = fresh();
+g.run(`upsert_("orders", "orderNo", { orderNo: "CP2", phone: "0955000002", status: "已確認", payStatus: "unpaid", payMethod: "COD", total: "538", items: "[]", shipments: JSON.stringify([{ id: "", no: "J1", sub: "TCAT_MANUAL" }]) })`);
+for (const [mid, key, iv] of [["2000933", "XBERn1YOvpM9nfZc", "h1ONHk4P4yqbl5LK"], ["2000132", "5294y06JbISpM5x9", "v77hoKGq4kWxNNIS"]]) {
+  const lp = { MerchantID: mid, AllPayLogisticsID: "", RtnCode: "2067", RtnMsg: "消費者成功取件" }; lp.CheckMacValue = mac(lp, key, iv, "md5");
+  r = g.postRaw(Object.assign({ cb: "logi" }, lp), ""); check("物流貨態偽造（測試金鑰 " + mid + "）", /^0\|/.test(r), r);
+}
+check("手動寄件單狀態沒被改", g.run(`rowsBy_("orders","orderNo",["CP2"])[0].status`) === "已確認", "");
+
+console.log("== LINE webhook 綁定碼");
+g = fresh(); g.cache["lineBind"] = "246810";
+const ev = t => ({ type: "message", replyToken: "rt", source: { userId: "Uatt" }, message: { type: "text", text: t } });
+g.postRaw({ cb: "line" }, JSON.stringify({ events: Array.from({ length: 50 }, (_, i) => ev(String(100000 + i))) }));
+check("一次最多處理 10 個事件、猜錯累計", g.cache["lineBindFail"] === undefined && g.cache["lineBind"] === undefined || Number(g.cache["lineBindFail"]) <= 10, g.cache);
+check("猜錯 10 次綁定碼作廢", !g.cache["lineBind"], g.cache["lineBind"]);
+check("沒有人被加進通知名單", !g.props.LINE_USERS || g.props.LINE_USERS === "[]", g.props.LINE_USERS);
+
+console.log("== 後台輸入驗證");
+g = fresh();
+const A = (fn, req) => { try { return g.run(`ADMIN.${fn}(${JSON.stringify(Object.assign({ me: { user: "t", role: "owner", perms: [] } }, req))})`) || { ok: true }; } catch (e) { return { error: e.message }; } };
+r = A("admin_saveProduct", { product: { id: "../admin", name: "x", price: 1 } }); check("商品編號路徑穿越", /編號格式/.test(r.error || ""), r);
+r = A("admin_saveProduct", { product: { id: 'p1"><x', name: "x", price: 1 } }); check("商品編號 HTML 注入", /編號格式/.test(r.error || ""), r);
+r = A("admin_saveProduct", { product: { name: "x", price: -5 } }); check("負售價", /負數/.test(r.error || ""), r);
+r = A("admin_saveProduct", { product: { name: "x", price: 5, stock: "abc" } }); check("庫存非整數", /整數/.test(r.error || ""), r);
+r = A("admin_saveProduct", { product: { name: "x", price: 5, images: ["https://evil.example/a.jpg"] } }); check("外部圖片網址", /上傳/.test(r.error || ""), r);
+r = A("admin_saveProduct", { product: { name: "x", price: 5, images: ["javascript:alert(1)"] } }); check("javascript: 圖片", /上傳/.test(r.error || ""), r);
+r = A("admin_saveVideo", { video: { src: "https://www.youtube.com/watch?v=abcdefghijk" } }); check("外部影片網址", /上傳影片檔/.test(r.error || ""), r);
+r = A("admin_saveSettings", { settings: { lineUrl: "javascript:alert(1)" } }); check("lineUrl 非 https", /https/.test(r.error || ""), r);
+r = A("admin_saveSettings", { settings: { noticeImg: "https://evil.example/x.png" } }); check("公告圖外部網址", /上傳/.test(r.error || ""), r);
+r = A("admin_saveSettings", { settings: { feeCardPct: '1"><img src=x>' } }); check("費率欄注入", /數字/.test(r.error || ""), r);
+r = A("admin_orderStatus", { orderNo: "CP1", field: "status", value: "<b>x</b>" }); check("訂單狀態白名單", /狀態值/.test(r.error || ""), r);
+r = A("admin_upload", { name: "x.html", mime: "text/html", data: "PGgxPng8L2gxPg==" }); check("上傳 HTML 被拒", /只接受/.test(r.error || ""), r);
+r = A("admin_upload", { name: "a.jpg", mime: "image/jpeg", data: "/9j/4AAQ", small: "/9j/4AAQ" });
+check("圖片上傳存網站 media/u/（不再用雲端硬碟）", /^media\/u\/u[0-9a-z]+\.jpg$/.test(r.src || "") && g.blocked.filter(b => /api\.github\.com/.test(b.url)).length === 2, r);
+
+console.log("== 分享頁產生器（JSON-LD／屬性）");
+const html = g.run(`sharePageHtml_(rows_("products").map(product_).find(x => x.id === "pb2"), getSettings_(), Date.now())`);
+require("fs").writeFileSync(require("os").tmpdir() + "/share-test.html", html);
+const ld = (html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) || [])[1] || "";
+check("JSON-LD 沒有 </script> 跳脫", !/<\/script/i.test(ld) && !/<script>alert/.test(html), ld.slice(0, 80));
+check("屬性沒被打斷（說明欄的 \"><img 被跳脫）", !html.includes('"><img src=x') && !html.includes("<img src=x"), "");
+check("分享頁 CSP 沒有外部圖片來源", !/lh3|drive\.google/.test(html) && /script-src-attr 'none'/.test(html), html.match(/Content-Security-Policy" content="[^"]+/)[0]);
+let threw = false; try { g.run(`sharePageHtml_({ id: "../x", name: "x", active: true }, getSettings_(), Date.now())`); } catch (e) { threw = true; }
+check("分享頁拒絕不合格編號", threw, "");
+
+console.log("== 維運 op 與錯誤訊息");
+r = g.run(`dbMaint_("dbConfig", { url: "https://evil.example.com" })`); // myship 金鑰雜湊是程式常數，這裡直接呼叫維運函式
+check("dbConfig 只收 supabase.co", r.ok === false && !g.props.SUPABASE_URL, r);
+r = g.run(`dbMaint_("dbConfig", { url: "https://flbeejzexavjescmonlr.supabase.co/" })`);
+check("dbConfig 合法網址可設", r.ok === true && g.props.SUPABASE_URL === "https://flbeejzexavjescmonlr.supabase.co", r);
+g.run(`quote_ = function () { throw new Error("資料庫錯誤：500 https://x.supabase.co/rest/v1/orders"); }`);
+r = g.post({ action: "quote", items: [{ id: "pb2", qty: 1 }] }); check("資料庫錯誤不外洩細節", r.error === "系統忙碌，請稍後再試", r);
+
+console.log("== 正常流程沒被影響");
+g = fresh();
+r = order(g, "0966000001", [{ id: "pa1", qty: 2 }, { id: "pb2", qty: 1 }]);
+check("正常下單成功、扣庫存", r.ok === true && g.run(`rowsBy_("products","id",["pa1"])[0].stock`) === "1", r);
+r = order(g, "0966000001", [{ id: "pb2", qty: 1 }]); check("同手機第 2 張照常", r.ok === true, r);
+const c = g.get({ action: "catalog" }); check("型錄正常", c.ok !== false && c.products.length === 2, (c.products || []).length);
+r = g.post({ action: "quote", items: [{ id: "pb2", qty: 1 }], code: "WELCOME50", shipMethod: "7-11 店到店" }).quote;
+check("入會禮非會員提示照舊", /LINE/.test(r.codeError), r.codeError);
+r = g.get({ action: "cron" }); check("排程 cron 正常", r && r.ok !== false, JSON.stringify(r).slice(0, 120));
+
+console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
+if (BAD.length) console.log(BAD);

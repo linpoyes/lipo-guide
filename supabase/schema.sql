@@ -1,7 +1,7 @@
 -- 赤貧軍團賣場 Supabase 結構（由 supabase/gen_schema.py 產生，不要手改；改欄位請改產生器再重跑）
 -- 每張表都有 _seq（插入順序＝試算表列順序，rows_ 依此排序）；沒有自然主鍵的表（traffic／logilog／audit）以 _seq 為主鍵。
--- RLS 全開、沒有任何 policy＝anon／authenticated 一律讀寫不到；只有 service_role（Apps Script）能存取。
--- 對外只開：catalog_snapshot 的公開列（型錄快照）與 shop_products 檢視（只有公開欄位）。
+-- RLS 全開＋FORCE，每張表一條 restrictive「deny_client」policy（anon／authenticated 一律 false）；只有 service_role（Apps Script，BYPASSRLS）能存取。
+-- 對外只開：catalog_snapshot 的 list／reviews 兩列（型錄快照，唯讀）。2026-12-03 安全審查：shop_products 檢視已移除（security definer、沒有程式在用）。
 
 create table if not exists public.products (
   "_seq" bigint generated always as identity unique,
@@ -43,7 +43,10 @@ create table if not exists public.products (
 create index if not exists products_active_idx on public.products ("active");
 create index if not exists products_group_idx on public.products ("group");
 alter table public.products enable row level security;
-revoke all on public.products from anon, authenticated;
+alter table public.products force row level security;
+revoke all on public.products from anon, authenticated, public;
+drop policy if exists deny_client on public.products;
+create policy deny_client on public.products as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.videos (
   "_seq" bigint generated always as identity unique,
@@ -58,7 +61,10 @@ create table if not exists public.videos (
   "kind" text default ''
 );
 alter table public.videos enable row level security;
-revoke all on public.videos from anon, authenticated;
+alter table public.videos force row level security;
+revoke all on public.videos from anon, authenticated, public;
+drop policy if exists deny_client on public.videos;
+create policy deny_client on public.videos as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.codes (
   "_seq" bigint generated always as identity unique,
@@ -75,7 +81,10 @@ create table if not exists public.codes (
   "member" text default ''
 );
 alter table public.codes enable row level security;
-revoke all on public.codes from anon, authenticated;
+alter table public.codes force row level security;
+revoke all on public.codes from anon, authenticated, public;
+drop policy if exists deny_client on public.codes;
+create policy deny_client on public.codes as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.orders (
   "_seq" bigint generated always as identity unique,
@@ -132,7 +141,10 @@ create index if not exists orders_lineuid_idx on public.orders ("lineUid");
 create index if not exists orders_status_idx on public.orders ("status");
 create index if not exists orders_ecpayno_idx on public.orders ("ecpayNo");
 alter table public.orders enable row level security;
-revoke all on public.orders from anon, authenticated;
+alter table public.orders force row level security;
+revoke all on public.orders from anon, authenticated, public;
+drop policy if exists deny_client on public.orders;
+create policy deny_client on public.orders as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.settings (
   "_seq" bigint generated always as identity unique,
@@ -140,7 +152,10 @@ create table if not exists public.settings (
   "value" text default ''
 );
 alter table public.settings enable row level security;
-revoke all on public.settings from anon, authenticated;
+alter table public.settings force row level security;
+revoke all on public.settings from anon, authenticated, public;
+drop policy if exists deny_client on public.settings;
+create policy deny_client on public.settings as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.traffic (
   "_seq" bigint generated always as identity primary key,
@@ -160,7 +175,10 @@ create table if not exists public.traffic (
 create index if not exists traffic_ts_idx on public.traffic ("ts");
 create index if not exists traffic_vid_idx on public.traffic ("vid");
 alter table public.traffic enable row level security;
-revoke all on public.traffic from anon, authenticated;
+alter table public.traffic force row level security;
+revoke all on public.traffic from anon, authenticated, public;
+drop policy if exists deny_client on public.traffic;
+create policy deny_client on public.traffic as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.linestats (
   "_seq" bigint generated always as identity unique,
@@ -171,7 +189,10 @@ create table if not exists public.linestats (
   "delivery" json
 );
 alter table public.linestats enable row level security;
-revoke all on public.linestats from anon, authenticated;
+alter table public.linestats force row level security;
+revoke all on public.linestats from anon, authenticated, public;
+drop policy if exists deny_client on public.linestats;
+create policy deny_client on public.linestats as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.fbstats (
   "_seq" bigint generated always as identity unique,
@@ -184,7 +205,10 @@ create table if not exists public.fbstats (
   "pageViews" numeric
 );
 alter table public.fbstats enable row level security;
-revoke all on public.fbstats from anon, authenticated;
+alter table public.fbstats force row level security;
+revoke all on public.fbstats from anon, authenticated, public;
+drop policy if exists deny_client on public.fbstats;
+create policy deny_client on public.fbstats as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.fbposts (
   "_seq" bigint generated always as identity unique,
@@ -200,7 +224,10 @@ create table if not exists public.fbposts (
   "upd" text default ''
 );
 alter table public.fbposts enable row level security;
-revoke all on public.fbposts from anon, authenticated;
+alter table public.fbposts force row level security;
+revoke all on public.fbposts from anon, authenticated, public;
+drop policy if exists deny_client on public.fbposts;
+create policy deny_client on public.fbposts as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.members (
   "_seq" bigint generated always as identity unique,
@@ -215,7 +242,10 @@ create table if not exists public.members (
 );
 create index if not exists members_firstat_idx on public.members ("firstAt");
 alter table public.members enable row level security;
-revoke all on public.members from anon, authenticated;
+alter table public.members force row level security;
+revoke all on public.members from anon, authenticated, public;
+drop policy if exists deny_client on public.members;
+create policy deny_client on public.members as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.expenses (
   "_seq" bigint generated always as identity unique,
@@ -227,7 +257,10 @@ create table if not exists public.expenses (
   "scope" text default ''
 );
 alter table public.expenses enable row level security;
-revoke all on public.expenses from anon, authenticated;
+alter table public.expenses force row level security;
+revoke all on public.expenses from anon, authenticated, public;
+drop policy if exists deny_client on public.expenses;
+create policy deny_client on public.expenses as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.purchases (
   "_seq" bigint generated always as identity unique,
@@ -244,7 +277,10 @@ create table if not exists public.purchases (
   "poNo" text default ''
 );
 alter table public.purchases enable row level security;
-revoke all on public.purchases from anon, authenticated;
+alter table public.purchases force row level security;
+revoke all on public.purchases from anon, authenticated, public;
+drop policy if exists deny_client on public.purchases;
+create policy deny_client on public.purchases as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.logilog (
   "_seq" bigint generated always as identity primary key,
@@ -256,7 +292,10 @@ create table if not exists public.logilog (
 );
 create index if not exists logilog_orderno_idx on public.logilog ("orderNo");
 alter table public.logilog enable row level security;
-revoke all on public.logilog from anon, authenticated;
+alter table public.logilog force row level security;
+revoke all on public.logilog from anon, authenticated, public;
+drop policy if exists deny_client on public.logilog;
+create policy deny_client on public.logilog as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.audit (
   "_seq" bigint generated always as identity primary key,
@@ -269,7 +308,10 @@ create table if not exists public.audit (
 );
 create index if not exists audit_ts_idx on public.audit ("ts");
 alter table public.audit enable row level security;
-revoke all on public.audit from anon, authenticated;
+alter table public.audit force row level security;
+revoke all on public.audit from anon, authenticated, public;
+drop policy if exists deny_client on public.audit;
+create policy deny_client on public.audit as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.restock (
   "_seq" bigint generated always as identity unique,
@@ -283,7 +325,10 @@ create table if not exists public.restock (
 create index if not exists restock_productid_idx on public.restock ("productId");
 create index if not exists restock_uid_idx on public.restock ("uid");
 alter table public.restock enable row level security;
-revoke all on public.restock from anon, authenticated;
+alter table public.restock force row level security;
+revoke all on public.restock from anon, authenticated, public;
+drop policy if exists deny_client on public.restock;
+create policy deny_client on public.restock as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.carts (
   "_seq" bigint generated always as identity unique,
@@ -293,7 +338,10 @@ create table if not exists public.carts (
   "remindedAt" text default ''
 );
 alter table public.carts enable row level security;
-revoke all on public.carts from anon, authenticated;
+alter table public.carts force row level security;
+revoke all on public.carts from anon, authenticated, public;
+drop policy if exists deny_client on public.carts;
+create policy deny_client on public.carts as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.reviews (
   "_seq" bigint generated always as identity unique,
@@ -311,7 +359,10 @@ create table if not exists public.reviews (
 create index if not exists reviews_productid_idx on public.reviews ("productId");
 create index if not exists reviews_orderno_idx on public.reviews ("orderNo");
 alter table public.reviews enable row level security;
-revoke all on public.reviews from anon, authenticated;
+alter table public.reviews force row level security;
+revoke all on public.reviews from anon, authenticated, public;
+drop policy if exists deny_client on public.reviews;
+create policy deny_client on public.reviews as restrictive for all to anon, authenticated using (false) with check (false);
 
 create table if not exists public.pushes (
   "_seq" bigint generated always as identity unique,
@@ -323,7 +374,10 @@ create table if not exists public.pushes (
   "text" text default ''
 );
 alter table public.pushes enable row level security;
-revoke all on public.pushes from anon, authenticated;
+alter table public.pushes force row level security;
+revoke all on public.pushes from anon, authenticated, public;
+drop policy if exists deny_client on public.pushes;
+create policy deny_client on public.pushes as restrictive for all to anon, authenticated using (false) with check (false);
 
 -- 型錄快照：Apps Script 在後台寫入／下單／排程時把 catalog_() 的結果整包寫進來，賣場直接向 Supabase 讀（不經 Apps Script 冷啟動）。
 -- id：list＝正式、stg_list＝測試部署；reviews／stg_reviews＝評價（評價多時才拆出來）。
@@ -335,19 +389,14 @@ create table if not exists public.catalog_snapshot (
   dirty boolean not null default false
 );
 alter table public.catalog_snapshot enable row level security;
-revoke all on public.catalog_snapshot from anon, authenticated;
+alter table public.catalog_snapshot force row level security;
+revoke all on public.catalog_snapshot from anon, authenticated, public;
 grant select on public.catalog_snapshot to anon;
 drop policy if exists catalog_snapshot_public on public.catalog_snapshot;
-create policy catalog_snapshot_public on public.catalog_snapshot for select to anon using (id in ('list', 'reviews', 'stg_list', 'stg_reviews'));
+create policy catalog_snapshot_public on public.catalog_snapshot for select to anon using (id in ('list', 'reviews'));  -- 測試部署已刪（12-03 切換），stg_ 列不再公開
 
--- 公開商品檢視（只有上架商品、只有公開欄位；不含 cost／supplier／commission／splitMode／costBy／dims／weight）。
--- 以 postgres 身分執行（security_invoker = false）才能繞過 products 的 RLS；欄位白名單就是這裡。
-create or replace view public.shop_products with (security_invoker = false) as
-  select "id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "hot", "sort", "cvsOk", "brand", "preorder",
-         "cvsPer", "homePer", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "updatedAt", "preorderOpen", "preorderEta", "scale"
-  from public.products where upper("active") = 'TRUE';
-revoke all on public.shop_products from anon, authenticated;
-grant select on public.shop_products to anon;
+-- （舊的 shop_products 公開檢視已於 2026-12-03 安全審查移除：security definer 會繞過 RLS，且沒有任何程式在用）
+drop view if exists public.shop_products;
 
 -- 儀表板「新訪客」：每個訪客第一次出現的時間（只回傳第一次出現在 p_from 之後的，資料量小）
 create or replace function public.traffic_first_seen(p_from text)
@@ -414,5 +463,9 @@ grant execute on function public.truncate_table(text) to service_role;
 
 -- 預設權限：之後新建的表也不給 anon／authenticated（Supabase 預設會給）
 alter default privileges in schema public revoke all on tables from anon, authenticated;
-alter default privileges in schema public revoke all on functions from anon, authenticated;
+alter default privileges in schema public revoke all on functions from anon, authenticated, public;
 alter default privileges in schema public revoke all on sequences from anon, authenticated;
+-- 既有的 identity 序列與函式也收回（Supabase 建表時序列預設給 anon／authenticated USAGE/SELECT/UPDATE；12-03 安全審查發現）
+revoke all on all sequences in schema public from anon, authenticated, public;
+revoke all on all functions in schema public from anon, authenticated, public;
+grant execute on all functions in schema public to service_role;

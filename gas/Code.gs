@@ -146,15 +146,27 @@ function doPost0_(e) {
       const hid = /^[0-9a-f]{64}$/.test(String(req.handoff || "")) ? String(req.handoff) : "";
       const r = adminLine_(req);
       if (hid) { // 主畫面 App 交接：登入結果暫存 10 分鐘，只能取一次；Safari 這邊不拿權杖
-        CACHE_().put("ho:" + hid, JSON.stringify(r.ok === false ? { error: r.error } : { token: r.token }), 600);
-        return out_(r.ok === false ? r : { ok: true, handoff: true });
+        // 安全審查 2026-12-03：交接碼在網址裡，攻擊者可自己做一條 LINE 登入連結騙管理者點 → 權杖要再加一組只顯示在管理者 Safari 畫面的 6 位數確認碼，
+        // 主畫面 App 輸入正確才交出（錯 5 次作廢）
+        const cc = r.ok === false ? "" : String(100000 + parseInt(Utilities.getUuid().replace(/-/g, "").slice(0, 8), 16) % 900000);
+        CACHE_().put("ho:" + hid, JSON.stringify(r.ok === false ? { error: r.error } : { token: r.token, cc: cc, n: 0 }), 600);
+        return out_(r.ok === false ? r : { ok: true, handoff: true, confirm: cc });
       }
       return out_(r);
     }
     if (a === "adminHandoff") {
       const hid = String(req.hid || ""); if (!/^[0-9a-f]{64}$/.test(hid)) return out_({ ok: false, error: "格式錯誤" });
       const c = CACHE_(), v = c.get("ho:" + hid); if (!v) return out_({ ok: true, wait: true });
-      c.remove("ho:" + hid); return out_(Object.assign({ ok: true }, JSON.parse(v)));
+      const h = JSON.parse(v);
+      if (h.error) { c.remove("ho:" + hid); return out_({ ok: true, error: h.error }); }
+      const code = String(req.code || "").replace(/\D/g, "");
+      if (!code) return out_({ ok: true, need: "code" });
+      if (code !== h.cc) {
+        h.n = (h.n || 0) + 1;
+        if (h.n >= 5) { c.remove("ho:" + hid); return out_({ ok: true, error: "確認碼錯誤次數過多，請重新以 LINE 登入" }); }
+        c.put("ho:" + hid, JSON.stringify(h), 600); return out_({ ok: true, need: "code", wrong: true });
+      }
+      c.remove("ho:" + hid); return out_({ ok: true, token: h.token });
     }
     if (a === "login") { const r = login_(req.user, req.pass); audit_({ user: String(req.user || "").normalize("NFKC").trim(), role: r.role || "" }, r.ok ? "login" : "loginFail", req, null); return out_(r); }
     if (a === "track") return out_(track_(req));
@@ -177,7 +189,10 @@ function doPost0_(e) {
     }
     return out_({ ok: false, error: "unknown action" });
   } catch (err) {
-    return out_({ ok: false, error: String(err && err.message || err) });
+    // 安全審查 2026-12-03：資料庫／外部服務的原始錯誤（含網址、回應內容）不回給前端，只記在執行紀錄
+    const m = String(err && err.message || err);
+    if (/^資料庫錯誤|https?:\/\/|Exception|TypeError|ReferenceError|Cannot read/.test(m)) { console.error(m); return out_({ ok: false, error: "系統忙碌，請稍後再試" }); }
+    return out_({ ok: false, error: m });
   }
 }
 
@@ -503,6 +518,16 @@ function cleanBundles_(v) {
   }));
 }
 function quote_(items, codeStr, shipMethod, mem, usePoints) {
+  // 安全審查 2026-12-03：同一商品拆成多行會繞過逐行的庫存檢查（庫存 3 送 50 行×3 件）、套組單價也會取錯 → 先依商品合併；
+  // 數量限 1–99 的整數（1e400＝Infinity、負數、小數一律擋），最多 50 種商品
+  const qm = {}, qo = [];
+  (Array.isArray(items) ? items : []).slice(0, 50).forEach(it => {
+    const id = String(it && it.id || "").slice(0, 40), q = Math.floor(Number(it && it.qty));
+    if (!id || !isFinite(q) || q <= 0) return;
+    if (!(id in qm)) { qm[id] = 0; qo.push(id); }
+    qm[id] = Math.min(99, qm[id] + q);
+  });
+  items = qo.map(id => ({ id: id, qty: qm[id] }));
   const prods = {};
   rowsBy_("products", "id", (items || []).map(it => String(it && it.id))).map(product_).forEach(p => prods[p.id] = p); // 只讀購物車裡的商品（1000 項時不必整張讀）
   const lines = [], errors = [];
@@ -528,6 +553,8 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
   if (codeStr) {
     const c = rows_("codes").map(code_).find(x => x.code.toUpperCase() === String(codeStr).trim().toUpperCase());
     codeError = codeCheck_(c, base);
+    // 安全審查 2026-12-03：折扣碼不可被暴力猜（試算是公開的）→ 全站 10 分鐘內無效碼超過 60 次就暫停驗證
+    if (!c || !c.active) { const cc = CACHE_(), nf = Number(cc.get("codefail") || 0); if (nf >= 60) codeError = "嘗試次數過多，請稍後再試"; else cc.put("codefail", String(nf + 1), 600); }
     if (!codeError && c.member && !isWelcome_(c.code) && (!mem || !mem.friend)) codeError = "此為會員專屬優惠，請先以 LINE 登入並加入官方帳號好友";
     if (!codeError && isWelcome_(c.code)) {
       if (!mem || !mem.friend) codeError = "此為 LINE 會員入會禮，請先以 LINE 登入並加入官方帳號好友";
@@ -586,11 +613,16 @@ function placeOrder_(req) {
   c.line = String(c.line || "").slice(0, 40); c.address = String(c.address || "").slice(0, 150); c.note = String(c.note || "").slice(0, 300);
   if (!Array.isArray(req.items) || req.items.length > 50) return { ok: false, error: "購物車內容有誤" };
   const cache = CACHE_();
-  const nPhone = Number(cache.get("ord:" + c.phone) || 0), nAll = Number(cache.get("ord:all") || 0);
-  if (!req.clientId || !cache.get("ordc:" + req.clientId)) { // 重送同一張不算
-    if (nPhone >= 5) return { ok: false, error: "下單次數過多，請稍後再試或與我們聯絡" };
-    if (nAll >= 30) return { ok: false, error: "目前訂單量較大，請稍後再試" };
-  }
+  // 頻率限制的計數在鎖內讀寫（安全審查 2026-12-03：鎖外讀、鎖內寫，同時送出的請求會一起繞過）
+  const rateCheck = () => {
+    const nPhone = Number(cache.get("ord:" + c.phone) || 0), nAll = Number(cache.get("ord:all") || 0);
+    if (!req.clientId || !cache.get("ordc:" + req.clientId)) { // 重送同一張不算
+      if (nPhone >= 5) return "下單次數過多，請稍後再試或與我們聯絡";
+      if (nAll >= 30) return "目前訂單量較大，請稍後再試";
+    }
+    return "";
+  };
+  if (rateCheck()) return { ok: false, error: rateCheck() };
   // admin 帶 token＋test 可在未開放時測試下單（只給後台測試用）
   // LINE 會員：必須用 LINE 登入且已加入官方帳號好友才能下單（設定 requireLine，預設開）
   const mem = memberOf_(req.memberToken);
@@ -618,10 +650,17 @@ function placeOrder_(req) {
     const dup = req.clientId && rowsBy_("orders", "clientId", [req.clientId])[0];
     if (dup) return Object.assign({ ok: true, orderNo: String(dup.orderNo), total: Number(dup.total), payMethod: String(dup.payMethod || "") }, offlinePay_(dup),
       dup.payStatus === "awaiting" && /^(Credit|ATM)/.test(String(dup.payMethod)) ? { pay: ecpayForm_(dup, dup.payMethod) } : {});
+    const rl = rateCheck(); if (rl) return { ok: false, error: rl };
+    // 同一支手機未完成（未取貨／未付款）的訂單最多 5 張：擋匿名貨到付款單把庫存全部佔住（安全審查 2026-12-03）
+    const open = rowsBy_("orders", "phone", [c.phone]).filter(o => /^(新訂單|已確認|已出貨)$/.test(String(o.status)) && String(o.payStatus) !== "paid").length;
+    if (open >= 5) return { ok: false, error: "此手機尚有 5 筆未完成的訂單，請取貨後再下單或與我們聯絡" };
     const q = quote_(req.items, req.code, c.shipMethod, mem, !!req.usePoints);
     if (!q.lines.length) return { ok: false, error: "購物車是空的" };
     if (q.errors.length) return { ok: false, error: q.errors.join("；") };
     if (req.code && q.codeError) return { ok: false, error: q.codeError };
+    // 入會禮另以手機比對（安全審查 2026-12-03：同一人換 LINE 帳號重複領）
+    if (q.code && isWelcome_(q.code) && rowsBy_("orders", "phone", [c.phone]).some(o => String(o.code).toUpperCase() === String(q.code).toUpperCase() && String(o.status) !== "已取消"))
+      return { ok: false, error: "入會禮每位會員限用一次" };
     const orderNo = "CP" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMddHHmmss") + Math.floor(Math.random() * 90 + 10);
     upsert_("orders", "orderNo", {
       orderNo: orderNo, createdAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm"),
@@ -640,8 +679,8 @@ function placeOrder_(req) {
       const cr = rows_("codes").find(x => String(x.code) === q.code);
       if (cr) setCell_("codes", cr, "used", String((Number(cr.used) || 0) + 1));
     }
-    cache.put("ord:" + c.phone, String(nPhone + 1), 3600);
-    cache.put("ord:all", String(nAll + 1), 600);
+    cache.put("ord:" + c.phone, String(Number(cache.get("ord:" + c.phone) || 0) + 1), 3600);
+    cache.put("ord:all", String(Number(cache.get("ord:all") || 0) + 1), 600);
     if (req.clientId) cache.put("ordc:" + req.clientId, "1", 3600);
     if (mem) try { remove_("carts", "uid", mem.uid); } catch (e) {}
     if (!online) { // Mac 的賣貨便自動取號 30 分鐘內有上線＝幾分鐘後會再推寄件代碼
@@ -912,7 +951,13 @@ const ADMIN = {
   admin_saveProduct: r => {
     const p = r.product || {};
     if (!p.name) throw new Error("請填寫商品名稱");
+    // 安全審查 2026-12-03：商品編號會進分享頁路徑 p/<id>.html 與 HTML 屬性 → 只收 p＋英數；售價不可負；庫存只收 -1（不限）或 ≥0 整數；
+    // 圖片一律是網站上的檔案（media/…，所有素材自架；不收外部網址）
     const id = p.id || "p" + Date.now().toString(36);
+    if (!/^p[0-9a-z]{1,20}$/.test(String(id))) throw new Error("商品編號格式錯誤");
+    if (!(Number(p.price) >= 0) || !(Number(p.listPrice || 0) >= 0)) throw new Error("售價不可為負數");
+    if (!(p.stock === "" || p.stock === null || p.stock === undefined) && !(Number.isInteger(Number(p.stock)) && Number(p.stock) >= -1)) throw new Error("庫存請填整數（空白＝不限）");
+    if ((p.images || []).some(x => !MEDIA_IMG_RE_.test(String(x)))) throw new Error("商品圖片請用上傳（不接受外部網址）");
     upsert_("products", "id", {
       id: id, name: p.name, category: p.category || "", price: String(Number(p.price) || 0),
       listPrice: String(Number(p.listPrice) || 0), desc: p.desc || "", images: JSON.stringify(p.images || []),
@@ -940,7 +985,10 @@ const ADMIN = {
   admin_deleteProduct: r => { remove_("products", "id", r.id); },
   admin_saveVideo: r => {
     const v = r.video || {};
-    if (!v.src) throw new Error("請上傳影片或貼上連結");
+    if (!v.src) throw new Error("請上傳影片");
+    // 安全審查 2026-12-03：所有素材自架 → 影片與封面只收網站上的檔案（不再接受 YouTube／IG／雲端硬碟外部嵌入）
+    if (!/^media\/[\w\/.-]+\.(mp4|mov|m4v|webm)$/i.test(String(v.src)) || /\.\./.test(String(v.src))) throw new Error("請上傳影片檔（不接受外部網址）");
+    if (v.poster && !MEDIA_IMG_RE_.test(String(v.poster))) throw new Error("封面請用上傳");
     const id = v.id || "v" + Date.now().toString(36);
     upsert_("videos", "id", { id: id, title: v.title || "", src: v.src, poster: v.poster || "", productId: v.productId || "",
       active: v.active ? "TRUE" : "FALSE", sort: String(Number(v.sort) || 0), updatedAt: new Date().toISOString(), kind: v.kind === "product" ? "product" : "boss" });
@@ -964,6 +1012,7 @@ const ADMIN = {
     if (!has_(r.me, r.field === "payStatus" ? "pay" : "ship")) throw new Error("此帳號沒有權限");
     const nos = r.orderNos || [r.orderNo];
     const col = r.field === "payStatus" ? "payStatus" : "status";
+    if (col === "status" ? ["新訂單", "已確認", "已出貨", "已完成", "已取消"].indexOf(String(r.value)) < 0 : ["unpaid", "paid", "awaiting", "failed"].indexOf(String(r.value)) < 0) throw new Error("狀態值錯誤");
     rows_("orders").forEach(o => {
       if (nos.indexOf(String(o.orderNo)) < 0) return;
       setCell_("orders", o, col, String(r.value));
@@ -1097,6 +1146,12 @@ const ADMIN = {
     if (s.fbPixelId !== undefined) { s.fbPixelId = String(s.fbPixelId).replace(/\s/g, ""); if (s.fbPixelId && !/^\d{10,20}$/.test(s.fbPixelId)) throw new Error("像素 ID 應為 10–20 位數字"); }
     if (s.giftText !== undefined) s.giftText = String(s.giftText).trim().slice(0, 40);
     if (s.giftPid !== undefined) s.giftPid = /^p[0-9a-z]+$/.test(String(s.giftPid)) ? String(s.giftPid) : "";
+    // 安全審查 2026-12-03：連結只收 https；公告圖只收網站上的檔案；費率等數字欄存成數字（避免後台屬性注入）
+    if (s.lineUrl !== undefined) { s.lineUrl = String(s.lineUrl).trim(); if (s.lineUrl && !/^https:\/\/[^\s"'<>]+$/.test(s.lineUrl)) throw new Error("LINE 聯絡網址需以 https:// 開頭"); }
+    if (s.noticeImg !== undefined) { s.noticeImg = String(s.noticeImg).trim(); if (s.noticeImg && !MEDIA_IMG_RE_.test(s.noticeImg)) throw new Error("公告圖片請用上傳（不接受外部網址）"); }
+    ["feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "shipFee", "shipFeeCvs", "freeShipOver", "capital", "pointRate", "pointMaxPct", "welcomeDays", "welcomeRemind", "transferDays", "lowStock", "giftMin", "refPts", "refNewPts", "refCap"]
+      .forEach(k => { if (s[k] !== undefined && s[k] !== "") { const n = Number(s[k]); if (!isFinite(n) || n < 0) throw new Error("數字欄位格式錯誤"); s[k] = String(n); } });
+    if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
     ["homeOn", "cartRemindOn", "reviewOn", "restockOn", "joinRemindOn", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
       "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
@@ -1123,29 +1178,36 @@ const ADMIN = {
   admin_pushSend: r => pushSend_(r),
   admin_pushLog: () => ({ log: rows_("pushes").map(x => ({ at: String(x.at), by: String(x.by), segment: String(x.segment), count: Number(x.count) || 0, text: String(x.text) })).reverse().slice(0, 50), quota: lineQuota_() }),
   admin_shareAll: () => { let n = 0; rows_("products").forEach(x => { if (bool_(x.active)) try { sharePage_(String(x.id)); n++; } catch (e) {} }); return { pages: n }; },
-  // 上傳：影片 → 直接存進網站 repo 的 media/（GitHub Pages 同網域，<video> 才能直接播放）；
-  // 圖片 → 雲端硬碟（lh3 縮圖網址外站可用）。
+  // 上傳（安全審查 2026-12-03：所有素材自架在 pianyi.tw）：影片、圖片都直接 commit 到網站 repo 的 media/（GitHub Pages 同網域）。
+  // 圖片不再放雲端硬碟（原本是「知道連結的人可檢視」＋lh3 外部網址）；後台在瀏覽器先縮成 1600px JPEG，另附 640px 小圖存 media/u/s/（列表用）。
   // 為什麼影片不能放雲端硬碟：Drive 直連沒有給外站的 CORS 標頭、又帶 CORP same-site，瀏覽器一律擋（2026-10-31 實測 error 4）。
+  // 剛上傳的檔案要等 GitHub Pages 建置（1–5 分鐘）才看得到；後台預覽用本機圖（admin.html LOCAL_PREV）。
   admin_upload: r => {
-    const gh = PROPS_().getProperty("GH_TOKEN");
-    if (String(r.mime || "").indexOf("video/") === 0 && gh) {
-      if (r.data.length > 41 * 1024 * 1024) throw new Error("影片超過 30MB，請先壓縮");
-      const ext = (String(r.name || "").match(/\.(mp4|mov|m4v|webm)$/i) || [, "mp4"])[1].toLowerCase();
-      const path = "media/v" + Date.now().toString(36) + "." + ext;
+    const gh = PROPS_().getProperty("GH_TOKEN"); if (!gh) throw new Error("尚未設定 GitHub 權杖，無法上傳");
+    const mime = String(r.mime || ""), data = String(r.data || "");
+    if (!/^[A-Za-z0-9+/=]+$/.test(data)) throw new Error("檔案格式錯誤");
+    const put = (path, content, msg) => {
       const res = UF_.fetch("https://api.github.com/repos/" + GH_REPO + "/contents/" + path, {
         method: "put", contentType: "application/json", muteHttpExceptions: true,
         headers: { Authorization: "Bearer " + gh, Accept: "application/vnd.github+json" },
-        payload: JSON.stringify({ message: "賣場短影音上傳 " + path, content: r.data, branch: "main" }),
+        payload: JSON.stringify({ message: msg + " " + path, content: content, branch: "main" }),
       });
-      if (res.getResponseCode() >= 300) throw new Error("影片上傳失敗（GitHub " + res.getResponseCode() + "）");
+      if (res.getResponseCode() >= 300) throw new Error("上傳失敗（GitHub " + res.getResponseCode() + "）");
+    };
+    const stamp = Date.now().toString(36) + Utilities.getUuid().replace(/-/g, "").slice(0, 4);
+    if (/^video\/(mp4|quicktime|x-m4v|webm)$/.test(mime)) {
+      if (data.length > 41 * 1024 * 1024) throw new Error("影片超過 30MB，請先壓縮");
+      const ext = (String(r.name || "").match(/\.(mp4|mov|m4v|webm)$/i) || [, "mp4"])[1].toLowerCase();
+      const path = "media/v" + stamp + "." + ext;
+      put(path, data, "賣場短影音上傳");
       return { src: path };
     }
-    const bytes = Utilities.base64Decode(r.data);
-    if (bytes.length > 40 * 1024 * 1024) throw new Error("檔案超過 40MB");
-    const folder = DriveApp.getFolderById(PROPS_().getProperty("MEDIA_FOLDER"));
-    const f = folder.createFile(Utilities.newBlob(bytes, r.mime || "application/octet-stream", r.name || "upload"));
-    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    return { fileId: f.getId() };
+    if (mime !== "image/jpeg") throw new Error("只接受 JPEG 圖片與 MP4 影片");
+    if (data.length > 8 * 1024 * 1024) throw new Error("圖片超過 6MB");
+    const name = "u" + stamp + ".jpg", path = "media/u/" + name;
+    if (r.small && /^[A-Za-z0-9+/=]+$/.test(String(r.small)) && String(r.small).length < 2 * 1024 * 1024) put("media/u/s/" + name, String(r.small), "賣場圖片上傳（小圖）");
+    put(path, data, "賣場圖片上傳");
+    return { src: path };
   },
 };
 
@@ -1154,6 +1216,8 @@ const ADMIN = {
 // 回一個小頁面把門市帶回賣場網址的 #store=…；Apps Script 頁面在 iframe 裡，跳轉要用使用者點擊（target=_top），自動跳轉當備援。
 const SHOP_PAGE = "https://pianyi.tw/shop.html";
 const GH_REPO = "linpoyes/lipo-guide";
+// 網站上的圖片檔（商品圖、封面、公告圖；安全審查 2026-12-03：所有素材自架，不收外部網址）
+const MEDIA_IMG_RE_ = /^media\/(?!.*\.\.)[\w\/.-]+\.(jpe?g|png|webp)$/i;
 const EXEC_URL = "https://script.google.com/macros/s/AKfycbxtUHvT661QSFsB8ACP0QSMq-8PCR9GIxFzXRFzArl4vswAy2YBd5ZbaSIrfGtcKls/exec"; // 固定部署網址（綠界回呼用）
 function storeReturn_(p) {
   const pick = keys => { for (const k in p) if (keys.indexOf(k.toLowerCase()) >= 0 && p[k]) return String(p[k]); return ""; };
@@ -1230,7 +1294,8 @@ function setOrderField_(orderNo, obj) {
 // 綠界單號＝訂單編號＋2 碼。客人重送結帳會換新單號，但若在舊分頁付款，通知帶的是舊單號 → 依前綴找回訂單（通知已驗章，不會被偽造）
 function orderByTrade_(tradeNo) {
   const t = String(tradeNo || ""), list = rows_("orders");
-  return list.find(o => String(o.ecpayNo) === t) || (t.length > 2 ? list.find(o => String(o.orderNo) === t.slice(0, -2)) : null);
+  // 前綴找回只限線上付款的單（貨到付款單沒有綠界單號，不可被「訂單編號＋2 碼」對到）
+  return list.find(o => String(o.ecpayNo) === t) || (t.length > 2 ? list.find(o => String(o.orderNo) === t.slice(0, -2) && /^(Credit|ATM)/.test(String(o.payMethod)) && String(o.ecpayNo)) : null);
 }
 // 手續費估算（依後台設定的費率；含 5% 營業稅；信用卡另加每筆處理費）
 function payFee_(method, amount) {
@@ -1240,15 +1305,17 @@ function payFee_(method, amount) {
   return 0;
 }
 // 網址上的 ?cb= 會混進 e.parameter，算章前要拿掉（只算綠界送來的欄位）
+// 安全審查 2026-12-03：金流停用（ECPAY_ON≠TRUE）或金鑰不完整時一律不收回呼——否則可用綠界公開的測試金鑰（或空金鑰）偽造「已付款」
 function verified_(p) {
   const q = Object.assign({}, p); delete q.cb;
-  return !!q.CheckMacValue && String(q.CheckMacValue).toUpperCase() === checkMac_(q, ecpayCfg_());
+  const cfg = ecpayCfg_(); if (!cfg.ready) return false;
+  return !!q.CheckMacValue && String(q.CheckMacValue).toUpperCase() === checkMac_(q, cfg);
 }
 function ecpayReturn_(p) {
   const text = t => ContentService.createTextOutput(t);
   if (!verified_(p)) return text("0|CheckMacValue Error");
   const o = orderByTrade_(p.MerchantTradeNo); if (!o) return text("1|OK");
-  if (String(p.RtnCode) === "1") markPaid_(o, p);
+  if (String(p.RtnCode) === "1" && p.TradeAmt !== undefined && p.TradeAmt !== "") markPaid_(o, p); // 付款通知一定要有金額（markPaid_ 會比對訂單總額）
   else if (String(o.payStatus) !== "paid" && !/^ATM/.test(String(p.PaymentType))) {
     setOrderField_(String(o.orderNo), { payStatus: "failed" });
   }
@@ -1389,17 +1456,25 @@ function lineWebhook_(e) {
   const ok = ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
   let body; try { body = JSON.parse(e.postData.contents); } catch (err) { return ok; }
   const code = CACHE_().get("lineBind");
-  (body.events || []).forEach(ev => { try { lineEvent_(ev); } catch (err) {} });
-  (body.events || []).forEach(ev => {
-    if (!code || ev.type !== "message" || !ev.message || ev.message.type !== "text") return;
-    if (String(ev.message.text).trim() !== code || !ev.source || !ev.source.userId) return;
+  // 安全審查 2026-12-03：GAS 讀不到 X-Line-Signature → 一次最多處理 10 個事件（擋一個請求塞幾十萬組綁定碼）；
+  // 綁定碼要先 reply 成功（＝LINE 真的送來、replyToken 有效）才寫入；6 位數猜錯 10 次就作廢
+  const events = (body.events || []).slice(0, 10);
+  events.forEach(ev => { try { lineEvent_(ev); } catch (err) {} });
+  events.forEach(ev => {
+    if (!code || ev.type !== "message" || !ev.message || ev.message.type !== "text" || !ev.source || !ev.source.userId) return;
+    const txt = String(ev.message.text).trim();
+    if (txt !== code) {
+      if (/^\d{6}$/.test(txt)) { const c = CACHE_(), n = Number(c.get("lineBindFail") || 0) + 1; if (n >= 10) { c.remove("lineBind"); c.remove("lineBindFail"); } else c.put("lineBindFail", String(n), 600); }
+      return;
+    }
+    const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "綁定完成。之後有新訂單或付款完成時，將於此通知您。" }] });
+    if (!rr || rr.getResponseCode() !== 200) return;
     const p = PROPS_(), users = json_(p.getProperty("LINE_USERS"), []);
     let name = "";
     try { const r = lineApi_("profile/" + ev.source.userId); if (r && r.getResponseCode() === 200) name = JSON.parse(r.getContentText()).displayName || ""; } catch (err) {}
     if (!users.some(u => u.id === ev.source.userId)) users.push({ id: ev.source.userId, name: name });
     p.setProperty("LINE_USERS", JSON.stringify(users));
-    CACHE_().remove("lineBind");
-    lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "綁定完成。之後有新訂單或付款完成時，將於此通知您。" }] });
+    CACHE_().remove("lineBind"); CACHE_().remove("lineBindFail");
   });
   return ok;
 }
@@ -1573,11 +1648,11 @@ function track_(req) {
   const cache = CACHE_(), rk = "trk:" + vid, n = Number(cache.get(rk) || 0);
   if (n > 120) return { ok: true }; // 同一訪客 10 分鐘內超過 120 批＝異常，丟掉
   cache.put(rk, String(n + 1), 600);
-  const g = Number(cache.get("trk:all") || 0); if (g > 3000) return { ok: true }; // 全站 10 分鐘 3000 批上限（換訪客碼灌資料）
+  const g = Number(cache.get("trk:all") || 0); if (g > 600) return { ok: true }; // 全站 10 分鐘 600 批上限（換訪客碼灌資料；12-03 由 3000 降，正常流量遠低於此）
   cache.put("trk:all", String(g + 1), 600);
   const clip = (v, k) => String(v == null ? "" : v).replace(/[\r\n\t]/g, " ").slice(0, k);
   const now = Date.now(), sent = Number(req.sent) || now;
-  const rows = req.ev.slice(0, 40).filter(e => e && TRAFFIC_TYPES.indexOf(e.t) >= 0).map(e => {
+  const rows = req.ev.slice(0, 20).filter(e => e && TRAFFIC_TYPES.indexOf(e.t) >= 0).map(e => {
     const at = Math.min(now, Math.max(now - 86400000, now - (sent - (Number(e.at) || sent))));
     return [ts_(new Date(at)), vid, sid, e.t, clip(e.page, 30), clip(e.pid, 30), clip(e.q, 40), String(Math.round(Number(e.n) || 0)),
             clip(req.src, 20), clip(req.ref, 60), clip(req.dev, 6), clip(req.os, 10)]; // 公式注入防護在 appendRows_（試算表模式）
@@ -1718,7 +1793,7 @@ function pointsOf_(uid, list) {
   const ev = []; let pending = 0, earned = 0, used = 0;
   (list || rows_("orders")).forEach(o => {
     // 推薦好友（12-03）：被推薦人的第一張單「已完成」時發放（refGrant_），點數記在那張訂單上：推薦人 refPts、被推薦人 refNewPts
-    if (o.refAt) { const ra = t(String(o.refAt).slice(0, 16));
+    if (o.refAt && String(o.status) !== "已取消") { const ra = t(String(o.refAt).slice(0, 16)); // 推薦點數：完成後又取消（退貨）就不算（安全審查 2026-12-03）
       if (String(o.refBy) === uid && Number(o.refPts) > 0) { ev.push({ at: ra, d: Number(o.refPts), earn: true }); earned += Number(o.refPts); }
       if (String(o.lineUid) === uid && Number(o.refNewPts) > 0) { ev.push({ at: ra, d: Number(o.refNewPts), earn: true }); earned += Number(o.refNewPts); } }
     if (String(o.lineUid) !== uid || !orderLive_(o)) return;
@@ -1875,11 +1950,18 @@ function logiPrint_(orderNo) {
 function logiReply_(q) {
   const text = t => ContentService.createTextOutput(t);
   const p = Object.assign({}, q); delete p.cb;
-  const cand = [logiCfg_(true), logiCfg_(false, "C2C", true), logiCfg_(false, "HOME", true)].find(c => c.mid === String(p.MerchantID));
+  // 安全審查 2026-12-03：測試帳號的金鑰是綠界公開的 → 只有後台開著「物流測試模式」才接受；金鑰空白（未設定）不可驗章；
+  // 物流單號必填，且只對綠界建的寄件單（UNIMARTC2C／TCAT），手動填的賣貨便代碼（id 空白）不會被對到
+  if (getSettings_().logiOn !== "TRUE") return text("0|CheckMacValue Error"); // 綠界物流停用（2026-11-19 起）時不收任何貨態回呼
+  const stageOk = getSettings_().logiStage !== "FALSE";
+  const cand = [logiCfg_(true)].concat(stageOk ? [logiCfg_(false, "C2C", true), logiCfg_(false, "HOME", true)] : [])
+    .find(c => c.mid && c.key && c.iv && c.mid === String(p.MerchantID));
   if (!cand || String(p.CheckMacValue || "").toUpperCase() !== logiMac_(p, cand)) return text("0|CheckMacValue Error");
-  const all = rows_("orders"), o = all.find(x => json_(x.shipments, []).some(s => String(s.id) === String(p.AllPayLogisticsID)));
+  const lid = String(p.AllPayLogisticsID || ""); if (!lid) return text("1|OK");
+  const ecShip = s => String(s.id) === lid && /^(UNIMARTC2C|TCAT)$/.test(String(s.sub || ""));
+  const all = rows_("orders"), o = all.find(x => json_(x.shipments, []).some(ecShip));
   if (!o) return text("1|OK");
-  const list = json_(o.shipments, []), sh = list.find(s => String(s.id) === String(p.AllPayLogisticsID));
+  const list = json_(o.shipments, []), sh = list.find(ecShip);
   const msg = String(p.RtnMsg || ""); sh.st = msg; sh.code = String(p.RtnCode || ""); sh.upd = String(p.UpdateStatusDate || "");
   try { appendRows_("logilog", [[ts_(new Date()), String(o.orderNo), String(sh.id), sh.code, msg]]); } catch (e) {}
   const upd = { shipments: JSON.stringify(list) };
@@ -2587,7 +2669,11 @@ function liffLogin_(req) {
     const idt = JSON.parse(UF_.fetch("https://api.line.me/oauth2/v2.1/verify", { method: "post", muteHttpExceptions: true,
       payload: { id_token: String(req.idToken || ""), client_id: LINE_LOGIN_ID } }).getContentText());
     if (!idt.sub) return { ok: false, error: "LINE 驗證失敗" };
-    const r = memberFromLine_(idt, String(req.accessToken || ""));
+    // 安全審查 2026-12-03：access token 要是同一個 LINE 使用者的（否則可借別人已加好友的 token 冒充「已加好友」領入會禮）
+    let at = String(req.accessToken || "");
+    if (at) { const pr = UF_.fetch("https://api.line.me/v2/profile", { muteHttpExceptions: true, headers: { Authorization: "Bearer " + at } });
+      if (pr.getResponseCode() === 200) { if (JSON.parse(pr.getContentText()).userId !== idt.sub) return { ok: false, error: "LINE 驗證失敗" }; } else at = ""; }
+    const r = memberFromLine_(idt, at);
     return { ok: true, mt: r.mt, member: memberCheck_(r.mt).member };
   } catch (e) { return { ok: false, error: "LINE 驗證失敗" }; }
 }
@@ -2961,12 +3047,13 @@ function sharePageHtml_(p, s, now) {
   const e = v => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const nt = n => "NT$" + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const abs = src => { src = String(src || ""); if (!src) return "";
-    if (src.indexOf("drive:") === 0) return "https://lh3.googleusercontent.com/d/" + src.slice(6) + "=w1200";
-    return /^https:\/\//.test(src) ? src : "https://pianyi.tw/" + src.replace(/^\.?\//, ""); };
+    if (!/^media\/(?!.*\.\.)[\w\/.-]+$/.test(src)) return ""; // 安全審查 2026-12-03：分享頁只用網站上的圖（自架）
+    return "https://pianyi.tw/" + src; };
   const tpe = t => t ? Date.parse(String(t).replace(" ", "T") + (String(t).length <= 16 ? ":00" : "") + "+08:00") || 0 : 0;
-  const id = String(p.id), url = "https://pianyi.tw/p/" + id + ".html", go = "../shop.html#p=" + encodeURIComponent(id);
+  const id = String(p.id); if (!/^p[0-9a-z]{1,20}$/.test(id)) throw new Error("bad id"); // 編號會進檔名與屬性（安全審查 2026-12-03）
+  const url = "https://pianyi.tw/p/" + id + ".html", go = "../shop.html#p=" + encodeURIComponent(id);
   const LINE_CS = "https://line.me/R/ti/p/@552xxfur";
-  const CSP = "default-src 'self'; img-src 'self' https://pianyi.tw data: https://lh3.googleusercontent.com https://drive.google.com; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+  const CSP = "default-src 'self'; img-src 'self' https://pianyi.tw data:; style-src 'self'; script-src 'self'; script-src-attr 'none'; frame-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests";
   const head = (title, desc) => '<!doctype html>\n<html lang="zh-Hant-TW"><head><meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="' + CSP + '">\n' +
     '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">\n' +
     '<title>' + e(title) + '</title>\n<meta name="description" content="' + e(desc) + '">\n';
@@ -3006,7 +3093,7 @@ function sharePageHtml_(p, s, now) {
     '<link rel="canonical" href="' + url + '">\n' +
     '<meta property="og:type" content="product"><meta property="og:site_name" content="赤貧軍團"><meta property="og:locale" content="zh_TW"><meta property="og:title" content="' + e(title) + '"><meta property="og:description" content="' + e(mdesc) + '">' +
     '<meta property="og:image" content="' + e(img0) + '"><meta property="og:url" content="' + url + '"><meta property="product:price:amount" content="' + eff + '"><meta property="product:price:currency" content="TWD"><meta name="twitter:card" content="summary_large_image">\n' +
-    '<link rel="icon" type="image/png" href="../favicon.png?v=2">\n<link rel="stylesheet" href="p.css?v=1">\n<script src="go.js?v=1"></script>\n' +
+    '<link rel="icon" type="image/png" href="../favicon.png?v=2">\n<link rel="stylesheet" href="p.css?v=1">\n<script src="go.js?v=2"></script>\n' +
     '<script type="application/ld+json">' + ldTxt + '</script>\n</head><body>\n' + top +
     '<main class="pd"><div class="gal"><img class="main" src="' + e(img0) + '" alt="' + e(p.name) + '" width="800" height="800">' + thumbs + '</div>\n' +
     '<div class="info">' + (p.brand ? '<div class="bn">' + e(p.brand) + '</div>' : "") + '<h1>' + e(p.name) + '</h1>' +

@@ -32,6 +32,7 @@ function gitDate(rel) {
     else {
       const make = builder(), now = Date.now(), active = new Set();
       for (const p of body.products) {
+        if (!/^p[0-9a-z]{1,20}$/.test(String(p.id))) { console.log("略過格式不符的商品編號：" + JSON.stringify(p.id)); continue; } // 編號進檔名（安全審查 2026-12-03：防路徑穿越）
         active.add(p.id);
         const f = path.join(pdir, p.id + ".html"), html = make(p, body.settings, now);
         if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== html) { fs.writeFileSync(f, html); changed.add(p.id); }
