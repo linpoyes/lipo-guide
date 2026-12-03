@@ -4,3 +4,6 @@
 行銷/
 備份/
 .DS_Store
+
+# 測試部署 ID（2026-12-03 資料庫遷移；不公開）
+supabase/staging.json

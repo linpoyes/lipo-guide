@@ -1900,6 +1900,29 @@ function myship_(req) {
         amount: Number(o.total) - ship, ship: ship, date: String(o.createdAt).slice(0, 10).replace(/-/g, "/") };
     }) };
   }
+  // 維運通道（12-03）：Apps Script 每個專案只能留 200 個版本，過去每次「暫時 op」要部署兩次很快就滿。
+  // 改成固定的維運 op（同一把 Mac 金鑰保護，金鑰只在這台 Mac），不再為了單次作業改程式碼部署。
+  if (req.op === "maint") {
+    const me = { user: "maint", role: "owner" }, act = String(req.act || "");
+    const ALLOW = ["admin_saveProduct", "admin_purchases", "admin_savePurchase", "admin_orders", "admin_expenses"];
+    if (ALLOW.indexOf(act) >= 0) { const r = ADMIN[act](Object.assign({}, req.args || {}, { me: me })); dropCatalog_(); return Object.assign({ ok: true }, r || {}); }
+    if (act === "dropCatalog") { dropCatalog_(); return { ok: true }; }
+    if (act === "setCost") { const sh = sheet_("products"), col = SHEETS.products.indexOf(String(req.field || "cost")) + 1; if (col < 1) return { ok: false, error: "field" };
+      let n = 0; rows_("products").forEach(r => { const v = (req.values || {})[r.id]; if (v !== undefined) { sh.getRange(r._row, col).setNumberFormat("@").setValue(String(v)); n++; } }); dropCatalog_(); return { ok: true, n: n }; }
+    const pid = p.getProperty("FB_PAGE_ID");
+    if (act === "fbScheduled") return { ok: true, posts: (fbApi_(pid + "/scheduled_posts?limit=80&fields=" + encodeURIComponent("id,scheduled_publish_time,message")).data || []).map(x => [x.id, Utilities.formatDate(new Date(Number(x.scheduled_publish_time) * 1000), "Asia/Taipei", "yyyy-MM-dd HH:mm"), String(x.message || "").slice(0, 40)]) };
+    if (act === "fbDelete") return { ok: true, r: fbPost_(String(req.id), {}, "delete") };
+    if (act === "fbPost") { // 一次一篇（避免逾時重試造成重複）；ts 省略＝立即發
+      const m = []; (req.images || []).slice(0, 6).forEach(u => m.push(fbPost_(pid + "/photos", { url: u, published: "false", temporary: req.ts ? "true" : "false" }).id));
+      const pl = { message: String(req.message || "") }; if (req.ts) { pl.published = "false"; pl.scheduled_publish_time = String(req.ts); }
+      m.forEach((id, i) => pl["attached_media[" + i + "]"] = JSON.stringify({ media_fbid: id }));
+      return { ok: true, id: fbPost_(pid + "/feed", pl).id };
+    }
+    if (act === "fbInsights") { const posts = fbApi_(pid + "/published_posts?limit=" + Math.min(30, Number(req.n) || 14) + "&fields=" + encodeURIComponent("id,created_time,message,attachments{media_type}")).data || [];
+      return { ok: true, posts: posts.map(x => { const ins = {}; try { (fbApi_(x.id + "/insights?metric=post_media_view,post_clicks,post_reactions_by_type_total").data || []).forEach(q => ins[q.name] = q.values[0].value); } catch (e) {}
+        const re = ins.post_reactions_by_type_total || {}; return [String(x.created_time).slice(0, 10), ((x.attachments || {}).data || [{}])[0].media_type || "", ins.post_media_view || 0, ins.post_clicks || 0, Object.keys(re).reduce((a, k) => a + re[k], 0), String(x.message || "").slice(0, 24)]; }) }; }
+    return { ok: false, error: "unknown act" };
+  }
   if (req.op === "active") { // 已自動取號、還沒取件完成的單 → Mac 去賣貨便查貨態
     const since = Date.now() - 30 * 86400000, out = [];
     rows_("orders").forEach(o => {
