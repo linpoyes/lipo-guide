@@ -7,7 +7,7 @@ COMMON = {
   "style-src": ["'self'", "'unsafe-inline'"],  # 版面大量 style 屬性；樣式無法執行程式，風險低
   "img-src": ["'self'", "data:", "https://profile.line-scdn.net", "https://qr-official.line.me", "https://lh3.googleusercontent.com", "https://i.ytimg.com", "https://drive.google.com", "https://*.fbcdn.net"],
   "media-src": ["'self'", "https://drive.usercontent.google.com"],
-  "connect-src": ["'self'", "https://script.google.com", "https://script.googleusercontent.com", "https://api.line.me", "https://liffsdk.line-scdn.net", "https://access.line.me"],
+  "connect-src": ["'self'", "https://flbeejzexavjescmonlr.supabase.co", "https://script.google.com", "https://script.googleusercontent.com", "https://api.line.me", "https://liffsdk.line-scdn.net", "https://access.line.me"],
   "frame-src": ["https://www.youtube.com", "https://drive.google.com", "https://www.instagram.com"],
   "object-src": ["'none'"], "base-uri": ["'self'"], "form-action": ["'self'", "https://payment.ecpay.com.tw", "https://payment-stage.ecpay.com.tw", "https://emap.presco.com.tw", "https://access.line.me", "https://logistics.ecpay.com.tw", "https://logistics-stage.ecpay.com.tw"],
 }

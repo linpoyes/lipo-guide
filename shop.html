@@ -1817,7 +1817,10 @@ function hideSplash() {
 setTimeout(hideSplash, 6000);
 renderAll();
 if (catalog) hideSplash();
-api(null, {tries: 3, timeout: 45000}).then(async d => {
+loadCatalog({tries: 3, timeout: 45000}).then(async d => {
+  // 快照剛被標記（有人下單）或太舊：先畫快照，背景向後端要最新的（後端會順便重建快照）
+  if (d.stale) api(null, {tries: 2, timeout: 45000}).then(f => { catalog = f; lsSet("cp-catalog4", {at: Date.now(), d: f}); cart = cart.filter(l => f.products.some(p => p.id === l.id)); renderAll(); }).catch(() => {});
+  delete d.stale;
   catalog = d; lsSet("cp-catalog4", {at: Date.now(), d});
   cart = cart.filter(l => d.products.some(p => p.id === l.id));
   renderAll(); hideSplash();

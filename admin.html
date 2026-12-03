@@ -121,6 +121,9 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .capnum small{display:block;font-size:12px;color:var(--dim);font-weight:700}.capnum b{font-size:18px}
 .tierbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0}.tierbar i{display:block;height:100%;background:linear-gradient(90deg,#2C8A5E,#5BD69B)}
 .afl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.afl input{grid-column:1/-1}.afl select,.afl input{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.pfbar{display:grid;gap:8px;margin-bottom:10px}.pfbar input{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0;width:100%}
+.pfbar .chips{flex-wrap:nowrap;overflow-x:auto}.pfbar .chips button{flex:none}.pfbar small:empty{display:none}.pmore{width:100%;margin-top:10px}
+#prq{font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
 .afl button{grid-column:1/-1}@media (min-width:760px){.afl{grid-template-columns:180px 160px 1fr auto}.afl input,.afl button{grid-column:auto}}
 .adh{font-size:14px;color:var(--dim);margin:14px 0 6px}
 .alist{padding:4px 12px}.ar{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line)}.ar:last-child{border-bottom:0}
@@ -789,23 +792,60 @@ function openOrder(no) {
 }
 
 /* ── 商品 ── */
-function drawProducts() {
-  const ps = data.products;
-  $("main").innerHTML = `<h2>商品 ${ps.length} 項 <span style="display:flex;gap:8px">${has("reviews") ? '<button class="btn ghost" id="revBtn">顧客評價</button>' : ""}<button class="btn" id="newP">新增商品</button></span></h2>
-    <div class="list">${ps.length ? ps.map(p => `<button class="row" data-p="${esc(p.id)}">
-      ${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 150))}" alt="">` : '<div class="ph"></div>'}
+// 商品很多時（2026-12-03 準備上 1000 項以上）：搜尋＋狀態篩選＋分批顯示，只重畫清單（搜尋框不失焦）
+const prodF = {q: "", st: "", n: 60};
+const PROD_ST = [["", "全部"], ["on", "上架"], ["off", "下架"], ["soon", "缺貨中"], ["out", "售完"]];
+function prodMatch(p) {
+  const q = prodF.q.trim().toLowerCase();
+  if (prodF.st === "on" && !p.active) return false;
+  if (prodF.st === "off" && p.active) return false;
+  if (prodF.st === "soon" && !p.preorder) return false;
+  if (prodF.st === "out" && p.stock !== 0) return false;
+  return !q || q.split(/\s+/).every(w => (p.name + " " + p.id + " " + (p.brand || "") + " " + (p.supplier || "") + " " + (p.group || "")).toLowerCase().includes(w));
+}
+function prodRow(p) {
+  return `<button class="row" data-p="${esc(p.id)}">
+      ${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 150))}" alt="" loading="lazy">` : '<div class="ph"></div>'}
       <div class="info"><b class="pn">${esc(p.name)}</b>
         <small class="pm"><span class="pr">${money(p.price)}</span>・庫存 ${p.stock < 0 ? "不限" : p.stock}・已售 ${p.sold || 0}</small>
         <span class="ptags">${[p.preorder && '<i class="w">缺貨中</i>', p.hot && '<i class="r">熱銷</i>', p.supplier ? `<i>代售・${esc(p.supplier)} ${p.commission}%</i>` : "<i>合夥</i>", `<i>尺寸 ${sizeName(p)}${p.cvsOk ? "" : "・限黑貓"}</i>`, p.tiers.length && `<i>多件優惠 ${p.tiers.length} 段</i>`, p.brand && `<i>${esc(p.brand)}</i>`].filter(Boolean).join("")}</span></div>
-      <div class="right"><span class="pill ${p.active ? "on" : "off"}">${p.active ? "上架" : "下架"}</span></div></button>`).join("") : '<div class="empty">尚無商品</div>'}</div>`;
+      <div class="right"><span class="pill ${p.active ? "on" : "off"}">${p.active ? "上架" : "下架"}</span></div></button>`;
+}
+function drawProdList() {
+  const box = $("plist"); if (!box) return;
+  const list = data.products.filter(prodMatch), shown = list.slice(0, prodF.n);
+  $("pcount").textContent = list.length === data.products.length ? "" : `符合 ${list.length} 項`;
+  box.innerHTML = shown.length ? shown.map(prodRow).join("") : `<div class="empty">${data.products.length ? "沒有符合的商品" : "尚無商品"}</div>`;
+  $("pmore").hidden = list.length <= shown.length;
+  $("pmore").textContent = `顯示更多（還有 ${list.length - shown.length} 項）`;
+}
+function drawProducts() {
+  const ps = data.products;
+  $("main").innerHTML = `<h2>商品 ${ps.length} 項 <span style="display:flex;gap:8px">${has("reviews") ? '<button class="btn ghost" id="revBtn">顧客評價</button>' : ""}<button class="btn" id="newP">新增商品</button></span></h2>
+    ${ps.length > 12 ? `<div class="pfbar"><input id="pq" type="search" placeholder="搜尋名稱、編號、品牌、貨主" value="${esc(prodF.q)}" enterkeyhint="search">
+      <div class="chips" id="pst">${PROD_ST.map(([k, n]) => `<button type="button" data-st="${k}" aria-pressed="${prodF.st === k}">${n}</button>`).join("")}</div><small id="pcount" class="note"></small></div>` : '<small id="pcount" hidden></small>'}
+    <div class="list" id="plist"></div><button class="btn ghost pmore" id="pmore" hidden></button>`;
+  drawProdList();
   $("newP").onclick = () => editProduct(null);
-  $("main").querySelector(".list").onclick = e => { const b = e.target.closest("[data-p]"); if (b) editProduct(b.dataset.p); };
+  $("plist").onclick = e => { const b = e.target.closest("[data-p]"); if (b) editProduct(b.dataset.p); };
+  $("pmore").onclick = () => { prodF.n += 120; drawProdList(); };
+  if ($("pq")) $("pq").oninput = e => { prodF.q = e.target.value; prodF.n = 60; clearTimeout(drawProducts.t); drawProducts.t = setTimeout(drawProdList, 150); };
+  if ($("pst")) $("pst").onclick = e => { const b = e.target.closest("[data-st]"); if (!b) return; prodF.st = b.dataset.st; prodF.n = 60; $("pst").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); drawProdList(); };
   if ($("revBtn")) $("revBtn").onclick = drawReviews;
+}
+// 搭配推薦的選擇：商品多時只列已選的＋搜尋結果（最多 40 個），不把 1000 個膠囊全畫出來
+function relChips(p, q, sel) {
+  sel = sel || p.related || [];
+  const others = data.products.filter(x => x.id !== p.id && !(p.group && x.group === p.group));
+  const many = others.length > 40, ql = q.trim().toLowerCase();
+  const list = !many ? others : others.filter(x => sel.includes(x.id)).concat(ql ? others.filter(x => !sel.includes(x.id) && (x.name + " " + x.id + " " + (x.brand || "")).toLowerCase().includes(ql)).slice(0, 40) : []);
+  return list.map(x => `<button type="button" data-rel="${esc(x.id)}" aria-pressed="${sel.includes(x.id)}">${esc(x.name.replace(/\s*[｜|]\s*/g, " ") || x.name)}</button>`).join("") || `<span class="note">${many ? "輸入關鍵字搜尋商品" : "沒有其他商品"}</span>`;
 }
 function editProduct(id) {
   const src = id ? data.products.find(p => p.id === id) : null;
   const p = src ? JSON.parse(JSON.stringify(src)) : {name: "", category: "battery", price: "", listPrice: "", desc: "", images: [], tiers: [], stock: -1, active: true, hot: false, cvsOk: false,
     sort: Math.min(0, ...data.products.map(x => x.sort)) - 1};
+  const relSel = (p.related || []).slice(); // 搭配推薦已選（搜尋重畫膠囊時保留）
   const draw = () => {
     $("mPanel").innerHTML = `<h3>${id ? "編輯商品" : "新增商品"}<button class="x" data-x>×</button></h3>
       <div class="f"><label>商品圖片（第一張為封面）</label><div class="thumbs">
@@ -851,7 +891,8 @@ function editProduct(id) {
         <div class="f"><label for="pse">結束</label><input id="pse" type="datetime-local" value="${esc(String(p.saleEnd || "").replace(" ", "T"))}"></div></div>
       <span class="note" style="display:block;margin:2px 0 8px">空白＝立即開始／不設結束；有結束時間時商品頁顯示倒數</span>
       <h4 class="ph4">搭配推薦</h4>
-      <div class="chips" id="prel">${data.products.filter(q => q.id !== p.id && !(p.group && q.group === p.group)).map(q => `<button type="button" data-rel="${esc(q.id)}" aria-pressed="${(p.related || []).includes(q.id)}">${esc(q.name.replace(/\s*[｜|]\s*/g, " ") || q.name)}</button>`).join("") || '<span class="note">沒有其他商品</span>'}</div>
+      ${data.products.length > 40 ? '<input id="prq" type="search" placeholder="搜尋要搭配的商品" style="margin-bottom:6px">' : ""}
+      <div class="chips" id="prel">${relChips(p, "", relSel)}</div>
       <span class="note" style="display:block;margin:4px 0 8px">未指定時依「常被一起購買」自動推薦</span>
       <h4 class="ph4">尺寸</h4>
       <div class="seg" id="pship">${SIZES.map(([k, n, per]) => `<button type="button" data-sz="${k}" aria-pressed="${sizeOf(p) === k}">${n}<small>${per ? `7-11 一包 ${per} 件` : "限黑貓"}</small></button>`).join("")}</div>
@@ -865,14 +906,15 @@ function editProduct(id) {
     p.dims = ""; p.weight = 0;
     p.group = $("pgr").value.trim(); p.groupLabel = $("pgl").value.trim(); p.salePrice = Number($("psp").value) || 0;
     p.saleStart = $("pss").value.replace("T", " "); p.saleEnd = $("pse").value.replace("T", " ");
-    p.related = [...$("prel").querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.rel);
+    p.related = relSel.slice();
     p.tiers = [...document.querySelectorAll("[data-tq]")].map((el, i) => ({qty: Number(el.value) || 0, price: Number(document.querySelector(`[data-tp="${i}"]`).value) || 0}));
   };
   draw(); openModal();
   $("mPanel").addEventListener("click", e => {
-    const rb = e.target.closest("[data-rel]"); if (rb) { rb.setAttribute("aria-pressed", rb.getAttribute("aria-pressed") !== "true"); return; }
+    const rb = e.target.closest("[data-rel]"); if (rb) { const on = rb.getAttribute("aria-pressed") !== "true", i = relSel.indexOf(rb.dataset.rel); rb.setAttribute("aria-pressed", on); if (on && i < 0) relSel.push(rb.dataset.rel); if (!on && i >= 0) relSel.splice(i, 1); return; }
     if (e.target.closest("[data-sharelink]")) { const u = new URL("p/" + id + ".html", location.href).href; navigator.clipboard.writeText(u).then(() => toast("已複製分享連結"), () => prompt("分享連結", u)); }
   });
+  $("mPanel").addEventListener("input", e => { if (e.target.id === "prq") { clearTimeout(editProduct.t); const v = e.target.value; editProduct.t = setTimeout(() => { if ($("prel")) $("prel").innerHTML = relChips(p, v, relSel); }, 150); } });
   // 寄送方式（2026-11-30 使用者：自己決定小件走 7-11、大件走黑貓，不量尺寸）
   $("pship").addEventListener("click", e => { const b = e.target.closest("[data-sz]"); if (!b) return;
     $("pship").querySelectorAll("[data-sz]").forEach(x => x.setAttribute("aria-pressed", x === b)); splitShow(); });

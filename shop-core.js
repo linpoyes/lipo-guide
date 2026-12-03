@@ -34,6 +34,33 @@ async function api(body, {tries = 1, timeout = 60000} = {}) {
   throw new Error(last && last.name === "AbortError" ? "連線逾時，請再試一次" : "連線失敗，請再試一次");
 }
 
+// 型錄快照（2026-12-03 資料庫遷移）：賣場直接向 Supabase 讀後端整理好的型錄（catalog_snapshot），不必等 Apps Script 冷啟動。
+// 公開金鑰（publishable）只讀得到這張快照的公開列，訂單、會員、成本一律讀不到（RLS）。
+// 後端還在用試算表時沒有快照 → 照舊向 Apps Script 要；快照標記 dirty（剛有人下單）或超過 2 小時 → 先用快照畫、背景向 Apps Script 要新的。
+const SB_URL = "https://flbeejzexavjescmonlr.supabase.co", SB_KEY = "sb_publishable_pbrbuuIN3voI3yRkV-Ixhg_vuzsM5nR", SB_SNAP = "list";
+async function sbSnap(id, timeout = 8000) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/catalog_snapshot?select=body,built_at,dirty&id=eq." + id, {headers: {apikey: SB_KEY}, signal: ctl.signal});
+    if (!r.ok) return null;
+    const a = await r.json(); return a && a[0] && a[0].body ? a[0] : null;
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+async function loadCatalog(opt = {}) {
+  const s = await sbSnap(SB_SNAP);
+  if (s && Array.isArray(s.body.products)) {
+    const d = s.body, at = Date.parse(s.built_at) || 0;
+    if (d.reviewsSplit) { // 評價很多時另存：先給空陣列，背景補上
+      d.products.forEach(p => { if (!p.reviews) p.reviews = []; });
+      delete d.reviewsSplit;
+      sbSnap(SB_SNAP.replace("list", "reviews")).then(r => { const rv = (r && r.body) || {}; d.products.forEach(p => { if (rv[p.id]) p.reviews = rv[p.id]; }); }).catch(() => {});
+    }
+    d.stale = !!s.dirty || Date.now() - at > 2 * 3600000;
+    return d;
+  }
+  return api(null, opt);
+}
+
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 
 // 限時特價（2026-11-30）：salePrice 在 saleStart～saleEnd（台北時間 yyyy-MM-dd HH:mm）之間生效，與後端 onSale_ 一致
