@@ -12,10 +12,10 @@
  */
 
 const SHEETS = {
-  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related"],
+  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale"],
   videos:   ["id", "title", "src", "poster", "productId", "active", "sort", "updatedAt", "kind"],
   codes:    ["code", "type", "value", "minSpend", "startAt", "endAt", "limit", "used", "active", "note", "member"],
-  orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef"],
+  orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState"],
   settings: ["key", "value"],
   // 流量（2026-11-08）：前台 track.js 送來的事件，一列一筆；ts＝台北時間 yyyy-MM-dd HH:mm:ss
   traffic:  ["ts", "vid", "sid", "type", "page", "pid", "q", "n", "src", "ref", "dev", "os"],
@@ -46,7 +46,7 @@ const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: 
 // 寄送只有兩種（使用者 2026-10-31 定）：黑貓宅配（大件、遙控車）／7-11 店到店（商品勾「可超商寄送」的小件才可選）
 const SHIP_HOME = "黑貓宅配", SHIP_CVS = "7-11 店到店";
 // ordersOpen：全站是否開放下單（2026-11-07 使用者：商品先上架、先不開放下單）
-const DEFAULT_SETTINGS = { homeOn: "TRUE", shipFee: 150, shipFeeCvs: 60, freeShipOver: 0, lineUrl: "", notice: "", ordersOpen: "FALSE", requireLine: "TRUE", shipBarOn: "TRUE", shipBar: "",
+const DEFAULT_SETTINGS = { lowStock: 2, refOn: "FALSE", refPts: 100, refNewPts: 50, refCap: 10, invoiceOn: "FALSE", giftOn: "FALSE", homeOn: "TRUE", shipFee: 150, shipFeeCvs: 60, freeShipOver: 0, lineUrl: "", notice: "", ordersOpen: "FALSE", requireLine: "TRUE", shipBarOn: "TRUE", shipBar: "",
   // LINE 入會禮（2026-11-08）：指定一組折扣碼；LINE 登入＋加好友的會員才能用、每人限一次，加好友時用 LINE 送到對方手機。空白＝不送
   welcomeCode: "",
   // 賣場熱門搜尋關鍵字（逗號分隔）；空白＝前台依品牌與分類自動產生
@@ -209,6 +209,7 @@ function setSetting_(key, value) { upsert_("settings", "key", { key: key, value:
 
 const bool_ = v => v === true || String(v).toUpperCase() === "TRUE" || v === "1";
 const json_ = (v, d) => { try { return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+function scale_(t) { const m = String(t || "").normalize("NFKC").match(/(?:^|[^\d.])1\s*[:/]\s*(\d{1,3})(?!\d)/); return m ? "1:" + m[1] : ""; }
 function product_(r) {
   const o = {
     id: String(r.id), name: String(r.name), category: String(r.category || ""),
@@ -229,6 +230,10 @@ function product_(r) {
     // 限時特價：salePrice 在 saleStart～saleEnd（台北時間 yyyy-MM-dd HH:mm，空白＝不限）之間生效
     salePrice: Number(r.salePrice) || 0, saleStart: String(r.saleStart || ""), saleEnd: String(r.saleEnd || ""),
     related: String(r.related || "").split(",").map(x => x.trim()).filter(Boolean), // 搭配推薦（手動指定的商品編號）
+    // 預購收單（2026-12-03）：preorderOpen＝缺貨中／庫存不足時仍可下單（到貨後出貨）；preorderEta＝預計到貨（自由文字，例：12 月中）
+    preorderOpen: bool_(r.preorderOpen), preorderEta: String(r.preorderEta || "").trim(),
+    // 比例（12-03 規格篩選）：後台可填；空白時從品名／說明的「1:64」自動帶出（舊商品不必回填）。scaleAuto＝目前是自動帶出的
+    scale: scale_(r.scale) || scale_(String(r.name || "") + " " + String(r.desc || "")), scaleAuto: !scale_(r.scale),
   };
   // 寄送方式由使用者自己決定（2026-11-30：小件 7-11、大件黑貓，不量尺寸）；舊的尺寸資料由 migrateSimpleShip_ 換成 cvsOk／cvsPer
   return o;
@@ -418,7 +423,8 @@ function catalog_() {
     ok: true,
     products: withExtras_(withSold_(rows_("products").map(product_).filter(p => p.active)).sort(bySort)).map(p => { delete p.cost; delete p.splitMode; delete p.costBy; delete p.supplier; delete p.commission; delete p.dims; delete p.weight; return p; }),
     videos: rows_("videos").map(video_).filter(v => v.active && v.src).sort(bySort),
-    settings: { ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, shipFeeCvs: s.shipFeeCvs, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now() },
+    settings: { ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, shipFeeCvs: s.shipFeeCvs, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
+      bundles: bundlesOn_(), gift: (g => g && { min: g.min, text: g.text, pid: g.pid, end: g.end })(giftCfg_()), fbPixelId: String(s.fbPixelId || "").replace(/\D/g, "").slice(0, 20), invoiceOn: bool_(s.invoiceOn), refOn: bool_(s.refOn) },
   };
 }
 
@@ -443,6 +449,59 @@ function codeCheck_(c, subtotal) {
   if (subtotal < c.minSpend) return "未達最低消費 $" + c.minSpend;
   return "";
 }
+/* ── 套組價／滿額贈（2026-12-03，使用者：「先做，先不要使用」→ 兩者預設關閉）──
+   套組存設定 bundles（JSON 陣列）：{id, name, on, items:[{id, qty}], price（套組價）或 pct（折扣 %）}。
+   計算（shop.html 的 bundleCalc 必須一致）：
+   ① 每個品項先照原規則算單價（限時特價、多件優惠，取最低）＝ line.unit
+   ② 一組的「原價」＝Σ 套組數量 × line.unit；套組價＝price，或 Σ 套組數量 × 特價後單價 ×（100−pct）%
+   ③ 每組折扣＝原價 − 套組價（≤0 不套用，所以多件優惠已經比套組便宜時不會再折）
+   ④ 多個套組：依每組折扣大到小，各自套用最多組數，用掉的件數不重複使用
+   ⑤ 折扣碼、免運門檻、積分上限、滿額贈都以「扣掉套組折扣後」的金額計算；報表把套組折扣跟折扣碼一樣依品項金額比例分攤
+   滿額贈存設定 giftOn／giftMin／giftText／giftPid（選填，贈品商品編號）／giftStart／giftEnd。 */
+function bundlesAll_() { return json_(getSettings_().bundles, []).filter(b => b && Array.isArray(b.items)); }
+function bundlesOn_() { return bundlesAll_().filter(b => b.on && b.items.length >= 2); }
+function bundleApply_(lines, prods) {
+  const unit = {}, left = {}, used = []; let discount = 0;
+  lines.forEach(l => { unit[l.id] = l.unit; left[l.id] = (left[l.id] || 0) + l.qty; });
+  const cands = bundlesOn_().filter(b => b.items.every(i => unit[i.id] !== undefined)).map(b => {
+    const reg = b.items.reduce((a, i) => a + i.qty * unit[i.id], 0);
+    const price = Number(b.price) > 0 ? Number(b.price) : Math.round(b.items.reduce((a, i) => a + i.qty * effPrice_(prods[i.id]), 0) * (100 - (Number(b.pct) || 0)) / 100);
+    return { b: b, per: reg - price };
+  }).filter(x => x.per > 0).sort((a, b) => b.per - a.per);
+  cands.forEach(x => {
+    const k = Math.min.apply(null, x.b.items.map(i => Math.floor((left[i.id] || 0) / i.qty))); if (k <= 0) return;
+    x.b.items.forEach(i => left[i.id] -= k * i.qty);
+    discount += k * x.per; used.push({ id: x.b.id, name: x.b.name, sets: k, discount: k * x.per });
+  });
+  return { discount: discount, used: used };
+}
+function giftCfg_() {
+  const s = getSettings_(); if (!bool_(s.giftOn)) return null;
+  const min = Number(s.giftMin) || 0, text = String(s.giftText || "").trim(), now = Date.now();
+  if (min <= 0 || !text || (s.giftStart && now < tpe_(s.giftStart)) || (s.giftEnd && now >= tpe_(s.giftEnd))) return null;
+  const pid = String(s.giftPid || "").trim();
+  if (pid) { const p = rowsBy_("products", "id", [pid]).map(product_)[0]; if (!p || p.stock === 0) return null; } // 贈品送完＝活動自動停止
+  return { min: min, text: text, pid: pid, end: String(s.giftEnd || "") };
+}
+function giftLine_(g) {
+  const p = g.id ? rowsBy_("products", "id", [g.id]).map(product_)[0] : null;
+  return { id: g.id || "gift", name: "【贈品】" + g.text, qty: 1, retail: 0, price: 0, unit: 0, total: 0, gift: true,
+    supplier: p ? p.supplier : "", commission: p ? p.commission : 0, cost: p ? p.cost : 0, splitMode: p ? p.splitMode : "profit", costBy: p ? p.costBy : "us" };
+}
+// 後台存設定時驗證套組（防止格式錯誤讓賣場計價壞掉）
+function cleanBundles_(v) {
+  const arr = json_(typeof v === "string" ? v : JSON.stringify(v || []), []);
+  if (!Array.isArray(arr)) throw new Error("套組格式錯誤");
+  return JSON.stringify(arr.slice(0, 30).map((b, n) => {
+    const items = (Array.isArray(b.items) ? b.items : []).map(i => ({ id: String(i.id || ""), qty: Math.max(1, Math.min(20, Math.floor(Number(i.qty) || 1))) }))
+      .filter((i, k, a) => /^p[0-9a-z]+$/.test(i.id) && a.findIndex(x => x.id === i.id) === k).slice(0, 6);
+    const price = Math.max(0, Math.round(Number(b.price) || 0)), pct = price ? 0 : Math.max(0, Math.min(90, Number(b.pct) || 0));
+    if (items.length < 2) throw new Error("套組「" + (b.name || n + 1) + "」至少要 2 項商品");
+    if (!price && !pct) throw new Error("套組「" + (b.name || n + 1) + "」請填套組價或折扣 %");
+    return { id: /^b[0-9a-z]+$/.test(String(b.id || "")) ? String(b.id) : "b" + (Date.now() + n).toString(36), name: String(b.name || "").normalize("NFKC").trim().slice(0, 30) || "套組優惠",
+      on: !!b.on, items: items, price: price, pct: pct };
+  }));
+}
 function quote_(items, codeStr, shipMethod, mem, usePoints) {
   const prods = {};
   rowsBy_("products", "id", (items || []).map(it => String(it && it.id))).map(product_).forEach(p => prods[p.id] = p); // 只讀購物車裡的商品（1000 項時不必整張讀）
@@ -452,18 +511,23 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
     const p = prods[it.id], qty = Math.max(0, Math.floor(Number(it.qty) || 0));
     if (!p || !p.active) { errors.push("商品已下架"); return; }
     if (!qty) return;
-    if (p.stock >= 0 && qty > p.stock) errors.push(p.name + " 庫存不足（剩 " + p.stock + "）");
+    // 預購收單（12-03）：商品開了「開放預購下單」→ 缺貨中或庫存不足也能下單，整行記 pre＝到貨後出貨（下單時不扣庫存，到貨時 preRelease_ 才扣）
+    const short = p.stock >= 0 && qty > p.stock, pre = p.preorderOpen && (p.preorder || short);
+    if (short && !pre) errors.push(p.name + " 庫存不足（剩 " + p.stock + "）");
     const u = unitPrice_(p, qty);
-    if (p.preorder) errors.push(p.name + " 即將開賣，尚未開放訂購");
+    if (p.preorder && !pre) errors.push(p.name + " 即將開賣，尚未開放訂購");
     // 供貨商與抽成在下單當下記進訂單（之後改商品設定不影響舊單的報表）
-    lines.push({ id: p.id, name: p.name, qty: qty, retail: Number(p.price) || 0, price: effPrice_(p), unit: u, total: u * qty, supplier: p.supplier, commission: p.commission, cost: p.cost, splitMode: p.splitMode, costBy: p.costBy });
+    lines.push(Object.assign({ id: p.id, name: p.name, qty: qty, retail: Number(p.price) || 0, price: effPrice_(p), unit: u, total: u * qty, supplier: p.supplier, commission: p.commission, cost: p.cost, splitMode: p.splitMode, costBy: p.costBy },
+      pre ? { pre: true, eta: p.preorderEta } : {}));
     subtotal += u * qty;
     tierSaving += (effPrice_(p) - u) * qty;
   });
+  // 套組價（12-03，預設關閉）：見 bundleApply_；套組折扣先扣，折扣碼、免運、積分、滿額贈都以扣掉套組後的金額計算
+  const bq = bundleApply_(lines, prods), bundleDiscount = bq.discount, base = subtotal - bundleDiscount;
   let code = "", codeDiscount = 0, codeError = "";
   if (codeStr) {
     const c = rows_("codes").map(code_).find(x => x.code.toUpperCase() === String(codeStr).trim().toUpperCase());
-    codeError = codeCheck_(c, subtotal);
+    codeError = codeCheck_(c, base);
     if (!codeError && c.member && !isWelcome_(c.code) && (!mem || !mem.friend)) codeError = "此為會員專屬優惠，請先以 LINE 登入並加入官方帳號好友";
     if (!codeError && isWelcome_(c.code)) {
       if (!mem || !mem.friend) codeError = "此為 LINE 會員入會禮，請先以 LINE 登入並加入官方帳號好友";
@@ -473,13 +537,15 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
     if (!codeError && isBirthday_(c.code)) codeError = birthdayCheck_(mem);
     if (!codeError) {
       code = c.code;
-      codeDiscount = c.type === "amount" ? Math.min(c.value, subtotal) : Math.round(subtotal * c.value / 100);
+      codeDiscount = c.type === "amount" ? Math.min(c.value, base) : Math.round(base * c.value / 100);
     }
   }
   const s = getSettings_();
   const cvs = shipMethod === SHIP_CVS;
   if (cvs) lines.forEach(l => { if (!prods[l.id].cvsOk) errors.push(l.name + " 僅限黑貓宅配"); });
-  const after = subtotal - codeDiscount;
+  const after = base - codeDiscount;
+  // 滿額贈（12-03，預設關閉）：折扣後商品金額（扣套組、折扣碼，不扣積分）達門檻就送；贈品是商品時下單扣它的庫存
+  const gc = giftCfg_(), giftOk = gc && after >= gc.min && lines.length;
   // 包裹數：每項商品依「每個包裹可裝幾件」換算成包裹占比後加總、無條件進位（有設 0＝不限的商品不另佔包裹）
   let share = 0;
   lines.forEach(l => { const per = cvs ? prods[l.id].cvsPer : prods[l.id].homePer; if (per > 0) share += l.qty / per; });
@@ -497,7 +563,8 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
   }
   return { packages: packages, lines: lines, subtotal: subtotal, tierSaving: tierSaving, code: code, codeDiscount: codeDiscount,
            codeError: codeError, shipping: shipping, pointsDiscount: pointsDiscount, pointsBalance: pointsBalance, pointsMax: pc.on ? Math.floor(after * pc.maxPct / 100) : 0,
-           total: after + shipping - pointsDiscount, errors: errors };
+           total: after + shipping - pointsDiscount, errors: errors, preorder: lines.some(l => l.pre),
+           bundleDiscount: bundleDiscount, bundles: bq.used, gift: giftOk ? { text: gc.text, id: gc.pid } : null, giftGap: gc && !giftOk && lines.length ? gc.min - after : 0 };
 }
 
 /* ───────────── 公開：送出訂單 ───────────── */
@@ -542,6 +609,8 @@ function placeOrder_(req) {
   const pay = online ? String(req.payMethod || "") : "COD";
   if (online && pay !== "Credit" && pay !== "ATM") return { ok: false, error: "請選擇付款方式" };
   if (!c.address) return { ok: false, error: c.shipMethod === SHIP_CVS ? "請選擇 7-11 門市" : "請填寫收件地址" };
+  let invInfo = ""; // 電子發票（12-03，預設關閉）：開啟時才收發票資料
+  if (bool_(getSettings_().invoiceOn)) { try { invInfo = JSON.stringify(invClean_(req.invoice)); } catch (e) { return { ok: false, error: e.message }; } }
   const lock = LOCK_();
   lock.waitLock(20000);
   try {
@@ -557,14 +626,15 @@ function placeOrder_(req) {
     upsert_("orders", "orderNo", {
       orderNo: orderNo, createdAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm"),
       name: c.name, phone: c.phone, line: c.line || "", shipMethod: c.shipMethod, address: c.address || "", note: c.note || "",
-      items: JSON.stringify(q.lines), subtotal: q.subtotal, tierSaving: q.tierSaving, code: q.code, codeDiscount: q.codeDiscount,
+      items: JSON.stringify(q.gift ? q.lines.concat([giftLine_(q.gift)]) : q.lines), bundleDiscount: q.bundleDiscount || "", subtotal: q.subtotal, tierSaving: q.tierSaving, code: q.code, codeDiscount: q.codeDiscount,
       shipping: q.shipping, packages: String(q.packages), lineUid: mem ? mem.uid : "", lineName: mem ? mem.name : "", total: q.total, status: "新訂單", payStatus: online ? "awaiting" : "unpaid", clientId: req.clientId || "",
-      payMethod: pay, pointsUsed: String(q.pointsDiscount || 0),
+      payMethod: pay, pointsUsed: String(q.pointsDiscount || 0), preHold: q.preorder ? "1" : "", refBy: refFor_(req.ref, c.phone, mem), invInfo: invInfo,
     });
-    // 扣庫存（-1 = 不限量）
-    rowsBy_("products", "id", q.lines.map(l => l.id)).forEach(r => {
-      const l = q.lines.find(x => x.id === String(r.id));
-      if (l && r.stock !== "" && Number(r.stock) >= 0) setCell_("products", r, "stock", String(Number(r.stock) - l.qty));
+    // 扣庫存（-1 = 不限量）；預購行（pre）不扣，到貨時 preRelease_ 再扣
+    const stockL = q.lines.filter(x => !x.pre).concat(q.gift && q.gift.id ? [{ id: q.gift.id, qty: 1 }] : []);
+    rowsBy_("products", "id", stockL.map(l => l.id)).forEach(r => {
+      const l = { id: String(r.id), qty: stockL.filter(x => x.id === String(r.id)).reduce((a, x) => a + x.qty, 0) }; if (!l.qty) return;
+      if (l && r.stock !== "" && Number(r.stock) >= 0) setCell_("products", r, "stock", String(Math.max(0, Number(r.stock) - l.qty)));
     });
     if (q.code) {
       const cr = rows_("codes").find(x => String(x.code) === q.code);
@@ -576,9 +646,11 @@ function placeOrder_(req) {
     if (mem) try { remove_("carts", "uid", mem.uid); } catch (e) {}
     if (!online) { // Mac 的賣貨便自動取號 30 分鐘內有上線＝幾分鐘後會再推寄件代碼
       const msAuto = c.shipMethod === SHIP_CVS && Date.now() - Number(PROPS_().getProperty("MYSHIP_SEEN") || 0) < 1800000;
-      if (!msAuto) lineNotifyOrder_(orderNo, "新訂單通知"); // 會自動取號的單只發一則「寄件代碼已產生」（使用者 12-01：不要傳兩次）；20 分鐘沒取到號由 cron_ 補發
+      if (q.preorder) lineNotifyOrder_(orderNo, "預購訂單通知・到貨後出貨"); // 含預購商品：自動取號會等到貨才做，所以下單當下一定通知
+      else if (!msAuto) lineNotifyOrder_(orderNo, "新訂單通知"); // 會自動取號的單只發一則「寄件代碼已產生」（使用者 12-01：不要傳兩次）；20 分鐘沒取到號由 cron_ 補發
       customerOrderNotice_(orderNo); } // 線上付款的單等付款成功才通知
     dropCatalog_(true); // 庫存、已售數字變了（Supabase 模式：只標記，不讓客人多等重建型錄）
+    try { lowStockCheck_(); } catch (e) {}
     sysLog_("顧客", "customer", "顧客下單", orderNo + "・" + c.name + "・" + q.lines.map(l => String(l.name).replace(/\s*[｜|]\s*/g, " ") + "×" + l.qty).join("、") + "・$" + q.total + "（" + PAY_NAME_(pay) + "）", orderNo);
     const res = Object.assign({ ok: true, orderNo: orderNo, total: q.total, payMethod: pay }, offlinePay_({ payMethod: pay, createdAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm") }));
     if (online) res.pay = ecpayForm_(rowsBy_("orders", "orderNo", [orderNo])[0], pay);
@@ -605,7 +677,8 @@ function customerOrderNotice_(orderNo) {
     const tr = String(o.payMethod) === "Transfer";
     const text = ["【赤貧軍團】訂單成立通知", "訂單編號：" + o.orderNo, items, "應付金額：$" + Number(o.total).toLocaleString(),
       tr ? "付款方式：銀行轉帳\n" + String(getSettings_().bankInfo || "").trim() + "\n請於 " + transferDue_(o) + " 前完成轉帳，逾期訂單將自動取消。\n轉帳後請至會員中心「我的訂單」回報帳號後五碼：" + SHOP_PAGE + "#orders"
-         : String(o.shipMethod) === SHIP_CVS ? "付款方式：7-11 取貨付款\n商品到店後 7-11 會以簡訊通知您，請於取件時付款並出示證件。" : "付款方式：黑貓貨到付款\n商品送達時請將金額交給黑貓司機。"].join("\n");
+         : String(o.shipMethod) === SHIP_CVS ? "付款方式：7-11 取貨付款\n商品到店後 7-11 會以簡訊通知您，請於取件時付款並出示證件。" : "付款方式：黑貓貨到付款\n商品送達時請將金額交給黑貓司機。",
+      String(o.preHold) === "1" ? "本訂單含預購商品，全部到貨後一起出貨，到貨時將另行通知。" : ""].filter(Boolean).join("\n");
     lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: text.slice(0, 4900) }] });
   } catch (e) {}
 }
@@ -641,13 +714,13 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
   ["營運總覽", [["dash", "儀表板", ["admin_dashboard"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases"]]]],
-  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_setTracking", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel"]],
+  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
                 ["reviews", "評價管理", ["admin_reviews", "admin_reviewSet", "admin_reviewDelete"]], ["push", "LINE 推播", ["admin_pushPreview", "admin_pushSend", "admin_pushLog"]]]],
-  ["系統設定", [["settings", "賣場設定", ["admin_saveSettings"]],
-              ["integrations", "金流與物流設定", ["admin_ecpayStatus", "admin_saveEcpay", "admin_logiStatus", "admin_lineStatus", "admin_lineSave", "admin_lineBind", "admin_lineUnbind", "admin_lineTest", "admin_saveSettings"]]]],
+  ["系統設定", [["settings", "賣場設定", ["admin_saveSettings", "admin_referrals"]],
+              ["integrations", "金流與物流設定", ["admin_ecpayStatus", "admin_saveEcpay", "admin_logiStatus", "admin_lineStatus", "admin_lineSave", "admin_lineBind", "admin_lineUnbind", "admin_lineTest", "admin_saveSettings", "admin_invoiceStatus", "admin_saveInvoiceKeys"]]]],
 ];
 const PERM_KEYS = [].concat.apply([], PERMS.map(g => g[1].map(p => p[0])));
 const ROLE_PERMS = { staff: ["dash", "orders", "ship", "pay", "products", "videos", "codes", "reviews", "push"], shipper: ["orders", "ship"], viewer: ["dash", "report"] };
@@ -829,9 +902,10 @@ const ADMIN = {
       orderNo: String(o.orderNo), createdAt: String(o.createdAt), name: String(o.name), phone: String(o.phone),
       line: String(o.line), shipMethod: String(o.shipMethod), address: String(o.address), note: String(o.note),
       items: json_(o.items, []), subtotal: Number(o.subtotal), tierSaving: Number(o.tierSaving), code: String(o.code),
-      codeDiscount: Number(o.codeDiscount), shipping: Number(o.shipping), packages: Number(o.packages) || 1, total: Number(o.total),
+      codeDiscount: Number(o.codeDiscount), bundleDiscount: Number(o.bundleDiscount) || 0, shipping: Number(o.shipping), packages: Number(o.packages) || 1, total: Number(o.total),
       status: String(o.status), payStatus: String(o.payStatus), lineName: String(o.lineName || ""), lineUid: String(o.lineUid || ""), payMethod: String(o.payMethod || ""), payFee: Number(o.payFee) || 0,
-      feeSrc: String(o.feeSrc || ""), paidAt: String(o.paidAt || ""), vaBank: String(o.vaBank || ""), vaAccount: String(o.vaAccount || ""), vaExpire: String(o.vaExpire || ""), pointsUsed: Number(o.pointsUsed) || 0, shipments: json_(o.shipments, []), logiCost: logiCostOf_(o), payRef: String(o.payRef || ""),
+      feeSrc: String(o.feeSrc || ""), paidAt: String(o.paidAt || ""), vaBank: String(o.vaBank || ""), vaAccount: String(o.vaAccount || ""), vaExpire: String(o.vaExpire || ""), pointsUsed: Number(o.pointsUsed) || 0, shipments: json_(o.shipments, []), logiCost: logiCostOf_(o), preHold: String(o.preHold || ""), preAt: String(o.preAt || ""), refBy: o.refBy ? 1 : 0, refAt: String(o.refAt || ""),
+      invInfo: json_(o.invInfo, null), invNo: String(o.invNo || ""), invDate: String(o.invDate || ""), invState: String(o.invState || ""), payRef: String(o.payRef || ""),
     })).reverse(),
     unclaimed: unclaimed_(),
   }),
@@ -853,8 +927,12 @@ const ADMIN = {
       group: String(p.group || "").normalize("NFKC").trim().slice(0, 40), groupLabel: String(p.groupLabel || "").normalize("NFKC").trim().slice(0, 20),
       salePrice: String(Math.max(0, Number(p.salePrice) || 0)), saleStart: tpeStr_(p.saleStart), saleEnd: tpeStr_(p.saleEnd),
       related: (Array.isArray(p.related) ? p.related : []).map(String).filter(x => /^p[0-9a-z]+$/.test(x) && x !== id).slice(0, 8).join(","),
+      preorderOpen: p.preorderOpen ? "TRUE" : "FALSE", preorderEta: String(p.preorderEta || "").normalize("NFKC").trim().slice(0, 20),
+      scale: scale_(p.scale),
     });
     try { restockNotify_(); } catch (e) {}
+    try { preRelease_(); } catch (e) {}
+    try { lowStockCheck_(); } catch (e) {}
     let share = "";
     try { share = sharePage_(id); } catch (e) {}
     return { id: id, share: share };
@@ -899,6 +977,19 @@ const ADMIN = {
     });
   },
   // 手動寄件（賣貨便／黑貓，2026-11-19）：填入寄件代碼或託運單號 → 存進 shipments、訂單改已出貨、LINE 通知客人
+  admin_referrals: () => { // 推薦統計：每位推薦人的推薦數、已完成、已發點數
+    const all = rows_("orders"), mem = {}; rows_("members").forEach(m => mem[String(m.uid)] = String(m.name));
+    const by = {};
+    all.filter(o => o.refBy && String(o.status) !== "已取消").forEach(o => { const k = String(o.refBy), x = by[k] = by[k] || { name: mem[k] || "（會員）", code: refCode_(k), n: 0, done: 0, pts: 0, newPts: 0 };
+      x.n++; if (o.refAt) { x.done++; x.pts += Number(o.refPts) || 0; x.newPts += Number(o.refNewPts) || 0; } });
+    return { list: Object.values(by).sort((a, b) => b.n - a.n) };
+  },
+  admin_preRelease: r => { // 預購單手動「到貨・開始出貨」：強制配貨（庫存最少扣到 0）、清 preHold，之後照一般單取號出貨
+    const o = rowsBy_("orders", "orderNo", [String(r.orderNo || "")])[0]; if (!o) throw new Error("查無訂單");
+    if (String(o.preHold) !== "1") throw new Error("此訂單沒有待到貨的預購商品");
+    if (!preRelease_(String(o.orderNo), true)) throw new Error("處理中，請稍後再試");
+    return { ok: true };
+  },
   admin_setTracking: r => {
     const o = rows_("orders").find(x => String(x.orderNo) === String(r.orderNo)); if (!o) throw new Error("查無訂單");
     if (json_(o.shipments, []).some(x => x.auto)) throw new Error("此訂單由賣貨便自動取號，寄件代碼與貨態由系統更新，不需手動填寫"); // 覆寫會讓 Mac 端停止追蹤貨態
@@ -979,6 +1070,14 @@ const ADMIN = {
     return { ecpay: ecpayCfg_().public };
   },
   admin_ecpayStatus: () => ({ ecpay: ecpayCfg_().public }),
+  // 電子發票（12-03，預設關閉）：金鑰只寫不讀；測試模式用綠界公開測試帳號
+  admin_invoiceStatus: () => ({ invoice: invCfg_().public }),
+  admin_saveInvoiceKeys: r => { const p = PROPS_(), e = r.invoice || {};
+    if (e.mid) p.setProperty("ECINV_MID", String(e.mid).trim()); if (e.key) p.setProperty("ECINV_KEY", String(e.key).trim()); if (e.iv) p.setProperty("ECINV_IV", String(e.iv).trim());
+    if (e.stage !== undefined) p.setProperty("ECINV_STAGE", e.stage ? "TRUE" : "FALSE");
+    return { invoice: invCfg_().public }; },
+  admin_invIssue: r => invIssue_(String(r.orderNo || "")),
+  admin_invVoid: r => invVoid_(String(r.orderNo || ""), r.reason),
   // ── LINE 官方帳號通知 ──
   admin_lineStatus: () => lineStatus_(),
   admin_setLoginSecret: r => { PROPS_().setProperty("LINE_LOGIN_SECRET", String(r.secret || "").trim()); },
@@ -994,10 +1093,16 @@ const ADMIN = {
     const s = r.settings || {};
     const integ = ["logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox"];
     const keys = Object.keys(s);
-    if (keys.some(k => integ.indexOf(k) >= 0) && !has_(r.me, "integrations")) throw new Error("此帳號沒有權限");
+    if (s.bundles !== undefined) s.bundles = cleanBundles_(s.bundles);
+    if (s.fbPixelId !== undefined) { s.fbPixelId = String(s.fbPixelId).replace(/\s/g, ""); if (s.fbPixelId && !/^\d{10,20}$/.test(s.fbPixelId)) throw new Error("像素 ID 應為 10–20 位數字"); }
+    if (s.giftText !== undefined) s.giftText = String(s.giftText).trim().slice(0, 40);
+    if (s.giftPid !== undefined) s.giftPid = /^p[0-9a-z]+$/.test(String(s.giftPid)) ? String(s.giftPid) : "";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
-    ["homeOn", "cartRemindOn", "reviewOn", "restockOn", "joinRemindOn", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
+    ["homeOn", "cartRemindOn", "reviewOn", "restockOn", "joinRemindOn", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
+      "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
+    if (s.lowStock !== undefined) try { lowStockCheck_(); } catch (e) {}
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
+    if (s.ordersOpen === "TRUE") try { preRelease_(); } catch (e) {}
   },
   admin_changeLogin: r => {
     const nf = v => String(v || "").normalize("NFKC").trim(); // 跟登入一樣正規化
@@ -1604,7 +1709,7 @@ function orderLive_(o) {
   const cutoff = Utilities.formatDate(new Date(Date.now() - 3 * 86400000), "Asia/Taipei", "yyyy-MM-dd HH:mm");
   return !(String(o.payStatus) === "awaiting" && String(o.createdAt) < cutoff);
 }
-const goods_ = o => Math.max(0, (Number(o.subtotal) || 0) - (Number(o.codeDiscount) || 0) - (Number(o.pointsUsed) || 0));
+const goods_ = o => Math.max(0, (Number(o.subtotal) || 0) - (Number(o.bundleDiscount) || 0) - (Number(o.codeDiscount) || 0) - (Number(o.pointsUsed) || 0));
 /* 點數效期（2026-11-10 使用者）：一年；只要有新增點數，全部點數的效期就從最新一次入帳日重新起算一年。
    依時間順序重算：入帳時若距上次入帳已超過一年，先前餘額歸零（已過期）；最後若距最近入帳超過一年，目前餘額也歸零。 */
 const POINT_DAYS = 365;
@@ -1612,6 +1717,10 @@ function pointsOf_(uid, list) {
   const pc = pointCfg_(), t = v => Date.parse(String(v || "").replace(" ", "T") + ":00+08:00") || 0;
   const ev = []; let pending = 0, earned = 0, used = 0;
   (list || rows_("orders")).forEach(o => {
+    // 推薦好友（12-03）：被推薦人的第一張單「已完成」時發放（refGrant_），點數記在那張訂單上：推薦人 refPts、被推薦人 refNewPts
+    if (o.refAt) { const ra = t(String(o.refAt).slice(0, 16));
+      if (String(o.refBy) === uid && Number(o.refPts) > 0) { ev.push({ at: ra, d: Number(o.refPts), earn: true }); earned += Number(o.refPts); }
+      if (String(o.lineUid) === uid && Number(o.refNewPts) > 0) { ev.push({ at: ra, d: Number(o.refNewPts), earn: true }); earned += Number(o.refNewPts); } }
     if (String(o.lineUid) !== uid || !orderLive_(o)) return;
     const pts = Math.floor(goods_(o) / pc.rate), u = Number(o.pointsUsed) || 0;
     if (u) { ev.push({ at: t(o.createdAt), d: -u }); used += u; }
@@ -1650,7 +1759,7 @@ function memberCenter_(req) {
   const rvd = reviewedOf_(m.uid);
   const orders = mine.slice(0, 50).map(o => ({ orderNo: String(o.orderNo), createdAt: String(o.createdAt), status: String(o.status), payStatus: String(o.payStatus),
     payMethod: String(o.payMethod || ""), shipMethod: String(o.shipMethod), address: String(o.address), total: Number(o.total) || 0, shipping: Number(o.shipping) || 0,
-    codeDiscount: Number(o.codeDiscount) || 0, pointsUsed: Number(o.pointsUsed) || 0, items: json_(o.items, []).map(i => ({ id: i.id, name: i.name, qty: i.qty, unit: i.unit, total: i.total })),
+    codeDiscount: Number(o.codeDiscount) || 0, bundleDiscount: Number(o.bundleDiscount) || 0, pointsUsed: Number(o.pointsUsed) || 0, items: json_(o.items, []).map(i => Object.assign({ id: i.id, name: i.name, qty: i.qty, unit: i.unit, total: i.total }, i.pre ? { pre: true, eta: i.eta || "" } : {}, i.gift ? { gift: true } : {})), preHold: String(o.preHold || ""),
     earn: orderLive_(o) ? Math.floor(goods_(o) / pc.rate) : 0, vaBank: String(o.vaBank || ""), vaAccount: String(o.vaAccount || ""), vaExpire: String(o.vaExpire || ""),
     payRef: String(o.payRef || ""), ...(String(o.payStatus) !== "paid" && String(o.status) !== "已取消" ? offlinePay_(o) : {}),
     tracking: json_(o.shipments, []).map(x => String(x.no)).join("、"), reviewed: (rv => json_(o.items, []).filter(i => rv[o.orderNo + "_" + i.id]).map(i => String(i.id)))(rvd) }));
@@ -1664,7 +1773,8 @@ function memberCenter_(req) {
   const bday = birthdayOf_(m.uid), bi = birthdayInfo_();
   if (bi && m.friend && bday && bday.slice(0, 2) === d.slice(5, 7)) coupons.unshift({ code: bi.code, label: bi.label, minSpend: bi.minSpend, endAt: d.slice(0, 8) + String(new Date(Number(d.slice(0, 4)), Number(d.slice(5, 7)), 0).getDate()), note: "生日禮・生日當月限用一次", used: birthdayUsed_(m.uid) });
   return { ok: true, member: { name: m.name, pic: m.pic, friend: m.friend, birthday: bday, birthdayGift: !!bi }, orders: orders, points: Object.assign(pts, { rate: pc.rate, maxPct: pc.maxPct, on: pc.on }),
-    tier: { name: TIERS[ti][0], level: ti, spend: spend, next: next ? next[0] : "", nextAt: next ? next[1] : 0 }, coupons: coupons };
+    tier: { name: TIERS[ti][0], level: ti, spend: spend, next: next ? next[0] : "", nextAt: next ? next[1] : 0 }, coupons: coupons,
+    ref: refInfo_(m.uid, all) };
 }
 
 
@@ -1824,9 +1934,10 @@ function myship_(req) {
   const find = no => rowsBy_("orders", "orderNo", [String(no || "")])[0];
   if (req.op === "pending") {
     const since = Date.now() - 10 * 86400000;
-    const list = rows_("orders").filter(o => String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.status) === "新訂單" &&
+    // 預購單（preHold＝1）等到貨才取號：賣貨便取號後 4 天沒寄就自動取消，不能先取號；到貨（preRelease_）後以到貨時間 preAt 起算
+    const list = rows_("orders").filter(o => String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.status) === "新訂單" && String(o.preHold) !== "1" &&
       !json_(o.shipments, []).length && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
-      (Date.parse(String(o.createdAt).replace(" ", "T") + ":00+08:00") || 0) > since);
+      (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0) > since);
     return { ok: true, orders: list.map(o => {
       const f = Object.fromEntries(shipFields_(o)), ship = Math.min(100, Math.max(0, Number(o.shipping) || 0));
       const goods = json_(o.items, []).map(i => (String(i.name).replace(/\s*[｜|]\s*/g, " ") || i.name) + "×" + i.qty).join("、");
@@ -1947,14 +2058,16 @@ function adjustCode_(code, sign) {
   const cr = rows_("codes").find(x => String(x.code) === String(code));
   if (cr) setCell_("codes", cr, "used", String(Math.max(0, (Number(cr.used) || 0) + sign)));
 }
+// 實際扣過庫存的品項：一般品項＋已到貨配貨（alloc）的預購品項；未到貨的預購品項從沒扣過，取消時不可加回
+const stockLines_ = items => (items || []).filter(i => !i.pre || i.alloc);
 function releaseOrder_(o) {
   if (String(o.restocked) === "TRUE") return;
-  adjustStock_(json_(o.items, []), +1); adjustCode_(String(o.code || ""), -1);
+  adjustStock_(stockLines_(json_(o.items, [])), +1); adjustCode_(String(o.code || ""), -1);
   setOrderField_(String(o.orderNo), { restocked: "TRUE" });
 }
 function reclaimOrder_(o) {
   if (String(o.restocked) !== "TRUE") return;
-  adjustStock_(json_(o.items, []), -1); adjustCode_(String(o.code || ""), +1);
+  adjustStock_(stockLines_(json_(o.items, [])), -1); adjustCode_(String(o.code || ""), +1);
   setOrderField_(String(o.orderNo), { restocked: "" });
 }
 function expireOrders_(force) {
@@ -2225,8 +2338,8 @@ function myshipWatch_() {
     p.deleteProperty("MYSHIP_DOWN"); linePush_("【赤貧軍團】賣貨便自動取號已恢復\n離線期間的訂單會自動補取號。");
   }
   rows_("orders").forEach(o => {
-    if (String(o.shipMethod) !== SHIP_CVS || String(o.payMethod) !== "COD" || String(o.status) !== "新訂單" || json_(o.shipments, []).length) return;
-    const age = now - (Date.parse(String(o.createdAt).replace(" ", "T") + ":00+08:00") || 0);
+    if (String(o.shipMethod) !== SHIP_CVS || String(o.payMethod) !== "COD" || String(o.status) !== "新訂單" || String(o.preHold) === "1" || json_(o.shipments, []).length) return;
+    const age = now - (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0);
     if (age < 1200000 || age > 10800000 || p.getProperty("MSW_" + o.orderNo)) return;
     p.setProperty("MSW_" + o.orderNo, "1"); lineNotifyOrder_(String(o.orderNo), "新訂單・自動取號未完成，請手動建立寄件單"); n++;
   });
@@ -2249,6 +2362,10 @@ function cron_() {
   try { res.cart = remindCarts_(); } catch (e) { res.cart = String(e.message || e).slice(0, 80); }
   try { if (!c.get("bday")) { const n = remindBirthdays_(); if (Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H")) >= 10) c.put("bday", "1", 21600); res.bday = n; } } catch (e) { res.bday = String(e.message || e).slice(0, 80); }
   try { res.restock = restockNotify_(); } catch (e) {}
+  try { res.preRel = preRelease_(); } catch (e) { res.preRel = String(e.message || e).slice(0, 80); }
+  try { res.lowStock = lowStockCheck_(); } catch (e) { res.lowStock = String(e.message || e).slice(0, 80); }
+  try { res.ref = refGrant_(); } catch (e) { res.ref = String(e.message || e).slice(0, 80); }
+  try { res.inv = invAuto_(); } catch (e) { res.inv = String(e.message || e).slice(0, 80); }
   try { res.join = remindJoin_(); } catch (e) { res.join = String(e.message || e).slice(0, 80); }
   try { if (!c.get("lstat")) { c.put("lstat", "1", 10800); res.linestats = lineStatsSync_(); } } catch (e) { res.linestats = String(e.message || e).slice(0, 80); }
   try { if (!c.get("fbstat")) { c.put("fbstat", "1", 10800); res.fbstats = fbStatsSync_(); } } catch (e) { res.fbstats = String(e.message || e).slice(0, 80); }
@@ -2271,7 +2388,7 @@ const AUDIT_NAME = {
   login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
-  admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出",
+  admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出",
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
@@ -2279,7 +2396,7 @@ const SET_NAME = { homeOn: "黑貓宅配", homeCod: "黑貓貨到付款", bankIn
   shipBarOn: "免運公告條", shipBar: "免運公告文字", feeCardPct: "信用卡費率", feeCardMin: "信用卡最低", feeCardOrder: "信用卡處理費", feeAtmPct: "ATM 費率", feeAtmMin: "ATM 最低", feeSplit: "手續費分攤",
   welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", joinRemindOn: "入會提醒", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
   logiOn: "綠界物流", logiStage: "物流測試模式", logiAuto: "自動建單", senderName: "寄件人", senderPhone: "寄件手機", senderZip: "寄件郵遞區號", senderAddr: "寄件地址", logiSize: "黑貓材積",
-  logiFeeCvs: "交貨便運費成本", logiFeeHome: "黑貓運費成本", homeBox: "黑貓紙箱" };
+  logiFeeCvs: "交貨便運費成本", logiFeeHome: "黑貓運費成本", homeBox: "黑貓紙箱", lowStock: "低庫存提醒門檻", bundles: "套組優惠", giftOn: "滿額贈", giftMin: "滿額贈門檻", giftText: "滿額贈贈品", giftPid: "滿額贈商品", giftStart: "滿額贈開始", giftEnd: "滿額贈結束", fbPixelId: "FB 像素 ID", refOn: "推薦好友", refPts: "推薦人獎勵", refNewPts: "新客獎勵", refCap: "推薦每月上限", invoiceOn: "電子發票" };
 const AUDIT_ALERT = /^admin_(lineInvite|lineUnbindUser|deleteOrder|deleteProduct|deleteCode|deleteUser|saveUser|saveEcpay|lineSave|setGithubToken|setLoginSecret|deleteExpense)$/;
 const PROD_FIELDS = { name: "名稱", price: "售價", listPrice: "原價", stock: "庫存", active: "上架", preorder: "即將開賣", hot: "熱銷", cost: "成本", commission: "分潤%", splitMode: "拆帳方式", supplier: "貨主", category: "分類" };
 function auditBefore_(a, r) {
@@ -2559,6 +2676,112 @@ function restockNotify_() {
   });
   return n;
 }
+/* ── 推薦好友（2026-12-03，預設關閉 refOn＝FALSE）──
+   每位 LINE 會員有固定推薦碼（R＋uid 雜湊 7 碼，不可反推 uid）；連結 shop.html?ref=碼，賣場存 30 天並隨訂單送出。
+   下單時（refFor_）只在推薦開啟、碼有效、不是自己（同 LINE 或推薦人用過的手機）、這支手機／這個 LINE 第一次下單時，訂單記 refBy＝推薦人 uid。
+   發放（refGrant_，排程每 30 分）：refBy 的訂單變「已完成」（取件＝付款完成，不是下單）才發；同一支手機只發一次；推薦人每月上限 refCap 次（超過只發新客）。
+   獎勵用積分（1 點＝$1，沿用會員積分的折抵上限與一年效期），記在該訂單 refAt／refPts／refNewPts；新客沒有 LINE 會員就只發推薦人。
+   新客選「完成後給積分」而不是「首單直接折抵」：首單折抵要在下單當下判斷是否首購，換手機、換 LINE 就能重複折；完成後再發，取消、未取件都拿不到，也不必改計價。 */
+const refCode_ = uid => "R" + Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, "chipin-ref:" + uid, Utilities.Charset.UTF_8)
+  .map(b => ("0" + (b & 255).toString(16)).slice(-2)).join("").slice(0, 7).toUpperCase();
+function refUidOf_(code) {
+  code = String(code || "").normalize("NFKC").trim().toUpperCase(); if (!/^R[0-9A-F]{7}$/.test(code)) return "";
+  const c = CACHE_(), hit = c.get("ref:" + code); if (hit) return hit;
+  const m = rows_("members").find(r => refCode_(String(r.uid)) === code); if (!m) return "";
+  c.put("ref:" + code, String(m.uid), 21600); return String(m.uid);
+}
+function refFor_(code, phone, mem) {
+  try {
+    const s = getSettings_(); if (!bool_(s.refOn) || !code) return "";
+    const ru = refUidOf_(code); if (!ru || (mem && mem.uid === ru)) return "";
+    const prev = rowsBy_("orders", "phone", [phone]).filter(o => String(o.status) !== "已取消");
+    if (prev.length || (mem && rowsBy_("orders", "lineUid", [mem.uid]).some(o => String(o.status) !== "已取消"))) return ""; // 不是第一次下單
+    if (rowsBy_("orders", "lineUid", [ru]).some(o => String(o.phone) === phone)) return ""; // 推薦人自己用過的手機
+    return ru;
+  } catch (e) { return ""; }
+}
+function refGrant_() {
+  const s = getSettings_(); if (!bool_(s.refOn)) return 0;
+  const all = rows_("orders"), month = today_().slice(0, 7), cap = Math.max(0, Number(s.refCap) || 0);
+  const grantedPhone = {}, monthN = {};
+  all.forEach(o => { if (!o.refAt) return; grantedPhone[String(o.phone)] = 1; if (String(o.refAt).slice(0, 7) === month && Number(o.refPts) > 0) monthN[String(o.refBy)] = (monthN[String(o.refBy)] || 0) + 1; });
+  let n = 0;
+  all.filter(o => o.refBy && !o.refAt && String(o.status) === "已完成").forEach(o => {
+    const ru = String(o.refBy), dup = grantedPhone[String(o.phone)];
+    const rp = dup || (cap && (monthN[ru] || 0) >= cap) ? 0 : Math.max(0, Math.floor(Number(s.refPts) || 0));
+    const np = dup || !o.lineUid || String(o.lineUid) === ru ? 0 : Math.max(0, Math.floor(Number(s.refNewPts) || 0));
+    setOrderField_(String(o.orderNo), { refAt: ts_(new Date()), refPts: String(rp), refNewPts: String(np) });
+    grantedPhone[String(o.phone)] = 1; if (rp) monthN[ru] = (monthN[ru] || 0) + 1; n++;
+    if (rp) pushTo_(ru, [{ type: "text", text: "【赤貧軍團】推薦好友獎勵\n您推薦的好友已完成第一筆訂單，獲得 " + rp + " 點購物金（1 點折抵 $1）。\n查看：" + liffLink_("ref", "coupons") }]);
+    if (np) pushTo_(String(o.lineUid), [{ type: "text", text: "【赤貧軍團】新朋友獎勵\n感謝您完成第一筆訂單，已獲得 " + np + " 點購物金，下次購物可折抵。" }]);
+    sysLog_("系統", "system", "推薦獎勵", o.orderNo + "・推薦人 " + rp + " 點・新客 " + np + " 點" + (dup ? "（手機已領過）" : ""), String(o.orderNo));
+  });
+  return n;
+}
+function refInfo_(uid, all) {
+  if (!bool_(getSettings_().refOn)) return null;
+  const mine = (all || rows_("orders")).filter(o => String(o.refBy) === uid && String(o.status) !== "已取消");
+  return { code: refCode_(uid), link: "https://pianyi.tw/shop.html?ref=" + refCode_(uid), friends: mine.length, done: mine.filter(o => o.refAt).length,
+    pts: mine.reduce((a, o) => a + (Number(o.refPts) || 0), 0), give: Number(getSettings_().refPts) || 0, get: Number(getSettings_().refNewPts) || 0 };
+}
+/* ── 預購收單（2026-12-03）──
+   商品勾「開放預購下單」後，缺貨中或庫存不足也能下單：該品項記 pre＝true（下單時不扣庫存）、訂單 preHold＝1。
+   preHold＝1 的訂單：Mac 賣貨便 bot 的 pending 不會列出（賣貨便取號後 4 天沒寄出會自動取消，所以不能先取號）、myshipWatch_ 也不催。
+   到貨判定（preRelease_：存商品、改設定、cron 都會跑）：訂單裡每個未配貨的預購品項，商品已取消「缺貨中」且庫存足夠（或不限量）
+   → 依下單先後扣庫存、品項標 alloc、清 preHold、記 preAt（之後取號期限以 preAt 起算）→ LINE 通知下單會員「預購商品已到貨」，自動取號沒上線時通知管理者出貨。
+   後台也可以對單筆按「預購到貨・開始出貨」（admin_preRelease，強制配貨，庫存最少扣到 0）。 */
+function preAlloc_(o, prods, force) {
+  const items = json_(o.items, []), need = {};
+  items.forEach(i => { if (i.pre && !i.alloc) need[i.id] = (need[i.id] || 0) + (Number(i.qty) || 0); });
+  const ids = Object.keys(need);
+  if (!force && ids.some(id => { const p = prods[id]; return !p || !p.active || p.preorder || (p.stock >= 0 && p.stock < need[id]); })) return false;
+  ids.forEach(id => { const r = prods[id]; if (r && r.stock >= 0) { r.stock = Math.max(0, r.stock - need[id]); setCell_("products", r.raw, "stock", String(r.stock)); } });
+  items.forEach(i => { if (i.pre) i.alloc = true; });
+  setOrderField_(String(o.orderNo), { items: JSON.stringify(items), preHold: "", preAt: ts_(new Date()) });
+  return true;
+}
+function preArrivedNotice_(o) {
+  if (o.lineUid) try {
+    const names = json_(o.items, []).filter(i => i.pre).map(i => "・" + String(i.name).replace(/\s*[｜|]\s*/g, " ") + " ×" + i.qty).join("\n");
+    pushTo_(String(o.lineUid), [{ type: "text", text: ["【赤貧軍團】預購商品已到貨", "訂單編號：" + o.orderNo, names, "您預購的商品已到貨，即將為您出貨；寄出後將再以 LINE 通知取件資訊。"].join("\n").slice(0, 4900) }]);
+  } catch (e) {}
+  // 7-11 單且 Mac 自動取號在線：bot 取號後會推「寄件代碼已產生」，這裡不重複通知（使用者 12-01：通知只發一次）
+  const msAuto = String(o.shipMethod) === SHIP_CVS && Date.now() - Number(PROPS_().getProperty("MYSHIP_SEEN") || 0) < 1800000;
+  if (!msAuto) lineNotifyOrder_(String(o.orderNo), "預購到貨・請出貨");
+}
+function preRelease_(orderNo, force) {
+  const heldOf = () => rows_("orders").filter(o => String(o.preHold) === "1" && ["已取消", "已出貨", "已完成"].indexOf(String(o.status)) < 0 && (!orderNo || String(o.orderNo) === String(orderNo)))
+    .sort((a, b) => String(a.createdAt) < String(b.createdAt) ? -1 : 1);
+  if (!heldOf().length) return 0;
+  const lock = LOCK_(); if (!lock.tryLock(15000)) return 0;
+  let n = 0;
+  try {
+    const held = heldOf(); // 上鎖後重讀（LOCK_ 會清本次讀取快取），避免兩個請求同時配貨
+    const prods = {}; rows_("products").forEach(r => { const p = product_(r); p.raw = r; prods[p.id] = p; });
+    held.forEach(o => { if (preAlloc_(o, prods, !!force)) { n++; try { preArrivedNotice_(rowsBy_("orders", "orderNo", [String(o.orderNo)])[0] || o); } catch (e) {} } });
+  } finally { lock.releaseLock(); }
+  if (n) { dropCatalog_(); try { lowStockCheck_(); } catch (e) {} }
+  return n;
+}
+/* ── 低庫存提醒（2026-12-03）：庫存降到門檻（設定 lowStock，預設 2）以下時 LINE 通知管理者（LINE_USERS）一次。
+   每個商品記 LOWS_<id>，補貨到門檻以上才清掉、下次再跌破才會再通知。不限量（-1）、下架、缺貨中不通知。
+   第一次執行（LOWS_INIT 不存在）只記下目前已偏低的商品、不推播，避免上線當下一次推一串。 */
+function lowStockCheck_() {
+  const s = getSettings_(), th = Number(s.lowStock);
+  if (String(s.lowStock).trim() === "" || !isFinite(th) || th < 0) return 0;
+  const pp = PROPS_(), all = pp.getProperties(), init = !all.LOWS_INIT, hit = [];
+  rows_("products").map(product_).forEach(p => {
+    const k = "LOWS_" + p.id;
+    if (p.stock < 0 || p.stock > th || !p.active) { if (all[k]) pp.deleteProperty(k); return; }
+    if (all[k] || p.preorder) return;
+    pp.setProperty(k, String(Date.now())); hit.push(p);
+  });
+  if (init) { pp.setProperty("LOWS_INIT", String(Date.now())); return 0; }
+  if (!hit.length) return 0;
+  linePush_(["【赤貧軍團】低庫存提醒（門檻 " + th + " 件）"].concat(hit.slice(0, 15).map(p =>
+    "・" + String(p.name).replace(/\s*[｜|]\s*/g, " ") + "：剩 " + p.stock + " 件\nhttps://pianyi.tw/admin.html?openExternalBrowser=1#product=" + p.id)).concat(hit.length > 15 ? ["另有 " + (hit.length - 15) + " 項，請到後台商品「低庫存」查看"] : []).join("\n"));
+  return hit.length;
+}
 // 商品卡片（推播用）：圖、名稱、價格、立即選購
 const liffLink_ = (medium, hash) => LIFF_URL + "?utm_source=LINE&utm_medium=" + medium + (hash ? "#" + hash : "");
 function productFlex_(p, title, text, medium) {
@@ -2641,7 +2864,7 @@ function orderLookup_(req) {
   const sh = json_(o.shipments, []);
   return Object.assign({ ok: true, order: { orderNo: String(o.orderNo), createdAt: String(o.createdAt), status: String(o.status), payStatus: String(o.payStatus), payMethod: String(o.payMethod || ""),
     shipMethod: String(o.shipMethod), store: String(o.shipMethod) === SHIP_CVS ? String(o.address).replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") : String(o.address).replace(/^(\d{3})?(.{0,6}).*$/, "$2…"),
-    total: Number(o.total) || 0, shipping: Number(o.shipping) || 0, items: json_(o.items, []).map(i => ({ name: i.name, qty: i.qty, total: i.total })),
+    total: Number(o.total) || 0, shipping: Number(o.shipping) || 0, items: json_(o.items, []).map(i => Object.assign({ name: i.name, qty: i.qty, total: i.total }, i.pre ? { pre: true, eta: i.eta || "" } : {})), preHold: String(o.preHold || ""),
     tracking: sh.map(x => String(x.no)).join("、"), shipState: sh.length ? String(sh[sh.length - 1].st || "") : "", payRef: String(o.payRef || "") } },
     String(o.payStatus) !== "paid" && String(o.status) !== "已取消" ? { pay: offlinePay_(o) } : {});
 }
@@ -2727,18 +2950,78 @@ function pushSend_(r) {
   return { sent: sent, quota: lineQuota_() };
 }
 
-/* ── 商品分享預覽：每個商品一個 p/<id>.html（含自己的標題、價格、圖片），分享到 LINE／FB 顯示該商品；打開即轉到賣場商品頁 ── */
+/* ── 商品分享頁：每個商品一個 p/<id>.html（2026-12-03 改成可被 Google 收錄的商品頁）──
+   以前是 meta refresh 0 秒轉 shop.html#p=<id>：Google 把它當成轉址、#p= 又會被丟掉 → 全部商品都收成同一個 shop.html，搜不到單一商品。
+   現在頁面本身就有商品內容（名稱、圖、價格、說明、JSON-LD Product），canonical 指向自己；
+   只有從 LINE／FB／IG 內建瀏覽器、或從這些網站點進來（p/go.js 判斷）才立刻轉到賣場商品頁，維持分享連結原本的體驗。
+   sharePageHtml_ 是純函式（不呼叫任何 Apps Script API）：tools/seo.js 會從這個檔案取出同一段程式，
+   在本機／GitHub Actions 用公開型錄重產全部分享頁與 sitemap.xml，兩邊輸出逐字相同。改這段要維持「純函式、無外部相依」。 */
+/*SHARE_BEGIN*/
+function sharePageHtml_(p, s, now) {
+  const e = v => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const nt = n => "NT$" + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const abs = src => { src = String(src || ""); if (!src) return "";
+    if (src.indexOf("drive:") === 0) return "https://lh3.googleusercontent.com/d/" + src.slice(6) + "=w1200";
+    return /^https:\/\//.test(src) ? src : "https://pianyi.tw/" + src.replace(/^\.?\//, ""); };
+  const tpe = t => t ? Date.parse(String(t).replace(" ", "T") + (String(t).length <= 16 ? ":00" : "") + "+08:00") || 0 : 0;
+  const id = String(p.id), url = "https://pianyi.tw/p/" + id + ".html", go = "../shop.html#p=" + encodeURIComponent(id);
+  const LINE_CS = "https://line.me/R/ti/p/@552xxfur";
+  const CSP = "default-src 'self'; img-src 'self' https://pianyi.tw data: https://lh3.googleusercontent.com https://drive.google.com; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+  const head = (title, desc) => '<!doctype html>\n<html lang="zh-Hant-TW"><head><meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="' + CSP + '">\n' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">\n' +
+    '<title>' + e(title) + '</title>\n<meta name="description" content="' + e(desc) + '">\n';
+  const foot = '<footer class="ft"><b>赤貧軍團</b><span>桃園市桃園區福林街 31 號</span><nav><a href="../shop.html">網路賣場</a><a href="../policy.html#return">退換貨政策</a><a href="../policy.html#privacy">隱私權政策</a><a href="../policy.html#about">商家資訊</a></nav></footer>\n';
+  const top = '<header class="hd"><a class="br" href="../shop.html"><img src="../badge.png?v=1" alt="" width="40" height="40"><span><b>赤貧軍團</b><small>RC 玩車商城</small></span></a></header>\n';
+  if (!p.active || !p.name) {
+    const t = (p.name ? p.name + "｜" : "") + "商品已下架｜赤貧軍團";
+    return head(t, "此商品目前已下架，歡迎到赤貧軍團網路賣場看看其他商品。") + '<meta name="robots" content="noindex">\n<link rel="icon" type="image/png" href="../favicon.png?v=2">\n<link rel="stylesheet" href="p.css?v=1">\n</head><body>\n' + top +
+      '<main class="pd gone"><h1>' + e(p.name || "商品") + '</h1><p>此商品目前已下架。</p><a class="buy" href="../shop.html">逛逛其他商品</a></main>\n' + foot + '</body></html>\n';
+  }
+  now = now || Date.now();
+  const price = Number(p.price) || 0, sale = Number(p.salePrice) > 0 && Number(p.salePrice) < price && (!p.saleStart || now >= tpe(p.saleStart)) && (!p.saleEnd || now < tpe(p.saleEnd));
+  const eff = sale ? Number(p.salePrice) : price, was = sale ? price : (Number(p.listPrice) > eff ? Number(p.listPrice) : 0);
+  const open = s.ordersOpen === true || String(s.ordersOpen).toUpperCase() === "TRUE";
+  const homeOn = !(s.homeOn === false || String(s.homeOn).toUpperCase() === "FALSE"), cvsFee = Number(s.shipFeeCvs) || 0, homeFee = Number(s.shipFee) || 0;
+  const stock = p.stock === "" || p.stock == null ? -1 : Number(p.stock);
+  const av = stock === 0 ? ["OutOfStock", "已售完", "no"] : (p.preorder || !open) ? ["OutOfStock", p.preorder ? "缺貨中・敬請期待" : "暫停接單", "no"] : ["InStock", "現貨供應", "ok"];
+  const imgs = (Array.isArray(p.images) ? p.images : []).map(abs).filter(Boolean).slice(0, 8);
+  const img0 = imgs[0] || "https://pianyi.tw/og.png?v=5";
+  const desc1 = String(p.desc || "").replace(/\s+/g, " ").trim();
+  const title = p.name + "｜赤貧軍團";
+  const mdesc = nt(eff) + (was ? "（原價 " + nt(was) + "）" : "") + "・" + (desc1 ? desc1.slice(0, 90) : (p.brand ? p.brand + " " : "") + p.name) + "｜7-11 取貨付款・七天鑑賞期";
+  const ship = p.cvsOk ? "7-11 取貨付款" + (cvsFee ? "・運費 " + nt(cvsFee) : "・免運") : (homeOn ? "黑貓宅配・貨到付款・運費 " + nt(homeFee) : "目前暫停宅配，請聯絡客服");
+  const shipLd = rate => ({ "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: rate, currency: "TWD" },
+    shippingDestination: { "@type": "DefinedRegion", addressCountry: "TW" },
+    deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" } } });
+  const offer = { "@type": "Offer", url: url, priceCurrency: "TWD", price: eff, availability: "https://schema.org/" + av[0], itemCondition: "https://schema.org/NewCondition",
+    seller: { "@type": "Organization", name: "赤貧軍團", url: "https://pianyi.tw/shop.html" },
+    hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "TW", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 7, returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/FreeReturn" } };
+  if (sale && p.saleEnd) offer.priceValidUntil = String(p.saleEnd).slice(0, 10);
+  if (p.cvsOk) offer.shippingDetails = shipLd(cvsFee); else if (homeOn) offer.shippingDetails = shipLd(homeFee);
+  const ld = { "@context": "https://schema.org", "@type": "Product", name: p.name, sku: id, productID: id, url: url, image: imgs.length ? imgs : [img0], description: desc1 || p.name, offers: offer };
+  if (p.brand) ld.brand = { "@type": "Brand", name: p.brand };
+  const ldTxt = JSON.stringify(ld).replace(/</g, "\\u003c");
+  const thumbs = imgs.length > 1 ? '<div class="th">' + imgs.slice(1).map((u, i) => '<img src="' + e(u.replace(/^(https:\/\/pianyi\.tw\/media\/wnf\/)([^/]+\.jpg)$/, "$1s/$2")) + '" alt="' + e(p.name) + ' 圖 ' + (i + 2) + '" loading="lazy" width="120" height="120">').join("") + '</div>' : "";
+  return head(title, mdesc) +
+    '<link rel="canonical" href="' + url + '">\n' +
+    '<meta property="og:type" content="product"><meta property="og:site_name" content="赤貧軍團"><meta property="og:locale" content="zh_TW"><meta property="og:title" content="' + e(title) + '"><meta property="og:description" content="' + e(mdesc) + '">' +
+    '<meta property="og:image" content="' + e(img0) + '"><meta property="og:url" content="' + url + '"><meta property="product:price:amount" content="' + eff + '"><meta property="product:price:currency" content="TWD"><meta name="twitter:card" content="summary_large_image">\n' +
+    '<link rel="icon" type="image/png" href="../favicon.png?v=2">\n<link rel="stylesheet" href="p.css?v=1">\n<script src="go.js?v=1"></script>\n' +
+    '<script type="application/ld+json">' + ldTxt + '</script>\n</head><body>\n' + top +
+    '<main class="pd"><div class="gal"><img class="main" src="' + e(img0) + '" alt="' + e(p.name) + '" width="800" height="800">' + thumbs + '</div>\n' +
+    '<div class="info">' + (p.brand ? '<div class="bn">' + e(p.brand) + '</div>' : "") + '<h1>' + e(p.name) + '</h1>' +
+    '<div class="pr"><b>' + nt(eff) + '</b>' + (was ? '<s>' + nt(was) + '</s>' : "") + (sale ? '<i>限時特價</i>' : "") + '</div>' +
+    '<div class="av ' + av[2] + '">' + av[1] + '</div>' +
+    (p.desc ? '<p class="ds">' + e(String(p.desc).trim()) + '</p>' : "") +
+    '<ul class="sv"><li>' + e(ship) + '</li><li><a href="../policy.html#return">七天鑑賞期</a></li></ul>' +
+    '<a class="buy" href="' + go + '">' + (av[0] === "InStock" ? "前往賣場購買" : "到賣場查看") + '</a><a class="ln" href="' + LINE_CS + '" rel="noopener">LINE 客服</a></div></main>\n' +
+    foot + '</body></html>\n';
+}
+/*SHARE_END*/
 function sharePage_(id) {
   const gh = PROPS_().getProperty("GH_TOKEN"); if (!gh) return "";
   const p = rows_("products").map(product_).find(x => x.id === id); if (!p) return "";
-  const e = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const price = effPrice_(p), title = p.name + "｜赤貧軍團", desc = "NT$" + price.toLocaleString() + (price < p.price ? "（原價 $" + p.price.toLocaleString() + "）" : "") + (p.desc ? "・" + p.desc.replace(/\s+/g, " ").slice(0, 80) : "・赤貧軍團 RC 玩車商城");
-  const img = absImg_(p.images[0]) || "https://pianyi.tw/og.png?v=5", url = "https://pianyi.tw/p/" + id + ".html", go = "../shop.html#p=" + id;
-  const html = '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' + e(title) + '</title>\n' +
-    '<meta property="og:type" content="product"><meta property="og:site_name" content="赤貧軍團"><meta property="og:title" content="' + e(title) + '"><meta property="og:description" content="' + e(desc) + '">' +
-    '<meta property="og:image" content="' + e(img) + '"><meta property="og:url" content="' + e(url) + '"><meta name="twitter:card" content="summary_large_image">\n' +
-    '<meta http-equiv="refresh" content="0;url=' + e(go) + '"><link rel="canonical" href="' + e(url) + '"></head>' +
-    '<body style="font-family:-apple-system,sans-serif;text-align:center;padding:40px 16px"><a href="' + e(go) + '">前往赤貧軍團賣場查看 ' + e(p.name) + '</a></body></html>\n';
+  const html = sharePageHtml_(p, getSettings_(), Date.now()), url = "https://pianyi.tw/p/" + id + ".html";
   const path = "p/" + id + ".html", api = "https://api.github.com/repos/" + GH_REPO + "/contents/" + path, hd = { Authorization: "Bearer " + gh, Accept: "application/vnd.github+json" };
   const cur = UF_.fetch(api, { headers: hd, muteHttpExceptions: true }); let sha = "";
   if (cur.getResponseCode() === 200) { const j = JSON.parse(cur.getContentText()); sha = j.sha; if (Utilities.newBlob(Utilities.base64Decode(String(j.content).replace(/\s/g, ""))).getDataAsString() === html) return url; }

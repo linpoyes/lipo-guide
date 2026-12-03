@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net 'sha256-NK++XgQzaHpQHRyv54BJUEHr4liYu/vEVTjije/SxB0='">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://qr-official.line.me https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.fbcdn.net https://www.facebook.com; media-src 'self' https://drive.usercontent.google.com; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://www.facebook.com https://connect.facebook.net; frame-src https://www.youtube.com https://drive.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'self' https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw https://emap.presco.com.tw https://access.line.me https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net https://connect.facebook.net 'sha256-khQniGby29kcYPKJPvnx0hgf2pdTjrt+r4uG24UKmtQ='">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612031611">
+<meta name="build" content="202612031650">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -67,6 +67,18 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .pill{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:1px 9px;white-space:nowrap}
 .pill.on{background:rgba(31,122,74,.14);color:var(--ok)} .pill.off{background:var(--wash);color:var(--faint)}
 .pill.new{background:var(--red);color:#fff} .pill.warn{background:rgba(168,90,0,.14);color:var(--warn)}
+/* 預購收單（12-03） */
+.prebadge{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:0 7px;background:var(--wash);color:var(--warn);white-space:nowrap}
+.prebox{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:10px}
+.prebox>div{flex:1 1 180px;min-width:0}
+.invbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.invbox>div{flex:1 1 180px;min-width:0}.invbox b{display:block}.invbox small{display:block;color:var(--dim);font-size:12px;overflow-wrap:anywhere}
+.invbox input{flex:1 1 120px;min-width:0;height:40px}
+.rtab{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.rtab th,.rtab td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.rtab th:first-child,.rtab td:first-child{text-align:left;white-space:normal}.rtab small{display:block;color:var(--faint);font-size:11px}
+details.ikd>summary{cursor:pointer;font-weight:700;color:var(--dim);padding:4px 0}
+.bcard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:6px}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) 64px 40px;gap:6px;align-items:center}
+.brow .btn{height:40px;padding:0}.prebox b{display:block}.prebox small{display:block;color:var(--dim);font-size:12px}.prebox.done{border-left-color:var(--ok)}
 .btn{border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:800;padding:9px 16px;white-space:nowrap}
 .btn.ink{background:var(--ink)} .btn.ghost{background:transparent;color:var(--text);border:1.5px solid var(--line)} .btn.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
@@ -325,7 +337,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612031611"></script>
+<script src="shop-core.js?v=202612031650"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -571,7 +583,7 @@ async function drawOrders() {
       `<div class="card shipq"><div><b>待寄件 ${pend.length} 筆</b><small>${pend.reduce((a, o) => a + o.shipments.length, 0)} 件寄件單已建立，可一次列印</small></div><button class="btn ink" data-pall>批次列印託運單</button></div>` : ""; })()}
     <div class="filters">${["新訂單", "已確認", "已出貨", "已完成", "已取消", "全部"].map(s => `<button data-f="${s}" aria-pressed="${orderFilter === s}">${s} ${s === "全部" ? orders.length : orders.filter(o => o.status === s).length}</button>`).join("")}</div>
     <div class="list">${list.length ? list.map(o => `<button class="row" data-o="${esc(o.orderNo)}">
-      <div class="info"><b>${esc(o.name)}　${esc(o.phone)}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
+      <div class="info"><b>${esc(o.name)}　${esc(o.phone)}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
       <div class="right"><b>${money(o.total)}</b><br><span class="pill ${o.status === "新訂單" ? "new" : o.status === "已取消" ? "off" : "on"}">${esc(o.status)}</span></div></button>`).join("") : '<div class="empty">尚無訂單</div>'}</div>`;
   $("reload").onclick = e => busy(e.target, async () => { await loadOrders(); drawOrders(); });
   main.querySelector(".filters").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { orderFilter = b.dataset.f; drawOrders(); } };
@@ -676,7 +688,7 @@ function printSlip(o) {
   const cvs = o.shipMethod.startsWith("7-11"), f = Object.fromEntries(shipFields(o)), sh = o.shipments || [];
   const code = sh.length ? sh[0].no : o.orderNo, due = (sh.find(x => x.due) || {}).due || "";
   const base = location.href.replace(/[^/]*$/, ""), made = new Date().toLocaleString("sv-SE", {timeZone: "Asia/Taipei"}).slice(0, 16);
-  const sub = o.items.reduce((a, i) => a + i.total, 0), disc = (o.codeDiscount || 0) + (o.pointsUsed || 0), qty = o.items.reduce((a, i) => a + i.qty, 0);
+  const sub = o.items.reduce((a, i) => a + i.total, 0), disc = (o.codeDiscount || 0) + (o.bundleDiscount || 0) + (o.pointsUsed || 0), qty = o.items.reduce((a, i) => a + i.qty, 0);
   const pay = o.payMethod === "COD" ? (cvs ? "7-11 取貨付款" : "黑貓貨到付款") : o.payStatus === "paid" ? "已付款" : "未付款";
   const html = `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>出貨單_${esc(code)}</title><style>
     @page{size:A4;margin:10mm}:root{color-scheme:light}*{box-sizing:border-box}html,body{background:#fff;margin:0;padding:0;width:100%;overflow:hidden}
@@ -739,8 +751,12 @@ function openOrder(no) {
       ${o.payRef ? `<dt>轉帳後五碼</dt><dd><b>${esc(o.payRef)}</b>（客人回報）</dd>` : ""}
       ${o.payFee ? `<dt>金流手續費</dt><dd>${money(o.payFee)}${o.feeSrc === "ecpay" ? "（綠界實扣）" : "（估算）"}</dd>` : ""}
       ${o.vaAccount ? `<dt>虛擬帳號</dt><dd>${esc(o.vaBank)}－${esc(o.vaAccount)}（期限 ${esc(o.vaExpire)}）</dd>` : ""}</dl>
-    <table class="otable">${o.items.map(i => `<tr><td>${esc(i.name.replace(/\s*[｜|]\s*/g, " ") || i.name)}<br><small style="color:var(--dim)">${money(i.unit)} × ${i.qty}</small></td><td>${money(i.total)}</td></tr>`).join("")}
+    ${o.preHold === "1" && o.status !== "已取消" ? `<div class="prebox"><div><b>預購・待到貨</b><small>商品全部到貨後自動配貨並通知客人；7-11 自動取號會等到貨才進行</small></div>${has("ship") ? '<button type="button" class="btn ink" data-prerel style="flex:none">預購到貨・開始出貨</button>' : ""}</div>` : o.preAt ? `<div class="prebox done"><div><b>預購已到貨</b><small>${esc(o.preAt.slice(0, 16))} 配貨</small></div></div>` : ""}
+    ${o.invInfo ? `<div class="invbox"><div><b>電子發票${o.invNo ? "　" + esc(o.invNo) : ""}</b><small>${esc(INV_NAME[o.invInfo.type] || "")}${o.invInfo.carrier ? "・" + esc(o.invInfo.carrier) : ""}${o.invInfo.love ? "・愛心碼 " + esc(o.invInfo.love) : ""}${o.invInfo.taxId ? "・" + esc(o.invInfo.taxId) + " " + esc(o.invInfo.title || "") : ""}${o.invDate ? "・" + esc(o.invDate.slice(0, 16)) : ""}${o.invState === "void" ? "・已作廢" : o.invState === "error" ? "・開立失敗" : ""}</small></div>
+      ${has("ship") ? (o.invState === "issued" ? '<input id="invReason" maxlength="20" placeholder="作廢原因"><button type="button" class="btn danger" data-invvoid style="flex:none">作廢</button>' : o.status !== "已取消" ? '<button type="button" class="btn ink" data-invissue style="flex:none">開立發票</button>' : "") : ""}</div>` : ""}
+    <table class="otable">${o.items.map(i => `<tr><td>${esc(i.name.replace(/\s*[｜|]\s*/g, " ") || i.name)}${i.pre ? ` <span class="prebadge">${i.alloc ? "預購・已到貨" : "預購" + (i.eta ? "・" + esc(i.eta) : "")}</span>` : ""}<br><small style="color:var(--dim)">${money(i.unit)} × ${i.qty}</small></td><td>${money(i.total)}</td></tr>`).join("")}
       ${o.tierSaving ? `<tr><td>多件優惠（已含於單價）</td><td>−${money(o.tierSaving)}</td></tr>` : ""}
+      ${o.bundleDiscount ? `<tr><td>套組優惠</td><td>−${money(o.bundleDiscount)}</td></tr>` : ""}
       ${o.codeDiscount ? `<tr><td>折扣碼 ${esc(o.code)}</td><td>−${money(o.codeDiscount)}</td></tr>` : ""}
       ${o.pointsUsed ? `<tr><td>積分折抵 ${o.pointsUsed} 點</td><td>−${money(o.pointsUsed)}</td></tr>` : ""}
       <tr><td>運費（${o.packages || 1} 個包裹）</td><td>${o.shipping ? money(o.shipping) : "免運"}</td></tr>
@@ -754,6 +770,15 @@ function openOrder(no) {
   $("mPanel").onclick = e => {
     if (e.target.closest("[data-x]")) return closeModal();
     if (e.target.closest("[data-print]")) return printSlip(o);
+    const ii = e.target.closest("[data-invissue]");
+    if (ii) return busy(ii, async () => { const r = await admin("admin_invIssue", {orderNo: o.orderNo}, {tries: 1}); await loadOrders(); toast("已開立 " + r.invNo + (r.stage ? "（測試）" : "")); openOrder(no); }).catch(err => toast(err.message));
+    const iv = e.target.closest("[data-invvoid]");
+    if (iv) { if (!$("invReason").value.trim()) { toast("請填寫作廢原因"); $("invReason").focus(); return; }
+      if (iv.dataset.confirm !== "1") { iv.dataset.confirm = "1"; iv.textContent = "確認作廢"; return; }
+      return busy(iv, async () => { await admin("admin_invVoid", {orderNo: o.orderNo, reason: $("invReason").value.trim()}, {tries: 1}); await loadOrders(); toast("已作廢"); openOrder(no); }).catch(err => toast(err.message)); }
+    const pr = e.target.closest("[data-prerel]");
+    if (pr) { if (pr.dataset.confirm !== "1") { pr.dataset.confirm = "1"; pr.textContent = "確認已到貨（會扣庫存）"; return; }
+      return busy(pr, async () => { await admin("admin_preRelease", {orderNo: o.orderNo}, {tries: 1}); await loadOrders(); toast("已轉為待出貨"); openOrder(no); drawOrders(); }).catch(err => toast(err.message)); }
     const lb = e.target.closest("[data-label]"); if (lb) return printLabel(o.orderNo, lb);
     const cpb = e.target.closest("[data-copy]"); if (cpb) return copyText(cpb.dataset.copy).then(() => toast("已複製"));
     const lc = e.target.closest("[data-logi]");
@@ -797,12 +822,17 @@ function openOrder(no) {
 /* ── 商品 ── */
 // 商品很多時（2026-12-03 準備上 1000 項以上）：搜尋＋狀態篩選＋分批顯示，只重畫清單（搜尋框不失焦）
 const prodF = {q: "", st: "", n: 60};
-const PROD_ST = [["", "全部"], ["on", "上架"], ["off", "下架"], ["soon", "缺貨中"], ["out", "售完"]];
+const INV_NAME = {cloud: "會員載具", mobile: "手機條碼", cert: "自然人憑證", donate: "捐贈", company: "公司"};
+const PROD_ST = [["", "全部"], ["on", "上架"], ["off", "下架"], ["low", "低庫存"], ["soon", "缺貨中"], ["out", "售完"]];
+// 低庫存＝有庫存數量（非不限）且 ≤ 設定門檻（設定 → 賣場 → 低庫存提醒，預設 2；後端同門檻推 LINE）
+const lowTh = () => { const raw = ((data && data.settings) || {}).lowStock; if (raw === undefined || raw === null) return 2; const v = Number(raw); return String(raw).trim() === "" || !isFinite(v) ? -1 : v; }; // 空白＝關閉
+const isLow = p => p.stock >= 0 && p.stock <= lowTh();
 function prodMatch(p) {
   const q = prodF.q.trim().toLowerCase();
   if (prodF.st === "on" && !p.active) return false;
   if (prodF.st === "off" && p.active) return false;
   if (prodF.st === "soon" && !p.preorder) return false;
+  if (prodF.st === "low" && !(p.active && isLow(p))) return false;
   if (prodF.st === "out" && p.stock !== 0) return false;
   return !q || q.split(/\s+/).every(w => (p.name + " " + p.id + " " + (p.brand || "") + " " + (p.supplier || "") + " " + (p.group || "")).toLowerCase().includes(w));
 }
@@ -811,7 +841,7 @@ function prodRow(p) {
       ${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 150))}" alt="" loading="lazy">` : '<div class="ph"></div>'}
       <div class="info"><b class="pn">${esc(p.name)}</b>
         <small class="pm"><span class="pr">${money(p.price)}</span>・庫存 ${p.stock < 0 ? "不限" : p.stock}・已售 ${p.sold || 0}</small>
-        <span class="ptags">${[p.preorder && '<i class="w">缺貨中</i>', p.hot && '<i class="r">熱銷</i>', p.supplier ? `<i>代售・${esc(p.supplier)} ${p.commission}%</i>` : "<i>合夥</i>", `<i>尺寸 ${sizeName(p)}${p.cvsOk ? "" : "・限黑貓"}</i>`, p.tiers.length && `<i>多件優惠 ${p.tiers.length} 段</i>`, p.brand && `<i>${esc(p.brand)}</i>`].filter(Boolean).join("")}</span></div>
+        <span class="ptags">${[p.preorder && '<i class="w">缺貨中</i>', p.preorderOpen && `<i class="w">開放預購${p.preorderEta ? "・" + esc(p.preorderEta) : ""}</i>`, p.active && isLow(p) && !p.preorder && '<i class="w">低庫存</i>', p.hot && '<i class="r">熱銷</i>', p.supplier ? `<i>代售・${esc(p.supplier)} ${p.commission}%</i>` : "<i>合夥</i>", `<i>尺寸 ${sizeName(p)}${p.cvsOk ? "" : "・限黑貓"}</i>`, p.tiers.length && `<i>多件優惠 ${p.tiers.length} 段</i>`, p.brand && `<i>${esc(p.brand)}</i>`].filter(Boolean).join("")}</span></div>
       <div class="right"><span class="pill ${p.active ? "on" : "off"}">${p.active ? "上架" : "下架"}</span></div></button>`;
 }
 function drawProdList() {
@@ -858,6 +888,7 @@ function editProduct(id) {
       <div class="f"><label for="pb">品牌（選填）</label><input id="pb" list="brandList" value="${esc(p.brand || "")}" placeholder="例：MJX、Gens Ace">
         <datalist id="brandList">${[...new Set(data.products.map(x => x.brand).filter(Boolean))].map(b => `<option value="${esc(b)}">`).join("")}</datalist>
         <span class="note">賣場「品牌」區依此分組；已用過的品牌可直接選，名稱要一致才會歸在同一個品牌</span></div>
+      <div class="f"><label for="psc">比例（選填）</label><input id="psc" inputmode="text" maxlength="8" value="${esc(p.scaleAuto ? "" : p.scale || "")}" placeholder="${p.scaleAuto && p.scale ? "自動：" + esc(p.scale) : "例：1:64"}"><span class="note">空白＝依品名自動帶出；賣場「篩選」用</span></div>
       <div class="f2"><div class="f"><label for="pc">分類</label><select id="pc">${CATEGORIES.map(([k, n]) => `<option value="${k}" ${p.category === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>
         <div class="f"><label for="ps">庫存</label><input id="ps" type="number" inputmode="numeric" placeholder="不限" value="${p.stock < 0 ? "" : p.stock}"><span class="note">空白＝不限量；0＝售完</span></div></div>
       <div class="f2"><div class="f"><label for="pp">售價</label><input id="pp" type="number" inputmode="numeric" value="${p.price}"></div>
@@ -883,6 +914,8 @@ function editProduct(id) {
         <div class="splitprev" id="splitPrev"></div></div>
       <label class="check"><input type="checkbox" id="pa" ${p.active ? "checked" : ""}>上架</label>
       <label class="check"><input type="checkbox" id="ppo" ${p.preorder ? "checked" : ""}>缺貨中・敬請期待（顯示但不能下單，可登記到貨通知）</label>
+      <label class="check"><input type="checkbox" id="ppoo" ${p.preorderOpen ? "checked" : ""}>開放預購下單（缺貨中或售完仍可下單，到貨後出貨）</label>
+      <div class="f" id="ppoeF" ${p.preorderOpen ? "" : "hidden"}><label for="ppoe">預計到貨（選填）</label><input id="ppoe" maxlength="20" value="${esc(p.preorderEta || "")}" placeholder="例：12 月中"></div>
       <label class="check"><input type="checkbox" id="ph" ${p.hot ? "checked" : ""}>標示熱銷</label>
       <h4 class="ph4">同款多色</h4>
       <div class="f2"><div class="f"><label for="pgr">同款群組</label><input id="pgr" list="pgrL" value="${esc(p.group || "")}" placeholder="例：Supra 迷你漂移車"><datalist id="pgrL">${[...new Set(data.products.map(q => q.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>
@@ -904,7 +937,7 @@ function editProduct(id) {
   };
   const read = () => {
     p.name = $("pn").value.trim(); p.category = $("pc").value; p.price = Number($("pp").value) || 0; p.listPrice = Number($("pl").value) || 0;
-    p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; { const sz = SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz); p.cvsOk = sz[2] > 0; p.cvsPer = sz[2]; } p.homePer = 0; p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked;
+    p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; { const sz = SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz); p.cvsOk = sz[2] > 0; p.cvsPer = sz[2]; } p.homePer = 0; p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked; p.preorderOpen = $("ppoo").checked; p.preorderEta = $("ppoe").value.trim(); p.scale = $("psc").value.trim();
     p.cost = Number($("pco").value) || 0; p.splitMode = ($("psm").querySelector('[aria-pressed="true"]') || {dataset: {sm: "profit"}}).dataset.sm; p.costBy = $("pcb").value;
     p.dims = ""; p.weight = 0;
     p.group = $("pgr").value.trim(); p.groupLabel = $("pgl").value.trim(); p.salePrice = Number($("psp").value) || 0;
@@ -936,7 +969,7 @@ function editProduct(id) {
   setTimeout(splitShow);
   $("mPanel").addEventListener("input", e => { if (e.target.matches("#pp,#pco,#psu,#pcm")) splitShow();
     if (e.target.matches("#psu")) $("pacct").querySelectorAll("[data-acct]").forEach(x => x.setAttribute("aria-pressed", (x.dataset.acct === "consign") === !!e.target.value.trim())); });
-  $("mPanel").addEventListener("change", e => { if (e.target.matches("#pcb")) splitShow(); });
+  $("mPanel").addEventListener("change", e => { if (e.target.matches("#pcb")) splitShow(); if (e.target.matches("#ppoo")) $("ppoeF").hidden = !e.target.checked; });
   // 帳別（12-02 使用者：上架時勾選，帳要分開）：合夥＝無貨主、填進貨成本；代售＝貨主預設「赤貧軍團（老闆）」、銷售抽成 5%、成本貨主負擔
   $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-acct]"); if (!b) return;
     $("pacct").querySelectorAll("[data-acct]").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -1290,7 +1323,7 @@ function rptCompute() {
     const base = o.items.reduce((a, i) => a + i.total, 0) || 1;
     for (const i of o.items) {
       const sh = i.total / base;
-      const disc = Math.round((o.codeDiscount + (o.pointsUsed || 0)) * sh), net = i.total - disc;
+      const disc = Math.round(((o.bundleDiscount || 0) + o.codeDiscount + (o.pointsUsed || 0)) * sh), net = i.total - disc; // 套組折扣（12-03）跟折扣碼、積分一樣依品項金額比例分攤
       const ship = Math.round((o.shipping || 0) * sh), pf = Math.round((o.payFee || 0) * sh), logi = Math.round((o.logiCost || 0) * sh);
       // 零售價：下單時快照（12-02 起）；舊訂單用目前商品售價，查不到就用成交單價
       const retail = Number(i.retail) || Number((data.products.find(p => p.id === i.id) || {}).price) || Number(i.price) || i.unit;
@@ -1331,7 +1364,7 @@ function rptCompute() {
     ["qty", "sale", "cogs", "cost", "profit", "fee", "payable"].forEach(k => pp[k] += l[k]);
   }
   return {from, to, os, lines, sum, sup: Object.values(sup), exp, unc, own: lines.filter(l => !l.supplier), unpaid,
-    ship: os.reduce((a, o) => a + o.shipping, 0), code: os.reduce((a, o) => a + o.codeDiscount + (o.pointsUsed || 0), 0),
+    ship: os.reduce((a, o) => a + o.shipping, 0), code: os.reduce((a, o) => a + (o.bundleDiscount || 0) + o.codeDiscount + (o.pointsUsed || 0), 0),
     payFee: os.reduce((a, o) => a + (o.payFee || 0), 0), logi: os.reduce((a, o) => a + (o.logiCost || 0), 0)};
 }
 /* 輸出報表（2026-11-09）：獨立 A4 文件，頁首徽章＋赤貧軍團、頁尾欣瀚資訊（同網站品牌），只放數字不放說明；
@@ -1346,7 +1379,7 @@ function feeData(r) {
     y.n++; y.pk += o.packages || 1; y.income += o.shipping || 0; y.cost += o.logiCost || 0;
   });
   const sum = (o, k) => Object.values(o).reduce((a, x) => a + x[k], 0);
-  const code = r.os.reduce((a, o) => a + (o.codeDiscount || 0), 0), points = r.os.reduce((a, o) => a + (o.pointsUsed || 0), 0), other = r.exp.reduce((a, x) => a + x.amount, 0);
+  const code = r.os.reduce((a, o) => a + (o.codeDiscount || 0) + (o.bundleDiscount || 0), 0), points = r.os.reduce((a, o) => a + (o.pointsUsed || 0), 0), other = r.exp.reduce((a, x) => a + x.amount, 0);
   const payFee = sum(pay, "fee"), logi = sum(ship, "cost"), shipIn = sum(ship, "income"), sale = r.sum(r.lines, "sale");
   const total = payFee + logi + other, rows = r.os.map(o => ({o, pm: pm(o), ship: o.shipMethod.startsWith("7-11") ? "交貨便" : "黑貓", sub: (o.payFee || 0) + (o.logiCost || 0) - (o.shipping || 0)}));
   return {pay, ship, code, points, other, payFee, logi, shipIn, total, rate: sale ? Math.round(total / sale * 1000) / 10 : 0, rows};
@@ -1679,6 +1712,7 @@ function drawSettings() {
     <section data-sec="shop" ${st === "shop" ? "" : "hidden"}><h2>賣場設定</h2><div class="card">
       <h4 class="ph4 first">營業</h4>
       <label class="check" style="margin-top:0"><input type="checkbox" id="sopen" ${s.ordersOpen ? "checked" : ""}>開放下單</label>
+      <div class="f"><label for="slow">低庫存提醒（件）</label><input id="slow" type="number" inputmode="numeric" min="0" value="${esc(String(s.lowStock ?? 2))}"><span class="note">庫存降到此數量以下時以 LINE 通知；空白＝不提醒</span></div>
       <span class="note" style="display:block;margin:-6px 0 8px 28px">未勾選＝商品照常展示，結帳顯示「尚未開放下單」</span>
       <h4 class="ph4">寄送與運費</h4>
       <span class="note" style="display:block;margin:-2px 0 10px">一律貨到付款：7-11 於門市取貨時付款，黑貓由司機代收</span>
@@ -1709,6 +1743,27 @@ function drawSettings() {
           <div class="f"><label for="swr">到期前幾天提醒</label><input id="swr" type="number" inputmode="numeric" value="${esc(s.welcomeRemind || 3)}"></div></div>
         ${has("codes") ? '<button type="button" class="btn ghost" data-newcode style="margin-top:6px;height:38px;flex:none">＋ 建立新的折扣碼</button>' : ""}</div>
       <div class="f"><label for="sbc">生日禮</label><select id="sbc"><option value="">不送</option>${data.codes.map(c => `<option value="${esc(c.code)}" ${String(s.birthdayCode || "").toUpperCase() === c.code.toUpperCase() ? "selected" : ""}>${esc(c.code)}・${c.type === "amount" ? "折 $" + c.value : "打 " + (100 - c.value) + " 折"}${c.minSpend ? "・滿 $" + c.minSpend : ""}${c.active ? "" : "（未啟用）"}</option>`).join("")}</select><span class="note">會員在會員中心設定生日後，生日當月以 LINE 送出；當月限用一次</span></div>
+      <h4 class="ph4">套組優惠</h4>
+      <div id="bundleEd"></div>
+      <span class="note" style="display:block;margin:4px 0 8px">購物車湊齊套組內全部商品時自動折抵；多件優惠已較便宜時不重複折。可再與折扣碼、積分併用</span>
+      <h4 class="ph4">滿額贈</h4>
+      <label class="check" style="margin-top:0"><input type="checkbox" id="sgOn" ${s.giftOn === "TRUE" ? "checked" : ""}>啟用滿額贈</label>
+      <div class="f2"><div class="f"><label for="sgMin">門檻（折扣後商品金額）</label><input id="sgMin" type="number" inputmode="numeric" min="0" value="${esc(s.giftMin || "")}" placeholder="例：2000"></div>
+        <div class="f"><label for="sgText">贈品</label><input id="sgText" maxlength="40" value="${esc(s.giftText || "")}" placeholder="例：XT60 轉接頭"></div></div>
+      <div class="f"><label for="sgPid">贈品商品（選填，送出時扣庫存）</label><select id="sgPid"><option value="">不連結商品</option>${data.products.map(p => `<option value="${esc(p.id)}" ${s.giftPid === p.id ? "selected" : ""}>${esc(p.name)}${p.stock >= 0 ? `（庫存 ${p.stock}）` : ""}</option>`).join("")}</select></div>
+      <div class="f2"><div class="f"><label for="sgS">開始</label><input id="sgS" type="datetime-local" value="${esc(String(s.giftStart || "").replace(" ", "T"))}"></div>
+        <div class="f"><label for="sgE">結束</label><input id="sgE" type="datetime-local" value="${esc(String(s.giftEnd || "").replace(" ", "T"))}"></div></div>
+      <h4 class="ph4">推薦好友</h4>
+      <label class="check" style="margin-top:0"><input type="checkbox" id="srOn" ${s.refOn === "TRUE" ? "checked" : ""}>啟用推薦好友</label>
+      <div class="f2"><div class="f"><label for="srP">推薦人獎勵（點）</label><input id="srP" type="number" inputmode="numeric" min="0" value="${esc(s.refPts ?? 100)}"></div>
+        <div class="f"><label for="srN">新客獎勵（點）</label><input id="srN" type="number" inputmode="numeric" min="0" value="${esc(s.refNewPts ?? 50)}"></div></div>
+      <div class="f"><label for="srC">每位推薦人每月上限（次）</label><input id="srC" type="number" inputmode="numeric" min="0" value="${esc(s.refCap ?? 10)}"><span class="note">被推薦人首筆訂單「已完成」才發放；1 點折抵 $1；需開啟會員積分</span></div>
+      <div id="refStats"></div>
+      <h4 class="ph4">電子發票</h4>
+      <label class="check" style="margin-top:0"><input type="checkbox" id="siOn" ${s.invoiceOn === "TRUE" ? "checked" : ""}>啟用電子發票（結帳填發票資料、訂單完成自動開立）</label>
+      <div id="invKeys"></div>
+      <h4 class="ph4">行銷追蹤</h4>
+      <div class="f"><label for="sPx">FB 像素 ID（選填）</label><input id="sPx" inputmode="numeric" maxlength="20" value="${esc(s.fbPixelId || "")}" placeholder="空白＝不啟用"><span class="note">Meta 企業管理平台 → 事件管理工具 → 資料集的 ID；填入後賣場開始回傳瀏覽、加入購物車、結帳、下單事件</span></div>
       <h4 class="ph4">自動推播</h4>
       <label class="check"><input type="checkbox" id="sarJ" ${s.joinRemindOn !== "FALSE" ? "checked" : ""}>入會提醒（加好友 24 小時仍未成為會員）</label>
       <label class="check"><input type="checkbox" id="sarC" ${s.cartRemindOn !== "FALSE" ? "checked" : ""}>購物車提醒（加入購物車 20 小時未結帳）</label>
@@ -1755,6 +1810,10 @@ function drawSettings() {
     </section><section data-sec="acct" ${st === "acct" ? "" : "hidden"}>
     ${accountCard(isDefault)}
     ${role() === "owner" ? '<h2>帳號與權限</h2><div id="usersBox"><div class="card">' + cpLoader() + '</div></div>' : ""}</section>`;
+  if ($("refStats")) admin("admin_referrals", {}, {tries: 2}).then(r => { const el = $("refStats"); if (!el) return;
+    el.innerHTML = r.list.length ? `<table class="rtab"><tr><th>推薦人</th><th>推薦</th><th>完成</th><th>已發點數</th></tr>${r.list.map(x => `<tr><td>${esc(x.name)}<small>${esc(x.code)}</small></td><td>${x.n}</td><td>${x.done}</td><td>${x.pts}／${x.newPts}</td></tr>`).join("")}</table>` : ""; }).catch(() => {});
+  if ($("invKeys") && has("integrations")) drawInvKeys();
+  if ($("bundleEd")) { bundlesEd = (() => { try { return JSON.parse(s.bundles || "[]"); } catch (e) { return []; } })(); drawBundleEd(); }
   const nc = $("main").querySelector("[data-newcode]");
   if (nc) nc.onclick = () => { tab = "codes"; sessionStorage.setItem("cp-tab", tab); drawApp(); editCode(null); };
   // 賣場設定分組收合（2026-11-30 使用者：太多選項）：每個小標題變成一組，預設只展開「營業」「寄送與運費」，展開狀態記在本分頁
@@ -1790,7 +1849,9 @@ function drawSettings() {
     const hadNotice = !!(s.notice || s.noticeTitle || s.noticeImg), emptyNow = !$("snt").value.trim() && !$("sn").value.trim() && !$("sni").value.trim();
     if (hadNotice && emptyNow && e.target.dataset.confirm !== "1") { e.target.dataset.confirm = "1"; e.target.textContent = "確認清除公告並儲存"; setTimeout(() => { e.target.dataset.confirm = ""; e.target.textContent = "儲存設定"; }, 5000); return; }
     e.target.dataset.confirm = "";
-    await admin("admin_saveSettings", {settings: {homeOn: $("shOn").checked ? "TRUE" : "FALSE", shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
+    await admin("admin_saveSettings", {settings: {homeOn: $("shOn").checked ? "TRUE" : "FALSE", shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", lowStock: $("slow").value.trim() === "" ? "" : String(Math.max(0, Math.floor(Number($("slow").value) || 0))), shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
+      bundles: JSON.stringify(bundlesEd), giftOn: $("sgOn").checked ? "TRUE" : "FALSE", giftMin: String(Math.max(0, Math.floor(Number($("sgMin").value) || 0))), giftText: $("sgText").value.trim(), giftPid: $("sgPid").value,
+      giftStart: $("sgS").value.replace("T", " "), giftEnd: $("sgE").value.replace("T", " "), fbPixelId: $("sPx").value.trim(), refOn: $("srOn").checked ? "TRUE" : "FALSE", refPts: String(Math.max(0, Math.floor(Number($("srP").value) || 0))), refNewPts: String(Math.max(0, Math.floor(Number($("srN").value) || 0))), refCap: String(Math.max(0, Math.floor(Number($("srC").value) || 0))), invoiceOn: $("siOn").checked ? "TRUE" : "FALSE",
       birthdayCode: $("sbc").value, cartRemindOn: $("sarC").checked ? "TRUE" : "FALSE", joinRemindOn: $("sarJ").checked ? "TRUE" : "FALSE", reviewOn: $("sarR").checked ? "TRUE" : "FALSE", restockOn: $("sarS").checked ? "TRUE" : "FALSE"}});
     await loadAll(); toast("已儲存");
   }).catch(err => $("serr").textContent = err.message);
@@ -1867,12 +1928,60 @@ function postForm(f, target) {
   for (const [k, v] of Object.entries(f.fields)) { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; el.appendChild(i); }
   document.body.appendChild(el); el.submit(); el.remove();
 }
+/* ── 電子發票金鑰（12-03，預設關閉）：只寫不讀，跟綠界金流同一套做法；測試模式用綠界公開測試帳號 ── */
+function drawInvKeys() {
+  const el = $("invKeys"); if (!el) return; el.innerHTML = cpLoader("讀取中", true);
+  admin("admin_invoiceStatus", {}, {tries: 2}).then(({invoice: v}) => {
+    el.innerHTML = `<div class="note" style="margin:4px 0 8px">${v.stage ? "測試模式（綠界測試站）" : v.ready ? "正式金鑰已設定　商店代號 " + esc(v.mid) : "尚未設定正式金鑰"}</div>
+      <label class="check" style="margin-top:0"><input type="checkbox" id="ikS" ${v.stage ? "checked" : ""}>測試模式</label>
+      <details class="ikd"><summary>設定正式金鑰</summary><div class="f"><label for="ikM">商店代號</label><input id="ikM" autocomplete="off"></div>
+        <div class="f2"><div class="f"><label for="ikK">HashKey</label><input id="ikK" autocomplete="off"></div><div class="f"><label for="ikI">HashIV</label><input id="ikI" autocomplete="off"></div></div></details>
+      <button type="button" class="btn ghost" id="ikSave" style="height:38px;flex:none">儲存發票設定</button>`;
+    $("ikSave").onclick = e => busy(e.target, async () => { await admin("admin_saveInvoiceKeys", {invoice: {mid: $("ikM").value.trim(), key: $("ikK").value.trim(), iv: $("ikI").value.trim(), stage: $("ikS").checked}}); toast("已儲存"); drawInvKeys(); }).catch(err => toast(err.message));
+  }).catch(e => el.innerHTML = `<div class="note">${esc(e.message)}</div>`);
+}
+/* ── 套組優惠編輯（12-03，預設關閉）：存在設定 bundles（JSON），按「儲存設定」才生效；後端 cleanBundles_ 會再驗證 ── */
+let bundlesEd = [];
+function drawBundleEd() {
+  const box = $("bundleEd"); if (!box) return;
+  const opts = sel => `<option value="">選擇商品</option>` + data.products.filter(p => p.active || p.id === sel).map(p => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+  box.innerHTML = bundlesEd.map((b, n) => `<div class="bcard" data-b="${n}">
+      <div class="f2"><div class="f"><label>套組名稱</label><input data-bf="name" maxlength="30" value="${esc(b.name || "")}" placeholder="例：甩尾車＋電池組"></div>
+        <div class="f"><label>狀態</label><label class="check" style="margin:6px 0 0"><input type="checkbox" data-bf="on" ${b.on ? "checked" : ""}>啟用</label></div></div>
+      ${(b.items || []).map((i, k) => `<div class="brow"><select data-bi="${k}" data-bk="id">${opts(i.id)}</select><input data-bi="${k}" data-bk="qty" type="number" inputmode="numeric" min="1" max="20" value="${i.qty || 1}" aria-label="數量"><button type="button" class="btn ghost" data-brm="${k}" aria-label="移除">×</button></div>`).join("")}
+      <button type="button" class="btn ghost" data-badd2 style="height:36px;flex:none">＋ 商品</button>
+      <div class="f2" style="margin-top:8px"><div class="f"><label>套組價</label><input data-bf="price" type="number" inputmode="numeric" min="0" value="${b.price || ""}" placeholder="例：2500"></div>
+        <div class="f"><label>或折扣 %</label><input data-bf="pct" type="number" inputmode="numeric" min="0" max="90" value="${b.pct || ""}" placeholder="例：10"></div></div>
+      <div class="bprev note">${(() => { const ps = (b.items || []).map(i => ({i, p: data.products.find(x => x.id === i.id)})).filter(x => x.p); if (ps.length < 2) return "至少 2 項商品";
+        const reg = ps.reduce((a, x) => a + x.i.qty * (x.p.price || 0), 0), price = Number(b.price) > 0 ? Number(b.price) : Math.round(reg * (100 - (Number(b.pct) || 0)) / 100);
+        return `原價 ${money(reg)} → 套組 ${money(price)}（省 ${money(Math.max(0, reg - price))}）`; })()}</div>
+      <button type="button" class="btn danger" data-bdel style="height:36px;flex:none;margin-top:6px">刪除套組</button></div>`).join("") +
+    `<button type="button" class="btn ghost" data-bnew style="height:38px;flex:none">＋ 新增套組</button>`;
+}
+document.addEventListener("input", e => {
+  const c = e.target.closest && e.target.closest("#bundleEd .bcard"); if (!c) return;
+  const b = bundlesEd[Number(c.dataset.b)];
+  if (e.target.dataset.bf) { const k = e.target.dataset.bf; b[k] = k === "on" ? e.target.checked : k === "name" ? e.target.value : Number(e.target.value) || 0; if (k === "price" && b.price) b.pct = 0; if (k === "pct" && b.pct) b.price = 0; }
+  if (e.target.dataset.bk) { const it = b.items[Number(e.target.dataset.bi)]; it[e.target.dataset.bk] = e.target.dataset.bk === "qty" ? Math.max(1, Number(e.target.value) || 1) : e.target.value; }
+});
+document.addEventListener("change", e => { if (e.target.closest && e.target.closest("#bundleEd .bcard") && (e.target.tagName === "SELECT" || e.target.type !== "text")) drawBundleEd(); });
+document.addEventListener("click", e => {
+  if (!e.target.closest || !e.target.closest("#bundleEd")) return;
+  const c = e.target.closest(".bcard"), b = c && bundlesEd[Number(c.dataset.b)];
+  if (e.target.closest("[data-bnew]")) { bundlesEd.push({name: "", on: false, items: [{id: "", qty: 1}, {id: "", qty: 1}], price: 0, pct: 0}); drawBundleEd(); }
+  else if (b && e.target.closest("[data-badd2]")) { b.items.push({id: "", qty: 1}); drawBundleEd(); }
+  else if (b && e.target.closest("[data-brm]")) { b.items.splice(Number(e.target.closest("[data-brm]").dataset.brm), 1); drawBundleEd(); }
+  else if (b && e.target.closest("[data-bdel]")) { const d = e.target.closest("[data-bdel]"); if (d.dataset.c !== "1") { d.dataset.c = "1"; d.textContent = "確認刪除（儲存設定後生效）"; return; } bundlesEd.splice(Number(c.dataset.b), 1); drawBundleEd(); }
+});
 async function openFromHash() {
   const pm = location.hash.match(/^#print=(\w+)/);
   if (pm) { history.replaceState(null, "", location.pathname); // LINE 通知「列印託運單」：登入後直接開綠界列印頁
     $("app").innerHTML = cpLoader("開啟託運單中");
     try { postForm(await admin("admin_logiPrint", {orderNo: pm[1]}, {tries: 2})); return; } catch (e) { toast(e.message); drawApp(); }
   }
+  const pm2 = location.hash.match(/^#product=(\w+)/);
+  if (pm2) { history.replaceState(null, "", location.pathname); tab = "products"; drawApp(); // LINE 低庫存提醒：直接打開該商品
+    if (data.products.some(p => p.id === pm2[1])) editProduct(pm2[1]); else toast("商品不存在或已刪除"); return; }
   if (location.hash === "#tab=report") { history.replaceState(null, "", location.pathname); tab = "report"; drawApp(); return; }
   const lm = location.hash.match(/^#label=(\w+)/);
   if (lm) { history.replaceState(null, "", location.pathname); tab = "orders"; drawApp(); return printLabel(lm[1]); }

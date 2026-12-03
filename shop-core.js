@@ -205,3 +205,21 @@ function cpLoader(text = "載入中", inline = false) {
   const t = String(text).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
   return `<div class="cpl${inline ? " in" : ""}" role="status" aria-live="polite"><div class="cpl-ic"><span class="cpl-sun"></span><img src="badge.png?v=1" alt=""></div><b>${t}</b>${inline ? "" : '<span class="cpl-dots"><i></i><i></i><i></i></span>'}</div>`;
 }
+
+/* ── FB 廣告追蹤像素（Meta Pixel，2026-12-03，預設關閉）──
+   後台「設定 → 賣場 → 行銷追蹤」填像素 ID（catalog.settings.fbPixelId）才會載入；空白＝完全不載入、不送任何資料。
+   不寫 inline 程式（CSP 以雜湊放行 inline），所以 fbq 的初始化放在這個外部檔。自動化瀏覽器與登入過後台的裝置不載入（同 track.js）。
+   事件：PageView、ViewContent（商品）、AddToCart、InitiateCheckout、Purchase（value／currency TWD／content_ids）。 */
+let cpPxOn = false;
+function cpPixel(id) {
+  id = String(id || "").replace(/\D/g, "");
+  if (cpPxOn || !/^\d{10,20}$/.test(id) || navigator.webdriver) return;
+  try { if (localStorage.getItem("cp-notrack")) return; } catch (e) {}
+  const n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+  if (!window._fbq) window._fbq = n;
+  n.push = n; n.loaded = true; n.version = "2.0"; n.queue = [];
+  const sc = document.createElement("script"); sc.async = true; sc.src = "https://connect.facebook.net/en_US/fbevents.js";
+  document.head.appendChild(sc);
+  fbq("init", id); fbq("track", "PageView"); cpPxOn = true;
+}
+function cpPx(ev, data) { if (cpPxOn && window.fbq) try { fbq("track", ev, Object.assign({currency: "TWD"}, data || {})); } catch (e) {} }

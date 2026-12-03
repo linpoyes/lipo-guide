@@ -35,7 +35,10 @@ create table if not exists public.products (
   "salePrice" numeric,
   "saleStart" text default '',
   "saleEnd" text default '',
-  "related" text default ''
+  "related" text default '',
+  "preorderOpen" text default '',
+  "preorderEta" text default '',
+  "scale" text default ''
 );
 create index if not exists products_active_idx on public.products ("active");
 create index if not exists products_group_idx on public.products ("group");
@@ -108,7 +111,19 @@ create table if not exists public.orders (
   "shipments" json,
   "restocked" text default '',
   "feeSrc" text default '',
-  "payRef" text default ''
+  "payRef" text default '',
+  "preHold" text default '',
+  "preAt" text default '',
+  "bundleDiscount" numeric,
+  "refBy" text default '',
+  "refAt" text default '',
+  "refPts" numeric,
+  "refNewPts" numeric,
+  "invInfo" json,
+  "invNo" text default '',
+  "invDate" text default '',
+  "invRand" text default '',
+  "invState" text default ''
 );
 create index if not exists orders_createdat_idx on public.orders ("createdAt");
 create index if not exists orders_phone_idx on public.orders ("phone");
@@ -329,7 +344,7 @@ create policy catalog_snapshot_public on public.catalog_snapshot for select to a
 -- 以 postgres 身分執行（security_invoker = false）才能繞過 products 的 RLS；欄位白名單就是這裡。
 create or replace view public.shop_products with (security_invoker = false) as
   select "id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "hot", "sort", "cvsOk", "brand", "preorder",
-         "cvsPer", "homePer", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "updatedAt"
+         "cvsPer", "homePer", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "updatedAt", "preorderOpen", "preorderEta", "scale"
   from public.products where upper("active") = 'TRUE';
 revoke all on public.shop_products from anon, authenticated;
 grant select on public.shop_products to anon;

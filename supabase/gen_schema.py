@@ -8,10 +8,10 @@ import json, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 T = {
-  "products": ("id", "id name category price:n listPrice:n desc images:j tiers:j stock:n active hot sort:n updatedAt cvsOk brand supplier commission:n preorder cvsPer:n homePer:n dims weight:n cost:n splitMode costBy group groupLabel salePrice:n saleStart saleEnd related"),
+  "products": ("id", "id name category price:n listPrice:n desc images:j tiers:j stock:n active hot sort:n updatedAt cvsOk brand supplier commission:n preorder cvsPer:n homePer:n dims weight:n cost:n splitMode costBy group groupLabel salePrice:n saleStart saleEnd related preorderOpen preorderEta scale"),
   "videos":   ("id", "id title src poster productId active sort:n updatedAt kind"),
   "codes":    ("code", "code type value:n minSpend:n startAt endAt limit:n used:n active note member"),
-  "orders":   ("orderNo", "orderNo createdAt name phone line shipMethod address note items:j subtotal:n tierSaving:n code codeDiscount:n shipping:n total:n status payStatus clientId packages:n lineUid lineName payMethod ecpayNo payFee:n paidAt vaBank vaAccount vaExpire pointsUsed:n shipments:j restocked feeSrc payRef"),
+  "orders":   ("orderNo", "orderNo createdAt name phone line shipMethod address note items:j subtotal:n tierSaving:n code codeDiscount:n shipping:n total:n status payStatus clientId packages:n lineUid lineName payMethod ecpayNo payFee:n paidAt vaBank vaAccount vaExpire pointsUsed:n shipments:j restocked feeSrc payRef preHold preAt bundleDiscount:n refBy refAt refPts:n refNewPts:n invInfo:j invNo invDate invRand invState"),
   "settings": ("key", "key value"),
   "traffic":  (None, "ts vid sid type page pid q n:n src ref dev os"),
   "linestats": ("date", "date followers:n reach:n blocks:n delivery:j"),
@@ -84,7 +84,7 @@ create policy catalog_snapshot_public on public.catalog_snapshot for select to a
 -- 以 postgres 身分執行（security_invoker = false）才能繞過 products 的 RLS；欄位白名單就是這裡。
 create or replace view public.shop_products with (security_invoker = false) as
   select "id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "hot", "sort", "cvsOk", "brand", "preorder",
-         "cvsPer", "homePer", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "updatedAt"
+         "cvsPer", "homePer", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "updatedAt", "preorderOpen", "preorderEta", "scale"
   from public.products where upper("active") = 'TRUE';
 revoke all on public.shop_products from anon, authenticated;
 grant select on public.shop_products to anon;

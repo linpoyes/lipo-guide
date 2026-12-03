@@ -21,9 +21,9 @@
 const DEPLOY_ENV = "production";
 const IS_STG_ = DEPLOY_ENV === "staging";
 // 由 supabase/gen_schema.py 產生：n＝numeric、j＝json，其餘 text
-const DB_TYPES = {"products":{"price":"n","listPrice":"n","images":"j","tiers":"j","stock":"n","sort":"n","commission":"n","cvsPer":"n","homePer":"n","weight":"n","cost":"n","salePrice":"n"},"videos":{"sort":"n"},"codes":{"value":"n","minSpend":"n","limit":"n","used":"n"},"orders":{"items":"j","subtotal":"n","tierSaving":"n","codeDiscount":"n","shipping":"n","total":"n","packages":"n","payFee":"n","pointsUsed":"n","shipments":"j"},"settings":{},"traffic":{"n":"n"},"linestats":{"followers":"n","reach":"n","blocks":"n","delivery":"j"},"fbstats":{"follows":"n","newFollows":"n","reach":"n","views":"n","engage":"n","pageViews":"n"},"fbposts":{"reach":"n","views":"n","clicks":"n","reacts":"n"},"members":{"logins":"n"},"expenses":{"amount":"n"},"purchases":{"qty":"n","unitCost":"n","arrivals":"j"},"logilog":{},"audit":{},"restock":{},"carts":{"items":"j"},"reviews":{"stars":"n"},"pushes":{"count":"n"}};
+const DB_TYPES = {"products":{"price":"n","listPrice":"n","images":"j","tiers":"j","stock":"n","sort":"n","commission":"n","cvsPer":"n","homePer":"n","weight":"n","cost":"n","salePrice":"n"},"videos":{"sort":"n"},"codes":{"value":"n","minSpend":"n","limit":"n","used":"n"},"orders":{"items":"j","subtotal":"n","tierSaving":"n","codeDiscount":"n","shipping":"n","total":"n","packages":"n","payFee":"n","pointsUsed":"n","shipments":"j","bundleDiscount":"n","refPts":"n","refNewPts":"n","invInfo":"j"},"settings":{},"traffic":{"n":"n"},"linestats":{"followers":"n","reach":"n","blocks":"n","delivery":"j"},"fbstats":{"follows":"n","newFollows":"n","reach":"n","views":"n","engage":"n","pageViews":"n"},"fbposts":{"reach":"n","views":"n","clicks":"n","reacts":"n"},"members":{"logins":"n"},"expenses":{"amount":"n"},"purchases":{"qty":"n","unitCost":"n","arrivals":"j"},"logilog":{},"audit":{},"restock":{},"carts":{"items":"j"},"reviews":{"stars":"n"},"pushes":{"count":"n"}};
 const DB_KEYS = {"products":"id","videos":"id","codes":"code","orders":"orderNo","settings":"key","traffic":null,"linestats":"date","fbstats":"date","fbposts":"id","members":"uid","expenses":"id","purchases":"id","logilog":null,"audit":null,"restock":"id","carts":"uid","reviews":"id","pushes":"id"};
-const CAT_KEY_ = "catalogJson23"; // 型錄 CacheService 鍵（改 catalog_ 輸出格式時換鍵）
+const CAT_KEY_ = "catalogJson24"; // 型錄 CacheService 鍵（改 catalog_ 輸出格式時換鍵）
 
 /* ───────────── 服務包裝：測試部署不可影響正式部署 ─────────────
    指令碼屬性、快取是兩個部署共用的。測試部署寫入一律加前綴（屬性 STG_、快取 stg:），讀取先看前綴、沒有再看正式值；
@@ -311,7 +311,7 @@ function auditRecent_(n) {
 const SNAP_ = IS_STG_ ? "stg_" : "";
 let CAT_DIRTY_ = false;
 // 不會改到型錄內容的後台動作：不必標記快照（試算表模式照舊清 CacheService）
-const NO_CAT_ = /^admin_(upload|trashFile|myshipLabel|logiPrint.*|logiCreate|logiProbe|setTracking|saveExpense|deleteExpense|savePurchase|deletePurchase|importPurchases|purchases|trafficPurge|saveUser|deleteUser|renameUser|changeLogin|lineInvite.*|lineUnbindUser|lineBind|lineTest|lineSave|lineUnbind|setLoginSecret|setGithubToken|pushSend|shareAll)$/;
+const NO_CAT_ = /^admin_(upload|trashFile|myshipLabel|logiPrint.*|logiCreate|logiProbe|setTracking|saveExpense|deleteExpense|savePurchase|deletePurchase|importPurchases|purchases|trafficPurge|saveUser|deleteUser|renameUser|changeLogin|lineInvite.*|lineUnbindUser|lineBind|lineTest|lineSave|lineUnbind|setLoginSecret|setGithubToken|pushSend|shareAll|invIssue|invVoid|saveInvoiceKeys|invoiceStatus|referrals)$/;
 function dropCatalog_(defer, action) {
   try { CACHE_().remove(CAT_KEY_); } catch (e) {}
   if (SB_() && !(action && NO_CAT_.test(action))) CAT_DIRTY_ = true; // 請求結束時只標 dirty（不讓這個請求多等重建）；下一個型錄請求或排程重建

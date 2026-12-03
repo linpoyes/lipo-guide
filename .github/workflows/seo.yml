@@ -1,0 +1,36 @@
+# 搜尋引擎：商品分享頁 p/<id>.html 與 sitemap.xml 保持最新（2026-12-03）
+# - 每天 03:17（台北）：用公開型錄快照重產全部分享頁（價格、特價、庫存狀態）＋ sitemap.xml
+# - 後台存商品時 Apps Script 會 commit p/<id>.html → 觸發這裡只更新 sitemap.xml（快照可能還沒重建，不重產頁面）
+# 只讀公開型錄（publishable key，RLS 下只讀得到快照），不含任何金鑰；commit 用 GITHUB_TOKEN。
+name: seo
+on:
+  schedule:
+    - cron: "17 19 * * *"
+  push:
+    branches: [main]
+    paths: ["p/*.html"]
+  workflow_dispatch:
+concurrency:
+  group: seo
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - run: node tools/seo.js ${{ github.event_name == 'push' && '--sitemap-only' || '' }}
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add p sitemap.xml
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -qm "搜尋引擎：更新分享頁與 sitemap"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1

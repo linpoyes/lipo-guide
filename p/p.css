@@ -1,0 +1,40 @@
+/* 商品分享頁（p/<id>.html）共用樣式：沿用賣場色票（和紙米色／墨灰字／朱紅），客人頁一律淺色（使用者 12-01）。
+   頁面由 gas/Code.gs 的 sharePageHtml_ 產生（tools/seo.js 用同一段程式重產）；CSP 只允許外部 CSS，所以樣式都放這裡。 */
+:root{color-scheme:light;--bg:#F5F1EA;--card:#FFFDF9;--line:#E6DED1;--text:#2A2F3A;--dim:#575D69;--faint:#7A7F89;--red:#C9362C;--ink:#2B2F38;--chip:#3A3F4A;--ok:#2C7A52}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+a{color:inherit}
+.hd{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.br{display:flex;align-items:center;gap:8px;max-width:1100px;margin:0 auto;padding:8px 16px;text-decoration:none}
+.br img{width:40px;height:40px;border-radius:10px}
+.br b{display:block;font-size:20px;font-weight:900;color:var(--red);letter-spacing:.04em;line-height:1.1}
+.br small{display:block;font-size:11px;color:var(--dim);font-weight:700}
+.pd{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.pd>*{min-width:0}
+@media (min-width:860px){.pd{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;padding-top:28px}}
+.gal .main{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:14px}
+.th{display:flex;gap:8px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+.th::-webkit-scrollbar{display:none}
+.th img{flex:none;width:76px;height:76px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px}
+.bn{color:var(--red);font-size:13px;font-weight:800;letter-spacing:.06em}
+h1{margin:2px 0 8px;font-size:22px;line-height:1.4;overflow-wrap:anywhere}
+.pr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.pr b{font-size:28px;color:var(--red);font-variant-numeric:tabular-nums}
+.pr s{color:var(--faint);font-size:15px}
+.pr i{font-style:normal;font-size:12px;font-weight:800;color:var(--red);border:1px solid var(--red);border-radius:6px;padding:0 6px}
+.av{display:inline-block;margin-top:8px;font-size:13px;font-weight:800;border-radius:6px;padding:1px 8px}
+.av.ok{color:var(--ok);background:rgba(44,122,82,.1)}
+.av.no{color:var(--bg);background:var(--chip)}
+.ds{margin:14px 0;white-space:pre-line;color:var(--text)}
+.sv{list-style:none;margin:12px 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.sv li{font-size:13px;font-weight:700;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:3px 12px;background:var(--card)}
+.sv a{text-decoration:none}
+.buy{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;background:var(--red);color:#fff;font-size:17px;font-weight:800;text-decoration:none}
+.ln{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--text);font-weight:800;text-decoration:none}
+.gone{display:block;text-align:center;padding:48px 16px}
+.gone .buy{max-width:320px;margin:20px auto 0}
+.ft{max-width:1100px;margin:32px auto 0;padding:20px 16px 32px;border-top:1px solid var(--line);text-align:center;font-size:13px;color:var(--dim)}
+.ft b{display:block;font-size:16px;color:var(--text);letter-spacing:.2em}
+.ft nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:10px;font-weight:700}
+.ft nav a{text-decoration:none;color:var(--faint)}
