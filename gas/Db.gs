@@ -53,9 +53,10 @@ function CACHE_() {
   return { get: k => c.get("stg:" + k), remove: k => c.remove("stg:" + k), put: (k, v, t) => t === undefined ? c.put("stg:" + k, v) : c.put("stg:" + k, v, t) };
 }
 // 取得鎖之後清掉本次執行的讀取快取：鎖內「上鎖重讀」一定要讀到最新資料（防重複下單、重複付款處理）
+// （設定表除外：鎖內的判斷不看設定，少讀一次）
 function LOCK_() {
-  const l = LockService.getScriptLock();
-  return { waitLock: ms => { l.waitLock(ms); dbFlush_(); }, tryLock: ms => { const ok = l.tryLock(ms); if (ok) dbFlush_(); return ok; }, releaseLock: () => l.releaseLock(), hasLock: () => l.hasLock() };
+  const l = LockService.getScriptLock(), flush = () => { const s = DBC_.settings; dbFlush_(); if (s) DBC_.settings = s; };
+  return { waitLock: ms => { l.waitLock(ms); flush(); }, tryLock: ms => { const ok = l.tryLock(ms); if (ok) flush(); return ok; }, releaseLock: () => l.releaseLock(), hasLock: () => l.hasLock() };
 }
 const STG_BLOCK_ = /api\.line\.me\/v2\/bot\/(message|richmenu|user)|api-data\.line\.me|api\.line\.me\/liff\/|api\.github\.com|graph\.facebook\.com|ecpay\.com\.tw\/(Express|Cashier\/AioCheckOut)/;
 const UF_ = {
@@ -140,7 +141,11 @@ function sbCfg_() {
   return { url: url.replace(/\/$/, ""), key: key };
 }
 // 冪等（GET／upsert／PATCH／DELETE）遇到連線失敗或 5xx 重試 2 次；純新增（追加紀錄）不重試，避免重複
+const SB_STAT_ = { n: 0, ms: 0 };
 function sb_(method, path, body, prefer, retry) {
+  const t0 = Date.now(); try { return sb0_(method, path, body, prefer, retry); } finally { SB_STAT_.n++; SB_STAT_.ms += Date.now() - t0; }
+}
+function sb0_(method, path, body, prefer, retry) {
   const c = sbCfg_(), opt = { method: method, muteHttpExceptions: true, contentType: "application/json",
     headers: { apikey: c.key, Authorization: "Bearer " + c.key, Prefer: prefer || "return=minimal" } };
   if (body !== undefined) opt.payload = JSON.stringify(body);
@@ -182,6 +187,25 @@ const dbRow_ = (k, obj) => { const o = {}; SHEETS[k].forEach(c => { if (obj[c] !
 let DBC_ = {};
 function dbFlush_(k) { if (k) delete DBC_[k]; else DBC_ = {}; }
 function sbAll_(k) { return (sbRpc_("rows_json", { p_table: k }) || []).map(r => fromDb_(k, r)); }
+// 一次平行讀好幾張表（UrlFetchApp.fetchAll），放進本次執行快取；失敗的表之後照常逐張讀
+function dbPrefetch_(tables) {
+  if (!SB_()) return;
+  const need = (tables || []).filter((k, i, a) => !DBC_[k] && a.indexOf(k) === i && DB_TYPES[k]); if (!need.length) return;
+  const c = sbCfg_(), t0 = Date.now();
+  const reqs = need.map(k => ({ url: c.url + "/rest/v1/rpc/rows_json", method: "post", contentType: "application/json", muteHttpExceptions: true,
+    headers: { apikey: c.key, Authorization: "Bearer " + c.key }, payload: JSON.stringify({ p_table: k }) }));
+  try { UrlFetchApp.fetchAll(reqs).forEach((r, i) => { if (r.getResponseCode() < 300) DBC_[need[i]] = (JSON.parse(r.getContentText()) || []).map(x => fromDb_(need[i], x)); }); } catch (e) {}
+  SB_STAT_.n += need.length; SB_STAT_.ms += Date.now() - t0;
+}
+// 各動作會用到的表（進入點先平行讀）
+const PREFETCH_ = {
+  cron: ["orders", "settings", "products", "carts", "members", "codes", "restock", "linestats", "fbstats", "fbposts", "reviews", "videos"],
+  admin_all: ["products", "orders", "videos", "codes", "settings"], admin_orders: ["orders", "settings"],
+  admin_dashboard: ["orders", "members", "products", "videos", "settings", "linestats", "fbstats", "fbposts", "codes"],
+  memberCenter: ["orders", "codes", "settings", "members", "reviews"], quote: ["settings", "codes"], order: ["settings", "codes"],
+  admin_saveProduct: ["products", "settings", "restock"], admin_saveSettings: ["settings", "products", "restock"], admin_reviews: ["reviews"],
+};
+const CATALOG_TABLES_ = ["products", "videos", "settings", "orders", "reviews", "codes", "members"];
 
 /* ───────────── 對外統一介面 ───────────── */
 function rows_(k) {
@@ -285,10 +309,12 @@ function auditRecent_(n) {
    後台寫入 → 請求結束前重建並發佈；顧客下單 → 只標 dirty（不讓客人多等），賣場看到 dirty 會在背景向 Apps Script 要新的（順便重建）；
    排程每 30 分鐘也會重建一次。試算表模式照舊只用 CacheService。 */
 const SNAP_ = IS_STG_ ? "stg_" : "";
-let CAT_DIRTY_ = false, CAT_DEFER_ = false;
-function dropCatalog_(defer) {
+let CAT_DIRTY_ = false;
+// 不會改到型錄內容的後台動作：不必標記快照（試算表模式照舊清 CacheService）
+const NO_CAT_ = /^admin_(upload|trashFile|myshipLabel|logiPrint.*|logiCreate|logiProbe|setTracking|saveExpense|deleteExpense|savePurchase|deletePurchase|importPurchases|purchases|trafficPurge|saveUser|deleteUser|renameUser|changeLogin|lineInvite.*|lineUnbindUser|lineBind|lineTest|lineSave|lineUnbind|setLoginSecret|setGithubToken|pushSend|shareAll)$/;
+function dropCatalog_(defer, action) {
   try { CACHE_().remove(CAT_KEY_); } catch (e) {}
-  if (SB_()) { CAT_DIRTY_ = true; if (defer) CAT_DEFER_ = true; }
+  if (SB_() && !(action && NO_CAT_.test(action))) CAT_DIRTY_ = true; // 請求結束時只標 dirty（不讓這個請求多等重建）；下一個型錄請求或排程重建
 }
 function catalogCached_() {
   const c = CACHE_(), hit = c.get(CAT_KEY_);
@@ -296,7 +322,10 @@ function catalogCached_() {
   if (SB_()) {
     const s = snapRead_();
     if (s && !s.dirty && Date.now() - Date.parse(s.built_at) < 3600000) return snapMerge_(s);
-    return catalogPublish_();
+    // 同時很多人要重建時只讓一個做，其他人先拿舊快照（60 秒內）
+    if (s && c.get("catBuild")) return snapMerge_(s);
+    c.put("catBuild", "1", 60);
+    try { return catalogPublish_(); } finally { c.remove("catBuild"); }
   }
   const d = catalog_(), j = JSON.stringify(d);
   if (j.length < 95000) c.put(CAT_KEY_, j, 3600);
@@ -315,8 +344,9 @@ function snapMerge_(s) {
   return d;
 }
 function catalogPublish_() {
-  CAT_DIRTY_ = false; CAT_DEFER_ = false;
-  const t0 = Date.now(), d = catalog_(), at = new Date(t0).toISOString();
+  CAT_DIRTY_ = false;
+  const t0 = Date.now(); dbPrefetch_(CATALOG_TABLES_);
+  const d = catalog_(), at = new Date(t0).toISOString();
   const rv = {}; d.products.forEach(p => { if (p.reviews && p.reviews.length) rv[p.id] = p.reviews; });
   const split = JSON.stringify(rv).length > 40000; // 評價很多時另存一列，賣場開頁不必下載
   const list = split ? Object.assign({}, d, { reviewsSplit: true, products: d.products.map(p => { const q = Object.assign({}, p); delete q.reviews; return q; }) }) : d;
@@ -336,13 +366,20 @@ function snapCron_() {
   if (s && !s.dirty && Date.now() - Date.parse(s.built_at) < 25 * 60000) return "fresh";
   catalogPublish_(); return "rebuilt";
 }
-// 每個請求結束時：有改到型錄就發佈（顧客下單只標 dirty）
+// 每個請求結束時：有改到型錄就把快照標 dirty（賣場看到 dirty 會在背景向 Apps Script 要新的，後台存檔後也會觸發一次重建）
 function dbFinish_() {
   if (!CAT_DIRTY_ || !SB_()) return;
-  try { if (CAT_DEFER_) { CAT_DIRTY_ = false; snapDirty_(); } else catalogPublish_(); } catch (e) {}
+  CAT_DIRTY_ = false; snapDirty_();
 }
-function doGet(e) { try { return doGet0_(e); } finally { dbFinish_(); } }
-function doPost(e) { try { return doPost0_(e); } finally { dbFinish_(); } }
+function doGet(e) {
+  try { const a = (e && e.parameter || {}).action; if (a && PREFETCH_[a] && SB_()) dbPrefetch_(PREFETCH_[a]); } catch (err) {}
+  try { return doGet0_(e); } finally { dbFinish_(); }
+}
+function doPost(e) {
+  try { const m = String(e && e.postData && e.postData.contents || "").slice(0, 300).match(/"action"\s*:\s*"(\w+)"/), a = m && m[1];
+    if (a && PREFETCH_[a] && SB_()) dbPrefetch_(PREFETCH_[a]); } catch (err) {}
+  try { return doPost0_(e); } finally { dbFinish_(); }
+}
 
 /* ───────────── 維運：遷移、對帳、切換（myship op "maint"，Mac 金鑰保護） ───────────── */
 const dbTables_ = () => Object.keys(SHEETS); // 函式：Db.gs 可能比 Code.gs 先載入
@@ -485,8 +522,12 @@ function dbMaint_(act, req) {
   }
   // 計時：在伺服器端跑某些讀取，回傳毫秒（比較兩種後端）
   if (act === "stgTime") {
-    const t = {}, m = (k, f) => { const s = Date.now(); f(); t[k] = Date.now() - s; };
+    const t = {}, m = (k, f) => { const s = Date.now(), n0 = SB_STAT_.n, ms0 = SB_STAT_.ms; f(); t[k] = Date.now() - s; t[k + "_db"] = (SB_STAT_.n - n0) + "/" + (SB_STAT_.ms - ms0) + "ms"; };
+    m("props20", () => { const p = PropertiesService.getScriptProperties(); for (let i = 0; i < 20; i++) p.getProperty("MIG_WELCOME50"); });
+    m("prefetchCatalog", () => dbPrefetch_(CATALOG_TABLES_));
+    m("catalogBuildWarm", () => catalog_()); dbFlush_();
     m("catalogBuild", () => catalog_()); dbFlush_();
+    m("publish", () => catalogPublish_()); dbFlush_();
     m("rowsProducts", () => rows_("products")); dbFlush_();
     m("rowsOrders", () => rows_("orders")); dbFlush_();
     m("quote1", () => quote_([{ id: String(rows_("products")[0].id), qty: 1 }], "", SHIP_CVS, null, false)); dbFlush_();

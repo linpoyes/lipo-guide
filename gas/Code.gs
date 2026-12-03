@@ -172,7 +172,7 @@ function doPost0_(e) {
       let out;
       try { out = Object.assign({ ok: true }, fn(req) || {}); }
       catch (err) { if (write) audit_(me, a, req, before, String(err && err.message || err)); throw err; }
-      if (write) { if (!/^admin_logiPrint/.test(a)) dropCatalog_(); audit_(me, a, req, before, "", out); } // 後台有寫入就讓型錄快取失效＋記錄
+      if (write) { if (!/^admin_logiPrint/.test(a)) dropCatalog_(false, a); audit_(me, a, req, before, "", out); } // 後台有寫入就讓型錄快取失效＋記錄
       return out_(out);
     }
     return out_({ ok: false, error: "unknown action" });
@@ -2521,11 +2521,14 @@ function withExtras_(list) {
     p.rating = r.length ? { avg: Math.round(r.reduce((a, x) => a + x.stars, 0) / r.length * 10) / 10, n: r.length } : null;
     p.reviews = r.slice(0, 8).map(x => ({ name: maskName_(x.name), stars: x.stars, text: x.text.slice(0, 300), at: x.at.slice(0, 10), reply: x.reply }));
     const same = q => q.id === p.id || (p.group && q.group === p.group);
-    const auto = Object.keys(pair[p.id] || {}).sort((a, b) => pair[p.id][b] - pair[p.id][a]);
-    const ids = p.related.concat(auto).concat(list.filter(q => q.category !== p.category && !same(q)).map(q => q.id)).concat(list.filter(q => q.category === p.category).map(q => q.id));
+    // 依序：手動指定 → 常一起買 → 其他分類 → 同分類；湊滿 6 個就停（2026-12-03：1000 項商品時原本整串組出來是 O(n²)，結果相同）
     const seen = {}, out = [];
-    ids.forEach(id => { const q = byId[id]; if (!q || same(q) || q.stock === 0) return; const k = gkey_(q); if (seen[k]) return; seen[k] = 1; out.push(id); });
-    p.rel = out.slice(0, 6);
+    const take = id => { if (out.length >= 6) return; const q = byId[id]; if (!q || same(q) || q.stock === 0) return; const k = gkey_(q); if (seen[k]) return; seen[k] = 1; out.push(id); };
+    p.related.forEach(take);
+    if (out.length < 6) Object.keys(pair[p.id] || {}).sort((a, b) => pair[p.id][b] - pair[p.id][a]).forEach(take);
+    for (let i = 0; i < list.length && out.length < 6; i++) if (list[i].category !== p.category && !same(list[i])) take(list[i].id);
+    for (let i = 0; i < list.length && out.length < 6; i++) if (list[i].category === p.category) take(list[i].id);
+    p.rel = out;
   });
   return list;
 }

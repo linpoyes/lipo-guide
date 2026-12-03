@@ -346,8 +346,11 @@ let data = null, orders = null, unclaimed = [], tab = sessionStorage.getItem("cp
 const STATUSES = ["新訂單", "已確認", "已出貨", "已完成", "已取消"];
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2200); }
+// 會改到賣場型錄的後台動作：成功後在背景打一次型錄（後端 Supabase 模式會順便重建快照，客人馬上看到新內容；不等它回來）
+const CAT_WRITE = /^admin_(save|delete)(Product|Video|Code|Settings)$|^admin_(orderStatus|deleteOrder|reviewSet|reviewDelete|saveEcpay)$/;
+let catWarmT = null;
 async function admin(action, body = {}, opts) {
-  try { return await api({action, token, ...body}, opts); }
+  try { const r = await api({action, token, ...body}, opts); if (CAT_WRITE.test(action)) { clearTimeout(catWarmT); catWarmT = setTimeout(() => fetch(API + "?action=catalog&_=" + Date.now()).catch(() => {}), 1500); } return r; }
   catch (e) { if (e.message === "auth") { logout(); throw new Error("登入已逾時，請重新登入"); } throw e; }
 }
 function logout() { token = ""; lsSet("cp-admin", ""); lsSet("cp-adm-all", null); orders = null; ordersP = dashP = null; drawLogin(); }
