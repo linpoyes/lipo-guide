@@ -664,7 +664,13 @@ function placeOrder_(req) {
     // 入會禮另以手機比對（安全審查 2026-12-03：同一人換 LINE 帳號重複領）
     if (q.code && isWelcome_(q.code) && rowsBy_("orders", "phone", [c.phone]).some(o => String(o.code).toUpperCase() === String(q.code).toUpperCase() && String(o.status) !== "已取消"))
       return { ok: false, error: "入會禮每位會員限用一次" };
-    const orderNo = "CP" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMddHHmmss") + Math.floor(Math.random() * 90 + 10);
+    // 編號＝秒＋2 位亂數；同一秒多張單可能撞號（upsert 會蓋掉前一張）→ 鎖內檢查、撞到就重抽（2026-12-05）
+    let orderNo = "";
+    for (let i = 0; i < 8; i++) {
+      orderNo = "CP" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMddHHmmss") + Math.floor(Math.random() * 90 + 10);
+      if (!rowsBy_("orders", "orderNo", [orderNo]).length) break;
+      if (i === 7) return { ok: false, error: "目前下單人數較多，請稍候幾秒再按一次送出" };
+    }
     upsert_("orders", "orderNo", {
       orderNo: orderNo, createdAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm"),
       name: c.name, phone: c.phone, line: c.line || "", shipMethod: c.shipMethod, address: c.address || "", note: c.note || "",
@@ -3159,7 +3165,8 @@ function fbImgUrl_(src) {
 }
 function fbNewProductPost_(opts) {
   opts = opts || {};
-  const p = PROPS_(); if (!p.getProperty("FB_PAGE_ID") || p.getProperty("FB_AUTOPOST") === "OFF") return "off";
+  // 2026-12-05 使用者：FB 改口語、新品文由人寫；自動新品文（含通知管理者的 LINE）可用賣場設定 fbAutoPost=FALSE 關閉（存資料庫，不必動指令碼屬性）
+  const p = PROPS_(); if (!p.getProperty("FB_PAGE_ID") || p.getProperty("FB_AUTOPOST") === "OFF" || getSettings_().fbAutoPost === "FALSE") return "off";
   const all = rows_("products").map(product_);
   const seen = json_(p.getProperty("FB_SEEN_IDS"), null);
   if (!seen) { p.setProperty("FB_SEEN_IDS", JSON.stringify(all.map(x => x.id))); return "seeded " + all.length; }

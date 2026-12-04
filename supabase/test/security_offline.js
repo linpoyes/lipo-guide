@@ -67,6 +67,11 @@ r = order(g, "0955000002");
 const seen = g.run(`__seen`);
 check("下單成功（鎖外通知版）", r.ok === true, r);
 check("LINE 通知、紀錄都在鎖外", seen.length >= 2 && seen.every(x => /:false$/.test(x)), seen);
+// 2026-12-05 同一秒撞號：亂數固定時第二張要重抽，不可蓋掉第一張
+g = fresh();
+g.run(`(() => { const r = Math.random; let n = 0; Math.random = () => (n++ < 2 ? 0.5 : r()); })()`);
+const o1 = order(g, "0966000001"), o2 = order(g, "0966000002");
+check("同一秒撞號會重抽", o1.ok && o2.ok && o1.orderNo !== o2.orderNo && g.run(`rows_("orders").length`) === 2, [o1.orderNo, o2.orderNo]);
 g = fresh();
 g.run(`upsert_("orders", "orderNo", { orderNo: "CP1", phone: "0944000001", code: "WELCOME50", status: "已完成", payStatus: "paid", items: "[]" })`);
 g.run(`PROPS_().setProperty("MEM_" + hash_("mt1"), JSON.stringify({ uid: "Unew", name: "新帳號", friend: true, exp: Date.now() + 86400000 }))`);
