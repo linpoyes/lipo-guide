@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://www.facebook.com; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://www.facebook.com https://connect.facebook.net; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net https://connect.facebook.net 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-MKgFChoYj1QbjJ+C90NUl/mmfxRK2N+NThSl4XLqR40='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612052248">
+<meta name="build" content="202612052253">
 <link rel="preconnect" href="https://flbeejzexavjescmonlr.supabase.co" crossorigin>
 <script>
 // 型錄快照一開頁就先抓（2026-12-03），跟圖片、程式並行；shop-core.js 的 loadCatalog() 會接著用這個結果（SB_SNAP 與 shop-core.js 一致）
@@ -201,7 +201,7 @@ h2::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;backgro
 .reel b{position:absolute;left:8px;right:8px;bottom:8px;z-index:1;font-size:13px;line-height:1.35;text-align:left;font-weight:800}
 
 /* ── 專區橫幅 ── */
-.promos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.promos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .promos button{position:relative;display:block;height:104px;padding:0;border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:#17181D;text-align:left;color:#fff}
 .promos img{position:absolute;right:0;top:0;width:62%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
 .promos span{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;height:100%;padding:0 14px;gap:4px;max-width:66%}
@@ -209,6 +209,8 @@ h2::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;backgro
 .promos small{font-size:12px;font-weight:700;color:#D6D8DE;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 .promos i{align-self:flex-start;margin-top:6px;font-style:normal;font-size:13px;font-weight:800;background:#fff;color:#17181D;border-radius:999px;padding:3px 12px}
 .promos button::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--red);z-index:1}
+/* 12-05 四個專區：寬螢幕一排四塊（標題不折行、小字超出省略），中等寬度 2×2 */
+@media (min-width:1100px){.promos{grid-template-columns:repeat(4,minmax(0,1fr))}.promos b{font-size:18px;white-space:nowrap}.promos small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.promos span{max-width:72%}}
 @media (max-width:760px){.promos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -14px;padding:0 14px}
   .promos::-webkit-scrollbar{display:none}.promos button{flex:none;width:72%;height:96px;scroll-snap-align:start}.promos i{display:none}.promos span{max-width:78%}.promos small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 
@@ -708,7 +710,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
     <div class="promos">
       <!-- 12-02：鋰電池、改裝配件還沒有商品 → 先換成有貨的專區（關鍵字篩選）；上架後可換回 data-cat="battery"／"parts" -->
       <!-- 12-05 使用者：零件・改裝專區，第一個放對應的車（DEFENDER），後面接 1:43 攀爬車配件；data-pin＝置頂 -->
-      <button data-zone="DEFENDER|攀爬車配件|攀爬路障" data-zn="零件・改裝專區" data-pin="DEFENDER"><img src="promo-mods.jpg?v=1" alt="" width="640" height="346"><span><b>零件・改裝專區</b><small>DEFENDER 攀爬車＋改裝配件</small><i>立即選購 ›</i></span></button>
+      <button data-zone="DEFENDER|攀爬車配件|攀爬路障" data-zn="零件・改裝專區" data-pin="DEFENDER"><img src="promo-mods.jpg?v=1" alt="" width="640" height="346"><span><b>零件・改裝專區</b><small>DEFENDER＋改裝配件</small><i>立即選購 ›</i></span></button>
       <button data-zone="^(?!.*攀爬車配件).*(拖車|拖板)" data-zn="甩尾拖車"><img src="promo-trailer.jpg?v=1" alt="" width="640" height="346"><span><b>甩尾拖車</b><small>SCANIA・雙層拖車・限量聯名</small><i>立即選購 ›</i></span></button>
       <button data-zone="^(?!.*攀爬車配件).*(DEFENDER|EVOLUTION)" data-zn="攀爬・甩尾車"><img src="promo-crawler.jpg?v=1" alt="" width="640" height="346"><span><b>攀爬・甩尾車</b><small>DEFENDER 攀爬・EVO 四驅甩尾</small><i>立即選購 ›</i></span></button>
       <button data-zone="工程|挖機|堆高|坦克|垃圾桶" data-zn="工程・桌玩"><img src="promo-work.jpg?v=1" alt="" width="640" height="346"><span><b>工程・桌玩</b><small>工程車套裝・小挖機・對戰坦克</small><i>立即選購 ›</i></span></button>
@@ -766,9 +768,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612052248"></script>
-<script src="shop-core.js?v=202612052248"></script>
-<script src="tw-zip.js?v=202612052248"></script>
+<script src="track.js?v=202612052253"></script>
+<script src="shop-core.js?v=202612052253"></script>
+<script src="tw-zip.js?v=202612052253"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
