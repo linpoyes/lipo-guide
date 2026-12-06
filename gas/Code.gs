@@ -12,7 +12,7 @@
  */
 
 const SHEETS = {
-  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale"],
+  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly"],
   videos:   ["id", "title", "src", "poster", "productId", "active", "sort", "updatedAt", "kind"],
   codes:    ["code", "type", "value", "minSpend", "startAt", "endAt", "limit", "used", "active", "note", "member"],
   orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState"],
@@ -37,12 +37,15 @@ const SHEETS = {
   audit:    ["ts", "user", "role", "action", "detail", "target"],
   // 2026-11-30 新功能：到貨通知訂閱、會員購物車（提醒用）、商品評價、LINE 分眾推播紀錄
   restock:  ["id", "productId", "uid", "name", "at", "notifiedAt"],
+  // 庫存系統（2026-12-06）：每次庫存加減一筆（進貨／盤點／網路訂單／取消退回／手動修改…）；盤點單 lines＝[{id,counted,sys,diff}]
+  invmoves: ["id", "at", "productId", "name", "delta", "after", "type", "ref", "note", "user"],
+  stocktakes: ["id", "at", "status", "scope", "user", "note", "lines", "doneAt", "doneBy"],
   carts:    ["uid", "items", "at", "remindedAt"],
   reviews:  ["id", "orderNo", "productId", "uid", "name", "stars", "text", "at", "hidden", "reply"],
   pushes:   ["id", "at", "by", "segment", "count", "text"],
 };
 // 試算表分頁的中文名稱（給使用者自己打開試算表時看得懂）
-const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", purchases: "採購", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
+const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", purchases: "採購", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", invmoves: "庫存異動", stocktakes: "盤點", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
 // 寄送只有兩種（使用者 2026-10-31 定）：黑貓宅配（大件、遙控車）／7-11 店到店（商品勾「可超商寄送」的小件才可選）
 const SHIP_HOME = "黑貓宅配", SHIP_CVS = "7-11 店到店";
 // ordersOpen：全站是否開放下單（2026-11-07 使用者：商品先上架、先不開放下單）
@@ -179,7 +182,7 @@ function doPost0_(e) {
       if (!fn) return out_({ ok: false, error: "unknown action" });
       if (!can_(me, a)) return out_({ ok: false, error: "此帳號沒有權限" });
       req.me = me;
-      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog)$/.test(a);
+      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases)$/.test(a);
       const before = write ? auditBefore_(a, req) : null;
       let out;
       try { out = Object.assign({ ok: true }, fn(req) || {}); }
@@ -225,6 +228,32 @@ function setSetting_(key, value) { upsert_("settings", "key", { key: key, value:
 const bool_ = v => v === true || String(v).toUpperCase() === "TRUE" || v === "1";
 const json_ = (v, d) => { try { return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 function scale_(t) { const m = String(t || "").normalize("NFKC").match(/(?:^|[^\d.])1\s*[:/]\s*(\d{1,3})(?!\d)/); return m ? "1:" + m[1] : ""; }
+// ── 庫存系統 helper（2026-12-06）──
+// 條碼：只留英數與 -（掃描槍有時會帶空白或換行），最長 32
+const barcodeClean_ = v => String(v || "").normalize("NFKC").replace(/[^0-9A-Za-z-]/g, "").slice(0, 32);
+const barcodeOwner_ = (bc, exceptId) => rows_("products").find(x => String(x.barcode || "").trim() === bc && String(x.id) !== String(exceptId));
+function ean13_(d12) { const s = String(d12).split("").reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0); return d12 + ((10 - s % 10) % 10); }
+// 寫庫存異動（一次一批）；entries＝[{productId,name,delta,after,type,ref,note,user}]
+function invLog_(entries) {
+  if (!entries || !entries.length) return;
+  const at = ts_(new Date());
+  appendRows_("invmoves", entries.map((e, i) => SHEETS.invmoves.map(c => c === "id" ? "m" + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5) : c === "at" ? at
+    : e[c] === undefined || e[c] === null ? "" : String(e[c]))));
+}
+// 點貨同時登記採購單到貨：該商品還沒到齊的採購單依日期先後填滿；回傳實際登記的筆數
+function purchaseArrive_(productId, qty) {
+  const today = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd");
+  const open = rows_("purchases").filter(x => String(x.productId) === productId).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  let left = qty, n = 0;
+  open.forEach(x => { if (left <= 0) return; const arr = json_(x.arrivals, []), got = arr.reduce((a, y) => a + (Number(y.qty) || 0), 0), rem = (Number(x.qty) || 0) - got;
+    if (rem <= 0) return; const take = Math.min(rem, left); arr.push({ date: today, qty: take }); left -= take; n++;
+    upsert_("purchases", "id", { id: String(x.id), arrivals: JSON.stringify(arr), updatedAt: new Date().toISOString() }); });
+  return n;
+}
+const stLines_ = lines => { const m = {}; (lines || []).forEach(l => { const id = String(l && l.id || ""), c = Math.floor(Number(l && l.counted));
+  if (/^p[0-9a-z]{1,20}$/.test(id) && c >= 0 && c <= 99999) m[id] = c; }); return Object.keys(m).slice(0, 2000).map(id => ({ id: id, counted: m[id] })); };
+function stocktake_(x) { return { id: String(x.id), at: String(x.at), status: String(x.status), scope: String(x.scope || ""), user: String(x.user || ""), note: String(x.note || ""),
+  lines: json_(x.lines, []), doneAt: String(x.doneAt || ""), doneBy: String(x.doneBy || "") }; }
 function product_(r) {
   const o = {
     id: String(r.id), name: String(r.name), category: String(r.category || ""),
@@ -249,6 +278,8 @@ function product_(r) {
     preorderOpen: bool_(r.preorderOpen), preorderEta: String(r.preorderEta || "").trim(),
     // 比例（12-03 規格篩選）：後台可填；空白時從品名／說明的「1:64」自動帶出（舊商品不必回填）。scaleAuto＝目前是自動帶出的
     scale: scale_(r.scale) || scale_(String(r.name || "") + " " + String(r.desc || "")), scaleAuto: !scale_(r.scale),
+    // 庫存系統（12-06）：barcode＝條碼（原廠或店內碼）、storeOnly＝門市限定（不上網路賣場、網路不能下單）。兩者只給後台
+    barcode: String(r.barcode || "").trim(), storeOnly: bool_(r.storeOnly),
   };
   // 寄送方式由使用者自己決定（2026-11-30：小件 7-11、大件黑貓，不量尺寸）；舊的尺寸資料由 migrateSimpleShip_ 換成 cvsOk／cvsPer
   return o;
@@ -436,7 +467,7 @@ function catalog_() {
   const s = getSettings_();
   return {
     ok: true,
-    products: withExtras_(withSold_(rows_("products").map(product_).filter(p => p.active)).sort(bySort)).map(p => { delete p.cost; delete p.splitMode; delete p.costBy; delete p.supplier; delete p.commission; delete p.dims; delete p.weight; return p; }),
+    products: withExtras_(withSold_(rows_("products").map(product_).filter(p => p.active && !p.storeOnly)).sort(bySort)).map(p => { delete p.cost; delete p.splitMode; delete p.costBy; delete p.supplier; delete p.commission; delete p.dims; delete p.weight; delete p.barcode; delete p.storeOnly; return p; }),
     videos: rows_("videos").map(video_).filter(v => v.active && v.src).sort(bySort),
     settings: { ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, shipFeeCvs: s.shipFeeCvs, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
       bundles: bundlesOn_(), gift: (g => g && { min: g.min, text: g.text, pid: g.pid, end: g.end })(giftCfg_()), fbPixelId: String(s.fbPixelId || "").replace(/\D/g, "").slice(0, 20), invoiceOn: bool_(s.invoiceOn), refOn: bool_(s.refOn) },
@@ -534,7 +565,7 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
   let subtotal = 0, tierSaving = 0;
   (items || []).forEach(it => {
     const p = prods[it.id], qty = Math.max(0, Math.floor(Number(it.qty) || 0));
-    if (!p || !p.active) { errors.push("商品已下架"); return; }
+    if (!p || !p.active || p.storeOnly) { errors.push("商品已下架"); return; } // 門市限定商品網路不能下單
     if (!qty) return;
     // 預購收單（12-03）：商品開了「開放預購下單」→ 缺貨中或庫存不足也能下單，整行記 pre＝到貨後出貨（下單時不扣庫存，到貨時 preRelease_ 才扣）
     const short = p.stock >= 0 && qty > p.stock, pre = p.preorderOpen && (p.preorder || short);
@@ -658,7 +689,7 @@ function placeOrder_(req) {
     const open = rowsBy_("orders", "phone", [c.phone]).filter(o => /^(新訂單|已確認|已出貨)$/.test(String(o.status)) && String(o.payStatus) !== "paid").length;
     if (open >= 5) return { ok: false, error: "此手機尚有 5 筆未完成的訂單，請取貨後再下單或與我們聯絡" };
     const q = quote_(req.items, req.code, c.shipMethod, mem, !!req.usePoints);
-    if (!q.lines.length) return { ok: false, error: "購物車是空的" };
+    if (!q.lines.length) return { ok: false, error: q.errors[0] || "購物車是空的" }; // 全部品項都被擋（下架／門市限定）時講原因
     if (q.errors.length) return { ok: false, error: q.errors.join("；") };
     if (req.code && q.codeError) return { ok: false, error: q.codeError };
     // 入會禮另以手機比對（安全審查 2026-12-03：同一人換 LINE 帳號重複領）
@@ -680,9 +711,11 @@ function placeOrder_(req) {
     });
     // 扣庫存（-1 = 不限量）；預購行（pre）不扣，到貨時 preRelease_ 再扣
     const stockL = q.lines.filter(x => !x.pre).concat(q.gift && q.gift.id ? [{ id: q.gift.id, qty: 1 }] : []);
+    const invL = [];
     rowsBy_("products", "id", stockL.map(l => l.id)).forEach(r => {
       const l = { id: String(r.id), qty: stockL.filter(x => x.id === String(r.id)).reduce((a, x) => a + x.qty, 0) }; if (!l.qty) return;
-      if (l && r.stock !== "" && Number(r.stock) >= 0) setCell_("products", r, "stock", String(Math.max(0, Number(r.stock) - l.qty)));
+      if (l && r.stock !== "" && Number(r.stock) >= 0) { const nv = Math.max(0, Number(r.stock) - l.qty); setCell_("products", r, "stock", String(nv));
+        invL.push({ productId: String(r.id), name: String(r.name), delta: nv - Number(r.stock), after: nv, type: "網路訂單", ref: orderNo, user: "顧客" }); }
     });
     if (q.code) {
       const cr = rows_("codes").find(x => String(x.code) === q.code);
@@ -696,6 +729,7 @@ function placeOrder_(req) {
     if (online) res.pay = ecpayForm_(rowsBy_("orders", "orderNo", [orderNo])[0], pay);
     // 以下不影響庫存與訂單正確性，放鎖外做
     after = () => {
+      try { invLog_(invL); } catch (e) {}
       if (mem) try { remove_("carts", "uid", mem.uid); } catch (e) {}
       if (!online) { // Mac 的賣貨便自動取號 30 分鐘內有上線＝幾分鐘後會再推寄件代碼
         const msAuto = c.shipMethod === SHIP_CVS && Date.now() - Number(PROPS_().getProperty("MYSHIP_SEEN") || 0) < 1800000;
@@ -773,11 +807,14 @@ const PERMS = [
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
                 ["reviews", "評價管理", ["admin_reviews", "admin_reviewSet", "admin_reviewDelete"]], ["push", "LINE 推播", ["admin_pushPreview", "admin_pushSend", "admin_pushLog"]]]],
+  // 庫存系統（12-06）：點貨與條碼＝查條碼、入庫、產生店內條碼、看異動；盤點＝建立／完成盤點單（完成時依實際數量調整庫存）
+  ["庫存", [["inventory", "點貨與條碼", ["admin_invList", "admin_invLookup", "admin_invReceive", "admin_invMoves", "admin_barcodeAssign", "admin_barcodeSet"]],
+           ["stocktake", "盤點", ["admin_invList", "admin_invLookup", "admin_invMoves", "admin_stocktakes", "admin_stocktakeGet", "admin_stocktakeSave", "admin_stocktakeFinish", "admin_stocktakeDelete"]]]],
   ["系統設定", [["settings", "賣場設定", ["admin_saveSettings", "admin_referrals"]],
               ["integrations", "金流與物流設定", ["admin_ecpayStatus", "admin_saveEcpay", "admin_logiStatus", "admin_lineStatus", "admin_lineSave", "admin_lineBind", "admin_lineUnbind", "admin_lineTest", "admin_saveSettings", "admin_invoiceStatus", "admin_saveInvoiceKeys"]]]],
 ];
 const PERM_KEYS = [].concat.apply([], PERMS.map(g => g[1].map(p => p[0])));
-const ROLE_PERMS = { staff: ["dash", "orders", "ship", "pay", "products", "videos", "codes", "reviews", "push"], shipper: ["orders", "ship"], viewer: ["dash", "report"] };
+const ROLE_PERMS = { staff: ["dash", "orders", "ship", "pay", "products", "videos", "codes", "reviews", "push", "inventory", "stocktake"], shipper: ["orders", "ship"], viewer: ["dash", "report"] };
 const BASE_ACTIONS = ["admin_all", "admin_me", "admin_changeLogin", "admin_lineInviteSelf"];
 function permsOf_(rec) {
   if (!rec) return [];
@@ -973,6 +1010,9 @@ const ADMIN = {
     if (!(Number(p.price) >= 0) || !(Number(p.listPrice || 0) >= 0)) throw new Error("售價不可為負數");
     if (!(p.stock === "" || p.stock === null || p.stock === undefined) && !(Number.isInteger(Number(p.stock)) && Number(p.stock) >= -1)) throw new Error("庫存請填整數（空白＝不限）");
     if ((p.images || []).some(x => !MEDIA_IMG_RE_.test(String(x)))) throw new Error("商品圖片請用上傳（不接受外部網址）");
+    const old = rowsBy_("products", "id", [id])[0];
+    let bc;
+    if (p.barcode !== undefined) { bc = barcodeClean_(p.barcode); if (bc && barcodeOwner_(bc, id)) throw new Error("條碼 " + bc + " 已被「" + barcodeOwner_(bc, id).name + "」使用"); }
     upsert_("products", "id", {
       id: id, name: p.name, category: p.category || "", price: String(Number(p.price) || 0),
       listPrice: String(Number(p.listPrice) || 0), desc: p.desc || "", images: JSON.stringify(p.images || []),
@@ -989,7 +1029,11 @@ const ADMIN = {
       related: (Array.isArray(p.related) ? p.related : []).map(String).filter(x => /^p[0-9a-z]+$/.test(x) && x !== id).slice(0, 8).join(","),
       preorderOpen: p.preorderOpen ? "TRUE" : "FALSE", preorderEta: String(p.preorderEta || "").normalize("NFKC").trim().slice(0, 20),
       scale: scale_(p.scale),
+      barcode: bc, storeOnly: p.storeOnly === undefined ? undefined : (p.storeOnly ? "TRUE" : "FALSE"),
     });
+    // 後台手動改庫存也記一筆異動（12-06）
+    { const was = old ? (old.stock === "" ? -1 : Number(old.stock)) : -1, now = p.stock === "" || p.stock === null || p.stock === undefined ? -1 : Number(p.stock);
+      if (old && was !== now) try { invLog_([{ productId: id, name: p.name, delta: now < 0 || was < 0 ? "" : now - was, after: now, type: "手動修改", note: (was < 0 ? "不限量" : was) + " → " + (now < 0 ? "不限量" : now), user: r.me.user }]); } catch (e) {} }
     try { restockNotify_(); } catch (e) {}
     try { preRelease_(); } catch (e) {}
     try { lowStockCheck_(); } catch (e) {}
@@ -998,6 +1042,100 @@ const ADMIN = {
     return { id: id, share: share };
   },
   admin_deleteProduct: r => { remove_("products", "id", r.id); },
+  // ── 庫存系統（2026-12-06）──
+  admin_invList: () => ({ items: rows_("products").map(product_).map(p => ({ id: p.id, name: p.name, barcode: p.barcode, stock: p.stock, price: p.price, category: p.category,
+    image: (p.images || [])[0] || "", active: p.active, storeOnly: p.storeOnly, supplier: p.supplier, group: p.group, groupLabel: p.groupLabel, preorder: p.preorder })) }),
+  admin_invLookup: r => {
+    const c = barcodeClean_(r.code); if (!c) return { found: false };
+    const rows = rows_("products"), hit = rows.find(x => String(x.barcode || "").trim() === c) || rows.find(x => String(x.id) === c.toLowerCase());
+    return hit ? { found: true, item: (p => ({ id: p.id, name: p.name, barcode: p.barcode, stock: p.stock, price: p.price, image: (p.images || [])[0] || "", active: p.active, storeOnly: p.storeOnly }))(product_(hit)) } : { found: false, code: c };
+  },
+  admin_barcodeSet: r => {
+    const id = String(r.id || ""), bc = barcodeClean_(r.barcode), row = rowsBy_("products", "id", [id])[0];
+    if (!row) throw new Error("找不到商品");
+    if (bc && barcodeOwner_(bc, id)) throw new Error("條碼 " + bc + " 已被「" + barcodeOwner_(bc, id).name + "」使用");
+    setCell_("products", row, "barcode", bc); return { id: id, barcode: bc };
+  },
+  // 店內碼：EAN-13，20 開頭（GS1 保留給店內自用，不會跟原廠條碼撞）＋10 碼流水號＋檢查碼
+  admin_barcodeAssign: r => {
+    const lock = LOCK_(); lock.waitLock(20000);
+    try {
+      const rows = rows_("products"), ids = new Set((r.ids || []).map(String));
+      let n = rows.reduce((m, x) => { const b = String(x.barcode || ""); return /^20\d{11}$/.test(b) ? Math.max(m, Number(b.slice(2, 12))) : m; }, 0);
+      const out = {};
+      rows.filter(x => ids.has(String(x.id)) && !String(x.barcode || "").trim()).forEach(x => { n++; const b = ean13_("20" + String(n).padStart(10, "0")); setCell_("products", x, "barcode", b); out[x.id] = b; });
+      return { assigned: out };
+    } finally { lock.releaseLock(); }
+  },
+  // 點貨入庫：lines＝[{id, qty}]；不限量（-1）的商品第一次入庫＝直接變成實際數量（使用者 12-06：代售品貨到才建庫存）
+  // applyPurchase＝同時登記到採購單的到貨（依日期先後，填到該商品還沒到齊的採購單）
+  admin_invReceive: r => {
+    const lines = (r.lines || []).map(l => ({ id: String(l.id || ""), qty: Math.floor(Number(l.qty)) })).filter(l => l.id);
+    if (!lines.length) throw new Error("沒有要入庫的商品");
+    if (lines.some(l => !(l.qty >= 1 && l.qty <= 9999))) throw new Error("數量請填 1～9999");
+    const note = String(r.note || "").slice(0, 100), ref = "R" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMddHHmmss");
+    const lock = LOCK_(); lock.waitLock(30000);
+    const L = [], res = [];
+    try {
+      const qty = {}; lines.forEach(l => qty[l.id] = (qty[l.id] || 0) + l.qty);
+      const rows = rowsBy_("products", "id", Object.keys(qty));
+      Object.keys(qty).forEach(id => {
+        const row = rows.find(x => String(x.id) === id); if (!row) throw new Error("找不到商品 " + id);
+        const was = row.stock === "" ? -1 : Number(row.stock), nv = (was < 0 ? 0 : was) + qty[id];
+        setCell_("products", row, "stock", String(nv));
+        L.push({ productId: id, name: String(row.name), delta: qty[id], after: nv, type: "進貨", ref: ref, note: (was < 0 ? "首次入庫（原為不限量）" : "") + (note ? (was < 0 ? "・" : "") + note : ""), user: r.me.user });
+        res.push({ id: id, name: String(row.name), qty: qty[id], before: was, after: nv });
+      });
+      if (r.applyPurchase) res.forEach(x => { x.purchased = purchaseArrive_(x.id, x.qty); });
+      invLog_(L);
+    } finally { lock.releaseLock(); }
+    dropCatalog_();
+    try { restockNotify_(); } catch (e) {}
+    try { preRelease_(); } catch (e) {}
+    return { ref: ref, lines: res };
+  },
+  admin_invMoves: r => {
+    let L = rows_("invmoves");
+    if (r.productId) L = L.filter(x => String(x.productId) === String(r.productId));
+    return { moves: L.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, Math.min(500, Number(r.limit) || 200)) };
+  },
+  admin_stocktakes: () => ({ list: rows_("stocktakes").map(stocktake_).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50).map(x => Object.assign({}, x, { lines: undefined, n: x.lines.length })) }),
+  admin_stocktakeGet: r => { const x = rowsBy_("stocktakes", "id", [String(r.id)])[0]; if (!x) throw new Error("找不到盤點單"); return { take: stocktake_(x) }; },
+  admin_stocktakeSave: r => {
+    const id = String(r.id || "") || "st" + Date.now().toString(36);
+    if (!/^st[0-9a-z]{1,20}$/.test(id)) throw new Error("盤點單編號錯誤");
+    const old = rowsBy_("stocktakes", "id", [id])[0];
+    if (old && String(old.status) === "已完成") throw new Error("盤點單已完成，不能再修改");
+    const lines = stLines_(r.lines);
+    upsert_("stocktakes", "id", { id: id, at: old ? String(old.at) : ts_(new Date()), status: "盤點中", scope: String(r.scope || "").slice(0, 40), user: old ? String(old.user) : r.me.user,
+      note: String(r.note || "").slice(0, 200), lines: JSON.stringify(lines) });
+    return { id: id, n: lines.length };
+  },
+  // 完成盤點：有填實際數量的品項 → 庫存改成實際數量（不限量的也一起建立庫存），差異記異動；沒盤到的品項不動
+  admin_stocktakeFinish: r => {
+    const id = String(r.id || ""), lock = LOCK_(); lock.waitLock(30000);
+    try {
+      const x = rowsBy_("stocktakes", "id", [id])[0]; if (!x) throw new Error("找不到盤點單");
+      if (String(x.status) === "已完成") throw new Error("盤點單已完成");
+      const lines = r.lines ? stLines_(r.lines) : json_(x.lines, []);
+      const rows = rowsBy_("products", "id", lines.map(l => l.id)), L = [];
+      lines.forEach(l => {
+        const row = rows.find(p => String(p.id) === l.id); if (!row) { l.missing = true; return; }
+        const sys = row.stock === "" ? -1 : Number(row.stock); l.sys = sys; l.diff = sys < 0 ? null : l.counted - sys; l.name = String(row.name);
+        if (sys !== l.counted) { setCell_("products", row, "stock", String(l.counted));
+          L.push({ productId: l.id, name: String(row.name), delta: sys < 0 ? "" : l.counted - sys, after: l.counted, type: "盤點", ref: id, note: sys < 0 ? "盤點建立庫存（原為不限量）" : "", user: r.me.user }); }
+      });
+      invLog_(L);
+      upsert_("stocktakes", "id", { id: id, status: "已完成", lines: JSON.stringify(lines), doneAt: ts_(new Date()), doneBy: r.me.user });
+      dropCatalog_();
+      return { id: id, changed: L.length, lines: lines };
+    } finally { lock.releaseLock(); }
+  },
+  admin_stocktakeDelete: r => {
+    const x = rowsBy_("stocktakes", "id", [String(r.id)])[0]; if (!x) return {};
+    if (String(x.status) === "已完成") throw new Error("已完成的盤點單不能刪除");
+    remove_("stocktakes", "id", String(r.id)); return {};
+  },
   admin_saveVideo: r => {
     const v = r.video || {};
     if (!v.src) throw new Error("請上傳影片");
@@ -2143,12 +2281,15 @@ function myship_(req) {
      付款失敗 → 30 分鐘後取消；信用卡待付款 → 2 小時；ATM → 繳費期限過後 1 小時（沒取到帳號比照 2 小時）
    取消時退回庫存與折扣碼次數，restocked＝TRUE 防止重複；之後若綠界仍通知付款成功（reclaimOrder_）會恢復訂單並重新扣庫存。
    檢查時機：賣場載入型錄、後台讀訂單時順便做，10 分鐘最多一次（不需要額外授權觸發器）。 */
-function adjustStock_(items, sign) {
+function adjustStock_(items, sign, ref) {
   dropCatalog_();
+  const L = [];
   rowsBy_("products", "id", items.map(i => String(i.id))).forEach(r => {
     const qty = items.filter(i => String(i.id) === String(r.id)).reduce((a, i) => a + (Number(i.qty) || 0), 0);
-    if (qty && r.stock !== "" && Number(r.stock) >= 0) setCell_("products", r, "stock", String(Math.max(0, Number(r.stock) + sign * qty)));
+    if (qty && r.stock !== "" && Number(r.stock) >= 0) { const nv = Math.max(0, Number(r.stock) + sign * qty); setCell_("products", r, "stock", String(nv));
+      L.push({ productId: String(r.id), name: String(r.name), delta: nv - Number(r.stock), after: nv, type: sign > 0 ? "訂單取消退回" : "訂單恢復", ref: ref || "", user: "系統" }); }
   });
+  try { invLog_(L); } catch (e) {}
 }
 function adjustCode_(code, sign) {
   if (!code) return;
@@ -2159,12 +2300,12 @@ function adjustCode_(code, sign) {
 const stockLines_ = items => (items || []).filter(i => !i.pre || i.alloc);
 function releaseOrder_(o) {
   if (String(o.restocked) === "TRUE") return;
-  adjustStock_(stockLines_(json_(o.items, [])), +1); adjustCode_(String(o.code || ""), -1);
+  adjustStock_(stockLines_(json_(o.items, [])), +1, String(o.orderNo)); adjustCode_(String(o.code || ""), -1);
   setOrderField_(String(o.orderNo), { restocked: "TRUE" });
 }
 function reclaimOrder_(o) {
   if (String(o.restocked) !== "TRUE") return;
-  adjustStock_(stockLines_(json_(o.items, [])), -1); adjustCode_(String(o.code || ""), +1);
+  adjustStock_(stockLines_(json_(o.items, [])), -1, String(o.orderNo)); adjustCode_(String(o.code || ""), +1);
   setOrderField_(String(o.orderNo), { restocked: "" });
 }
 function expireOrders_(force) {
@@ -2482,7 +2623,7 @@ function cron_() {
    商品、設定、訂單狀態、權限這幾類會比對修改前後，寫出「售價 1200→1100」這種差異。
    非超級管理員做了敏感動作（刪除、付款狀態、權限、金流物流設定）會即時推 LINE 給管理者。 */
 const AUDIT_NAME = {
-  login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
+  login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
   admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出",
@@ -2836,7 +2977,10 @@ function preAlloc_(o, prods, force) {
   items.forEach(i => { if (i.pre && !i.alloc) need[i.id] = (need[i.id] || 0) + (Number(i.qty) || 0); });
   const ids = Object.keys(need);
   if (!force && ids.some(id => { const p = prods[id]; return !p || !p.active || p.preorder || (p.stock >= 0 && p.stock < need[id]); })) return false;
-  ids.forEach(id => { const r = prods[id]; if (r && r.stock >= 0) { r.stock = Math.max(0, r.stock - need[id]); setCell_("products", r.raw, "stock", String(r.stock)); } });
+  const invL = [];
+  ids.forEach(id => { const r = prods[id]; if (r && r.stock >= 0) { const was = r.stock; r.stock = Math.max(0, r.stock - need[id]); setCell_("products", r.raw, "stock", String(r.stock));
+    invL.push({ productId: id, name: String(r.raw.name || ""), delta: r.stock - was, after: r.stock, type: "預購配貨", ref: String(o.orderNo), user: "系統" }); } });
+  try { invLog_(invL); } catch (e) {}
   items.forEach(i => { if (i.pre) i.alloc = true; });
   setOrderField_(String(o.orderNo), { items: JSON.stringify(items), preHold: "", preAt: ts_(new Date()) });
   return true;

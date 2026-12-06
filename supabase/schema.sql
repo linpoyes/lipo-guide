@@ -38,10 +38,13 @@ create table if not exists public.products (
   "related" text default '',
   "preorderOpen" text default '',
   "preorderEta" text default '',
-  "scale" text default ''
+  "scale" text default '',
+  "barcode" text default '',
+  "storeOnly" text default ''
 );
 create index if not exists products_active_idx on public.products ("active");
 create index if not exists products_group_idx on public.products ("group");
+create index if not exists products_barcode_idx on public.products ("barcode");
 alter table public.products enable row level security;
 alter table public.products force row level security;
 revoke all on public.products from anon, authenticated, public;
@@ -379,6 +382,45 @@ revoke all on public.pushes from anon, authenticated, public;
 drop policy if exists deny_client on public.pushes;
 create policy deny_client on public.pushes as restrictive for all to anon, authenticated using (false) with check (false);
 
+create table if not exists public.invmoves (
+  "_seq" bigint generated always as identity unique,
+  "id" text default '' primary key,
+  "at" text default '',
+  "productId" text default '',
+  "name" text default '',
+  "delta" numeric,
+  "after" numeric,
+  "type" text default '',
+  "ref" text default '',
+  "note" text default '',
+  "user" text default ''
+);
+create index if not exists invmoves_productid_idx on public.invmoves ("productId");
+create index if not exists invmoves_at_idx on public.invmoves ("at");
+alter table public.invmoves enable row level security;
+alter table public.invmoves force row level security;
+revoke all on public.invmoves from anon, authenticated, public;
+drop policy if exists deny_client on public.invmoves;
+create policy deny_client on public.invmoves as restrictive for all to anon, authenticated using (false) with check (false);
+
+create table if not exists public.stocktakes (
+  "_seq" bigint generated always as identity unique,
+  "id" text default '' primary key,
+  "at" text default '',
+  "status" text default '',
+  "scope" text default '',
+  "user" text default '',
+  "note" text default '',
+  "lines" json,
+  "doneAt" text default '',
+  "doneBy" text default ''
+);
+alter table public.stocktakes enable row level security;
+alter table public.stocktakes force row level security;
+revoke all on public.stocktakes from anon, authenticated, public;
+drop policy if exists deny_client on public.stocktakes;
+create policy deny_client on public.stocktakes as restrictive for all to anon, authenticated using (false) with check (false);
+
 -- 型錄快照：Apps Script 在後台寫入／下單／排程時把 catalog_() 的結果整包寫進來，賣場直接向 Supabase 讀（不經 Apps Script 冷啟動）。
 -- id：list＝正式、stg_list＝測試部署；reviews／stg_reviews＝評價（評價多時才拆出來）。
 create table if not exists public.catalog_snapshot (
@@ -411,7 +453,7 @@ create or replace function public.rows_json(p_table text)
 returns json language plpgsql stable security invoker set search_path = public as $$
 declare r json;
 begin
-  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes') then
+  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes','invmoves','stocktakes') then
     raise exception 'bad table %', p_table;
   end if;
   execute format('select coalesce(json_agg(t order by t._seq), ''[]''::json) from public.%I t', p_table) into r;
@@ -453,7 +495,7 @@ grant execute on function public.table_counts() to service_role;
 create or replace function public.truncate_table(p_table text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes') then
+  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes','invmoves','stocktakes') then
     raise exception 'bad table %', p_table;
   end if;
   execute format('truncate table public.%I restart identity', p_table);

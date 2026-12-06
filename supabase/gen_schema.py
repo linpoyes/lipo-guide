@@ -8,7 +8,7 @@ import json, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 T = {
-  "products": ("id", "id name category price:n listPrice:n desc images:j tiers:j stock:n active hot sort:n updatedAt cvsOk brand supplier commission:n preorder cvsPer:n homePer:n dims weight:n cost:n splitMode costBy group groupLabel salePrice:n saleStart saleEnd related preorderOpen preorderEta scale"),
+  "products": ("id", "id name category price:n listPrice:n desc images:j tiers:j stock:n active hot sort:n updatedAt cvsOk brand supplier commission:n preorder cvsPer:n homePer:n dims weight:n cost:n splitMode costBy group groupLabel salePrice:n saleStart saleEnd related preorderOpen preorderEta scale barcode storeOnly"),
   "videos":   ("id", "id title src poster productId active sort:n updatedAt kind"),
   "codes":    ("code", "code type value:n minSpend:n startAt endAt limit:n used:n active note member"),
   "orders":   ("orderNo", "orderNo createdAt name phone line shipMethod address note items:j subtotal:n tierSaving:n code codeDiscount:n shipping:n total:n status payStatus clientId packages:n lineUid lineName payMethod ecpayNo payFee:n paidAt vaBank vaAccount vaExpire pointsUsed:n shipments:j restocked feeSrc payRef preHold preAt bundleDiscount:n refBy refAt refPts:n refNewPts:n invInfo:j invNo invDate invRand invState"),
@@ -26,11 +26,14 @@ T = {
   "carts":    ("uid", "uid items:j at remindedAt"),
   "reviews":  ("id", "id orderNo productId uid name stars:n text at hidden reply"),
   "pushes":   ("id", "id at by segment count:n text"),
+  "invmoves": ("id", "id at productId name delta:n after:n type ref note user"),
+  "stocktakes": ("id", "id at status scope user note lines:j doneAt doneBy"),
 }
 # 查詢用索引（主鍵自動有索引）
 IDX = {
   "orders": ["createdAt", "phone", "clientId", "lineUid", "status", "ecpayNo"],
-  "products": ["active", "group"],
+  "products": ["active", "group", "barcode"],
+  "invmoves": ["productId", "at"],
   "traffic": ["ts", "vid"],
   "members": ["firstAt"],
   "reviews": ["productId", "orderNo"],
@@ -100,7 +103,7 @@ create or replace function public.rows_json(p_table text)
 returns json language plpgsql stable security invoker set search_path = public as $$
 declare r json;
 begin
-  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes') then
+  if p_table not in (__TABLES__) then
     raise exception 'bad table %', p_table;
   end if;
   execute format('select coalesce(json_agg(t order by t._seq), ''[]''::json) from public.%I t', p_table) into r;
@@ -142,7 +145,7 @@ grant execute on function public.table_counts() to service_role;
 create or replace function public.truncate_table(p_table text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes') then
+  if p_table not in (__TABLES__) then
     raise exception 'bad table %', p_table;
   end if;
   execute format('truncate table public.%I restart identity', p_table);
@@ -159,7 +162,9 @@ revoke all on all sequences in schema public from anon, authenticated, public;
 revoke all on all functions in schema public from anon, authenticated, public;
 grant execute on all functions in schema public to service_role;
 """)
-open(os.path.join(HERE, "schema.sql"), "w").write("\n".join(sql))
+# 表名白名單（rows_json／truncate_table）由 T 自動產生（12-06：原本寫死，新表會讀不到）
+TABLES = ",".join("'%s'" % t for t in T)
+open(os.path.join(HERE, "schema.sql"), "w").write("\n".join(sql).replace("__TABLES__", TABLES))
 types = {t: {n: ty for n, ty in cols(spec) if ty != "t"} for t, (pk, spec) in T.items()}
 keys = {t: pk for t, (pk, spec) in T.items()}
 print("const DB_TYPES = " + json.dumps(types, separators=(",", ":")) + ";")

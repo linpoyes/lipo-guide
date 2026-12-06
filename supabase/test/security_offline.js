@@ -19,7 +19,7 @@ function fresh(extraProps) {
   ]);
   put("codes", [{ code: "WELCOME50", type: "amount", value: 50, minSpend: 0, limit: 0, used: 0, active: "TRUE", member: "TRUE" }]);
   put("settings", [["ordersOpen", "TRUE"], ["requireLine", "FALSE"], ["shipFeeCvs", "38"], ["homeOn", "FALSE"], ["welcomeCode", "WELCOME50"], ["logiOn", "FALSE"], ["logiStage", "FALSE"]].map(([key, value]) => ({ key, value })));
-  ["orders", "videos", "traffic", "members", "audit", "logilog", "restock", "carts", "reviews", "pushes", "expenses", "purchases", "linestats", "fbstats", "fbposts"].forEach(k => put(k, []));
+  ["orders", "videos", "traffic", "members", "audit", "logilog", "restock", "carts", "reviews", "pushes", "expenses", "purchases", "linestats", "fbstats", "fbposts", "invmoves", "stocktakes"].forEach(k => put(k, []));
   return g;
 }
 const order = (g, phone, items, extra) => g.post(Object.assign({ action: "order", clientId: "c" + Math.random(), items: items || [{ id: "pb2", qty: 1 }],
@@ -152,6 +152,40 @@ r = g.run(`dbMaint_("dbConfig", { url: "https://flbeejzexavjescmonlr.supabase.co
 check("dbConfig 合法網址可設", r.ok === true && g.props.SUPABASE_URL === "https://flbeejzexavjescmonlr.supabase.co", r);
 g.run(`quote_ = function () { throw new Error("資料庫錯誤：500 https://x.supabase.co/rest/v1/orders"); }`);
 r = g.post({ action: "quote", items: [{ id: "pb2", qty: 1 }] }); check("資料庫錯誤不外洩細節", r.error === "系統忙碌，請稍後再試", r);
+
+console.log("== 庫存系統（12-06）");
+g = fresh();
+const stockOf = id => g.run(`rows_("products").find(x => x.id === "${id}").stock`);
+const moves = () => g.run(`rows_("invmoves")`);
+r = A("admin_invReceive", { lines: [{ id: "pb2", qty: 5 }] });
+check("不限量第一次入庫＝實際數量", !r.error && String(stockOf("pb2")) === "5", [r, stockOf("pb2")]);
+r = A("admin_invReceive", { lines: [{ id: "pa1", qty: 4 }, { id: "pa1", qty: 1 }] });
+check("有庫存的入庫＝累加（同商品多行合併）", String(stockOf("pa1")) === "8", stockOf("pa1"));
+check("入庫寫異動紀錄", moves().filter(m => m.type === "進貨").length === 2 && moves().some(m => /首次入庫/.test(m.note)), moves());
+r = A("admin_invReceive", { lines: [{ id: "pa1", qty: 0 }] }); check("入庫數量 0 被擋", /1～9999/.test(r.error || ""), r);
+r = A("admin_invReceive", { lines: [{ id: "pa1", qty: 100000 }] }); check("入庫數量過大被擋", /1～9999/.test(r.error || ""), r);
+r = A("admin_barcodeAssign", { ids: ["pa1", "pb2"] });
+const bcs = Object.values(r.assigned || {});
+const eanOk = b => /^20\d{11}$/.test(b) && (10 - b.slice(0, 12).split("").reduce((a, c, i) => a + c * (i % 2 ? 3 : 1), 0) % 10) % 10 === Number(b[12]);
+check("店內條碼 EAN-13（20 開頭＋檢查碼）", bcs.length === 2 && bcs.every(eanOk) && bcs[0] !== bcs[1], r);
+r = A("admin_invLookup", { code: " " + bcs[0] + "\n" }); check("刷條碼查得到（空白換行會清掉）", r.found && r.item.barcode === bcs[0], r);
+r = A("admin_invLookup", { code: "0000000000000" }); check("查無條碼回 found=false", r.found === false, r);
+r = A("admin_barcodeSet", { id: "pb2", barcode: bcs[0] }); check("條碼重複被擋", /已被/.test(r.error || ""), r);
+r = A("admin_stocktakeSave", { scope: "測試", lines: [{ id: "pa1", counted: 6 }, { id: "pb2", counted: 5 }, { id: "../x", counted: 1 }, { id: "pa1", counted: -1 }] });
+check("盤點單存草稿（不合法品項丟掉）", r.n === 1 || r.n === 2, r);
+const stId = r.id;
+r = A("admin_stocktakeFinish", { id: stId });
+check("完成盤點：差異才調整", String(stockOf("pa1")) === "6" && String(stockOf("pb2")) === "5" && r.changed === 1, [r, stockOf("pa1")]);
+check("盤點寫異動（-2）", moves().some(m => m.type === "盤點" && String(m.delta) === "-2" && m.ref === stId), moves().filter(m => m.type === "盤點"));
+r = A("admin_stocktakeFinish", { id: stId }); check("已完成的盤點單不能再完成", /已完成/.test(r.error || ""), r);
+r = A("admin_stocktakeSave", { id: stId, lines: [] }); check("已完成的盤點單不能修改", /已完成/.test(r.error || ""), r);
+r = order(g, "0977000001", [{ id: "pa1", qty: 2 }]);
+check("網路下單扣庫存並記異動", r.ok && String(stockOf("pa1")) === "4" && moves().some(m => m.type === "網路訂單" && m.ref === r.orderNo && String(m.delta) === "-2"), [r, stockOf("pa1")]);
+g.run(`setCell_("products", rows_("products").find(x => x.id === "pb2"), "storeOnly", "TRUE")`); g.run(`dropCatalog_()`);
+const cat = g.post({ action: "catalog" });
+check("門市限定不出現在賣場", !(cat.products || []).some(p => p.id === "pb2") && !(cat.products || []).some(p => "barcode" in p), (cat.products || []).map(p => p.id));
+r = order(g, "0977000002", [{ id: "pb2", qty: 1 }]); check("門市限定網路不能下單", r.ok === false && /下架/.test(r.error), r);
+r = A("admin_invList", {}); check("後台庫存清單看得到門市限定與條碼", r.items.some(p => p.id === "pb2" && p.storeOnly && p.barcode), r.items);
 
 console.log("== 正常流程沒被影響");
 g = fresh();
