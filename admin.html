@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-p7SiAUej7NuVaUxjoYCyr0KDkK+KrgP5dIKIPoFcmeg='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-+Q1GjJTMPjbnu1ladmkZF8e08hHAGEjWuXPe8LVkhbg='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612061611">
+<meta name="build" content="202612061616">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -353,6 +353,10 @@ details.fold[open] summary i{color:var(--faint)}
 .posgo{height:56px;font-size:19px}.posok .ps.big b{color:var(--ok)}
 .dpick{font-size:16px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--card);color:var(--text)}
 #pdDiff .up{color:var(--ok)}#pdDiff .down{color:var(--bad)}
+/* 活動折扣明細（12-06）：三欄小表，手機寬度內完整顯示 */
+.dtab{width:100%;border-collapse:collapse;font-size:15px}.dtab th{font-size:13px;color:var(--dim);font-weight:800;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+.dtab td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.dtab th:first-child,.dtab td:first-child{text-align:left;white-space:normal}
+.dtab td:last-child{font-weight:800;color:var(--red)}.dtab .dtot td{border-top:2px solid var(--text);border-bottom:0;font-weight:900}
 .trk{display:flex;gap:8px}.trk input{flex:1;min-width:0;font-size:16px}.trk .btn{flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{border:1.5px solid var(--line);background:var(--card);color:var(--dim);border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px}
@@ -375,7 +379,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612061611"></script>
+<script src="shop-core.js?v=202612061616"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1370,9 +1374,9 @@ function discRows(L) {
 }
 function discCard(L) {
   const rows = discRows(L), tot = rows.reduce((a, r) => a + r[2], 0);
-  return `<h2>活動折扣明細</h2><div class="card"><div class="tscroll"><table class="otable rt"><tr><th>項目</th><th>使用筆數</th><th>折扣金額</th></tr>
+  return `<h2>活動折扣明細</h2><div class="card"><table class="dtab"><tr><th>項目</th><th>使用筆數</th><th>折扣金額</th></tr>
     ${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${r[1]} 筆</td><td>${r[2] < 0 ? "+" + money(-r[2]) : "−" + money(r[2])}</td></tr>`).join("")}
-    ${rows.length ? `<tr class="tot"><td>合計</td><td></td><td>−${money(tot)}</td></tr>` : '<tr><td colspan="3" class="note">此期間沒有活動折扣</td></tr>'}</table></div></div>`;
+    ${rows.length ? `<tr class="dtot"><td>合計</td><td></td><td>−${money(tot)}</td></tr>` : '<tr><td colspan="3" class="note">此期間沒有活動折扣</td></tr>'}</table></div>`;
 }
 function rptCompute() {
   const [from, to] = rptRange();
