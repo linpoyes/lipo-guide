@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-l1VnIiMuVyLBF6JCoNXk8TEyyP6BKMbEh8Rq+nfvzTU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-ZHNfcOhoEY9FNTCnlKT/J6xhBZVpk8zsHBFEf3RSIKA='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612061643">
+<meta name="build" content="202612061645">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -356,6 +356,9 @@ details.fold[open] summary i{color:var(--faint)}
 .posgo{height:56px;font-size:19px}.posok .ps.big b{color:var(--ok)}
 .dpick{font-size:16px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--card);color:var(--text)}
 #pdDiff .up{color:var(--ok)}#pdDiff .down{color:var(--bad)}
+/* iOS App（12-06）：避開狀態列與底部橫條 */
+.appview .top{padding-top:env(safe-area-inset-top)}.appview body{padding-bottom:env(safe-area-inset-bottom)}
+.appview .login{padding-top:calc(24px + env(safe-area-inset-top))}
 .ppsort{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle;flex-wrap:wrap}.ppsort button{border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800}
 .ppsort button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 /* 活動折扣明細（12-06）：三欄小表，手機寬度內完整顯示 */
@@ -384,7 +387,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612061643"></script>
+<script src="shop-core.js?v=202612061645"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -711,6 +714,7 @@ async function copyText(t) {
 /* 出貨單（A4／可直接貼箱）：收件資料大字、品項勾選欄、包裹數；用隱藏 iframe 列印，不跳新視窗 */
 // LINE／FB／IG 內建瀏覽器不支援列印（window.print 沒反應）→ 改用 Safari／Chrome 開同一頁再印（LINE 認 ?openExternalBrowser=1）
 const IN_APP = /\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent);
+if (/ChipinApp\//.test(navigator.userAgent)) document.documentElement.classList.add("appview"); // iOS App（12-06）
 function extOpen(hash) { toast("LINE 內無法列印，改用瀏覽器開啟"); setTimeout(() => { location.href = location.pathname + "?openExternalBrowser=1" + (hash || ""); }, 600); }
 // 賣貨便官方寄件單 PDF（10×14cm）：印出來貼包裹，直接到 7-11 櫃台寄
 async function printLabel(no, btn) {
@@ -2526,6 +2530,7 @@ async function openFromHash() {
 // → 交接模式：state 帶交接碼＋nonce＋邀請碼，Safari 那邊完成驗證後把登入交給伺服器暫存，主畫面 App 輪詢取回
 // iOS App（ChipinApp）也走交接模式：App 內按 LINE 登入會開 Safari 驗證，回 App 輸入確認碼（12-06）
 const APP_SHELL = /ChipinApp\//.test(navigator.userAgent);
+
 const STANDALONE = !!(APP_SHELL || navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
 function adminLineGo(invite) {
   const rnd = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
