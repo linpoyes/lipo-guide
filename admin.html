@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-p7SiAUej7NuVaUxjoYCyr0KDkK+KrgP5dIKIPoFcmeg='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612061606">
+<meta name="build" content="202612061611">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -47,6 +47,8 @@ svg{width:20px;height:20px}
 .tabs button[aria-pressed=true]{background:var(--red);color:#fff}
 .tabs .subnav{margin-top:8px;gap:8px}.tabs .subnav button{flex:0 0 auto;min-height:38px;padding:7px 18px;border-radius:999px;font-size:15px;background:transparent;border:1.5px solid var(--faint);color:var(--text)}
 .tabs .subnav button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
+/* 12-06：手機上第二排（例：庫存 4 項）平均分配寬度，不必左右滑 */
+@media (max-width:560px){.tabs .subnav button{flex:1 1 0;min-width:0;padding:7px 4px;font-size:14px;white-space:nowrap}}
 
 h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
@@ -373,7 +375,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612061606"></script>
+<script src="shop-core.js?v=202612061611"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
