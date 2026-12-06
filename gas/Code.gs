@@ -3346,7 +3346,7 @@ function sharePageHtml_(p, s, now) {
   const img0 = imgs[0] || "https://pianyi.tw/og.png?v=5";
   const desc1 = String(p.desc || "").replace(/\s+/g, " ").trim();
   const title = p.name + "｜赤貧軍團";
-  const mdesc = nt(eff) + (was ? "（原價 " + nt(was) + "）" : "") + "・" + (desc1 ? desc1.slice(0, 90) : (p.brand ? p.brand + " " : "") + p.name) + "｜7-11 取貨付款・七天鑑賞期";
+  const mdesc = nt(eff) + (was ? "（原價 " + nt(was) + "）" : "") + "・" + (desc1 ? desc1.slice(0, 90) : (p.brand ? p.brand + " " : "") + p.name) + "｜7-11 取貨付款・便宜治百病";
   const ship = p.cvsOk ? "7-11 取貨付款" + (cvsFee ? "・運費 " + nt(cvsFee) : "・免運") : (homeOn ? "黑貓宅配・貨到付款・運費 " + nt(homeFee) : "目前暫停宅配，請聯絡客服");
   const shipLd = rate => ({ "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: rate, currency: "TWD" },
     shippingDestination: { "@type": "DefinedRegion", addressCountry: "TW" },
@@ -3371,7 +3371,7 @@ function sharePageHtml_(p, s, now) {
     '<div class="pr"><b>' + nt(eff) + '</b>' + (was ? '<s>' + nt(was) + '</s>' : "") + (sale ? '<i>限時特價</i>' : "") + '</div>' +
     '<div class="av ' + av[2] + '">' + av[1] + '</div>' +
     (p.desc ? '<p class="ds">' + e(String(p.desc).trim()) + '</p>' : "") +
-    '<ul class="sv"><li>' + e(ship) + '</li><li><a href="../policy.html#return">七天鑑賞期</a></li></ul>' +
+    '<ul class="sv"><li>' + e(ship) + '</li></ul>' + // 12-06 使用者：不標鑑賞期（政策頁保留法定說明）
     '<a class="buy" href="' + go + '">' + (av[0] === "InStock" ? "前往賣場購買" : "到賣場查看") + '</a><a class="ln" href="' + LINE_CS + '" rel="noopener">LINE 客服</a></div></main>\n' +
     foot + '</body></html>\n';
 }

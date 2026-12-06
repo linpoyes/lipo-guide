@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://www.facebook.com; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://www.facebook.com https://connect.facebook.net; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net https://connect.facebook.net 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-+yhiB5aRS5Gb7ouS0U+/fLJY3/mEQBzRmg3/FkTbm0Y='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net https://www.facebook.com; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://www.facebook.com https://connect.facebook.net; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' https://static.line-scdn.net https://connect.facebook.net 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-zKliMLV5qCGXqjoOIgBRjkVK/wtgfQB1qV35wsGBcWs=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-JNaHQELVCVKciblv2pgnzywVqHTH1W6V0yOhYFV/nkQ='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612061156">
+<meta name="build" content="202612061606">
 <link rel="preconnect" href="https://flbeejzexavjescmonlr.supabase.co" crossorigin>
 <script>
 // 型錄快照一開頁就先抓（2026-12-03），跟圖片、程式並行；shop-core.js 的 loadCatalog() 會接著用這個結果（SB_SNAP 與 shop-core.js 一致）
@@ -25,11 +25,11 @@ if(/[?&]state=a_/.test(location.search)){location.replace("admin.html"+location.
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>赤貧軍團｜RC 遙控車玩車商城</title>
-<meta name="description" content="桃園 RC 遙控車店「赤貧軍團」網路賣場：遙控車、甩尾車、拖車、工程車與 RC 鋰電池。7-11 取貨付款、七天鑑賞期，便宜治百病。">
+<meta name="description" content="桃園 RC 遙控車店「赤貧軍團」網路賣場：遙控車、甩尾車、拖車、工程車與 RC 鋰電池。7-11 取貨付款，便宜治百病。">
 <link rel="canonical" href="https://pianyi.tw/shop.html">
 <meta property="og:url" content="https://pianyi.tw/shop.html">
 <meta property="og:title" content="赤貧軍團｜RC 玩車商城">
-<meta property="og:description" content="遙控車、甩尾車、拖車、工程車與 RC 鋰電池。7-11 取貨付款、七天鑑賞期。">
+<meta property="og:description" content="遙控車、甩尾車、拖車、工程車與 RC 鋰電池。7-11 取貨付款，便宜治百病。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="赤貧軍團">
 <meta property="og:image" content="https://pianyi.tw/shop-hero.jpg?v=1">
@@ -791,9 +791,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612061156"></script>
-<script src="shop-core.js?v=202612061156"></script>
-<script src="tw-zip.js?v=202612061156"></script>
+<script src="track.js?v=202612061606"></script>
+<script src="shop-core.js?v=202612061606"></script>
+<script src="tw-zip.js?v=202612061606"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1268,7 +1268,7 @@ function openProduct(id) {
       ${sb.length > 1 ? `<div class="swatches" role="group" aria-label="款式">${sb.map(q => `<button type="button" data-sib="${esc(q.id)}" aria-pressed="${q.id === p.id}" class="${q.stock === 0 && !isPre(q) ? "out" : ""}">${esc(optName(q))}</button>`).join("")}</div>` : ""}
       ${sale ? `<div class="salebar"><span>限時特價</span>${p.saleEnd ? `<span>剩 <b id="saleCd">${cdText(tpe(p.saleEnd) - Date.now())}</b></span>` : ""}</div>` : ""}
       <div class="price"><b>${money(ep)}</b>${(o => o > ep ? `<s>${money(o)}</s>` : "")(sale ? Math.max(p.price, p.listPrice) : p.listPrice)}<span class="hint">${esc(catName(p.category))}${p.stock > 0 ? `・庫存 ${p.stock}` : ""}</span></div>
-      <div class="sizeln"><b>${esc(sizeName(p))}</b><a class="appr" href="policy.html#return" target="_blank" rel="noopener">七天鑑賞期</a><span>${p.cvsOk ? `7-11 取貨${catalog.settings.shipFeeCvs ? " 運費 " + money(catalog.settings.shipFeeCvs) : "免運"}・一個包裹可放 ${p.cvsPer || 6} 件` : (homeOn() ? `限黑貓宅配・運費 ${money(catalog.settings.shipFee)}` : "目前暫停宅配")}</span></div>
+      <div class="sizeln"><b>${esc(sizeName(p))}</b><span>${p.cvsOk ? `7-11 取貨${catalog.settings.shipFeeCvs ? " 運費 " + money(catalog.settings.shipFeeCvs) : "免運"}・一個包裹可放 ${p.cvsPer || 6} 件` : (homeOn() ? `限黑貓宅配・運費 ${money(catalog.settings.shipFee)}` : "目前暫停宅配")}</span></div>
       ${p.tiers.length ? `<table class="tiers"><tr><th>多件優惠</th><th>每件</th></tr>
         <tr class="${u === ep ? "on" : ""}"><td>1 件</td><td>${money(ep)}</td></tr>
         ${p.tiers.map(t => `<tr class="${u === t.price && pQty >= t.qty ? "on" : ""}"><td>${t.qty} 件以上</td><td>${money(t.price)}　<span class="tierhint">${zhe(t.price, ep)}</span></td></tr>`).join("")}</table>` : ""}
