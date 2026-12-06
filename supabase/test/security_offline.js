@@ -218,9 +218,24 @@ const d = A("admin_posDay", {});
 check("日結彙總：現金淨額＝銷售－退款", d.sum.cashNet === 2500 + 0 + 400 + 1200 - 400 && d.sum.mobileNet === 5000 && d.sum.returns === 1, d.sum);
 r = A("admin_posClose", { float: 2000, counted: 2000 + d.sum.cashNet - 100 }); check("日結：應有＝零用金＋現金淨額、短 100", r.diff === -100 && r.expected === 2000 + d.sum.cashNet, r);
 r = A("admin_posSales", {}); check("當日銷售列表（含退貨單）", r.sales.length === 6 && r.sales.some(x => x.refOrder), r.sales.length);
+g.run(`upsert_("products", "id", { id: "pc3", name: "代售車", category: "car", price: "900", images: "[]", tiers: "[]", stock: "-1", active: "TRUE", supplier: "老闆", commission: "5", splitMode: "commission", costBy: "owner", cvsOk: "TRUE", cvsPer: "6", preorder: "FALSE" })`);
+r = A("admin_invList", {}); check("代售品不在庫存清單", !r.items.some(p => p.id === "pc3") && r.items.some(p => p.id === "pa1"), r.items.map(p => p.id));
+r = A("admin_invReceive", { lines: [{ id: "pc3", qty: 1 }] }); check("代售品不能點貨入庫", /代售商品不入庫存/.test(r.error || ""), r);
+r = A("admin_posSale", { lines: [{ id: "pc3", qty: 1 }], payMethod: "Mobile" }); check("代售品不能門市收銀", /代售商品不能在門市收銀/.test(r.error || ""), r);
+r = order(g, "0988000003", [{ id: "pc3", qty: 1 }]); check("代售品網路照常可以下單", r.ok === true, r);
 r = order(g, "0988000001", [{ id: "pb2", qty: 1 }]); check("網路下單照常（收銀上線後）", r.ok === true && /^CP/.test(r.orderNo), r);
 const pend = g.run(`myshipPending_().map(o => o.orderNo)`);
 check("賣貨便待取號：網路單在、門市單不在", pend.includes(r.orderNo) && !pend.some(n => /^P[SR]/.test(n)), pend);
+
+console.log("== LINE 登入保留購物車（12-06）");
+g = fresh();
+r = g.post({ action: "cartStash", items: [{ id: "pa1", qty: 2 }, { id: "../x", qty: 1 }, { id: "pb2", qty: 500 }] });
+check("暫存購物車回 24 碼暫存碼、只收合法品項", /^[0-9a-f]{24}$/.test(r.k || ""), r);
+let rs = g.post({ action: "cartStash", op: "get", k: r.k });
+check("讀回購物車（不合法品項已丟掉）", rs.items.length === 1 && rs.items[0].id === "pa1" && rs.items[0].qty === 2, rs);
+rs = g.post({ action: "cartStash", op: "get", k: r.k }); check("讀一次就刪", rs.items.length === 0, rs);
+rs = g.post({ action: "cartStash", op: "get", k: "zz" }); check("暫存碼格式錯被擋", rs.ok === false, rs);
+rs = g.post({ action: "cartStash", items: [] }); check("空購物車不暫存", rs.ok === false, rs);
 
 console.log("== 正常流程沒被影響");
 g = fresh();

@@ -175,6 +175,7 @@ function doPost0_(e) {
     }
     if (a === "login") { const r = login_(req.user, req.pass); audit_({ user: String(req.user || "").normalize("NFKC").trim(), role: r.role || "" }, r.ok ? "login" : "loginFail", req, null); return out_(r); }
     if (a === "track") return out_(track_(req));
+    if (a === "cartStash") return out_(cartStash_(req)); // 12-06：LINE 登入跨瀏覽器保留購物車
     if (a === "lineLogin") return out_(lineLoginPost_(req));
     if (a === "liffLogin") return out_(liffLogin_(req));
     if (a && a.indexOf("admin_") === 0) {
@@ -252,6 +253,8 @@ function purchaseArrive_(productId, qty) {
     upsert_("purchases", "id", { id: String(x.id), arrivals: JSON.stringify(arr), updatedAt: new Date().toISOString() }); });
   return n;
 }
+// 代售品（有貨主＋銷售抽成）：12-06 使用者「庫存跟門市都不會是代銷的商品」→ 庫存、點貨、盤點、店內條碼、收銀一律排除
+const isConsign_ = p => !!(p && String(p.supplier || "").trim() && String(p.splitMode) === "commission");
 const stLines_ = lines => { const m = {}; (lines || []).forEach(l => { const id = String(l && l.id || ""), c = Math.floor(Number(l && l.counted));
   if (/^p[0-9a-z]{1,20}$/.test(id) && c >= 0 && c <= 99999) m[id] = c; }); return Object.keys(m).slice(0, 2000).map(id => ({ id: id, counted: m[id] })); };
 // 收銀當日彙總：現金淨額（銷售－退款）、行動支付淨額、筆數（不含退貨單）
@@ -260,6 +263,24 @@ function posSum_(d) {
   const net = m => L.filter(o => String(o.payMethod) === m).reduce((a, o) => a + (Number(o.total) || 0), 0);
   const ret = L.filter(o => String(o.refOrder));
   return { cashNet: net("Cash"), mobileNet: net("Mobile"), count: L.length - ret.length, returns: ret.length, refund: -ret.reduce((a, o) => a + (Number(o.total) || 0), 0), total: L.reduce((a, o) => a + (Number(o.total) || 0), 0) };
+}
+// LINE 登入跨瀏覽器保留購物車（2026-12-06）：在 FB／Safari 按 LINE 登入，回來常開在另一個瀏覽器 → 購物車不見、客人放棄。
+// 登入前把購物車（只有商品編號與數量，不含姓名電話）暫存 30 分鐘，暫存碼帶在 OAuth state 裡；回來後讀一次就刪。
+function cartStash_(req) {
+  const c = CACHE_();
+  if (req.op === "get") {
+    const k = String(req.k || ""); if (!/^[0-9a-f]{24}$/.test(k)) return { ok: false, error: "bad" };
+    const v = c.get("cst:" + k); if (!v) return { ok: true, items: [] };
+    c.remove("cst:" + k); return { ok: true, items: json_(v, []) };
+  }
+  const n = Number(c.get("cst:all") || 0); if (n > 600) return { ok: false, error: "busy" }; // 全站 10 分鐘上限
+  c.put("cst:all", String(n + 1), 600);
+  const items = (Array.isArray(req.items) ? req.items : []).slice(0, 50).map(l => ({ id: String(l && l.id || ""), qty: Math.floor(Number(l && l.qty)) }))
+    .filter(l => /^p[0-9a-z]{1,20}$/.test(l.id) && l.qty >= 1 && l.qty <= 99);
+  if (!items.length) return { ok: false, error: "empty" };
+  const k = Utilities.getUuid().replace(/-/g, "").slice(0, 24);
+  c.put("cst:" + k, JSON.stringify(items), 1800);
+  return { ok: true, k: k };
 }
 function stocktake_(x) { return { id: String(x.id), at: String(x.at), status: String(x.status), scope: String(x.scope || ""), user: String(x.user || ""), note: String(x.note || ""),
   lines: json_(x.lines, []), doneAt: String(x.doneAt || ""), doneBy: String(x.doneBy || "") }; }
@@ -1055,11 +1076,11 @@ const ADMIN = {
   },
   admin_deleteProduct: r => { remove_("products", "id", r.id); },
   // ── 庫存系統（2026-12-06）──
-  admin_invList: () => ({ items: rows_("products").map(product_).map(p => ({ id: p.id, name: p.name, barcode: p.barcode, stock: p.stock, price: p.price, category: p.category,
+  admin_invList: () => ({ items: rows_("products").map(product_).filter(p => !isConsign_(p)).map(p => ({ id: p.id, name: p.name, barcode: p.barcode, stock: p.stock, price: p.price, category: p.category,
     image: (p.images || [])[0] || "", active: p.active, storeOnly: p.storeOnly, supplier: p.supplier, group: p.group, groupLabel: p.groupLabel, preorder: p.preorder })) }),
   admin_invLookup: r => {
     const c = barcodeClean_(r.code); if (!c) return { found: false };
-    const rows = rows_("products"), hit = rows.find(x => String(x.barcode || "").trim() === c) || rows.find(x => String(x.id) === c.toLowerCase());
+    const rows = rows_("products").filter(x => !isConsign_(x)), hit = rows.find(x => String(x.barcode || "").trim() === c) || rows.find(x => String(x.id) === c.toLowerCase());
     return hit ? { found: true, item: (p => ({ id: p.id, name: p.name, barcode: p.barcode, stock: p.stock, price: p.price, image: (p.images || [])[0] || "", active: p.active, storeOnly: p.storeOnly }))(product_(hit)) } : { found: false, code: c };
   },
   admin_barcodeSet: r => {
@@ -1075,7 +1096,7 @@ const ADMIN = {
       const rows = rows_("products"), ids = new Set((r.ids || []).map(String));
       let n = rows.reduce((m, x) => { const b = String(x.barcode || ""); return /^20\d{11}$/.test(b) ? Math.max(m, Number(b.slice(2, 12))) : m; }, 0);
       const out = {};
-      rows.filter(x => ids.has(String(x.id)) && !String(x.barcode || "").trim()).forEach(x => { n++; const b = ean13_("20" + String(n).padStart(10, "0")); setCell_("products", x, "barcode", b); out[x.id] = b; });
+      rows.filter(x => ids.has(String(x.id)) && !String(x.barcode || "").trim() && !isConsign_(x)).forEach(x => { n++; const b = ean13_("20" + String(n).padStart(10, "0")); setCell_("products", x, "barcode", b); out[x.id] = b; });
       return { assigned: out };
     } finally { lock.releaseLock(); }
   },
@@ -1093,6 +1114,7 @@ const ADMIN = {
       const rows = rowsBy_("products", "id", Object.keys(qty));
       Object.keys(qty).forEach(id => {
         const row = rows.find(x => String(x.id) === id); if (!row) throw new Error("找不到商品 " + id);
+        if (isConsign_(row)) throw new Error("代售商品不入庫存：" + String(row.name).replace(/\s*[｜|]\s*/g, " "));
         const was = row.stock === "" ? -1 : Number(row.stock), nv = (was < 0 ? 0 : was) + qty[id];
         setCell_("products", row, "stock", String(nv));
         L.push({ productId: id, name: String(row.name), delta: qty[id], after: nv, type: "進貨", ref: ref, note: (was < 0 ? "首次入庫（原為不限量）" : "") + (note ? (was < 0 ? "・" : "") + note : ""), user: r.me.user });
@@ -1132,7 +1154,7 @@ const ADMIN = {
       const lines = r.lines ? stLines_(r.lines) : json_(x.lines, []);
       const rows = rowsBy_("products", "id", lines.map(l => l.id)), L = [];
       lines.forEach(l => {
-        const row = rows.find(p => String(p.id) === l.id); if (!row) { l.missing = true; return; }
+        const row = rows.find(p => String(p.id) === l.id); if (!row || isConsign_(row)) { l.missing = true; return; }
         const sys = row.stock === "" ? -1 : Number(row.stock); l.sys = sys; l.diff = sys < 0 ? null : l.counted - sys; l.name = String(row.name);
         if (sys !== l.counted) { setCell_("products", row, "stock", String(l.counted));
           L.push({ productId: l.id, name: String(row.name), delta: sys < 0 ? "" : l.counted - sys, after: l.counted, type: "盤點", ref: id, note: sys < 0 ? "盤點建立庫存（原為不限量）" : "", user: r.me.user }); }
@@ -1160,6 +1182,7 @@ const ADMIN = {
       ids.forEach(id => {
         const row = rows.find(x => String(x.id) === id); if (!row) throw new Error("找不到商品 " + id);
         const p = product_(row), q = want[id];
+        if (isConsign_(p)) throw new Error("代售商品不能在門市收銀：" + p.name.replace(/\s*[｜|]\s*/g, " "));
         if (p.stock >= 0 && q > p.stock) short.push(p.name.replace(/\s*[｜|]\s*/g, " ") + "（剩 " + p.stock + "）");
         const auto = unitPrice_(p, q), u = price[id] !== undefined ? price[id] : auto;
         lines.push(Object.assign({ id: p.id, name: p.name, qty: q, retail: Number(p.price) || 0, price: effPrice_(p), unit: u, total: u * q, supplier: p.supplier, commission: p.commission, cost: p.cost, splitMode: p.splitMode, costBy: p.costBy, _stock: p.stock, _row: row },
@@ -2001,7 +2024,7 @@ function dashboard_(r) {
   const pv = {}; const bump = (id, k, v) => { if (!id) return; const x = pv[id] || (pv[id] = { id: id, views: 0, carts: 0, sold: 0, rev: 0 }); x[k] += v; };
   cur.forEach(e => { if (e.type === "product") bump(e.pid, "views", 1); if (e.type === "cart") bump(e.pid, "carts", Number(e.n) || 1); });
   oCur.forEach(o => o.items.forEach(i => { bump(String(i.id), "sold", Number(i.qty) || 0); bump(String(i.id), "rev", Number(i.total) || 0); }));
-  const products = Object.keys(pv).map(k => Object.assign(pv[k], { id: k, name: prodName[k] || k })).sort((a, b) => b.views + b.sold * 5 - (a.views + a.sold * 5)).slice(0, 10);
+  const products = Object.keys(pv).map(k => Object.assign(pv[k], { id: k, name: prodName[k] || k })).sort((a, b) => b.views + b.sold * 5 - (a.views + a.sold * 5)).slice(0, 60); // 12-06：前台可依瀏覽／售出／營收／加購率排序，多給一些
   // 搜尋關鍵字＋搜不到的字（找貨源的線索）
   const sq = {}, zero = {};
   // 熱門搜尋只算像關鍵字的：去掉公式／網址／程式符號與超長字串（12-01 弱掃測試的 =importxml 出現在熱門搜尋）
