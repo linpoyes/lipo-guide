@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-DhoXIb0R41OW5T4u+uoxaTTC6dIbx/dEQr8ovj5Rjig='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-l1VnIiMuVyLBF6JCoNXk8TEyyP6BKMbEh8Rq+nfvzTU='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612061636">
+<meta name="build" content="202612061643">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -384,7 +384,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612061636"></script>
+<script src="shop-core.js?v=202612061643"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -474,7 +474,7 @@ function drawApp() {
   if (!myTabs().includes(tab)) tab = myTabs()[0];
   const gs = GROUPS.map(g => [g[0], g[1], g[2].filter(t => myTabs().includes(t))]).filter(g => g[2].length), cg = gs.find(g => g[2].includes(tab)) || gs[0];
   $("app").innerHTML = `<header class="top"><div class="wrap"><img src="badge.png?v=1" alt=""><b>赤貧軍團</b><span>${esc(data.me ? data.me.user : "")}・${ROLE_NAME[role()]}</span>
-      <a href="shop.html" target="_blank" rel="noopener">賣場</a><button id="outBtn">登出</button></div></header>
+      <a href="shop.html" ${APP_SHELL ? "" : 'target="_blank" rel="noopener"'}>賣場</a><button id="outBtn">登出</button></div></header>
     <nav class="tabs"><div class="wrap">
       ${gs.map(([k, n, ts]) => `<button data-tab="${ts.includes(tab) ? tab : ts[0]}" aria-pressed="${cg[0] === k}">${n}</button>`).join("")}</div>
       ${cg[2].length > 1 ? `<div class="wrap subnav">${cg[2].map(t => `<button data-tab="${t}" aria-pressed="${tab === t}">${TABS.find(x => x[0] === t)[1]}</button>`).join("")}</div>` : ""}</nav>
@@ -2524,7 +2524,9 @@ async function openFromHash() {
    LINE Login 的 Callback 只登記賣場網址，state 用 a_ 開頭，賣場頁會把 ?code&state 轉回這裡；state 自己比對防偽造。 */
 // 加入主畫面（獨立 App 模式）：LINE 驗證完會回到 Safari，跟主畫面 App 不共用登入資料（12-01 使用者：加入桌面沒辦法登入 LINE）
 // → 交接模式：state 帶交接碼＋nonce＋邀請碼，Safari 那邊完成驗證後把登入交給伺服器暫存，主畫面 App 輪詢取回
-const STANDALONE = !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
+// iOS App（ChipinApp）也走交接模式：App 內按 LINE 登入會開 Safari 驗證，回 App 輸入確認碼（12-06）
+const APP_SHELL = /ChipinApp\//.test(navigator.userAgent);
+const STANDALONE = !!(APP_SHELL || navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
 function adminLineGo(invite) {
   const rnd = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
   if (STANDALONE) {
