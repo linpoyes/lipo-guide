@@ -3379,6 +3379,7 @@ function sharePageHtml_(p, s, now) {
 function sharePage_(id) {
   const gh = PROPS_().getProperty("GH_TOKEN"); if (!gh) return "";
   const p = rows_("products").map(product_).find(x => x.id === id); if (!p) return "";
+  if (p.storeOnly) p.active = false; // 門市限定（12-06）：分享頁一律當已下架（noindex、不顯示價格），不公開
   const html = sharePageHtml_(p, getSettings_(), Date.now()), url = "https://pianyi.tw/p/" + id + ".html";
   const path = "p/" + id + ".html", api = "https://api.github.com/repos/" + GH_REPO + "/contents/" + path, hd = { Authorization: "Bearer " + gh, Accept: "application/vnd.github+json" };
   const cur = UF_.fetch(api, { headers: hd, muteHttpExceptions: true }); let sha = "";
