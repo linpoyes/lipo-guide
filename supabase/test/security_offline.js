@@ -19,7 +19,7 @@ function fresh(extraProps) {
   ]);
   put("codes", [{ code: "WELCOME50", type: "amount", value: 50, minSpend: 0, limit: 0, used: 0, active: "TRUE", member: "TRUE" }]);
   put("settings", [["ordersOpen", "TRUE"], ["requireLine", "FALSE"], ["shipFeeCvs", "38"], ["homeOn", "FALSE"], ["welcomeCode", "WELCOME50"], ["logiOn", "FALSE"], ["logiStage", "FALSE"]].map(([key, value]) => ({ key, value })));
-  ["orders", "videos", "traffic", "members", "audit", "logilog", "restock", "carts", "reviews", "pushes", "expenses", "purchases", "linestats", "fbstats", "fbposts", "invmoves", "stocktakes"].forEach(k => put(k, []));
+  ["orders", "videos", "traffic", "members", "audit", "logilog", "restock", "carts", "reviews", "pushes", "expenses", "purchases", "linestats", "fbstats", "fbposts", "invmoves", "stocktakes", "posdays"].forEach(k => put(k, []));
   return g;
 }
 const order = (g, phone, items, extra) => g.post(Object.assign({ action: "order", clientId: "c" + Math.random(), items: items || [{ id: "pb2", qty: 1 }],
@@ -186,6 +186,41 @@ const cat = g.post({ action: "catalog" });
 check("門市限定不出現在賣場", !(cat.products || []).some(p => p.id === "pb2") && !(cat.products || []).some(p => "barcode" in p), (cat.products || []).map(p => p.id));
 r = order(g, "0977000002", [{ id: "pb2", qty: 1 }]); check("門市限定網路不能下單", r.ok === false && /下架/.test(r.error), r);
 r = A("admin_invList", {}); check("後台庫存清單看得到門市限定與條碼", r.items.some(p => p.id === "pb2" && p.storeOnly && p.barcode), r.items);
+
+console.log("== 門市收銀（12-06）");
+g = fresh();
+const so = id => g.run(`rows_("products").find(x => x.id === "${id}").stock`);
+r = A("admin_posSale", { lines: [{ id: "pa1", qty: 2 }, { id: "pb2", qty: 1 }], payMethod: "Cash", cashIn: 3000, clientId: "pos1" });
+check("現金結帳：總額與找零", r.total === 2500 && r.change === 500 && /^PS/.test(r.orderNo), r);
+const so1 = g.run(`rows_("orders").find(x => x.orderNo === "${r.orderNo}")`);
+check("門市單＝已完成、已付款、channel pos、物流成本 0", so1.status === "已完成" && so1.payStatus === "paid" && so1.channel === "pos" && g.run(`logiCostOf_(rows_("orders").find(x => x.orderNo === "${r.orderNo}"))`) === 0, so1);
+check("門市銷售扣庫存並記異動", String(so("pa1")) === "1" && g.run(`rows_("invmoves")`).some(m => m.type === "門市銷售" && m.ref === r.orderNo), so("pa1"));
+check("品項快照代售欄位（報表抽成用）", JSON.parse(so1.items).every(i => "supplier" in i && "commission" in i && "retail" in i), so1.items);
+const r2 = A("admin_posSale", { lines: [{ id: "pa1", qty: 2 }], payMethod: "Cash", cashIn: 3000, clientId: "pos1" });
+check("同一個 clientId 重送不重複結帳", r2.dup && r2.orderNo === r.orderNo && String(so("pa1")) === "1", r2);
+r = A("admin_posSale", { lines: [{ id: "pa1", qty: 5 }], payMethod: "Mobile" }); check("庫存不足先擋（要確認才賣）", r.needForce && /庫存不足/.test(r.error), r);
+r = A("admin_posSale", { lines: [{ id: "pa1", qty: 5 }], payMethod: "Mobile", force: true }); check("確認後仍可賣出、庫存最少到 0", r.total === 5000 && String(so("pa1")) === "0", [r, so("pa1")]);
+r = A("admin_posSale", { lines: [{ id: "pb2", qty: 1 }], payMethod: "Cash", cashIn: 100 }); check("收現不足被擋", /收現金額不足/.test(r.error || ""), r);
+r = A("admin_posSale", { lines: [{ id: "pb2", qty: 2 }], payMethod: "Cash", cashIn: 1000, discount: 99999 }); check("折扣最多到 0 元", r.total === 0, r);
+r = A("admin_posSale", { lines: [{ id: "pb2", qty: 1, price: 450 }], payMethod: "Cash", cashIn: 500, discount: 50 }); check("可改單價、整單折扣", r.total === 400 && r.change === 100, r);
+const saleNo = r.orderNo;
+r = A("admin_posSale", { lines: [], payMethod: "Cash" }); check("空的結帳被擋", /沒有商品/.test(r.error || ""), r);
+r = A("admin_posSale", { lines: [{ id: "pb2", qty: 1 }] }); check("沒選付款方式被擋", /付款方式/.test(r.error || ""), r);
+r = A("admin_posSale", { lines: [{ id: "pb2", qty: 3 }, { id: "pa1", qty: 0 }], payMethod: "Cash", cashIn: 1500, discount: 300, clientId: "pos9" });
+const big = r.orderNo; g.run(`setCell_("products", rows_("products").find(x => x.id === "pa1"), "stock", "3")`);
+r = A("admin_posReturn", { orderNo: big, lines: [{ id: "pb2", qty: 1 }], payMethod: "Cash" });
+check("部分退貨：退款扣掉分攤的折扣", r.refund === 400 && /^PR/.test(r.orderNo), r);
+r = A("admin_posReturn", { orderNo: big, lines: [{ id: "pb2", qty: 3 }] }); check("不能退超過剩下數量", /最多可退 2/.test(r.error || ""), r);
+r = A("admin_posReturn", { orderNo: r.orderNo || "PRx", lines: [{ id: "pb2", qty: 1 }] }); check("退貨單不能再退", /門市銷售單/.test(r.error || ""), r);
+g.run(`upsert_("orders", "orderNo", { orderNo: "CPWEB1", items: "[]", status: "已完成", payStatus: "paid" })`);
+r = A("admin_posReturn", { orderNo: "CPWEB1", lines: [{ id: "pb2", qty: 1 }] }); check("網路訂單不能用門市退貨", /門市銷售單/.test(r.error || ""), r);
+const d = A("admin_posDay", {});
+check("日結彙總：現金淨額＝銷售－退款", d.sum.cashNet === 2500 + 0 + 400 + 1200 - 400 && d.sum.mobileNet === 5000 && d.sum.returns === 1, d.sum);
+r = A("admin_posClose", { float: 2000, counted: 2000 + d.sum.cashNet - 100 }); check("日結：應有＝零用金＋現金淨額、短 100", r.diff === -100 && r.expected === 2000 + d.sum.cashNet, r);
+r = A("admin_posSales", {}); check("當日銷售列表（含退貨單）", r.sales.length === 6 && r.sales.some(x => x.refOrder), r.sales.length);
+r = order(g, "0988000001", [{ id: "pb2", qty: 1 }]); check("網路下單照常（收銀上線後）", r.ok === true && /^CP/.test(r.orderNo), r);
+const pend = g.run(`myshipPending_().map(o => o.orderNo)`);
+check("賣貨便待取號：網路單在、門市單不在", pend.includes(r.orderNo) && !pend.some(n => /^P[SR]/.test(n)), pend);
 
 console.log("== 正常流程沒被影響");
 g = fresh();

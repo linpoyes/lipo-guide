@@ -4,7 +4,7 @@
 U=https://flbeejzexavjescmonlr.supabase.co; PK=sb_publishable_pbrbuuIN3voI3yRkV-Ixhg_vuzsM5nR
 H=(-H "apikey: $PK" -H "Authorization: Bearer $PK")
 bad=0; ok(){ printf "%-46s %s\n" "$1" "$2"; }
-for t in products videos codes orders settings traffic linestats fbstats fbposts members expenses purchases logilog audit restock carts reviews pushes invmoves stocktakes shop_products; do
+for t in products videos codes orders settings traffic linestats fbstats fbposts members expenses purchases logilog audit restock carts reviews pushes invmoves stocktakes posdays shop_products; do
   c=$(curl -s -o /tmp/.rp -w "%{http_code}" $H "$U/rest/v1/$t?select=*&limit=1"); b=$(head -c 60 /tmp/.rp)
   if [ "$c" = 200 ] && [ "$b" != "[]" ]; then bad=$((bad+1)); ok "讀 $t" "✗ $c $b"; else ok "讀 $t" "擋 $c"; fi
   c=$(curl -s -o /dev/null -w "%{http_code}" $H -H "Content-Type: application/json" -X POST -d '{}' "$U/rest/v1/$t"); [[ "$c" = 2* ]] && { bad=$((bad+1)); ok "寫 $t" "✗ $c"; } || ok "寫 $t" "擋 $c"

@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-UsupF6OYZUol1YXCA8cYBRo0DGGJbXduzkD939cJchQ='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-fFkV/+u9DT+xmpHGrMWPhDRcWCzDNNIbpUlao0nxKyE='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612061140">
+<meta name="build" content="202612061156">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -340,6 +340,17 @@ details.fold[open] summary i{color:var(--faint)}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.mh b{font-size:17px}
 .cambox{width:100%;min-height:240px;border-radius:12px;overflow:hidden;background:#000}.cambox video{width:100%!important;display:block}
 .camlog{max-height:120px;overflow:auto;font-size:13px;color:var(--dim)}.pklist{margin-top:10px;max-height:60vh;overflow:auto}
+/* 收銀（12-06） */
+.pprice{align-self:flex-start;margin-top:3px;border:1.5px dashed var(--line);background:var(--card);color:var(--red);font-weight:900;font-size:15px;border-radius:8px;padding:2px 10px}
+.ps{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;font-size:15px}.ps b{font-size:17px}.ps.big b{font-size:26px;color:var(--red)}.ps.big span{font-weight:800}
+.seg{display:flex;gap:6px;margin:12px 0}.seg button{flex:1;height:48px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-weight:800;font-size:16px}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.bigin{font-size:22px!important;height:52px;font-weight:800}
+.quick{display:flex;flex-wrap:wrap;gap:6px}.quick button{flex:1;min-width:64px;height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font-weight:800;font-size:16px}
+.chg{margin:12px 0 4px;font-size:18px;text-align:right;min-height:30px}.chg b{font-size:30px;color:var(--ok)}.chg .short{color:var(--bad);font-weight:800}
+.posgo{height:56px;font-size:19px}.posok .ps.big b{color:var(--ok)}
+.dpick{font-size:16px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--card);color:var(--text)}
+#pdDiff .up{color:var(--ok)}#pdDiff .down{color:var(--bad)}
 .trk{display:flex;gap:8px}.trk input{flex:1;min-width:0;font-size:16px}.trk .btn{flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{border:1.5px solid var(--line);background:var(--card);color:var(--dim);border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px}
@@ -362,22 +373,22 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612061140"></script>
+<script src="shop-core.js?v=202612061156"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
 let token = lsGet("cp-admin", "") || "";
 // 分級權限：分頁依角色顯示（後端也會擋，這裡只是不顯示用不到的）
-const TABS = [["dash", "儀表板"], ["orders", "訂單"], ["products", "商品"], ["videos", "影片"], ["stock", "庫存與條碼"], ["recv", "點貨入庫"], ["count", "盤點"], ["moves", "異動紀錄"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["report", "報表"], ["audit", "紀錄"], ["settings", "設定"]];
+const TABS = [["dash", "儀表板"], ["orders", "訂單"], ["products", "商品"], ["videos", "影片"], ["stock", "庫存與條碼"], ["recv", "點貨入庫"], ["count", "盤點"], ["moves", "異動紀錄"], ["pos", "收銀"], ["possales", "銷售紀錄"], ["posday", "日結"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["report", "報表"], ["audit", "紀錄"], ["settings", "設定"]];
 // 2026-11-30 使用者：「太多選項」→ 上排只留 6 組；同組的分頁在下面一排切換（只有一項就不顯示）；操作紀錄收進「設定」
-const GROUPS = [["dash", "儀表板", ["dash"]], ["orders", "訂單", ["orders"]], ["prod", "商品", ["products", "videos"]], ["inv", "庫存", ["stock", "recv", "count", "moves"]], ["mkt", "行銷", ["codes", "push"]], ["report", "報表", ["report"]], ["settings", "設定", ["settings"]]];
+const GROUPS = [["dash", "儀表板", ["dash"]], ["orders", "訂單", ["orders"]], ["prod", "商品", ["products", "videos"]], ["pos", "門市", ["pos", "possales", "posday"]], ["inv", "庫存", ["stock", "recv", "count", "moves"]], ["mkt", "行銷", ["codes", "push"]], ["report", "報表", ["report"]], ["settings", "設定", ["settings"]]];
 const groupOf = t => GROUPS.find(g => g[2].includes(t)) || GROUPS[GROUPS.length - 1];
 const ROLE_NAME = {owner: "超級管理員", staff: "營運", shipper: "出貨", viewer: "報表", custom: "自訂", customer: "顧客", system: "系統"};
 const role = () => (data && data.me && data.me.role) || "owner";
 // 權限（後端 PERMS 為準）：超級管理員全部；其他帳號看 data.me.perms
 const has = p => role() === "owner" || ((data && data.me && data.me.perms) || []).includes(p);
-const TAB_PERM = {dash: "dash", orders: "orders", products: "products", videos: "videos", codes: "codes", push: "push", report: "report", stock: "inventory", recv: "inventory", count: "stocktake", moves: "inventory"};
+const TAB_PERM = {dash: "dash", orders: "orders", products: "products", videos: "videos", codes: "codes", push: "push", report: "report", stock: "inventory", recv: "inventory", count: "stocktake", moves: "inventory", pos: "pos", possales: "pos", posday: "pos"};
 const myTabs = () => TABS.map(t => t[0]).filter(k => k === "audit" ? role() === "owner" : !TAB_PERM[k] || has(TAB_PERM[k]));
 let data = null, orders = null, unclaimed = [], tab = sessionStorage.getItem("cp-tab") || "dash", orderFilter = "新訂單";
 const STATUSES = ["新訂單", "已確認", "已出貨", "已完成", "已取消"];
@@ -461,7 +472,7 @@ function drawApp() {
   $("outBtn").onclick = logout;
   const gp = document.querySelector("[data-gopw]"); if (gp) gp.onclick = () => { tab = "settings"; sessionStorage.setItem("cp-tab", tab); drawApp(); };
   document.querySelector(".tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; sessionStorage.setItem("cp-tab", tab); drawApp(); } };
-  ({audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, stock: drawStock, recv: drawRecv, count: drawCount, moves: drawMoves, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
+  ({audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, stock: drawStock, recv: drawRecv, count: drawCount, moves: drawMoves, pos: drawPos, possales: drawPosSales, posday: drawPosDay, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
 }
 
 
@@ -603,13 +614,14 @@ async function drawOrders() {
   const today = new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"});
   const valid = orders.filter(o => o.status !== "已取消");
   const todayOrders = valid.filter(o => o.createdAt.startsWith(today));
-  const list = orderFilter === "全部" ? orders : orders.filter(o => o.status === orderFilter);
+  const web = orders.filter(o => o.channel !== "pos"); // 門市收銀的單在「門市」分頁看
+  const list = orderFilter === "全部" ? web : web.filter(o => o.status === orderFilter);
   main.innerHTML = `<h2>訂單 <button class="btn ghost" id="reload">重新整理</button></h2>
     <div class="stats"><div><small>待處理</small><b>${orders.filter(o => o.status === "新訂單").length}</b></div>
       <div><small>今日訂單</small><b>${todayOrders.length}</b></div><div><small>今日營業額</small><b>${money(todayOrders.reduce((s, o) => s + o.total, 0))}</b></div></div>
     ${(() => { const pend = orders.filter(o => (o.status === "新訂單" || o.status === "已確認") && o.payStatus === "paid" && (o.shipments || []).length); return has("ship") && pend.length ?
       `<div class="card shipq"><div><b>待寄件 ${pend.length} 筆</b><small>${pend.reduce((a, o) => a + o.shipments.length, 0)} 件寄件單已建立，可一次列印</small></div><button class="btn ink" data-pall>批次列印託運單</button></div>` : ""; })()}
-    <div class="filters">${["新訂單", "已確認", "已出貨", "已完成", "已取消", "全部"].map(s => `<button data-f="${s}" aria-pressed="${orderFilter === s}">${s} ${s === "全部" ? orders.length : orders.filter(o => o.status === s).length}</button>`).join("")}</div>
+    <div class="filters">${["新訂單", "已確認", "已出貨", "已完成", "已取消", "全部"].map(s => `<button data-f="${s}" aria-pressed="${orderFilter === s}">${s} ${s === "全部" ? web.length : web.filter(o => o.status === s).length}</button>`).join("")}</div>
     <div class="list">${list.length ? list.map(o => `<button class="row" data-o="${esc(o.orderNo)}">
       <div class="info"><b>${esc(o.name)}　${esc(o.phone)}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
       <div class="right"><b>${money(o.total)}</b><br><span class="pill ${o.status === "新訂單" ? "new" : o.status === "已取消" ? "off" : "on"}">${esc(o.status)}</span></div></button>`).join("") : '<div class="empty">尚無訂單</div>'}</div>`;
@@ -1343,6 +1355,23 @@ function capitalCard() {
     ${cap ? `<div class="capnum"><div><small>投入</small><b>${money(cap)}</b></div><div><small>累計我方分潤</small><b>${money(earned)}</b></div><div><small>已回收成本</small><b>${money(stock)}</b></div></div>
       <div class="tierbar"><i style="width:${pct}%"></i></div><div class="note">回本進度 ${pct}%（累計分潤＋已售出商品回收的成本 ÷ 初始資金，全部期間）</div>` : '<div class="note">尚未設定初始資金</div>'}</div>`;
 }
+// 活動折扣明細：[項目, 使用筆數, 折扣金額]；入會禮（設定的 welcomeCode）排在折扣碼第一個
+function discRows(L) {
+  const wc = String((data.settings || {}).welcomeCode || "").toUpperCase(), out = [];
+  const add = (label, k) => { const v = L.reduce((a, l) => a + (l[k] || 0), 0); if (v) out.push([label, new Set(L.filter(l => l[k]).map(l => l.orderNo)).size, v]); };
+  add("限時特價", "dSale"); add("多件優惠", "dTier"); add("套組優惠", "dBundle");
+  [...new Set(L.filter(l => l.dCode).map(l => l.code))].sort((a, b) => (b.toUpperCase() === wc) - (a.toUpperCase() === wc)).forEach(c => {
+    const LL = L.filter(l => l.code === c && l.dCode), v = LL.reduce((a, l) => a + l.dCode, 0);
+    if (v) out.push([c.toUpperCase() === wc ? `入會禮（${c}）` : `折扣碼 ${c}`, new Set(LL.map(l => l.orderNo)).size, v]); });
+  add("會員積分折抵", "dPoints"); add("門市折扣", "dPos"); add("門市改價", "dManual");
+  return out;
+}
+function discCard(L) {
+  const rows = discRows(L), tot = rows.reduce((a, r) => a + r[2], 0);
+  return `<h2>活動折扣明細</h2><div class="card"><div class="tscroll"><table class="otable rt"><tr><th>項目</th><th>使用筆數</th><th>折扣金額</th></tr>
+    ${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${r[1]} 筆</td><td>${r[2] < 0 ? "+" + money(-r[2]) : "−" + money(r[2])}</td></tr>`).join("")}
+    ${rows.length ? `<tr class="tot"><td>合計</td><td></td><td>−${money(tot)}</td></tr>` : '<tr><td colspan="3" class="note">此期間沒有活動折扣</td></tr>'}</table></div></div>`;
+}
 function rptCompute() {
   const [from, to] = rptRange();
   const inRange = o => o.status !== "已取消" && o.createdAt.slice(0, 10) >= from && o.createdAt.slice(0, 10) <= to;
@@ -1357,10 +1386,14 @@ function rptCompute() {
       const ship = Math.round((o.shipping || 0) * sh), pf = Math.round((o.payFee || 0) * sh), logi = Math.round((o.logiCost || 0) * sh);
       // 零售價：下單時快照（12-02 起）；舊訂單用目前商品售價，查不到就用成交單價
       const retail = Number(i.retail) || Number((data.products.find(p => p.id === i.id) || {}).price) || Number(i.price) || i.unit;
+      // 活動折扣拆項（12-06 使用者：報表要看得到入會禮 $50 等活動折了多少）：特價＝零售−特價、多件優惠＝特價−成交單價（收銀手動改價另列）、套組／折扣碼／積分依比例分攤；門市單的整單折扣列「門市折扣」
+      const price = Number(i.price) || i.unit, pos = o.channel === "pos", csh = Math.round((o.codeDiscount || 0) * sh);
+      const dk = {dSale: Math.max(0, retail - price) * i.qty, dTier: i.manual ? 0 : Math.max(0, price - i.unit) * i.qty, dManual: i.manual ? (price - i.unit) * i.qty : 0,
+        dBundle: Math.round((o.bundleDiscount || 0) * sh), dCode: pos ? 0 : csh, dPos: pos ? csh : 0, dPoints: Math.round((o.pointsUsed || 0) * sh), code: pos ? "" : String(o.code || ""), channel: o.channel || ""};
       lines.push({date: o.createdAt.slice(0, 10), orderNo: o.orderNo, status: o.status, paid: o.payStatus === "paid", name: i.name, qty: i.qty, unit: i.unit, pid: i.id || "",
         retailAmt: retail * i.qty, promo: Math.max(0, retail * i.qty - i.total) + disc,
         gross: i.total, disc, net, ship, sale: net + ship, pf, logi, other: 0, supplier: i.supplier || "", rate: i.supplier ? Number(i.commission) || 0 : 100,
-        cogs: Math.round((Number(i.cost) || 0) * i.qty), mode: i.splitMode === "commission" ? "commission" : "profit", costBy: i.costBy === "owner" ? "owner" : "us"});
+        cogs: Math.round((Number(i.cost) || 0) * i.qty), mode: i.splitMode === "commission" ? "commission" : "profit", costBy: i.costBy === "owner" ? "owner" : "us", ...dk});
     }
   }
   // 賣貨便未取件：每月第 11 件起的運費由後端算好，當成系統登錄的其他支出（auto，不能刪）
@@ -1441,6 +1474,7 @@ function printReport(r) {
         ${kpis([["零售價合計", m(T("retailAmt"))], ["活動折扣", neg(T("promo"))], ["實收金額", m(T("net"))], ["分潤 " + rate, m(T("fee"))], ["應付貨主", m(T("net") - T("fee")), 1]])}
         ${tbl(["商品", "件數", "零售價合計", "活動折扣", "實收金額", "分潤", "應付貨主"], prods.map(p => `<tr><td>${esc(short(p.name))}</td><td>${p.qty}</td><td>${m(p.retailAmt)}</td><td>${p.promo ? "−" + money(p.promo) : "—"}</td><td>${m(p.net)}</td><td>${m(p.fee)}</td><td>${m(p.net - p.fee)}</td></tr>`),
           ["合計", T("qty"), m(T("retailAmt")), T("promo") ? "−" + money(T("promo")) : "—", m(T("net")), m(T("fee")), m(T("net") - T("fee"))])}</section>
+        ${`<section><h2>活動折扣明細</h2>${(rows => rows.length ? tbl(["項目", "使用筆數", "折扣金額"], rows.map(x => `<tr><td>${esc(x[0])}</td><td>${x[1]} 筆</td><td>${x[2] < 0 ? "+" + money(-x[2]) : "−" + money(x[2])}</td></tr>`), ["合計", "", "−" + money(rows.reduce((a, x) => a + x[2], 0))]) : '<p class="memo">本期間沒有活動折扣</p>')(discRows(L))}</section>`}
         <section><h2>銷售明細</h2>${tbl(["日期", "訂單編號", "商品", "件數", "零售價", "活動折扣", "實收", "分潤"], L.map(l => `<tr><td>${esc(l.date.slice(5))}</td><td>${esc(l.orderNo)}</td><td>${esc(short(l.name))}</td><td>${l.qty}</td><td>${m(l.retailAmt)}</td><td>${l.promo ? "−" + money(l.promo) : "—"}</td><td>${m(l.net)}</td><td>${m(l.fee)}</td></tr>`))}</section>
         <p class="memo">說明：實收金額＝零售價扣除活動折扣（特價、多件優惠、折扣碼、會員積分）後實際收取的商品金額；運費由顧客支付並抵付物流費，不列入結算。應付貨主＝實收金額 − 分潤。</p>
         <div class="sign"><div>赤貧軍團（代營運）</div><div>貨主確認</div><div>結算日期</div></div>`;
@@ -1456,6 +1490,7 @@ function printReport(r) {
         <p class="memo">資金餘額＝初始資金 − 採購金額 ＋ 合夥商品實收 − 營運費用；未到貨金額 ${m(F.owed)}（已付款、廠商尚未出貨）。</p></section>
       <section><h2>商品銷售</h2>${tbl(["商品", "件數", "成交金額", "進貨成本", "毛利率", "營運費用", "淨利"], prods.map(p => `<tr><td>${esc(short(p.name))}</td><td>${p.qty}</td><td>${m(p.sale)}</td><td>${m(p.cogs)}</td><td>${gm(p.sale, p.cogs)}</td><td>${m(p.cost)}</td><td>${m(p.profit)}</td></tr>`),
         prods.length ? ["合計", S(pl, "qty"), m(S(pl, "sale")), m(S(pl, "cogs")), gm(S(pl, "sale"), S(pl, "cogs")), m(S(pl, "cost")), m(S(pl, "profit"))] : null)}</section>
+      ${`<section><h2>活動折扣明細</h2>${(rows => rows.length ? tbl(["項目", "使用筆數", "折扣金額"], rows.map(x => `<tr><td>${esc(x[0])}</td><td>${x[1]} 筆</td><td>${x[2] < 0 ? "+" + money(-x[2]) : "−" + money(x[2])}</td></tr>`), ["合計", "", "−" + money(rows.reduce((a, x) => a + x[2], 0))]) : '<p class="memo">本期間沒有活動折扣</p>')(discRows(pl))}</section>`}
       <section><h2>採購明細<span>全部期間</span></h2>${tbl(["採購日期", "品項", "採購數量", "進貨單價", "採購金額", "已到貨", "未到貨", "未到貨金額"], pur.map(x => `<tr><td>${esc(x.date.slice(5))}</td><td>${esc(x.item)}</td><td>${x.qty}</td><td>${m(x.unitCost)}</td><td>${m(x.qty * x.unitCost)}</td><td>${got(x)}</td><td>${x.qty - got(x)}</td><td>${m((x.qty - got(x)) * x.unitCost)}</td></tr>`),
         pur.length ? ["合計", "", pur.reduce((a, x) => a + x.qty, 0), "", m(pur.reduce((a, x) => a + x.qty * x.unitCost, 0)), pur.reduce((a, x) => a + got(x), 0), pur.reduce((a, x) => a + x.qty - got(x), 0), m(F.owed)] : null)}</section>
       <section><h2>營運費用</h2>${tbl(["日期", "項目", "金額"], exp.map(x => `<tr><td>${esc(x.date.slice(5))}</td><td>${esc(x.item)}${x.note ? `（${esc(x.note)}）` : ""}</td><td>${m(x.amount)}</td></tr>`).concat([`<tr><td>本期</td><td>金流手續費</td><td>${m(S(pl, "pf"))}</td></tr>`, `<tr><td>本期</td><td>物流費（運費已向顧客收取並抵付）</td><td>${m(S(pl, "logi"))}</td></tr>`]))}</section>
@@ -1533,6 +1568,7 @@ async function drawReport() {
     ${rpt.book === "consign" ? `
     <div class="stats"><div><small>零售價合計</small><b>${money(S(cl, "retailAmt"))}</b></div><div><small>活動折扣</small><b>−${money(S(cl, "promo"))}</b></div><div><small>實收金額</small><b>${money(S(cl, "net"))}</b></div></div>
     <div class="stats"><div><small>分潤</small><b>${money(S(cl, "fee"))}</b></div><div><small>應付貨主</small><b>${money(S(cl, "net") - S(cl, "fee"))}</b></div><div><small>件數</small><b>${S(cl, "qty")}</b></div></div>
+    ${discCard(cl)}
     <h2>貨主結算</h2>${consignHtml || '<div class="empty">此期間沒有代售商品的訂單</div>'}` : `
     <div class="stats"><div><small>成交金額</small><b>${money(S(pl, "sale"))}</b></div><div><small>件數</small><b>${S(pl, "qty")}</b></div><div><small>進貨成本</small><b>${money(S(pl, "cogs"))}</b></div></div>
     <div class="stats"><div><small>營運費用</small><b>${money(S(pl, "cost"))}</b></div><div><small>淨利</small><b>${money(S(pl, "profit"))}</b></div><div><small>訂單</small><b>${r.os.filter(o => o.items.some(i => !(i.supplier && i.splitMode === "commission"))).length}</b></div></div>
@@ -1541,6 +1577,7 @@ async function drawReport() {
     ${fundCard()}
     <h2>採購明細</h2>${purchaseCard()}
     ${supRows.trim() && r.sup.some(g => g.lines.some(l => l.mode !== "commission")) ? `<h2>淨利分成商品</h2>${supRows}` : ""}
+    ${discCard(pl)}
     ${feeSection(r)}
     <h2>營運費用（其他支出）</h2>${expRows}`}`;
   main.querySelector(".filters").onclick = e => {
@@ -2231,6 +2268,165 @@ async function drawMoves() {
   draw("");
   $("mvT").onclick = e => { const b = e.target.closest("[data-mt]"); if (!b) return; $("mvT").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(b.dataset.mt); };
   if (p) $("mvAll").onclick = () => { movesFor = ""; drawMoves(); };
+}
+
+/* ═════════════ 門市收銀（2026-12-06）：結帳／銷售紀錄（退貨）／日結 ═════════════
+   後端 admin_posSale 獨立流程（不經網路下單）；購物車存本機；clientId 防重複結帳（網路慢按兩次只成立一筆） */
+let pos = lsGet("cp-pos", null) || {lines: [], disc: "", pay: "Cash", cashIn: "", note: ""};
+const posSave = () => lsSet("cp-pos", pos);
+const posUnit = l => l.price !== "" && l.price !== undefined ? Number(l.price) : l.auto;
+const posTotals = () => { const sub = pos.lines.reduce((a, l) => a + posUnit(l) * l.qty, 0), disc = Math.max(0, Math.min(sub, Math.round(Number(pos.disc) || 0))); return {sub, disc, total: sub - disc, n: pos.lines.reduce((a, l) => a + l.qty, 0)}; };
+async function drawPos() {
+  const main = $("main"); main.innerHTML = '<h2>收銀</h2><div class="card">' + cpLoader("載入中") + '</div>';
+  try { await invLoad(true); } catch (e) { main.innerHTML = `<h2>收銀</h2><div class="card bad">${esc(e.message)}</div>`; return; }
+  pos.lines = pos.lines.filter(l => invItems.some(p => p.id === l.id));
+  const draw = () => {
+    const t = posTotals(), cash = pos.pay === "Cash", cin = Math.round(Number(pos.cashIn) || 0), chg = cin - t.total;
+    $("posList").innerHTML = pos.lines.map(l => { const p = invItems.find(x => x.id === l.id); return `<div class="row inrow">${invThumb(p)}<span class="nm"><b>${esc(invName(p))}</b>
+      <small>庫存 ${stockTxt(p.stock)}${p.stock >= 0 && l.qty > p.stock ? ' <em class="nobc">不足</em>' : ""}</small><button type="button" class="pprice" data-pp="${esc(l.id)}">${money(posUnit(l))}${l.price !== "" && l.price !== undefined ? "・改價" : ""}</button></span>
+      <div class="qst"><button type="button" data-pq="${esc(l.id)}" data-d="-1" aria-label="減少">−</button><input type="number" inputmode="numeric" min="1" max="999" value="${l.qty}" data-pqi="${esc(l.id)}" aria-label="數量"><button type="button" data-pq="${esc(l.id)}" data-d="1" aria-label="增加">＋</button></div>
+      <button type="button" class="x" data-pdel="${esc(l.id)}" aria-label="移除">×</button></div>`; }).join("") || '<div class="note empty">刷條碼或輸入品名加入商品</div>';
+    $("posSum").innerHTML = `<div class="ps"><span>小計（${t.n} 件）</span><b>${money(t.sub)}</b></div>${t.disc ? `<div class="ps"><span>折扣</span><b>−${money(t.disc)}</b></div>` : ""}<div class="ps big"><span>應收</span><b>${money(t.total)}</b></div>`;
+    $("posPay").querySelectorAll("[data-pay]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pay === pos.pay));
+    $("posCash").hidden = !cash;
+    $("posChg").innerHTML = cash && pos.cashIn !== "" ? (chg >= 0 ? `找零 <b>${money(chg)}</b>` : `<span class="short">還差 ${money(-chg)}</span>`) : "";
+    const ok = pos.lines.length && (!cash || (pos.cashIn !== "" && chg >= 0));
+    $("posGo").disabled = !ok; $("posGo").innerHTML = pos.lines.length ? `結帳　${money(t.total)}` : "結帳";
+  };
+  main.innerHTML = `<h2>收銀<button type="button" class="btn ghost" id="posClr">清空</button></h2>
+    <div class="card">${scanBox("posScan", "刷條碼或輸入品名")}</div>
+    <div class="list" id="posList"></div>
+    <div class="card possum"><div id="posSum"></div>
+      <div class="f2"><div class="f"><label for="posDisc">整單折扣（元）</label><input id="posDisc" type="number" inputmode="numeric" min="0" value="${esc(pos.disc)}" placeholder="0"></div>
+        <div class="f"><label for="posNote">備註（選填）</label><input id="posNote" maxlength="100" value="${esc(pos.note)}"></div></div>
+      <div class="seg" id="posPay"><button type="button" data-pay="Cash">現金</button><button type="button" data-pay="Mobile">行動支付／轉帳</button></div>
+      <div id="posCash"><div class="f"><label for="posIn">收現</label><input id="posIn" class="bigin" type="number" inputmode="numeric" min="0" value="${esc(pos.cashIn)}" placeholder="收多少"></div>
+        <div class="quick" id="posQuick"><button type="button" data-q="exact">剛好</button><button type="button" data-q="100">100</button><button type="button" data-q="500">500</button><button type="button" data-q="1000">1000</button><button type="button" data-q="2000">2000</button></div>
+        <div class="chg" id="posChg"></div></div>
+      <button type="button" class="btn wide posgo" id="posGo">結帳</button></div>
+    <div id="posRes"></div>`;
+  draw();
+  const add = p => { const l = pos.lines.find(x => x.id === p.id); if (l) l.qty = Math.min(999, l.qty + 1); else pos.lines.unshift({id: p.id, qty: 1, auto: p.price, price: ""}); posSave(); draw(); $("posRes").innerHTML = ""; toast("＋1　" + invName(p)); };
+  bindScan("posScan", add, {continuous: true, unknown: code => toast("查無條碼 " + code + "，請到「庫存與條碼」設定")});
+  $("posDisc").oninput = e => { pos.disc = e.target.value; posSave(); draw(); };
+  $("posNote").oninput = e => { pos.note = e.target.value; posSave(); };
+  $("posIn").oninput = e => { pos.cashIn = e.target.value; posSave(); draw(); };
+  $("posPay").onclick = e => { const b = e.target.closest("[data-pay]"); if (!b) return; pos.pay = b.dataset.pay; posSave(); draw(); };
+  $("posQuick").onclick = e => { const b = e.target.closest("[data-q]"); if (!b) return; const t = posTotals().total;
+    pos.cashIn = String(b.dataset.q === "exact" ? t : Math.max(Number(b.dataset.q), Math.ceil(t / Number(b.dataset.q)) * Number(b.dataset.q))); $("posIn").value = pos.cashIn; posSave(); draw(); };
+  $("posClr").onclick = () => { const b = $("posClr"); if (!pos.lines.length) return; if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "確定清空？"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "清空"; }, 3000); return; }
+    pos = {lines: [], disc: "", pay: pos.pay, cashIn: "", note: ""}; posSave(); drawPos(); };
+  $("posList").oninput = e => { const i = e.target.closest("[data-pqi]"); if (!i) return; const l = pos.lines.find(x => x.id === i.dataset.pqi); l.qty = Math.max(1, Math.min(999, Math.floor(Number(i.value)) || 1)); posSave(); };
+  $("posList").onchange = () => draw();
+  $("posList").onclick = e => {
+    const q = e.target.closest("[data-pq]"); if (q) { const l = pos.lines.find(x => x.id === q.dataset.pq); l.qty = Math.max(1, Math.min(999, l.qty + Number(q.dataset.d))); posSave(); return draw(); }
+    const d = e.target.closest("[data-pdel]"); if (d) { pos.lines = pos.lines.filter(x => x.id !== d.dataset.pdel); posSave(); return draw(); }
+    const pp = e.target.closest("[data-pp]"); if (pp) { const l = pos.lines.find(x => x.id === pp.dataset.pp), p = invItems.find(x => x.id === l.id);
+      $("mPanel").innerHTML = `<div class="mh"><b>${esc(invName(p))}</b><button type="button" class="btn ghost" data-mclose>關閉</button></div><div class="note">售價 ${money(l.auto)}</div>
+        <div class="f"><label for="ppIn">這次的單價</label><input id="ppIn" class="bigin" type="number" inputmode="numeric" min="0" value="${posUnit(l)}"></div>
+        <div class="btns"><button type="button" class="btn ghost" data-ppreset>恢復售價</button><button type="button" class="btn" data-ppok>確定</button></div>`;
+      openModal();
+      $("mPanel").onclick = ev => { if (ev.target.closest("[data-mclose]")) return closeModal();
+        if (ev.target.closest("[data-ppreset]")) { l.price = ""; posSave(); closeModal(); return draw(); }
+        if (ev.target.closest("[data-ppok]")) { const v = Math.round(Number($("ppIn").value)); if (!(v >= 0)) return toast("請填單價"); l.price = v === l.auto ? "" : String(v); posSave(); closeModal(); draw(); } }; }
+  };
+  const pay = async force => {
+    const b = $("posGo"); b.disabled = true; b.textContent = "結帳中…";
+    pos.cid = pos.cid || "pos" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); posSave();
+    try {
+      const r = await admin("admin_posSale", {lines: pos.lines.map(l => ({id: l.id, qty: l.qty, price: l.price})), discount: posTotals().disc, payMethod: pos.pay, cashIn: pos.pay === "Cash" ? Number(pos.cashIn) : 0, note: pos.note, clientId: pos.cid, force: !!force});
+      const done = {lines: pos.lines.map(l => ({...l, name: invName(invItems.find(x => x.id === l.id)), unit: posUnit(l)})), ...posTotals(), pay: pos.pay, cashIn: Number(pos.cashIn) || 0, orderNo: r.orderNo, change: r.change, at: new Date().toLocaleString("sv-SE", {timeZone: "Asia/Taipei"}).slice(0, 16), staff: data.me.user};
+      pos = {lines: [], disc: "", pay: pos.pay, cashIn: "", note: ""}; posSave(); await invLoad(true); draw();
+      $("posRes").innerHTML = `<div class="card ok posok"><b>結帳完成　${esc(r.orderNo)}</b><div class="ps big"><span>${done.pay === "Cash" ? "找零" : "應收"}</span><b>${money(done.pay === "Cash" ? r.change : done.total)}</b></div>
+        <div class="btns"><button type="button" class="btn ghost" id="posPrint">列印明細</button><button type="button" class="btn" id="posNext">下一位</button></div></div>`;
+      $("posPrint").onclick = () => printReceipt(done); $("posNext").onclick = () => { $("posRes").innerHTML = ""; const i = $("posScan"); if (i) i.focus(); };
+      toast("結帳完成");
+    } catch (e) {
+      if (/^庫存不足/.test(e.message) && confirmForce(e.message)) return pay(true);
+      toast(e.message); draw();
+    }
+  };
+  $("posGo").onclick = () => pay(false);
+}
+// 庫存不足：手上有貨通常代表帳不準 → 讓收銀員確認後仍可賣出（庫存最少扣到 0）
+function confirmForce(msg) { return window.confirm(msg + "\n\n實際有貨要賣出嗎？（庫存最少扣到 0，之後請盤點）"); }
+// 58mm 熱感明細（沒有出紙機時可略過）
+function printReceipt(d) {
+  if (IN_APP) return toast("LINE 內無法列印，請用瀏覽器開啟後台");
+  const html = `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>明細_${esc(d.orderNo)}</title><style>
+    @page{size:58mm auto;margin:0}:root{color-scheme:light}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}
+    body{width:58mm;padding:3mm;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#000;font-size:9pt}
+    h1{font-size:12pt;text-align:center;margin:0 0 1mm}.c{text-align:center;font-size:8pt}.hr{border-top:1px dashed #000;margin:2mm 0}
+    .r{display:flex;justify-content:space-between;gap:2mm}.it{margin:1mm 0}.it b{font-weight:600}.big{font-size:12pt;font-weight:900}
+  </style><body><h1>赤貧軍團</h1><div class="c">桃園市桃園區福林街 31 號</div><div class="c">${esc(d.at)}　${esc(d.orderNo)}</div><div class="hr"></div>
+    ${d.lines.map(l => `<div class="it"><b>${esc(l.name)}</b><div class="r"><span>${money(l.unit)} × ${l.qty}</span><span>${money(l.unit * l.qty)}</span></div></div>`).join("")}
+    <div class="hr"></div><div class="r"><span>小計</span><span>${money(d.sub)}</span></div>${d.disc ? `<div class="r"><span>折扣</span><span>−${money(d.disc)}</span></div>` : ""}
+    <div class="r big"><span>合計</span><span>${money(d.total)}</span></div>
+    ${d.pay === "Cash" ? `<div class="r"><span>收現</span><span>${money(d.cashIn)}</span></div><div class="r"><span>找零</span><span>${money(d.change)}</span></div>` : `<div class="r"><span>付款</span><span>行動支付／轉帳</span></div>`}
+    <div class="hr"></div><div class="c">謝謝光臨・便宜治百病<br>pianyi.tw</div></body></html>`;
+  const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
+  setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 3000); }, 300);
+}
+const todayTpe = () => new Date().toLocaleString("sv-SE", {timeZone: "Asia/Taipei"}).slice(0, 10);
+let posDate = "";
+async function drawPosSales() {
+  const main = $("main"), d = posDate || todayTpe(); main.innerHTML = '<h2>銷售紀錄</h2><div class="card">' + cpLoader("載入中") + '</div>';
+  let r; try { r = await admin("admin_posSales", {date: d}); } catch (e) { main.innerHTML = `<h2>銷售紀錄</h2><div class="card bad">${esc(e.message)}</div>`; return; }
+  const S = r.sales, sale = S.filter(x => !x.refOrder), ret = S.filter(x => x.refOrder);
+  main.innerHTML = `<h2>銷售紀錄<input type="date" id="psDate" value="${esc(d)}" class="dpick"></h2>
+    <div class="stats"><div><small>銷售</small><b>${sale.length} 筆</b></div><div><small>營業額</small><b>${money(S.reduce((a, x) => a + x.total, 0))}</b></div><div><small>退貨</small><b>${ret.length} 筆</b></div></div>
+    <div class="list">${S.map(x => `<button type="button" class="row inrow" data-ps="${esc(x.orderNo)}"><span class="nm"><b>${esc(x.createdAt.slice(11, 16))}　${x.refOrder ? "退貨" : x.items.map(i => esc(String(i.name).replace(/\s*[｜|]\s*/g, " "))).join("、")}</b>
+      <small>${esc(x.orderNo)}・${x.payMethod === "Cash" ? "現金" : "行動支付／轉帳"}・${esc(x.staff)}${x.refOrder ? "・原單 " + esc(x.refOrder) : ""}</small></span><span class="dif ${x.total < 0 ? "down" : ""}">${money(x.total)}</span></button>`).join("") || '<div class="note">這天沒有門市銷售</div>'}</div>`;
+  $("psDate").onchange = e => { posDate = e.target.value; drawPosSales(); };
+  main.querySelectorAll("[data-ps]").forEach(b => b.onclick = () => posSaleDetail(S.find(x => x.orderNo === b.dataset.ps), S));
+}
+function posSaleDetail(x, all) {
+  const back = {}; all.filter(y => y.refOrder === x.orderNo).forEach(y => y.items.forEach(i => back[i.id] = (back[i.id] || 0) - i.qty));
+  const can = !x.refOrder && x.items.some(i => i.qty - (back[i.id] || 0) > 0);
+  $("mPanel").innerHTML = `<div class="mh"><b>${x.refOrder ? "退貨單" : "銷售單"}　${esc(x.orderNo)}</b><button type="button" class="btn ghost" data-mclose>關閉</button></div>
+    <div class="note">${esc(x.createdAt)}・${x.payMethod === "Cash" ? "現金" : "行動支付／轉帳"}・${esc(x.staff)}${x.note ? "・" + esc(x.note) : ""}</div>
+    <div class="list" style="margin-top:10px">${x.items.map(i => { const left = i.qty - (back[i.id] || 0); return `<div class="row inrow"><span class="nm"><b>${esc(String(i.name).replace(/\s*[｜|]\s*/g, " "))}</b><small>${money(i.unit)} × ${i.qty}${back[i.id] ? "・已退 " + back[i.id] : ""}</small></span>
+      ${can && left > 0 ? `<input type="number" inputmode="numeric" min="0" max="${left}" value="0" class="lq" data-rt="${esc(i.id)}" aria-label="退貨數量">` : `<b>${money(i.total)}</b>`}</div>`; }).join("")}</div>
+    ${x.codeDiscount ? `<div class="ps"><span>折扣</span><b>${money(-x.codeDiscount)}</b></div>` : ""}<div class="ps big"><span>${x.total < 0 ? "退款" : "合計"}</span><b>${money(Math.abs(x.total))}</b></div>
+    ${x.payMethod === "Cash" && !x.refOrder ? `<div class="note">收現 ${money(x.cashIn)}・找零 ${money(x.cashIn - x.total)}</div>` : ""}
+    ${can ? `<div class="seg" id="rtPay"><button type="button" data-pay="Cash" aria-pressed="${x.payMethod === "Cash"}">退現金</button><button type="button" data-pay="Mobile" aria-pressed="${x.payMethod !== "Cash"}">退回行動支付／轉帳</button></div>
+      <button type="button" class="btn wide" data-rtgo>確認退貨</button>` : ""}`;
+  openModal();
+  let rpay = x.payMethod === "Cash" ? "Cash" : "Mobile";
+  $("mPanel").onclick = async e => {
+    if (e.target.closest("[data-mclose]")) return closeModal();
+    const pb = e.target.closest("[data-pay]"); if (pb) { rpay = pb.dataset.pay; $("rtPay").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === pb)); return; }
+    const go = e.target.closest("[data-rtgo]"); if (!go) return;
+    const lines = [...$("mPanel").querySelectorAll("[data-rt]")].map(i => ({id: i.dataset.rt, qty: Math.floor(Number(i.value)) || 0})).filter(l => l.qty > 0);
+    if (!lines.length) return toast("請填要退的數量");
+    if (go.dataset.sure !== "1") { go.dataset.sure = "1"; go.textContent = "確定退貨？商品會加回庫存"; setTimeout(() => { go.dataset.sure = ""; go.textContent = "確認退貨"; }, 4000); return; }
+    go.disabled = true;
+    try { const r = await admin("admin_posReturn", {orderNo: x.orderNo, lines, payMethod: rpay}); closeModal(); toast("已退貨，退款 " + money(r.refund)); invItems = null; drawPosSales(); }
+    catch (er) { toast(er.message); go.disabled = false; }
+  };
+}
+async function drawPosDay() {
+  const main = $("main"), d = posDate || todayTpe(); main.innerHTML = '<h2>日結</h2><div class="card">' + cpLoader("載入中") + '</div>';
+  let r; try { r = await admin("admin_posDay", {date: d}); } catch (e) { main.innerHTML = `<h2>日結</h2><div class="card bad">${esc(e.message)}</div>`; return; }
+  const s = r.sum, c = r.close, fl = c ? Number(c.float) : Number(lsGet("cp-pos-float", "") || 0);
+  main.innerHTML = `<h2>日結<input type="date" id="pdDate" value="${esc(d)}" class="dpick"></h2>
+    <div class="stats"><div><small>銷售</small><b>${s.count} 筆</b></div><div><small>現金淨額</small><b>${money(s.cashNet)}</b></div><div><small>行動支付／轉帳</small><b>${money(s.mobileNet)}</b></div></div>
+    <div class="stats"><div><small>退貨</small><b>${s.returns} 筆</b></div><div><small>退款</small><b>${money(s.refund)}</b></div><div><small>營業額</small><b>${money(s.total)}</b></div></div>
+    <div class="card"><div class="f2"><div class="f"><label for="pdFloat">零用金（開店時抽屜的錢）</label><input id="pdFloat" type="number" inputmode="numeric" min="0" value="${fl || ""}" placeholder="0"></div>
+      <div class="f"><label for="pdCount">實點現金</label><input id="pdCount" class="bigin" type="number" inputmode="numeric" min="0" value="${c ? esc(c.counted) : ""}" placeholder="點完抽屜填這裡"></div></div>
+      <div class="ps"><span>應有現金</span><b id="pdExp"></b></div><div class="ps big"><span>短溢</span><b id="pdDiff"></b></div>
+      <div class="f"><label for="pdNote">備註（選填）</label><input id="pdNote" maxlength="100" value="${c ? esc(c.note) : ""}"></div>
+      <button type="button" class="btn wide" id="pdSave">${c ? "更新日結" : "儲存日結"}</button>${c ? `<div class="note">已於 ${esc(String(c.at).slice(5, 16))} 由 ${esc(c.user)} 日結</div>` : ""}</div>
+    <h2>近期日結</h2><div class="list">${(r.recent || []).map(x => `<div class="row inrow"><span class="nm"><b>${esc(x.date)}</b><small>現金淨額 ${money(Number(x.cashNet))}・行動支付 ${money(Number(x.mobileNet))}・${esc(x.user)}</small></span><span class="dif ${Number(x.diff) > 0 ? "up" : Number(x.diff) < 0 ? "down" : ""}">${Number(x.diff) ? (Number(x.diff) > 0 ? "+" : "") + Number(x.diff) : "✓"}</span></div>`).join("") || '<div class="note">還沒有日結紀錄</div>'}</div>`;
+  const calc = () => { const f = Math.round(Number($("pdFloat").value) || 0), exp = f + s.cashNet, cnt = $("pdCount").value; $("pdExp").textContent = money(exp);
+    const df = cnt === "" ? null : Math.round(Number(cnt)) - exp; $("pdDiff").innerHTML = df === null ? "—" : df === 0 ? "剛好" : `<span class="${df > 0 ? "up" : "down"}">${df > 0 ? "多 " : "短 "}${money(Math.abs(df))}</span>`; };
+  calc(); $("pdFloat").oninput = calc; $("pdCount").oninput = calc;
+  $("pdDate").onchange = e => { posDate = e.target.value; drawPosDay(); };
+  $("pdSave").onclick = async () => { const b = $("pdSave"); if ($("pdCount").value === "") return toast("請填實點現金"); b.disabled = true;
+    try { lsSet("cp-pos-float", $("pdFloat").value); const x = await admin("admin_posClose", {date: d, float: Number($("pdFloat").value) || 0, counted: Number($("pdCount").value), note: $("pdNote").value.trim()});
+      toast(x.diff === 0 ? "日結完成，現金剛好" : "日結完成，" + (x.diff > 0 ? "多 " : "短 ") + money(Math.abs(x.diff))); drawPosDay(); }
+    catch (e) { toast(e.message); b.disabled = false; } };
 }
 
 function openModal() { $("modal").classList.add("open"); lockBody(true); $("mPanel").scrollTop = 0; }

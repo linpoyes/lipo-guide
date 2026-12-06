@@ -135,7 +135,11 @@ create table if not exists public.orders (
   "invNo" text default '',
   "invDate" text default '',
   "invRand" text default '',
-  "invState" text default ''
+  "invState" text default '',
+  "channel" text default '',
+  "staff" text default '',
+  "cashIn" numeric,
+  "refOrder" text default ''
 );
 create index if not exists orders_createdat_idx on public.orders ("createdAt");
 create index if not exists orders_phone_idx on public.orders ("phone");
@@ -143,6 +147,8 @@ create index if not exists orders_clientid_idx on public.orders ("clientId");
 create index if not exists orders_lineuid_idx on public.orders ("lineUid");
 create index if not exists orders_status_idx on public.orders ("status");
 create index if not exists orders_ecpayno_idx on public.orders ("ecpayNo");
+create index if not exists orders_channel_idx on public.orders ("channel");
+create index if not exists orders_reforder_idx on public.orders ("refOrder");
 alter table public.orders enable row level security;
 alter table public.orders force row level security;
 revoke all on public.orders from anon, authenticated, public;
@@ -421,6 +427,26 @@ revoke all on public.stocktakes from anon, authenticated, public;
 drop policy if exists deny_client on public.stocktakes;
 create policy deny_client on public.stocktakes as restrictive for all to anon, authenticated using (false) with check (false);
 
+create table if not exists public.posdays (
+  "_seq" bigint generated always as identity unique,
+  "date" text default '' primary key,
+  "float" numeric,
+  "cashNet" numeric,
+  "mobileNet" numeric,
+  "count" numeric,
+  "expected" numeric,
+  "counted" numeric,
+  "diff" numeric,
+  "note" text default '',
+  "user" text default '',
+  "at" text default ''
+);
+alter table public.posdays enable row level security;
+alter table public.posdays force row level security;
+revoke all on public.posdays from anon, authenticated, public;
+drop policy if exists deny_client on public.posdays;
+create policy deny_client on public.posdays as restrictive for all to anon, authenticated using (false) with check (false);
+
 -- 型錄快照：Apps Script 在後台寫入／下單／排程時把 catalog_() 的結果整包寫進來，賣場直接向 Supabase 讀（不經 Apps Script 冷啟動）。
 -- id：list＝正式、stg_list＝測試部署；reviews／stg_reviews＝評價（評價多時才拆出來）。
 create table if not exists public.catalog_snapshot (
@@ -453,7 +479,7 @@ create or replace function public.rows_json(p_table text)
 returns json language plpgsql stable security invoker set search_path = public as $$
 declare r json;
 begin
-  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes','invmoves','stocktakes') then
+  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes','invmoves','stocktakes','posdays') then
     raise exception 'bad table %', p_table;
   end if;
   execute format('select coalesce(json_agg(t order by t._seq), ''[]''::json) from public.%I t', p_table) into r;
@@ -495,7 +521,7 @@ grant execute on function public.table_counts() to service_role;
 create or replace function public.truncate_table(p_table text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes','invmoves','stocktakes') then
+  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes','invmoves','stocktakes','posdays') then
     raise exception 'bad table %', p_table;
   end if;
   execute format('truncate table public.%I restart identity', p_table);

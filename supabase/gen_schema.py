@@ -11,7 +11,7 @@ T = {
   "products": ("id", "id name category price:n listPrice:n desc images:j tiers:j stock:n active hot sort:n updatedAt cvsOk brand supplier commission:n preorder cvsPer:n homePer:n dims weight:n cost:n splitMode costBy group groupLabel salePrice:n saleStart saleEnd related preorderOpen preorderEta scale barcode storeOnly"),
   "videos":   ("id", "id title src poster productId active sort:n updatedAt kind"),
   "codes":    ("code", "code type value:n minSpend:n startAt endAt limit:n used:n active note member"),
-  "orders":   ("orderNo", "orderNo createdAt name phone line shipMethod address note items:j subtotal:n tierSaving:n code codeDiscount:n shipping:n total:n status payStatus clientId packages:n lineUid lineName payMethod ecpayNo payFee:n paidAt vaBank vaAccount vaExpire pointsUsed:n shipments:j restocked feeSrc payRef preHold preAt bundleDiscount:n refBy refAt refPts:n refNewPts:n invInfo:j invNo invDate invRand invState"),
+  "orders":   ("orderNo", "orderNo createdAt name phone line shipMethod address note items:j subtotal:n tierSaving:n code codeDiscount:n shipping:n total:n status payStatus clientId packages:n lineUid lineName payMethod ecpayNo payFee:n paidAt vaBank vaAccount vaExpire pointsUsed:n shipments:j restocked feeSrc payRef preHold preAt bundleDiscount:n refBy refAt refPts:n refNewPts:n invInfo:j invNo invDate invRand invState channel staff cashIn:n refOrder"),
   "settings": ("key", "key value"),
   "traffic":  (None, "ts vid sid type page pid q n:n src ref dev os"),
   "linestats": ("date", "date followers:n reach:n blocks:n delivery:j"),
@@ -28,10 +28,11 @@ T = {
   "pushes":   ("id", "id at by segment count:n text"),
   "invmoves": ("id", "id at productId name delta:n after:n type ref note user"),
   "stocktakes": ("id", "id at status scope user note lines:j doneAt doneBy"),
+  "posdays": ("date", "date float:n cashNet:n mobileNet:n count:n expected:n counted:n diff:n note user at"),
 }
 # 查詢用索引（主鍵自動有索引）
 IDX = {
-  "orders": ["createdAt", "phone", "clientId", "lineUid", "status", "ecpayNo"],
+  "orders": ["createdAt", "phone", "clientId", "lineUid", "status", "ecpayNo", "channel", "refOrder"],
   "products": ["active", "group", "barcode"],
   "invmoves": ["productId", "at"],
   "traffic": ["ts", "vid"],

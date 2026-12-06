@@ -15,7 +15,7 @@ const SHEETS = {
   products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly"],
   videos:   ["id", "title", "src", "poster", "productId", "active", "sort", "updatedAt", "kind"],
   codes:    ["code", "type", "value", "minSpend", "startAt", "endAt", "limit", "used", "active", "note", "member"],
-  orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState"],
+  orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState", "channel", "staff", "cashIn", "refOrder"],
   settings: ["key", "value"],
   // 流量（2026-11-08）：前台 track.js 送來的事件，一列一筆；ts＝台北時間 yyyy-MM-dd HH:mm:ss
   traffic:  ["ts", "vid", "sid", "type", "page", "pid", "q", "n", "src", "ref", "dev", "os"],
@@ -40,12 +40,14 @@ const SHEETS = {
   // 庫存系統（2026-12-06）：每次庫存加減一筆（進貨／盤點／網路訂單／取消退回／手動修改…）；盤點單 lines＝[{id,counted,sys,diff}]
   invmoves: ["id", "at", "productId", "name", "delta", "after", "type", "ref", "note", "user"],
   stocktakes: ["id", "at", "status", "scope", "user", "note", "lines", "doneAt", "doneBy"],
+  // 收銀日結（12-06）：一天一筆；expected＝零用金＋現金淨額，diff＝實點－應有
+  posdays: ["date", "float", "cashNet", "mobileNet", "count", "expected", "counted", "diff", "note", "user", "at"],
   carts:    ["uid", "items", "at", "remindedAt"],
   reviews:  ["id", "orderNo", "productId", "uid", "name", "stars", "text", "at", "hidden", "reply"],
   pushes:   ["id", "at", "by", "segment", "count", "text"],
 };
 // 試算表分頁的中文名稱（給使用者自己打開試算表時看得懂）
-const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", purchases: "採購", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", invmoves: "庫存異動", stocktakes: "盤點", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
+const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", purchases: "採購", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", invmoves: "庫存異動", stocktakes: "盤點", posdays: "收銀日結", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
 // 寄送只有兩種（使用者 2026-10-31 定）：黑貓宅配（大件、遙控車）／7-11 店到店（商品勾「可超商寄送」的小件才可選）
 const SHIP_HOME = "黑貓宅配", SHIP_CVS = "7-11 店到店";
 // ordersOpen：全站是否開放下單（2026-11-07 使用者：商品先上架、先不開放下單）
@@ -182,7 +184,7 @@ function doPost0_(e) {
       if (!fn) return out_({ ok: false, error: "unknown action" });
       if (!can_(me, a)) return out_({ ok: false, error: "此帳號沒有權限" });
       req.me = me;
-      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases)$/.test(a);
+      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|posSales|posDay)$/.test(a);
       const before = write ? auditBefore_(a, req) : null;
       let out;
       try { out = Object.assign({ ok: true }, fn(req) || {}); }
@@ -252,6 +254,13 @@ function purchaseArrive_(productId, qty) {
 }
 const stLines_ = lines => { const m = {}; (lines || []).forEach(l => { const id = String(l && l.id || ""), c = Math.floor(Number(l && l.counted));
   if (/^p[0-9a-z]{1,20}$/.test(id) && c >= 0 && c <= 99999) m[id] = c; }); return Object.keys(m).slice(0, 2000).map(id => ({ id: id, counted: m[id] })); };
+// 收銀當日彙總：現金淨額（銷售－退款）、行動支付淨額、筆數（不含退貨單）
+function posSum_(d) {
+  const L = rows_("orders").filter(o => String(o.channel) === "pos" && String(o.createdAt).slice(0, 10) === d);
+  const net = m => L.filter(o => String(o.payMethod) === m).reduce((a, o) => a + (Number(o.total) || 0), 0);
+  const ret = L.filter(o => String(o.refOrder));
+  return { cashNet: net("Cash"), mobileNet: net("Mobile"), count: L.length - ret.length, returns: ret.length, refund: -ret.reduce((a, o) => a + (Number(o.total) || 0), 0), total: L.reduce((a, o) => a + (Number(o.total) || 0), 0) };
+}
 function stocktake_(x) { return { id: String(x.id), at: String(x.at), status: String(x.status), scope: String(x.scope || ""), user: String(x.user || ""), note: String(x.note || ""),
   lines: json_(x.lines, []), doneAt: String(x.doneAt || ""), doneBy: String(x.doneBy || "") }; }
 function product_(r) {
@@ -748,7 +757,7 @@ function placeOrder_(req) {
   }
 }
 
-const PAY_NAME_ = m => /^Credit/.test(m) ? "信用卡" : /^ATM/.test(m) ? "ATM 轉帳" : m === "COD" ? "取貨付款" : m === "Transfer" ? "銀行轉帳" : "未線上付款";
+const PAY_NAME_ = m => /^Credit/.test(m) ? "信用卡" : /^ATM/.test(m) ? "ATM 轉帳" : m === "COD" ? "取貨付款" : m === "Transfer" ? "銀行轉帳" : m === "Cash" ? "現金" : m === "Mobile" ? "行動支付／轉帳" : "未線上付款";
 // 轉帳單：回給客人的匯款資訊與期限（下單完成頁、會員中心、LINE 都用這份）
 function transferDue_(o) {
   const t = Date.parse(String(o.createdAt).replace(" ", "T") + ":00+08:00") || Date.now();
@@ -810,11 +819,13 @@ const PERMS = [
   // 庫存系統（12-06）：點貨與條碼＝查條碼、入庫、產生店內條碼、看異動；盤點＝建立／完成盤點單（完成時依實際數量調整庫存）
   ["庫存", [["inventory", "點貨與條碼", ["admin_invList", "admin_invLookup", "admin_invReceive", "admin_invMoves", "admin_barcodeAssign", "admin_barcodeSet"]],
            ["stocktake", "盤點", ["admin_invList", "admin_invLookup", "admin_invMoves", "admin_stocktakes", "admin_stocktakeGet", "admin_stocktakeSave", "admin_stocktakeFinish", "admin_stocktakeDelete"]]]],
+  // 門市收銀（12-06）：結帳、退貨、看當天銷售、日結
+  ["門市", [["pos", "收銀", ["admin_invList", "admin_invLookup", "admin_posSale", "admin_posReturn", "admin_posSales", "admin_posDay", "admin_posClose"]]]],
   ["系統設定", [["settings", "賣場設定", ["admin_saveSettings", "admin_referrals"]],
               ["integrations", "金流與物流設定", ["admin_ecpayStatus", "admin_saveEcpay", "admin_logiStatus", "admin_lineStatus", "admin_lineSave", "admin_lineBind", "admin_lineUnbind", "admin_lineTest", "admin_saveSettings", "admin_invoiceStatus", "admin_saveInvoiceKeys"]]]],
 ];
 const PERM_KEYS = [].concat.apply([], PERMS.map(g => g[1].map(p => p[0])));
-const ROLE_PERMS = { staff: ["dash", "orders", "ship", "pay", "products", "videos", "codes", "reviews", "push", "inventory", "stocktake"], shipper: ["orders", "ship"], viewer: ["dash", "report"] };
+const ROLE_PERMS = { staff: ["dash", "orders", "ship", "pay", "products", "videos", "codes", "reviews", "push", "inventory", "stocktake", "pos"], shipper: ["orders", "ship"], viewer: ["dash", "report"] };
 const BASE_ACTIONS = ["admin_all", "admin_me", "admin_changeLogin", "admin_lineInviteSelf"];
 function permsOf_(rec) {
   if (!rec) return [];
@@ -997,6 +1008,7 @@ const ADMIN = {
       status: String(o.status), payStatus: String(o.payStatus), lineName: String(o.lineName || ""), lineUid: String(o.lineUid || ""), payMethod: String(o.payMethod || ""), payFee: Number(o.payFee) || 0,
       feeSrc: String(o.feeSrc || ""), paidAt: String(o.paidAt || ""), vaBank: String(o.vaBank || ""), vaAccount: String(o.vaAccount || ""), vaExpire: String(o.vaExpire || ""), pointsUsed: Number(o.pointsUsed) || 0, shipments: json_(o.shipments, []), logiCost: logiCostOf_(o), preHold: String(o.preHold || ""), preAt: String(o.preAt || ""), refBy: o.refBy ? 1 : 0, refAt: String(o.refAt || ""),
       invInfo: json_(o.invInfo, null), invNo: String(o.invNo || ""), invDate: String(o.invDate || ""), invState: String(o.invState || ""), payRef: String(o.payRef || ""),
+      channel: String(o.channel || ""), staff: String(o.staff || ""), cashIn: Number(o.cashIn) || 0, refOrder: String(o.refOrder || ""),
     })).reverse(),
     unclaimed: unclaimed_(),
   }),
@@ -1130,6 +1142,101 @@ const ADMIN = {
       dropCatalog_();
       return { id: id, changed: L.length, lines: lines };
     } finally { lock.releaseLock(); }
+  },
+  // ── 門市收銀（2026-12-06）：跟網路下單完全分開的流程（不走 placeOrder_／quote_，不發 LINE、不進賣貨便）──
+  // 銷售存成訂單 channel=pos、已完成、已付款（報表、代售抽成、合夥帳自動算進去）；退貨＝負數的退貨單（refOrder 指回原單）
+  admin_posSale: r => {
+    const pay = r.payMethod === "Mobile" ? "Mobile" : r.payMethod === "Cash" ? "Cash" : "";
+    if (!pay) throw new Error("請選擇付款方式");
+    const want = {}; (r.lines || []).forEach(l => { const id = String(l && l.id || ""), q = Math.floor(Number(l && l.qty)); if (/^p[0-9a-z]{1,20}$/.test(id) && q > 0) want[id] = Math.min(999, (want[id] || 0) + q); });
+    const ids = Object.keys(want); if (!ids.length) throw new Error("沒有商品");
+    const price = {}; (r.lines || []).forEach(l => { if (l && l.price !== undefined && l.price !== "" && Number(l.price) >= 0) price[String(l.id)] = Math.round(Number(l.price)); });
+    const lock = LOCK_(); try { lock.waitLock(30000); } catch (e) { throw new Error("系統忙碌，請再按一次結帳"); }
+    let invL = [], res;
+    try {
+      const cid = String(r.clientId || "").slice(0, 60);
+      if (cid) { const dup = rowsBy_("orders", "clientId", [cid])[0]; if (dup) return { orderNo: String(dup.orderNo), total: Number(dup.total), change: Math.max(0, (Number(dup.cashIn) || 0) - Number(dup.total)), dup: true }; }
+      const rows = rowsBy_("products", "id", ids), lines = [], short = [];
+      ids.forEach(id => {
+        const row = rows.find(x => String(x.id) === id); if (!row) throw new Error("找不到商品 " + id);
+        const p = product_(row), q = want[id];
+        if (p.stock >= 0 && q > p.stock) short.push(p.name.replace(/\s*[｜|]\s*/g, " ") + "（剩 " + p.stock + "）");
+        const auto = unitPrice_(p, q), u = price[id] !== undefined ? price[id] : auto;
+        lines.push(Object.assign({ id: p.id, name: p.name, qty: q, retail: Number(p.price) || 0, price: effPrice_(p), unit: u, total: u * q, supplier: p.supplier, commission: p.commission, cost: p.cost, splitMode: p.splitMode, costBy: p.costBy, _stock: p.stock, _row: row },
+          u !== auto ? { manual: 1 } : {})); // manual＝收銀手動改價（報表活動折扣分開列）
+      });
+      if (short.length && !r.force) return { ok: false, needForce: true, error: "庫存不足：" + short.join("、") };
+      const sub = lines.reduce((a, l) => a + l.total, 0), disc = Math.max(0, Math.min(sub, Math.round(Number(r.discount) || 0))), total = sub - disc;
+      const cashIn = pay === "Cash" ? Math.round(Number(r.cashIn) || 0) : 0;
+      if (pay === "Cash" && cashIn < total) throw new Error("收現金額不足");
+      let orderNo = "";
+      for (let i = 0; i < 8; i++) { orderNo = "PS" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMddHHmmss") + Math.floor(Math.random() * 90 + 10); if (!rowsBy_("orders", "orderNo", [orderNo]).length) break; if (i === 7) throw new Error("系統忙碌，請再按一次結帳"); }
+      const now = ts_(new Date()).slice(0, 16);
+      lines.forEach(l => { if (l._stock >= 0) { const nv = Math.max(0, l._stock - l.qty); setCell_("products", l._row, "stock", String(nv)); invL.push({ productId: l.id, name: l.name, delta: nv - l._stock, after: nv, type: "門市銷售", ref: orderNo, user: r.me.user }); } delete l._stock; delete l._row; });
+      upsert_("orders", "orderNo", { orderNo: orderNo, createdAt: now, name: "門市客人", phone: "", line: "", shipMethod: "門市", address: "", note: String(r.note || "").slice(0, 200),
+        items: JSON.stringify(lines), subtotal: sub, tierSaving: 0, code: "", codeDiscount: disc, shipping: 0, total: total, status: "已完成", payStatus: "paid", paidAt: now,
+        clientId: cid, packages: "0", payMethod: pay, pointsUsed: "0", channel: "pos", staff: r.me.user, cashIn: String(cashIn) });
+      res = { orderNo: orderNo, total: total, change: pay === "Cash" ? cashIn - total : 0 };
+    } finally { lock.releaseLock(); }
+    try { invLog_(invL); } catch (e) {}
+    dropCatalog_(true);
+    try { lowStockCheck_(); } catch (e) {}
+    return res;
+  },
+  // 退貨：只限門市銷售單；每項可退數量＝原本數量－已退；退款金額＝單價×數量－依比例分攤的折扣；商品加回庫存
+  admin_posReturn: r => {
+    const no = String(r.orderNo || ""), pay = r.payMethod === "Mobile" ? "Mobile" : "Cash";
+    const lock = LOCK_(); try { lock.waitLock(30000); } catch (e) { throw new Error("系統忙碌，請再試一次"); }
+    let invL = [], res;
+    try {
+      const o = rowsBy_("orders", "orderNo", [no])[0];
+      if (!o || String(o.channel) !== "pos" || String(o.refOrder)) throw new Error("只能對門市銷售單退貨");
+      const items = json_(o.items, []), sub = items.reduce((a, i) => a + (Number(i.total) || 0), 0) || 1, disc = Number(o.codeDiscount) || 0;
+      const done = {}; rows_("orders").filter(x => String(x.refOrder) === no).forEach(x => json_(x.items, []).forEach(i => done[i.id] = (done[i.id] || 0) - Number(i.qty)));
+      const want = {}; (r.lines || []).forEach(l => { const q = Math.floor(Number(l && l.qty)); if (q > 0) want[String(l.id)] = (want[String(l.id)] || 0) + q; });
+      const back = [];
+      Object.keys(want).forEach(id => {
+        const it = items.find(i => String(i.id) === id); if (!it) throw new Error("原單沒有這個商品");
+        const left = Number(it.qty) - (done[id] || 0); if (want[id] > left) throw new Error(it.name + " 最多可退 " + left + " 件");
+        const amt = Number(it.unit) * want[id], share = Math.round(disc * amt / sub);
+        back.push(Object.assign({}, it, { qty: -want[id], total: -amt, _share: share }));
+      });
+      if (!back.length) throw new Error("請選擇要退的商品");
+      const share = back.reduce((a, l) => a + l._share, 0), refund = back.reduce((a, l) => a - l.total, 0) - share;
+      back.forEach(l => delete l._share);
+      let rno = "";
+      for (let i = 0; i < 8; i++) { rno = "PR" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMddHHmmss") + Math.floor(Math.random() * 90 + 10); if (!rowsBy_("orders", "orderNo", [rno]).length) break; }
+      const now = ts_(new Date()).slice(0, 16);
+      const rows = rowsBy_("products", "id", back.map(l => String(l.id)));
+      back.forEach(l => { const row = rows.find(x => String(x.id) === String(l.id)); if (row && row.stock !== "" && Number(row.stock) >= 0) { const nv = Number(row.stock) - l.qty; setCell_("products", row, "stock", String(nv));
+        invL.push({ productId: String(l.id), name: l.name, delta: -l.qty, after: nv, type: "門市退貨", ref: rno, note: "原單 " + no, user: r.me.user }); } });
+      upsert_("orders", "orderNo", { orderNo: rno, createdAt: now, name: "門市退貨", phone: "", line: "", shipMethod: "門市", address: "", note: String(r.note || "").slice(0, 200),
+        items: JSON.stringify(back), subtotal: -back.reduce((a, l) => a - l.total, 0), tierSaving: 0, code: "", codeDiscount: -share, shipping: 0, total: -refund, status: "已完成", payStatus: "paid", paidAt: now,
+        clientId: "", packages: "0", payMethod: pay, pointsUsed: "0", channel: "pos", staff: r.me.user, cashIn: "0", refOrder: no });
+      res = { orderNo: rno, refund: refund };
+    } finally { lock.releaseLock(); }
+    try { invLog_(invL); } catch (e) {}
+    dropCatalog_(true);
+    return res;
+  },
+  admin_posSales: r => {
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || "")) ? String(r.date) : ts_(new Date()).slice(0, 10);
+    return { date: d, sales: rows_("orders").filter(o => String(o.channel) === "pos" && String(o.createdAt).slice(0, 10) === d).map(o => ({ orderNo: String(o.orderNo), createdAt: String(o.createdAt),
+      total: Number(o.total) || 0, payMethod: String(o.payMethod), cashIn: Number(o.cashIn) || 0, staff: String(o.staff || ""), note: String(o.note || ""), refOrder: String(o.refOrder || ""),
+      codeDiscount: Number(o.codeDiscount) || 0, items: json_(o.items, []) })).reverse() };
+  },
+  admin_posDay: r => {
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || "")) ? String(r.date) : ts_(new Date()).slice(0, 10);
+    return { date: d, sum: posSum_(d), close: (rowsBy_("posdays", "date", [d])[0] || null), recent: rows_("posdays").sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 14) };
+  },
+  admin_posClose: r => {
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || "")) ? String(r.date) : ts_(new Date()).slice(0, 10);
+    const fl = Math.max(0, Math.round(Number(r.float) || 0)), counted = Math.round(Number(r.counted));
+    if (!(counted >= 0)) throw new Error("請填實點現金");
+    const s = posSum_(d), expected = fl + s.cashNet;
+    upsert_("posdays", "date", { date: d, float: fl, cashNet: s.cashNet, mobileNet: s.mobileNet, count: s.count, expected: expected, counted: counted, diff: counted - expected,
+      note: String(r.note || "").slice(0, 200), user: r.me.user, at: ts_(new Date()) });
+    return { date: d, expected: expected, diff: counted - expected };
   },
   admin_stocktakeDelete: r => {
     const x = rowsBy_("stocktakes", "id", [String(r.id)])[0]; if (!x) return {};
@@ -2160,6 +2267,14 @@ function shipLines_(o) {
    金鑰只存在 Mac 的 ~/myship-bot/.key，這裡只放 SHA-256（公開 repo 也無法反推）。
    注意：賣貨便取號後不能取消，4 天內沒寄出會自動取消；客人在賣場取消的單，不寄就好。 */
 const MYSHIP_KEY_HASH = "fcd2566c4655f9f95aafc658452f78083a3f240a5e821d5b58955c574284a371";
+// 賣貨便待取號清單（12-06 抽出，離線測試可直接驗；條件不變）
+function myshipPending_() {
+  const p = PROPS_(), since = Date.now() - 10 * 86400000;
+  // 預購單（preHold＝1）等到貨才取號：賣貨便取號後 4 天沒寄就自動取消，不能先取號；到貨（preRelease_）後以到貨時間 preAt 起算
+  return rows_("orders").filter(o => String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.status) === "新訂單" && String(o.preHold) !== "1" &&
+    !json_(o.shipments, []).length && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
+    (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0) > since);
+}
 function myship_(req) {
   const hex = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(req.key || ""), Utilities.Charset.UTF_8)
     .map(b => ("0" + (b & 255).toString(16)).slice(-2)).join("");
@@ -2168,11 +2283,7 @@ function myship_(req) {
   p.setProperty("MYSHIP_SEEN", String(Date.now()));
   const find = no => rowsBy_("orders", "orderNo", [String(no || "")])[0];
   if (req.op === "pending") {
-    const since = Date.now() - 10 * 86400000;
-    // 預購單（preHold＝1）等到貨才取號：賣貨便取號後 4 天沒寄就自動取消，不能先取號；到貨（preRelease_）後以到貨時間 preAt 起算
-    const list = rows_("orders").filter(o => String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.status) === "新訂單" && String(o.preHold) !== "1" &&
-      !json_(o.shipments, []).length && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
-      (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0) > since);
+    const list = myshipPending_();
     return { ok: true, orders: list.map(o => {
       const f = Object.fromEntries(shipFields_(o)), ship = Math.min(100, Math.max(0, Number(o.shipping) || 0));
       const goods = json_(o.items, []).map(i => (String(i.name).replace(/\s*[｜|]\s*/g, " ") || i.name) + "×" + i.qty).join("、");
@@ -2358,6 +2469,7 @@ function unclaimed_() {
   return out;
 }
 function logiCostOf_(o) {
+  if (String(o.channel) === "pos") return 0; // 門市銷售沒有物流
   const list = json_(o.shipments, []), cvs = String(o.shipMethod) === SHIP_CVS;
   if (list.length) return list.reduce((a, x) => a + (Number(x.cost) || logiFee_(x.sub === "UNIMARTC2C" || x.sub === "MYSHIP")), 0);
   return (Number(o.packages) || 1) * logiFee_(cvs);
@@ -2623,7 +2735,7 @@ function cron_() {
    商品、設定、訂單狀態、權限這幾類會比對修改前後，寫出「售價 1200→1100」這種差異。
    非超級管理員做了敏感動作（刪除、付款狀態、權限、金流物流設定）會即時推 LINE 給管理者。 */
 const AUDIT_NAME = {
-  login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
+  login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
   admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出",
