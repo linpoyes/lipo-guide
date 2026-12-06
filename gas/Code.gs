@@ -2529,7 +2529,7 @@ function lineEvent_(ev) {
   }
   if (ev.type === "message" && ev.message && ev.message.type === "text" && (String(ev.message.text).trim() === CS_TEXT || CS_OLD.indexOf(String(ev.message.text).trim()) >= 0)) {
     let name = ""; try { const r = lineApi_("profile/" + uid); if (r && r.getResponseCode() === 200) name = JSON.parse(r.getContentText()).displayName || ""; } catch (e) {}
-    const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "您好，已為您轉接客服人員，請稍候。\n\n為加快處理，請提供訂單編號或商品名稱，客服人員將盡快於此回覆您。" }] });
+    const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "您好，感謝您聯繫赤貧軍團。\n\n請直接於此留言說明您的需求；如為訂單相關問題，請一併提供訂單編號或商品名稱。\n客服人員看到留言後將儘速回覆您，謝謝。" }] }); // 12-06 使用者：用語專業、請客人直接留言
     // 2026-11-10 使用者：客服直接在官方帳號聊天室回覆即可，不再推播到管理者私人 LINE；只留紀錄（回覆成功＝真事件才記）
     if (rr && rr.getResponseCode() === 200) { sysLog_(name || "LINE 使用者", "customer", "聯絡客服", "透過官方帳號選單要求客服", ""); cmpLog_(ev.source && ev.source.userId, "richmenu:cs"); }
   }
