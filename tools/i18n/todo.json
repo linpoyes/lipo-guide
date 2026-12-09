@@ -1,0 +1,925 @@
+{
+"DEFENDER・EVO・美嘉欣 1:43 甩尾車": {
+"en": "DEFENDER・EVO・MJX 1:43 drift",
+"langs": [
+"vi",
+"th"
+]
+},
+"DEFENDER・EVO・美嘉欣 {1}:{2} 甩尾車": {
+"en": "DEFENDER・EVO・MJX {1}:{2} drift",
+"langs": [
+"vi",
+"th"
+]
+},
+"LiHV 可用 LiPo 模式充電（僅充至 {1}V，容量較少）": {
+"en": "LiHV can be charged in LiPo mode (only to {1}V, less capacity)",
+"langs": [
+"vi",
+"th"
+]
+},
+"{1} 桃園市桃園區福林街 {2} 號": {
+"en": "No. {2}, Fulin St., Taoyuan Dist., Taoyuan City {1}",
+"langs": [
+"vi",
+"th"
+]
+},
+"{1}mAh 的 {2}C 為 {3}A，{4}C 為 {5}A。": {
+"en": "For {1}mAh, {2}C is {3}A and {4}C is {5}A.",
+"langs": [
+"vi",
+"th"
+]
+},
+"入會即贈 ${1} 購物金": {
+"en": "Join and get ${1} store credit",
+"langs": [
+"vi",
+"th"
+]
+},
+"加入 LINE 會員送 ${1} 購物金": {
+"en": "Join as a LINE member and get ${1} store credit",
+"langs": [
+"vi",
+"th"
+]
+},
+"加入會員送 ${1} 購物金": {
+"en": "Join and get ${1} store credit",
+"langs": [
+"vi",
+"th"
+]
+},
+"加入赤貧軍團官方帳號好友": {
+"en": "Add 赤貧軍團 official account friends",
+"langs": [
+"vi",
+"th"
+]
+},
+"匯納": {
+"en": "HUINA",
+"langs": [
+"vi",
+"th"
+]
+},
+"匯納 {1}:{2} 合金遙控堆高機": {
+"en": "HUINA {1}:{2} Alloy Remote Control Forklift",
+"langs": [
+"vi",
+"th"
+]
+},
+"匯納 {1}:{2} 合金遙控堆高機 ${3}": {
+"en": "HUINA {1}:{2} Alloy Remote Control Forklift ${3}",
+"langs": [
+"vi",
+"th"
+]
+},
+"匯納（{1}）": {
+"en": "HUINA ({1})",
+"langs": [
+"vi",
+"th"
+]
+},
+"問南風": {
+"en": "問南風",
+"langs": [
+"vi",
+"th"
+]
+},
+"問南風 EVO 迷你甩尾車上線": {
+"en": "問南風 EVO Mini Drift Car Now Available",
+"langs": [
+"vi",
+"th"
+]
+},
+"問南風 {1}:{2} 工程四兄弟套裝｜四款全包": {
+"en": "問南風 {1}:{2} Engineering Four Brothers Set | All Four All-inclusive",
+"langs": [
+"vi",
+"th"
+]
+},
+"問南風 {1}:{2} 迷你遙控對戰坦克": {
+"en": "問南風 {1}:{2} Mini Remote Control Battle Tank",
+"langs": [
+"vi",
+"th"
+]
+},
+"問南風 {1}:{2} 雙層遙控拖車 斜板皆能遙控 ${3}": {
+"en": "問南風 {1}:{2} Double-decker remote-controlled trailer, both ramps can be remotely controlled ${3}",
+"langs": [
+"vi",
+"th"
+]
+},
+"問南風 {1}:{2} 雙層遙控拖車｜斜板皆能遙控": {
+"en": "問南風 {1}:{2} Double-decker remote-controlled trailer | Both ramps can be remotely controlled",
+"langs": [
+"vi",
+"th"
+]
+},
+"問南風 × 達爾文 {1}:{2} 工程五兄弟套裝（全比例）": {
+"en": "問南風 × Darwin {1}:{2} Engineering Five Brothers Set (Full Scale)",
+"langs": [
+"vi",
+"th"
+]
+},
+"問南風垃圾桶上線": {
+"en": "問南風 Trash Cans Now Available",
+"langs": [
+"vi",
+"th"
+]
+},
+"問南風甩尾車系列大補貨": {
+"en": "問南風 Drift Car Series Large Restock",
+"langs": [
+"vi",
+"th"
+]
+},
+"問南風系列再次大補貨": {
+"en": "問南風 series restocked again",
+"langs": [
+"vi",
+"th"
+]
+},
+"問南風（{1}）": {
+"en": "問南風 ({1})",
+"langs": [
+"vi",
+"th"
+]
+},
+"本店及代營運的欣瀚資訊；統一超商（7-11 賣貨便，出貨與取件）；LY Corporation（LINE 登入與訊息通知）；綠界科技（如開立電子發票，由其開立並上傳財政部電子發票整合服務平台）；Supabase（資料庫，日本東京）；Google（後端程式執行）；GitHub（網站主機，不存放個人資料）；以及依法要求提供的政府機關。": {
+"en": "This store and its affiliated companies, including 欣瀚資訊; 7-Eleven (sales, shipping and pickup); LY Corporation (LINE login and message notification); Green World Technology (for issuing and uploading electronic invoices to the Ministry of Finance's electronic invoice integration service platform); Supabase (database, Tokyo, Japan); Google (backend execution); GitHub (web hosting, does not store personal data); and government agencies required by law.",
+"langs": [
+"vi",
+"th"
+]
+},
+"本店及代營運的欣瀚資訊；統一超商（{1}-{2} 賣貨便，出貨與取件）；LY Corporation（LINE 登入與訊息通知）；綠界科技（如開立電子發票，由其開立並上傳財政部電子發票整合服務平台）；Supabase（資料庫，日本東京）；Google（後端程式執行）；GitHub（網站主機，不存放個人資料）；以及依法要求提供的政府機關。": {
+"en": "This store and its agents, including 欣瀚資訊; 7-Eleven ({1}-{2} for convenient sales, shipping and pickup); LY Corporation (LINE login and message notification); Green World Technology (for issuing electronic invoices, which will be issued and uploaded to the Ministry of Finance's electronic invoice integration service platform); Supabase (database, Tokyo, Japan); Google (backend execution); GitHub (web hosting, does not store personal data); and government agencies required by law.",
+"langs": [
+"vi",
+"th"
+]
+},
+"欣瀚資訊": {
+"en": "欣瀚資訊",
+"langs": [
+"vi",
+"th"
+]
+},
+"欣瀚資訊（代營運": {
+"en": "欣瀚資訊 (Operator)",
+"langs": [
+"vi",
+"th"
+]
+},
+"欣瀚資訊（代營運）": {
+"en": "欣瀚資訊 (Operational Services)",
+"langs": [
+"vi",
+"th"
+]
+},
+"每 ${1} 得 {2} 點": {
+"en": "Earn {2} pt per ${1}",
+"langs": [
+"vi",
+"th"
+]
+},
+"每 {1}–{2} 個月檢查電壓": {
+"en": "Check voltage every {1}–{2} months",
+"langs": [
+"vi",
+"th"
+]
+},
+"消費累積點數（每 ${1} 得 {2} 點）": {
+"en": "Earn points on purchases ({2} pt per ${1})",
+"langs": [
+"vi",
+"th"
+]
+},
+"目前一律採 {1}-{2} 賣貨便取貨付款：商品到店後 {3}-{4} 以簡訊通知，取件時付款並出示證件，收件人姓名需與證件相符。黑貓宅配暫停服務。": {
+"en": "All orders are currently pay-at-pickup at {1}-{2}: {3}-{4} will text you when your order arrives; pay and show ID at pickup (the recipient name must match your ID). Home delivery is temporarily unavailable.",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣": {
+"en": "MJX",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣 {1}:{2} CITROEN C{3} WRC 甩尾遙控車": {
+"en": "MJX {1}:{2} CITROEN C{3} WRC Drift Remote Control Car",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣 {1}:{2} CITROEN C{3} WRC 甩尾遙控車 ${4}": {
+"en": "MJX {1}:{2} CITROEN C{3} WRC Drift Remote Control Car ${4}",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣 {1}:{2} TOYOTA GR YARIS 甩尾遙控車": {
+"en": "MJX {1}:{2} TOYOTA GR YARIS Drift Remote Control Car",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣 {1}:{2} TOYOTA GR YARIS 甩尾遙控車 ${3}": {
+"en": "MJX {1}:{2} TOYOTA GR YARIS Drift Remote Control Car ${3}",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣 {1}:{2} 甩尾遙控跑車 白綠": {
+"en": "MJX {1}:{2} Drift Remote Control Car, White/Green",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣 {1}:{2} 甩尾遙控跑車 白綠 ${3}": {
+"en": "MJX {1}:{2} Drift Remote Control Car, White/Green ${3}",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣 {1}:{2} 甩尾遙控跑車 藍紅": {
+"en": "MJX {1}:{2} Drift Remote Control Sports Car Blue and Red",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣 {1}:{2} 甩尾遙控跑車 藍紅 ${3}": {
+"en": "MJX {1}:{2} Drift Remote Control Car Blue and Red ${3}",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣 {1}:{2} 甩尾遙控跑車 黑白": {
+"en": "MJX {1}:{2} Drift Remote Control Car (Black and White)",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣 {1}:{2} 甩尾遙控跑車 黑白 ${3}": {
+"en": "MJX {1}:{2} Drift Remote Control Sports Car Black and White ${3}",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣 {1}:{2} 甩尾遙控跑車｜黑白": {
+"en": "MJX {1}:{2} Drift Remote Control Sports Car｜Black and White",
+"langs": [
+"vi",
+"th"
+]
+},
+"美嘉欣（{1}）": {
+"en": "MJX ({1})",
+"langs": [
+"vi",
+"th"
+]
+},
+"請先加入赤貧軍團官方帳號好友": {
+"en": "Please add 赤貧軍團's official account as a friend first.",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團": {
+"en": "赤貧軍團",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團 RC 玩車商城": {
+"en": "赤貧軍團 RC Car Mall",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團 RC 遙控車賣場，用我的連結第一次購物完成可得": {
+"en": "赤貧軍團 RC remote control car store, use my link to complete your first purchase and get a [details omitted].",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團 玩車不貧": {
+"en": "赤貧軍團: Car enthusiasts don't mince words.",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團會員・已加入好友": {
+"en": "赤貧軍團 Member - Added as a Friend",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團網路賣場（pianyi.tw）的退換貨、個人資料保護與商家資訊。": {
+"en": "赤貧軍團 online marketplace (pianyi.tw) offers returns, exchanges, personal data protection, and merchant information.",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團（以下稱本店）依個人資料保護法第 8 條，說明本網站蒐集個人資料的方式。網站由欣瀚資訊代為營運維護，受本政策同等約束。": {
+"en": "赤貧軍團 (hereinafter referred to as \"the Store\") explains how this website collects personal data in accordance with Article 8 of the Personal Data Protection Act. The website is operated and maintained by 欣瀚資訊 and is subject to the same regulations as this policy.",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團（以下稱本店）依個人資料保護法第 {1} 條，說明本網站蒐集個人資料的方式。網站由欣瀚資訊代為營運維護，受本政策同等約束。": {
+"en": "The Poverty Legion (hereinafter referred to as \"this website\") explains the methods by which it collects personal data in accordance with Article {1} of the Personal Data Protection Act. This website is operated and maintained by Xinhan Information and is equally bound by this policy.",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團（桃園實體店面": {
+"en": "The Poverty Legion (Taoyuan physical store)",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團（桃園實體店面）": {
+"en": "The Poverty Alleviation Army (Taoyuan physical store)",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團｜RC 遙控車玩車商城": {
+"en": "Poor Legion | RC Remote Control Car Shop",
+"langs": [
+"vi",
+"th"
+]
+},
+"赤貧軍團｜RC 鋰電池充電": {
+"en": "Destitute Legion | RC Lithium Battery Charging",
+"langs": [
+"vi",
+"th"
+]
+},
+"退換貨與隱私權政策｜赤貧軍團": {
+"en": "Returns & Exchanges and Privacy Policy | The Legion of the Poor",
+"langs": [
+"vi",
+"th"
+]
+},
+"顯示更多商品（還有 {1} 件）": {
+"en": "Show more ({1} more items)",
+"langs": [
+"vi",
+"th"
+]
+},
+"｜赤貧軍團": {
+"en": "｜赤貧軍團",
+"langs": [
+"vi",
+"th"
+]
+},
+"7-11 取貨付款": {
+"en": "Pay at 7-ELEVEN pickup",
+"langs": [
+"vi",
+"th"
+]
+},
+"特大": {
+"en": "XL",
+"langs": [
+"vi",
+"th"
+]
+},
+"購物金": {
+"en": "store credit",
+"langs": [
+"vi",
+"th"
+]
+},
+"範例：{1}S {2}mAh {3}C": {
+"en": "Example: {1}S {2}mAh {3}C",
+"langs": [
+"th"
+]
+},
+"篩選": {
+"en": "Filter",
+"langs": [
+"th"
+]
+},
+"粉絲專頁": {
+"en": "Fan Page",
+"langs": [
+"th"
+]
+},
+"設定串數與電流（預設 1C": {
+"en": "Set the number of series and current (default 1C)",
+"langs": [
+"th"
+]
+},
+"設定串數與電流（預設 {1}C）": {
+"en": "Set the number of series and current (default {1}C).",
+"langs": [
+"th"
+]
+},
+"設定生日，生日當月送生日禮（設定後不可修改": {
+"en": "Set a birthday, and send a birthday gift during the month of the birthday (this setting cannot be changed after it is set).",
+"langs": [
+"th"
+]
+},
+"請填寫手機": {
+"en": "Please enter your phone number",
+"langs": [
+"th"
+]
+},
+"請填寫收件人真實姓名": {
+"en": "Please fill in the recipient's real name.",
+"langs": [
+"th"
+]
+},
+"請填寫發票抬頭": {
+"en": "Please fill in the invoice title.",
+"langs": [
+"th"
+]
+},
+"請填寫路名門牌": {
+"en": "Please fill in the street name and address.",
+"langs": [
+"th"
+]
+},
+"請填寫身分證上的真實姓名": {
+"en": "Please fill in your real name as shown on your ID card.",
+"langs": [
+"th"
+]
+},
+"請填寫身分證上的真實姓名：中文 2–5 字或英文 4–10 字母，不可有數字與符號。": {
+"en": "Please fill in your real name as shown on your ID card: 2–5 Chinese characters or 4–10 English letters, no numbers or symbols allowed.",
+"langs": [
+"th"
+]
+},
+"請於": {
+"en": "Please by",
+"langs": [
+"th"
+]
+},
+"請於門市通知的期限內取件，逾期包裹將退回本店。": {
+"en": "Please pick up your package within the timeframe specified in the store notification. Packages that are not picked up by the deadline will be returned to the store.",
+"langs": [
+"th"
+]
+},
+"請求停止蒐集、處理或利用": {
+"en": "Request to stop collecting, processing or using",
+"langs": [
+"th"
+]
+},
+"請求刪除": {
+"en": "Request deletion",
+"langs": [
+"th"
+]
+},
+"請求補充或更正": {
+"en": "Request for supplementation or correction",
+"langs": [
+"th"
+]
+},
+"請確認收件人姓名與身分證件相同": {
+"en": "Please confirm that the recipient's name matches the name on their identification document.",
+"langs": [
+"th"
+]
+},
+"請輸入 09 開頭的 10 碼手機號碼": {
+"en": "Please enter a 10-digit mobile phone number starting with 09.",
+"langs": [
+"th"
+]
+},
+"請透過官方 LINE 提出，本店確認身分後，查詢閱覽於 15 日內、更正刪除等於 30 日內處理（個人資料保護法第 13 條）。依法須保存的交易紀錄，在保存期限內無法刪除。": {
+"en": "Please submit your request via our official LINE account. After verifying your identity, we will process your request within 15 days for inquiry and within 30 days for correction or deletion (Article 13 of the Personal Data Protection Act). Transaction records that are legally required to be retained cannot be deleted within the retention period.",
+"langs": [
+"th"
+]
+},
+"請透過官方 LINE 提出，本店確認身分後，查詢閱覽於 {1} 日內、更正刪除等於 {2} 日內處理（個人資料保護法第 {3} 條）。依法須保存的交易紀錄，在保存期限內無法刪除。": {
+"en": "Please submit your request via our official LINE account. After verifying your identity, we will process your request within {1} days for review and {2} days for correction or deletion (Article {3} of the Personal Data Protection Act). Transaction records that are legally required to be retained cannot be deleted within the retention period.",
+"langs": [
+"th"
+]
+},
+"請選擇 7-11 門市": {
+"en": "Please select a 7-Eleven store.",
+"langs": [
+"th"
+]
+},
+"請選擇數量": {
+"en": "Select quantity",
+"langs": [
+"th"
+]
+},
+"請選擇縣市與區域": {
+"en": "Please select county/city and region",
+"langs": [
+"th"
+]
+},
+"負責人": {
+"en": "Owner",
+"langs": [
+"th"
+]
+},
+"資料安全": {
+"en": "Data security",
+"langs": [
+"th"
+]
+},
+"賣場即將開賣": {
+"en": "The store is about to open for business",
+"langs": [
+"th"
+]
+},
+"購物車": {
+"en": "shopping cart",
+"langs": [
+"th"
+]
+},
+"購物車含大件商品": {
+"en": "Shopping cart contains large items",
+"langs": [
+"th"
+]
+},
+"購物車已為您保留": {
+"en": "Your shopping cart has been reserved.",
+"langs": [
+"th"
+]
+},
+"購物車是空的": {
+"en": "The shopping cart is empty.",
+"langs": [
+"th"
+]
+},
+"購物須知與政策": {
+"en": "Shopping Guidelines and Policies",
+"langs": [
+"th"
+]
+},
+"赤貧": {
+"en": "赤貧",
+"langs": [
+"th"
+]
+},
+"起火": {
+"en": "Fire",
+"langs": [
+"th"
+]
+},
+"跌倒會自己起來的車": {
+"en": "A car that gets up on its own after falling down",
+"langs": [
+"th"
+]
+},
+"路名、巷弄、門牌、樓層": {
+"en": "Street name, alley, house number, floor",
+"langs": [
+"th"
+]
+},
+"車殼外觀": {
+"en": "Bodies",
+"langs": [
+"th"
+]
+},
+"車種買賣": {
+"en": "RC Cars",
+"langs": [
+"th"
+]
+},
+"車窗網 / 銀": {
+"en": "Car window mesh / silver",
+"langs": [
+"th"
+]
+},
+"車窗網 / 黑": {
+"en": "Car window mesh / Black",
+"langs": [
+"th"
+]
+},
+"返回": {
+"en": "Back",
+"langs": [
+"th"
+]
+},
+"退換貨": {
+"en": "Returns",
+"langs": [
+"th"
+]
+},
+"退換貨政策": {
+"en": "Returns policy",
+"langs": [
+"th"
+]
+},
+"退款": {
+"en": "Refund",
+"langs": [
+"th"
+]
+},
+"退款時": {
+"en": "When getting a refund",
+"langs": [
+"th"
+]
+},
+"退款時間": {
+"en": "Refund time",
+"langs": [
+"th"
+]
+},
+"退款用的銀行帳戶，僅用於該次退款（C002 辨識財務者": {
+"en": "The bank account used for the refund is solely for this refund (C002 Identifier of Finances).",
+"langs": [
+"th"
+]
+},
+"退款用的銀行帳戶，僅用於該次退款（C{1} 辨識財務者）": {
+"en": "The bank account used for the refund is solely for this refund (C{1} Identifier of Finances).",
+"langs": [
+"th"
+]
+},
+"退貨時請連同全部配件、遙控器、說明書、原廠包裝及贈品一併退回；如有缺件或包裝毀損，本店得就其合理價額請求補償。": {
+"en": "When returning the product, please return all accessories, remote control, instruction manual, original packaging, and gifts together. If any parts are missing or the packaging is damaged, the store is entitled to claim compensation for its reasonable value.",
+"langs": [
+"th"
+]
+},
+"退貨流程": {
+"en": "Return process",
+"langs": [
+"th"
+]
+},
+"退貨運費": {
+"en": "Return shipping fee",
+"langs": [
+"th"
+]
+},
+"退還您已支付的全部金額，包含商品價款與運費。": {
+"en": "We will refund the full amount you have paid, including the price of the goods and shipping costs.",
+"langs": [
+"th"
+]
+},
+"送出訂單": {
+"en": "Place order",
+"langs": [
+"th"
+]
+},
+"透過官方 LINE 提供訂單編號，告知要退貨的商品。": {
+"en": "Provide the order number via the official LINE account and inform us of the item you wish to return.",
+"langs": [
+"th"
+]
+},
+"連江縣": {
+"en": "Lianjiang County",
+"langs": [
+"th"
+]
+},
+"連線失敗，請再試一次": {
+"en": "Connection failed, please try again.",
+"langs": [
+"th"
+]
+},
+"連線失敗，請重新整理": {
+"en": "Connection failed, please try again.",
+"langs": [
+"th"
+]
+},
+"連線逾時，請再試一次": {
+"en": "Connection timed out, please try again.",
+"langs": [
+"th"
+]
+},
+"逾期訂單自動取消": {
+"en": "Overdue orders will be automatically cancelled.",
+"langs": [
+"th"
+]
+},
+"運費": {
+"en": "Shipping",
+"langs": [
+"th"
+]
+},
+"運費（{1}-{2} 取貨）": {
+"en": "Shipping costs ({1}-{2} for pickup)",
+"langs": [
+"th"
+]
+},
+"過度放電後擱置：可能無法再充電": {
+"en": "Excessive discharge followed by storage: may not be able to be recharged.",
+"langs": [
+"th"
+]
+},
+"遙控器": {
+"en": "Transmitter",
+"langs": [
+"th"
+]
+},
+"遙控車": {
+"en": "RC cars",
+"langs": [
+"th"
+]
+},
+"遙控車（{1}）": {
+"en": "Remote control car ({1})",
+"langs": [
+"th"
+]
+},
+"適用 1:43 DEFENDER 110 迷你攀爬車・共": {
+"en": "Applicable to 1:43 DEFENDER 110 Mini Crawler",
+"langs": [
+"th"
+]
+},
+"黑貓宅配": {
+"en": "Home delivery (T-Cat)",
+"langs": [
+"th"
+]
+},
+"點・好友": {
+"en": "Click Friends",
+"langs": [
+"th"
+]
+},
+"點・本單最多折": {
+"en": "Points - Maximum discount for this order",
+"langs": [
+"th"
+]
+},
+"點數效期一年，每次獲得新點數，全部點數自動延長一年；到期前 30 天以 LINE 提醒": {
+"en": "Points are valid for one year. Each time you earn new points, all points are automatically extended for another year. You will receive a LINE reminder 30 days before the expiration date.",
+"langs": [
+"th"
+]
+},
+"點購物金": {
+"en": "pts credit",
+"langs": [
+"th"
+]
+},
+"鼓包、破損、漏液或曾受撞擊變形的鋰電池有起火風險，不適合一般物流寄送。請勿自行寄回，先停止使用並透過官方 LINE 聯絡，本店會安排安全的處理方式（例如送至桃園門市）。此安排不影響您退貨或瑕疵處理的權利。": {
+"en": "Lithium batteries that are bulging, damaged, leaking, or deformed from impact pose a fire risk and are not suitable for regular shipping. Please do not return them yourself. Stop using the product immediately and contact us via our official LINE account. We will arrange a safe handling method (such as sending it to our Taoyuan store). This arrangement will not affect your right to return the product or handle defective items.",
+"langs": [
+"th"
+]
+},
+"鼓包、變形、軟化": {
+"en": "Bulging, deformation, softening",
+"langs": [
+"th"
+]
+},
+"＋ 加購": {
+"en": "＋ Add",
+"langs": [
+"th"
+]
+},
+"：會過充": {
+"en": "Overcharging",
+"langs": [
+"th"
+]
+},
+"：立即遠離並撥打 {1}，勿自行撲救；熄滅後仍可能復燃": {
+"en": ": Immediately move away and call {1}, do not attempt to extinguish the fire yourself; it may reignite even after being extinguished.",
+"langs": [
+"th"
+]
+},
+"：端子以絕緣膠帶包覆，送超商、量販店或資源回收車": {
+"en": "The terminals are wrapped with insulating tape and then delivered to convenience stores, hypermarkets, or recycling trucks.",
+"langs": [
+"th"
+]
+},
+"；標示「{1}C Charge」為可承受值，非建議值": {
+"en": "The \"{1}C Charge\" designation indicates an acceptable value, not a recommended value.",
+"langs": [
+"th"
+]
+}
+}
