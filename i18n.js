@@ -96,7 +96,7 @@
   // 語言切換：頁面上有 [data-langbtn] 就用它，沒有就在右下角放一顆小按鈕
   function langButton() {
     if (!document.getElementById("cplangcss")) { var st = document.createElement("style"); st.id = "cplangcss";
-      st.textContent = ".cplangfab{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 12px;border:1.5px solid #D8D0C2;border-radius:999px;background:#FFFDF9;color:#2A2F3A;font:800 14px -apple-system,'PingFang TC',sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.12)}" +
+      st.textContent = ".cplangfab{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:inline-flex;align-items:center;gap:5px;width:42px;height:42px;padding:0;justify-content:center;border:1.5px solid #D8D0C2;border-radius:999px;background:#FFFDF9;color:#2A2F3A;font:800 14px -apple-system,'PingFang TC',sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.12)}" +
         "[data-langbtn]{display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer}[data-langbtn] span{font-weight:800;font-size:13px}" +
         "#cplangmenu{position:fixed;z-index:200;width:170px;background:#FFFDF9;border:1px solid #D8D0C2;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.2);padding:6px;display:flex;flex-direction:column}" +
         "#cplangmenu button{border:0;background:none;text-align:left;padding:11px 12px;border-radius:8px;font:700 16px -apple-system,'PingFang TC',sans-serif;color:#2A2F3A}#cplangmenu button[aria-current]{background:#17181D;color:#fff}";
@@ -108,8 +108,7 @@
     }
     b.setAttribute("data-noi18n", "1");
     b.setAttribute("aria-label", "Language / 語言");
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>' +
-      ({ "zh-Hant": "中", en: "EN", "zh-CN": "简", vi: "VI", th: "TH" })[LANG] + "</span>";
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>'; // 12-09 使用者：只顯示地球圖示，不顯示語言縮寫
     b.onclick = function (e) {
       e.preventDefault(); e.stopPropagation();
       var old = document.getElementById("cplangmenu"); if (old) { old.remove(); return; }
