@@ -8,7 +8,7 @@ import json, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 T = {
-  "products": ("id", "id name category price:n listPrice:n desc images:j tiers:j stock:n active hot sort:n updatedAt cvsOk brand supplier commission:n preorder cvsPer:n homePer:n dims weight:n cost:n splitMode costBy group groupLabel salePrice:n saleStart saleEnd related preorderOpen preorderEta scale barcode storeOnly"),
+  "products": ("id", "id name category price:n listPrice:n desc images:j tiers:j stock:n active hot sort:n updatedAt cvsOk brand supplier commission:n preorder cvsPer:n homePer:n dims weight:n cost:n splitMode costBy group groupLabel salePrice:n saleStart saleEnd related preorderOpen preorderEta scale barcode storeOnly i18n:j"),
   "videos":   ("id", "id title src poster productId active sort:n updatedAt kind"),
   "codes":    ("code", "code type value:n minSpend:n startAt endAt limit:n used:n active note member"),
   "orders":   ("orderNo", "orderNo createdAt name phone line shipMethod address note items:j subtotal:n tierSaving:n code codeDiscount:n shipping:n total:n status payStatus clientId packages:n lineUid lineName payMethod ecpayNo payFee:n paidAt vaBank vaAccount vaExpire pointsUsed:n shipments:j restocked feeSrc payRef preHold preAt bundleDiscount:n refBy refAt refPts:n refNewPts:n invInfo:j invNo invDate invRand invState channel staff cashIn:n refOrder"),

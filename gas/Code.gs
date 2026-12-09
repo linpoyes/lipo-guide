@@ -12,7 +12,7 @@
  */
 
 const SHEETS = {
-  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly"],
+  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly", "i18n"],
   videos:   ["id", "title", "src", "poster", "productId", "active", "sort", "updatedAt", "kind"],
   codes:    ["code", "type", "value", "minSpend", "startAt", "endAt", "limit", "used", "active", "note", "member"],
   orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState", "channel", "staff", "cashIn", "refOrder"],
@@ -284,6 +284,28 @@ function cartStash_(req) {
 }
 function stocktake_(x) { return { id: String(x.id), at: String(x.at), status: String(x.status), scope: String(x.scope || ""), user: String(x.user || ""), note: String(x.note || ""),
   lines: json_(x.lines, []), doneAt: String(x.doneAt || ""), doneBy: String(x.doneBy || "") }; }
+// ── 多國語言（2026-12-09）：商品名稱與說明自動翻譯（Apps Script 內建 Google 翻譯）──
+const I18N_LANGS_ = ["en", "zh-CN", "vi", "th"];
+// 品牌名不給 Google 逐字翻（12-09：「問南風」被翻成 Ask the South Wind）→ 翻譯前換成代號、翻完換回各語言的固定寫法
+const I18N_TERMS_ = [["問南風", { en: "問南風", "zh-CN": "问南风", vi: "問南風", th: "問南風" }], ["美嘉欣", { en: "MJX", "zh-CN": "美嘉欣", vi: "MJX", th: "MJX" }],
+  ["匯納", { en: "HUINA", "zh-CN": "汇纳", vi: "HUINA", th: "HUINA" }], ["赤貧軍團", { en: "赤貧軍團", "zh-CN": "赤贫军团", vi: "赤貧軍團", th: "赤貧軍團" }]];
+function i18nTr_(text, to) {
+  if (!text) return "";
+  let t = String(text).replace(/（[\u3400-\u9fff]+）/g, m => to === "zh-CN" ? m : " "); // 搜尋用的中文括號註記（路華、雪鐵龍…）外文版拿掉
+  I18N_TERMS_.forEach(([k], i) => { t = t.split(k).join(" BRANDX" + "ABCDEFGH"[i] + " "); });
+  let out = LanguageApp.translate(t, "zh-TW", to);
+  if (/[\u0400-\u04ff]/.test(out) && to !== "ru") out = LanguageApp.translate(t, "zh-TW", to); // 偶爾夾俄文字母（12-09 泰文實例），重翻一次
+  I18N_TERMS_.forEach(([, v], i) => { out = out.split("BRANDX" + "ABCDEFGH"[i]).join(v[to]); });
+  if (to === "th") out = out.replace(/ลิ[\u0400-\u04ff]+ส์/g, "ลิขสิทธิ์"); // Google 固定翻錯的「授權」（ลิценส์）
+  return out.replace(/\s{2,}/g, " ").trim();
+}
+const i18nSrc_ = r => "v4" + hash_(String(r.name || "") + "\n" + String(r.desc || "")).slice(0, 12);
+const i18nStale_ = r => { const v = json_(typeof r.i18n === "string" ? r.i18n : JSON.stringify(r.i18n || {}), {}); return v.src !== i18nSrc_(r); };
+function i18nMake_(r) {
+  const o = { src: i18nSrc_(r) }, name = String(r.name || ""), desc = String(r.desc || "");
+  I18N_LANGS_.forEach(l => { try { o[l] = { n: i18nTr_(name, l), d: i18nTr_(desc, l) }; } catch (e) {} });
+  return o;
+}
 function product_(r) {
   const o = {
     id: String(r.id), name: String(r.name), category: String(r.category || ""),
@@ -310,6 +332,8 @@ function product_(r) {
     scale: scale_(r.scale) || scale_(String(r.name || "") + " " + String(r.desc || "")), scaleAuto: !scale_(r.scale),
     // 庫存系統（12-06）：barcode＝條碼（原廠或店內碼）、storeOnly＝門市限定（不上網路賣場、網路不能下單）。兩者只給後台
     barcode: String(r.barcode || "").trim(), storeOnly: bool_(r.storeOnly),
+    // 多國語言（12-09）：{en:{n,d},"zh-CN":{n,d},vi:{n,d},th:{n,d},src:原文雜湊}，存商品時自動翻譯
+    i18n: (v => (v && typeof v === "object" ? v : json_(v, {})))(r.i18n),
   };
   // 寄送方式由使用者自己決定（2026-11-30：小件 7-11、大件黑貓，不量尺寸）；舊的尺寸資料由 migrateSimpleShip_ 換成 cvsOk／cvsPer
   return o;
@@ -1064,6 +1088,8 @@ const ADMIN = {
       scale: scale_(p.scale),
       barcode: bc, storeOnly: p.storeOnly === undefined ? undefined : (p.storeOnly ? "TRUE" : "FALSE"),
     });
+    // 多國語言（12-09）：名稱或說明有變才重翻（失敗不影響存檔）
+    try { const cur = rowsBy_("products", "id", [id])[0]; if (cur && i18nStale_(cur)) setCell_("products", cur, "i18n", JSON.stringify(i18nMake_(cur))); } catch (e) {}
     // 後台手動改庫存也記一筆異動（12-06）
     { const was = old ? (old.stock === "" ? -1 : Number(old.stock)) : -1, now = p.stock === "" || p.stock === null || p.stock === undefined ? -1 : Number(p.stock);
       if (old && was !== now) try { invLog_([{ productId: id, name: p.name, delta: now < 0 || was < 0 ? "" : now - was, after: now, type: "手動修改", note: (was < 0 ? "不限量" : was) + " → " + (now < 0 ? "不限量" : now), user: r.me.user }]); } catch (e) {} }
@@ -2323,6 +2349,12 @@ function myship_(req) {
     const ALLOW = ["admin_saveProduct", "admin_purchases", "admin_savePurchase", "admin_orders", "admin_expenses"];
     if (ALLOW.indexOf(act) >= 0) { const r = ADMIN[act](Object.assign({}, req.args || {}, { me: me })); dropCatalog_(); return Object.assign({ ok: true }, r || {}); }
     if (act === "dropCatalog") { dropCatalog_(); return { ok: true }; }
+    // 多國語言（12-09）：translate＝產生介面翻譯初稿（Google 翻譯，一次一批）；i18nFill＝補商品翻譯（每次最多 n 件）
+    if (act === "translate") { const to = String(req.to || ""); if (I18N_LANGS_.indexOf(to) < 0) return { ok: false, error: "lang" };
+      return { ok: true, out: (req.texts || []).slice(0, 200).map(t => { try { return LanguageApp.translate(String(t), "zh-TW", to); } catch (e) { return ""; } }) }; }
+    if (act === "i18nFill") { let n = 0, left = 0; const max = Math.min(30, Number(req.n) || 10);
+      rows_("products").forEach(r => { const need = i18nStale_(r); if (!need) return; if (n >= max) { left++; return; } setCell_("products", r, "i18n", JSON.stringify(i18nMake_(r))); n++; });
+      if (n) dropCatalog_(); return { ok: true, done: n, left: left }; }
     if (act === "setCost") { const col = String(req.field || "cost"); if (SHEETS.products.indexOf(col) < 0) return { ok: false, error: "field" };
       let n = 0; rows_("products").forEach(r => { const v = (req.values || {})[r.id]; if (v !== undefined) { setCell_("products", r, col, String(v)); n++; } }); dropCatalog_(); return { ok: true, n: n }; }
     if (/^(db|stg)[A-Z]/.test(act)) return dbMaint_(act, req); // 資料庫遷移、對帳、切換（Db.gs）

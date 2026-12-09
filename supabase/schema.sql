@@ -40,7 +40,8 @@ create table if not exists public.products (
   "preorderEta" text default '',
   "scale" text default '',
   "barcode" text default '',
-  "storeOnly" text default ''
+  "storeOnly" text default '',
+  "i18n" json
 );
 create index if not exists products_active_idx on public.products ("active");
 create index if not exists products_group_idx on public.products ("group");
