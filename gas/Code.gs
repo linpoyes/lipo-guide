@@ -185,7 +185,7 @@ function doPost0_(e) {
       if (!fn) return out_({ ok: false, error: "unknown action" });
       if (!can_(me, a)) return out_({ ok: false, error: "此帳號沒有權限" });
       req.me = me;
-      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|posSales|posDay)$/.test(a);
+      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|posSales|posDay|reorder)$/.test(a);
       const before = write ? auditBefore_(a, req) : null;
       let out;
       try { out = Object.assign({ ok: true }, fn(req) || {}); }
@@ -254,6 +254,7 @@ function purchaseArrive_(productId, qty) {
   return n;
 }
 // 代售品（有貨主＋銷售抽成）：12-06 使用者「庫存跟門市都不會是代銷的商品」→ 庫存、點貨、盤點、店內條碼、收銀一律排除
+const CATS_ = ["battery", "car", "parts", "wheel", "motor", "radio", "tool", "body", "charger"]; // 與 shop-core.js CATEGORIES 一致
 const isConsign_ = p => !!(p && String(p.supplier || "").trim() && String(p.splitMode) === "commission");
 const stLines_ = lines => { const m = {}; (lines || []).forEach(l => { const id = String(l && l.id || ""), c = Math.floor(Number(l && l.counted));
   if (/^p[0-9a-z]{1,20}$/.test(id) && c >= 0 && c <= 99999) m[id] = c; }); return Object.keys(m).slice(0, 2000).map(id => ({ id: id, counted: m[id] })); };
@@ -858,11 +859,11 @@ const PERMS = [
   ["營運總覽", [["dash", "儀表板", ["admin_dashboard"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases"]]]],
   ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
-  ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile"]],
+  ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
                 ["reviews", "評價管理", ["admin_reviews", "admin_reviewSet", "admin_reviewDelete"]], ["push", "LINE 推播", ["admin_pushPreview", "admin_pushSend", "admin_pushLog"]]]],
   // 庫存系統（12-06）：點貨與條碼＝查條碼、入庫、產生店內條碼、看異動；盤點＝建立／完成盤點單（完成時依實際數量調整庫存）
-  ["庫存", [["inventory", "點貨與條碼", ["admin_invList", "admin_invLookup", "admin_invReceive", "admin_invMoves", "admin_barcodeAssign", "admin_barcodeSet"]],
+  ["庫存", [["inventory", "點貨與條碼", ["admin_invList", "admin_invLookup", "admin_invReceive", "admin_invMoves", "admin_barcodeAssign", "admin_barcodeSet", "admin_reorder", "admin_importPurchases"]],
            ["stocktake", "盤點", ["admin_invList", "admin_invLookup", "admin_invMoves", "admin_stocktakes", "admin_stocktakeGet", "admin_stocktakeSave", "admin_stocktakeFinish", "admin_stocktakeDelete"]]]],
   // 門市收銀（12-06）：結帳、退貨、看當天銷售、日結
   ["門市", [["pos", "收銀", ["admin_invList", "admin_invLookup", "admin_posSale", "admin_posReturn", "admin_posSales", "admin_posDay", "admin_posClose"]]]],
@@ -1101,6 +1102,57 @@ const ADMIN = {
     return { id: id, share: share };
   },
   admin_deleteProduct: r => { remove_("products", "id", r.id); },
+  // ── 商品批次編輯（2026-12-09）：一次改多個商品的售價／上下架／缺貨中／熱銷／分類 ──
+  // set＝{price?, priceMode?("set"|"pct"|"add"), active?, preorder?, hot?, category?}；每件寫一筆操作紀錄差異
+  admin_bulkProducts: r => {
+    const ids = [...new Set((r.ids || []).map(String))].filter(x => /^p[0-9a-z]{1,20}$/.test(x)).slice(0, 300);
+    if (!ids.length) throw new Error("請先勾選商品");
+    const st = r.set || {}, rows = rowsBy_("products", "id", ids), out = [];
+    if (st.category !== undefined && !CATS_.some(c => c === st.category)) throw new Error("分類錯誤");
+    const pv = Number(st.price), mode = st.priceMode || "set";
+    if (st.price !== undefined && st.price !== "" && !(isFinite(pv))) throw new Error("價格請填數字");
+    rows.forEach(row => {
+      const ch = {};
+      if (st.price !== undefined && st.price !== "") {
+        const cur = Number(row.price) || 0, np = Math.round(mode === "pct" ? cur * (1 + pv / 100) : mode === "add" ? cur + pv : pv);
+        if (!(np >= 0)) throw new Error(String(row.name) + "：價格不可為負數");
+        if (np !== cur) ch.price = String(np);
+      }
+      ["active", "preorder", "hot"].forEach(k => { if (st[k] !== undefined && st[k] !== null) { const v = st[k] ? "TRUE" : "FALSE"; if (String(row[k]).toUpperCase() !== v) ch[k] = v; } });
+      if (st.category !== undefined && String(row.category) !== st.category) ch.category = st.category;
+      Object.keys(ch).forEach(k => setCell_("products", row, k, ch[k]));
+      if (Object.keys(ch).length) { setCell_("products", row, "updatedAt", new Date().toISOString()); out.push({ id: String(row.id), name: String(row.name), before: Object.keys(ch).reduce((a, k) => (a[k] = String(row[k]), a), {}), after: ch }); }
+    });
+    try { restockNotify_(); } catch (e) {}
+    try { preRelease_(); } catch (e) {}
+    try { lowStockCheck_(); } catch (e) {}
+    // 分享頁（價格、上下架會顯示在預覽上）：最多更新 30 頁，其餘等每日排程
+    out.slice(0, 30).forEach(x => { try { sharePage_(x.id); } catch (e) {} });
+    return { changed: out.length, items: out };
+  },
+  // ── 補貨建議（2026-12-09）：近 N 天銷量（網路＋門市，不含已取消與退貨）→ 每日速度、可賣天數、建議叫貨量 ──
+  // 只算有實際庫存數的非代售商品；在途量＝採購單還沒到齊的數量
+  admin_reorder: r => {
+    const days = Math.max(7, Math.min(180, Number(r.days) || 30)), cover = Math.max(7, Math.min(180, Number(r.cover) || 30));
+    const since = Utilities.formatDate(new Date(Date.now() - days * 86400000), "Asia/Taipei", "yyyy-MM-dd");
+    const sold = {};
+    rows_("orders").forEach(o => { if (String(o.status) === "已取消" || String(o.createdAt).slice(0, 10) < since) return;
+      json_(o.items, []).forEach(i => { if (i && i.id) sold[i.id] = (sold[i.id] || 0) + (Number(i.qty) || 0); }); });
+    const onOrder = {}, model = {};
+    rows_("purchases").sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(x => {
+      const pid = String(x.productId || ""), m = String(x.item || "").match(/^([A-Z]\d{5})/); if (!pid) return;
+      if (m) model[pid] = m[1];
+      const got = json_(x.arrivals, []).reduce((a, y) => a + (Number(y.qty) || 0), 0), left = (Number(x.qty) || 0) - got;
+      if (left > 0) onOrder[pid] = (onOrder[pid] || 0) + left;
+    });
+    const items = rows_("products").map(product_).filter(p => !isConsign_(p) && p.stock >= 0).map(p => {
+      const s = Math.max(0, sold[p.id] || 0), rate = s / days, oo = onOrder[p.id] || 0;
+      const need = Math.max(0, Math.ceil(rate * cover) - p.stock - oo);
+      return { id: p.id, name: p.name, image: (p.images || [])[0] || "", stock: p.stock, sold: s, rate: Math.round(rate * 100) / 100,
+        daysLeft: rate ? Math.floor(p.stock / rate) : null, onOrder: oo, suggest: need, cost: p.cost, model: model[p.id] || "", active: p.active };
+    }).sort((a, b) => (b.suggest > 0) - (a.suggest > 0) || ((a.daysLeft === null ? 1e9 : a.daysLeft) - (b.daysLeft === null ? 1e9 : b.daysLeft)) || b.sold - a.sold);
+    return { days: days, cover: cover, items: items };
+  },
   // ── 庫存系統（2026-12-06）──
   admin_invList: () => ({ items: rows_("products").map(product_).filter(p => !isConsign_(p)).map(p => ({ id: p.id, name: p.name, barcode: p.barcode, stock: p.stock, price: p.price, category: p.category,
     image: (p.images || [])[0] || "", active: p.active, storeOnly: p.storeOnly, supplier: p.supplier, group: p.group, groupLabel: p.groupLabel, preorder: p.preorder })) }),
@@ -1399,7 +1451,8 @@ const ADMIN = {
     const vals = list.map((x, i) => {
       const qty = Math.round(Number(x.qty) || 0), unit = Math.round((Number(x.unitCost) || 0) * 100) / 100, item = String(x.item || "").trim().slice(0, 80);
       if (!item || !(qty > 0) || !(unit >= 0)) throw new Error("第 " + (i + 1) + " 項資料不完整");
-      const o = { id: "b" + (base + i).toString(36), date: date, vendor: String(r.vendor || "").trim().slice(0, 40), item: item, productId: "", qty: String(qty), unitCost: String(unit),
+      const pid = /^p[0-9a-z]{1,20}$/.test(String(x.productId || "")) ? String(x.productId) : ""; // 12-09：補貨建議產生的叫貨單直接連到商品（點貨入庫會自動登記到貨）
+      const o = { id: "b" + (base + i).toString(36), date: date, vendor: String(r.vendor || "").trim().slice(0, 40), item: item, productId: pid, qty: String(qty), unitCost: String(unit),
         arrivals: "[]", note: po ? "採購單 " + po : "", updatedAt: now, poNo: po };
       return cols.map(c => String(o[c] === undefined ? "" : o[c]));
     });
@@ -2790,7 +2843,7 @@ function cron_() {
    商品、設定、訂單狀態、權限這幾類會比對修改前後，寫出「售價 1200→1100」這種差異。
    非超級管理員做了敏感動作（刪除、付款狀態、權限、金流物流設定）會即時推 LINE 給管理者。 */
 const AUDIT_NAME = {
-  login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
+  login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_bulkProducts: "批次編輯商品", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
   admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出",

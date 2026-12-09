@@ -237,6 +237,26 @@ rs = g.post({ action: "cartStash", op: "get", k: r.k }); check("讀一次就刪"
 rs = g.post({ action: "cartStash", op: "get", k: "zz" }); check("暫存碼格式錯被擋", rs.ok === false, rs);
 rs = g.post({ action: "cartStash", items: [] }); check("空購物車不暫存", rs.ok === false, rs);
 
+console.log("== 批次編輯與補貨建議（12-09）");
+g = fresh();
+const P = id => g.run(`rows_("products").find(x => x.id === "${id}")`);
+r = A("admin_bulkProducts", { ids: ["pa1", "pb2"], set: { price: 10, priceMode: "pct" } });
+check("批次漲價 10%", r.changed === 2 && String(P("pa1").price) === "1100" && String(P("pb2").price) === "550", [P("pa1").price, P("pb2").price]);
+r = A("admin_bulkProducts", { ids: ["pa1"], set: { price: -2000, priceMode: "add" } }); check("批次改價不可為負", /負數/.test(r.error || ""), r);
+r = A("admin_bulkProducts", { ids: ["pa1", "pb2"], set: { active: false, preorder: true } });
+check("批次下架＋缺貨中", P("pa1").active === "FALSE" && P("pb2").preorder === "TRUE", [P("pa1").active, P("pb2").preorder]);
+r = A("admin_bulkProducts", { ids: ["pa1"], set: { category: "evil" } }); check("批次分類只收合法值", /分類錯誤/.test(r.error || ""), r);
+r = A("admin_bulkProducts", { ids: [], set: { hot: true } }); check("沒勾商品被擋", /勾選/.test(r.error || ""), r);
+g = fresh();
+for (let i = 0; i < 3; i++) order(g, "098700000" + i, [{ id: "pa1", qty: 1 }]);
+g.run(`setCell_("products", rows_("products").find(x => x.id === "pa1"), "stock", "2")`);
+A("admin_importPurchases", { vendor: "測試廠商", items: [{ item: "W11129 測試車", qty: 4, unitCost: 500, productId: "pa1" }] });
+r = A("admin_reorder", { days: 30, cover: 30 });
+const ra = r.items.find(x => x.id === "pa1");
+check("補貨建議：近 30 天賣 3 件、在途 4、建議 0（3−2−4<0）", ra && ra.sold === 3 && ra.onOrder === 4 && ra.suggest === 0 && ra.model === "W11129", ra);
+r = A("admin_reorder", { days: 30, cover: 90 }); check("補貨建議：涵蓋 90 天 → 建議 3（9−2−4）", r.items.find(x => x.id === "pa1").suggest === 3, r.items.find(x => x.id === "pa1"));
+check("補貨建議不列不限量商品", !r.items.some(x => x.id === "pb2"), r.items.map(x => x.id));
+
 console.log("== 正常流程沒被影響");
 g = fresh();
 r = order(g, "0966000001", [{ id: "pa1", qty: 2 }, { id: "pb2", qty: 1 }]);

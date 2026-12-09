@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-ZHNfcOhoEY9FNTCnlKT/J6xhBZVpk8zsHBFEf3RSIKA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-ikev+KLrhm2VCMwuVYrdJLidvF41TA76dB5OrIXZibo='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612091646">
+<meta name="build" content="202612091718">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -364,7 +364,13 @@ details.fold[open] summary i{color:var(--faint)}
 /* 活動折扣明細（12-06）：三欄小表，手機寬度內完整顯示 */
 .dtab{width:100%;border-collapse:collapse;font-size:15px}.dtab th{font-size:13px;color:var(--dim);font-weight:800;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
 .dtab td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.dtab th:first-child,.dtab td:first-child{text-align:left;white-space:normal}
-.dtab td:last-child{font-weight:800;color:var(--red)}.dtab .dtot td{border-top:2px solid var(--text);border-bottom:0;font-weight:900}
+.dtab td:last-child{font-weight:800;color:var(--red)}
+/* 批次編輯（12-09） */
+.row.bsel{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}.bck{flex:none;width:26px;height:26px;border:2px solid var(--line);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff}
+.row.bsel .bck{background:var(--red);border-color:var(--red)}
+.bulkbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0;padding:8px 0;background:var(--bg)}.bulkbar span{font-weight:800;margin-right:auto}
+.bprice{display:flex;gap:8px}.bprice select{flex:none;width:130px}.bprice input{flex:1;min-width:0}
+.selbar2{position:sticky;bottom:0;z-index:5}.dtab .dtot td{border-top:2px solid var(--text);border-bottom:0;font-weight:900}
 .trk{display:flex;gap:8px}.trk input{flex:1;min-width:0;font-size:16px}.trk .btn{flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{border:1.5px solid var(--line);background:var(--card);color:var(--dim);border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px}
@@ -387,22 +393,22 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612091646"></script>
+<script src="shop-core.js?v=202612091718"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
 let token = lsGet("cp-admin", "") || "";
 // 分級權限：分頁依角色顯示（後端也會擋，這裡只是不顯示用不到的）
-const TABS = [["dash", "儀表板"], ["orders", "訂單"], ["products", "商品"], ["videos", "影片"], ["stock", "庫存與條碼"], ["recv", "點貨入庫"], ["count", "盤點"], ["moves", "異動紀錄"], ["pos", "收銀"], ["possales", "銷售紀錄"], ["posday", "日結"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["report", "報表"], ["audit", "紀錄"], ["settings", "設定"]];
+const TABS = [["dash", "儀表板"], ["orders", "訂單"], ["products", "商品"], ["videos", "影片"], ["stock", "庫存與條碼"], ["recv", "點貨入庫"], ["count", "盤點"], ["reorder", "補貨建議"], ["moves", "異動紀錄"], ["pos", "收銀"], ["possales", "銷售紀錄"], ["posday", "日結"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["report", "報表"], ["audit", "紀錄"], ["settings", "設定"]];
 // 2026-11-30 使用者：「太多選項」→ 上排只留 6 組；同組的分頁在下面一排切換（只有一項就不顯示）；操作紀錄收進「設定」
-const GROUPS = [["dash", "儀表板", ["dash"]], ["orders", "訂單", ["orders"]], ["prod", "商品", ["products", "videos"]], ["pos", "門市", ["pos", "possales", "posday"]], ["inv", "庫存", ["stock", "recv", "count", "moves"]], ["mkt", "行銷", ["codes", "push"]], ["report", "報表", ["report"]], ["settings", "設定", ["settings"]]];
+const GROUPS = [["dash", "儀表板", ["dash"]], ["orders", "訂單", ["orders"]], ["prod", "商品", ["products", "videos"]], ["pos", "門市", ["pos", "possales", "posday"]], ["inv", "庫存", ["stock", "recv", "count", "reorder", "moves"]], ["mkt", "行銷", ["codes", "push"]], ["report", "報表", ["report"]], ["settings", "設定", ["settings"]]];
 const groupOf = t => GROUPS.find(g => g[2].includes(t)) || GROUPS[GROUPS.length - 1];
 const ROLE_NAME = {owner: "超級管理員", staff: "營運", shipper: "出貨", viewer: "報表", custom: "自訂", customer: "顧客", system: "系統"};
 const role = () => (data && data.me && data.me.role) || "owner";
 // 權限（後端 PERMS 為準）：超級管理員全部；其他帳號看 data.me.perms
 const has = p => role() === "owner" || ((data && data.me && data.me.perms) || []).includes(p);
-const TAB_PERM = {dash: "dash", orders: "orders", products: "products", videos: "videos", codes: "codes", push: "push", report: "report", stock: "inventory", recv: "inventory", count: "stocktake", moves: "inventory", pos: "pos", possales: "pos", posday: "pos"};
+const TAB_PERM = {dash: "dash", orders: "orders", products: "products", videos: "videos", codes: "codes", push: "push", report: "report", stock: "inventory", recv: "inventory", count: "stocktake", reorder: "inventory", moves: "inventory", pos: "pos", possales: "pos", posday: "pos"};
 const myTabs = () => TABS.map(t => t[0]).filter(k => k === "audit" ? role() === "owner" : !TAB_PERM[k] || has(TAB_PERM[k]));
 let data = null, orders = null, unclaimed = [], tab = sessionStorage.getItem("cp-tab") || "dash", orderFilter = "新訂單";
 const STATUSES = ["新訂單", "已確認", "已出貨", "已完成", "已取消"];
@@ -486,7 +492,7 @@ function drawApp() {
   $("outBtn").onclick = logout;
   const gp = document.querySelector("[data-gopw]"); if (gp) gp.onclick = () => { tab = "settings"; sessionStorage.setItem("cp-tab", tab); drawApp(); };
   document.querySelector(".tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; sessionStorage.setItem("cp-tab", tab); drawApp(); } };
-  ({audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, stock: drawStock, recv: drawRecv, count: drawCount, moves: drawMoves, pos: drawPos, possales: drawPosSales, posday: drawPosDay, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
+  ({audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, stock: drawStock, recv: drawRecv, count: drawCount, reorder: drawReorder, moves: drawMoves, pos: drawPos, possales: drawPosSales, posday: drawPosDay, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
 }
 
 
@@ -897,13 +903,55 @@ function prodMatch(p) {
   if (prodF.st === "out" && p.stock !== 0) return false;
   return !q || q.split(/\s+/).every(w => (p.name + " " + p.id + " " + (p.brand || "") + " " + (p.supplier || "") + " " + (p.group || "")).toLowerCase().includes(w));
 }
+let bulkOn = false, bulkSel = new Set(); // 批次編輯（12-09）
 function prodRow(p) {
-  return `<button class="row" data-p="${esc(p.id)}">
+  return `<button class="row${bulkOn && bulkSel.has(p.id) ? " bsel" : ""}" data-p="${esc(p.id)}">${bulkOn ? `<span class="bck" aria-hidden="true">${bulkSel.has(p.id) ? "✓" : ""}</span>` : ""}
       ${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 150))}" alt="" loading="lazy">` : '<div class="ph"></div>'}
       <div class="info"><b class="pn">${esc(p.name)}</b>
         <small class="pm"><span class="pr">${money(p.price)}</span>・庫存 ${p.stock < 0 ? "不限" : p.stock}・已售 ${p.sold || 0}</small>
         <span class="ptags">${[p.preorder && '<i class="w">缺貨中</i>', p.preorderOpen && `<i class="w">開放預購${p.preorderEta ? "・" + esc(p.preorderEta) : ""}</i>`, p.active && isLow(p) && !p.preorder && '<i class="w">低庫存</i>', p.hot && '<i class="r">熱銷</i>', p.supplier ? `<i>代售・${esc(p.supplier)} ${p.commission}%</i>` : "<i>合夥</i>", `<i>尺寸 ${sizeName(p)}${p.cvsOk ? "" : "・限黑貓"}</i>`, p.tiers.length && `<i>多件優惠 ${p.tiers.length} 段</i>`, p.brand && `<i>${esc(p.brand)}</i>`].filter(Boolean).join("")}</span></div>
       <div class="right"><span class="pill ${p.active ? "on" : "off"}">${p.active ? "上架" : "下架"}</span></div></button>`;
+}
+// 批次列：已選 N 項＋全選目前篩選結果＋動作
+function drawBulkBar() {
+  const bar = $("bulkBar"); if (!bar) return; const n = bulkSel.size;
+  bar.innerHTML = `<span>已選 <b>${n}</b> 項</span><button type="button" class="btn ghost" data-ball>全選篩選結果</button><button type="button" class="btn ghost" data-bnone ${n ? "" : "disabled"}>清除</button><button type="button" class="btn" data-bgo ${n ? "" : "disabled"}>批次修改</button>`;
+  bar.onclick = e => {
+    if (e.target.closest("[data-ball]")) { data.products.filter(prodMatch).forEach(p => bulkSel.add(p.id)); drawProdList(); return drawBulkBar(); }
+    if (e.target.closest("[data-bnone]")) { bulkSel.clear(); drawProdList(); return drawBulkBar(); }
+    if (e.target.closest("[data-bgo]")) bulkDialog();
+  };
+}
+function bulkDialog() {
+  const ids = [...bulkSel], ps = ids.map(id => data.products.find(p => p.id === id)).filter(Boolean);
+  $("mPanel").innerHTML = `<h3>批次修改 ${ps.length} 項<button class="x" data-x>×</button></h3>
+    <div class="note">${ps.slice(0, 6).map(p => esc(p.name.replace(/\s*[｜|]\s*/g, " "))).join("、")}${ps.length > 6 ? ` 等 ${ps.length} 項` : ""}</div>
+    <div class="f"><label>售價</label><div class="bprice"><select id="bpm"><option value="">不改</option><option value="set">改成</option><option value="add">加減（元）</option><option value="pct">漲跌（%）</option></select>
+      <input id="bpv" type="number" inputmode="decimal" placeholder="例：1500／-100／10" disabled></div><span class="note" id="bpPrev"></span></div>
+    <div class="f"><label>上架</label><select id="bact"><option value="">不改</option><option value="1">上架</option><option value="0">下架</option></select></div>
+    <div class="f"><label>缺貨中・敬請期待</label><select id="bpre"><option value="">不改</option><option value="1">設為缺貨中</option><option value="0">取消缺貨中（開賣）</option></select></div>
+    <div class="f"><label>熱銷標示</label><select id="bhot"><option value="">不改</option><option value="1">標示熱銷</option><option value="0">取消熱銷</option></select></div>
+    <div class="f"><label>分類</label><select id="bcat"><option value="">不改</option>${CATEGORIES.map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select></div>
+    <div class="err" id="berr"></div><div class="btns"><button class="btn ghost" data-x>取消</button><button class="btn" id="bSave">套用到 ${ps.length} 項</button></div>`;
+  openModal();
+  const prev = () => { const m = $("bpm").value, v = Number($("bpv").value); $("bpv").disabled = !m;
+    if (!m || $("bpv").value === "") return $("bpPrev").textContent = "";
+    const np = p => Math.round(m === "pct" ? p.price * (1 + v / 100) : m === "add" ? p.price + v : v);
+    $("bpPrev").textContent = "預覽：" + ps.slice(0, 3).map(p => money(p.price) + " → " + money(np(p))).join("、") + (ps.length > 3 ? "…" : ""); };
+  $("bpm").onchange = prev; $("bpv").oninput = prev;
+  $("mPanel").onclick = async e => {
+    if (e.target.closest("[data-x]")) return closeModal();
+    const b = e.target.closest("#bSave"); if (!b) return;
+    const set = {}, yn = id => $(id).value === "" ? undefined : $(id).value === "1";
+    if ($("bpm").value) { if ($("bpv").value === "") return $("berr").textContent = "請填價格"; set.price = Number($("bpv").value); set.priceMode = $("bpm").value; }
+    ["active", "preorder", "hot"].forEach((k, i) => { const v = yn(["bact", "bpre", "bhot"][i]); if (v !== undefined) set[k] = v; });
+    if ($("bcat").value) set.category = $("bcat").value;
+    if (!Object.keys(set).length) return $("berr").textContent = "請至少選一項要修改的內容";
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = `確定套用到 ${ps.length} 項？`; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ""; b.textContent = `套用到 ${ps.length} 項`; } }, 4000); return; }
+    b.disabled = true;
+    try { const r = await admin("admin_bulkProducts", {ids, set}); closeModal(); toast(`已修改 ${r.changed} 項`); bulkSel.clear(); await loadAll(); drawProducts(); }
+    catch (er) { $("berr").textContent = er.message; b.disabled = false; b.dataset.sure = ""; b.textContent = `套用到 ${ps.length} 項`; }
+  };
 }
 function drawProdList() {
   const box = $("plist"); if (!box) return;
@@ -915,13 +963,18 @@ function drawProdList() {
 }
 function drawProducts() {
   const ps = data.products;
-  $("main").innerHTML = `<h2>商品 ${ps.length} 項 <span style="display:flex;gap:8px">${has("reviews") ? '<button class="btn ghost" id="revBtn">顧客評價</button>' : ""}<button class="btn" id="newP">新增商品</button></span></h2>
+  $("main").innerHTML = `<h2>商品 ${ps.length} 項 <span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" id="bulkBtn">${bulkOn ? "結束批次" : "批次編輯"}</button>${has("reviews") ? '<button class="btn ghost" id="revBtn">顧客評價</button>' : ""}<button class="btn" id="newP">新增商品</button></span></h2>
     ${ps.length > 12 ? `<div class="pfbar"><input id="pq" type="search" placeholder="搜尋名稱、編號、品牌、貨主" value="${esc(prodF.q)}" enterkeyhint="search">
       <div class="chips" id="pst">${PROD_ST.map(([k, n]) => `<button type="button" data-st="${k}" aria-pressed="${prodF.st === k}">${n}</button>`).join("")}</div><small id="pcount" class="note"></small></div>` : '<small id="pcount" hidden></small>'}
+    ${bulkOn ? '<div class="bulkbar" id="bulkBar"></div>' : ""}
     <div class="list" id="plist"></div><button class="btn ghost pmore" id="pmore" hidden></button>`;
   drawProdList();
   $("newP").onclick = () => editProduct(null);
-  $("plist").onclick = e => { const b = e.target.closest("[data-p]"); if (b) editProduct(b.dataset.p); };
+  $("bulkBtn").onclick = () => { bulkOn = !bulkOn; bulkSel.clear(); drawProducts(); };
+  $("plist").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return;
+    if (!bulkOn) return editProduct(b.dataset.p);
+    bulkSel.has(b.dataset.p) ? bulkSel.delete(b.dataset.p) : bulkSel.add(b.dataset.p); drawProdList(); drawBulkBar(); };
+  if (bulkOn) drawBulkBar();
   $("pmore").onclick = () => { prodF.n += 120; drawProdList(); };
   if ($("pq")) $("pq").oninput = e => { prodF.q = e.target.value; prodF.n = 60; clearTimeout(drawProducts.t); drawProducts.t = setTimeout(drawProdList, 150); };
   if ($("pst")) $("pst").onclick = e => { const b = e.target.closest("[data-st]"); if (!b) return; prodF.st = b.dataset.st; prodF.n = 60; $("pst").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); drawProdList(); };
@@ -2270,6 +2323,47 @@ function drawStake() {
     try { await save(); const r = await admin("admin_stocktakeFinish", {id: st.id}); toast("盤點完成，調整 " + r.changed + " 項"); await invLoad(true);
       stake = Object.assign({}, st, {status: "已完成", done: r.lines, at: st.at || new Date().toISOString()}); drawStake(); }
     catch (e) { toast(e.message); b.disabled = false; }
+  };
+}
+
+/* ── 補貨建議（2026-12-09）：依近 N 天銷量算可賣天數，建議叫貨量；可改數量 → 複製叫貨清單、建立採購紀錄（點貨入庫時自動登記到貨） ── */
+let roDays = Number(lsGet("cp-ro-days", 30)) || 30, roCover = Number(lsGet("cp-ro-cover", 30)) || 30, roQty = {}, roData = null;
+async function drawReorder() {
+  const main = $("main"); main.innerHTML = '<h2>補貨建議</h2><div class="card">' + cpLoader("計算中") + '</div>';
+  try { roData = await admin("admin_reorder", {days: roDays, cover: roCover}); } catch (e) { main.innerHTML = `<h2>補貨建議</h2><div class="card bad">${esc(e.message)}</div>`; return; }
+  roQty = {}; roData.items.forEach(x => { if (x.suggest > 0) roQty[x.id] = x.suggest; });
+  const L = roData.items, need = L.filter(x => x.suggest > 0);
+  const draw = () => {
+    const pick = L.filter(x => roQty[x.id] > 0), tot = pick.reduce((a, x) => a + roQty[x.id] * (x.cost || 0), 0);
+    $("roSum").innerHTML = `已選 <b>${pick.length}</b> 項・${pick.reduce((a, x) => a + roQty[x.id], 0)} 件${tot ? `・進貨約 ${money(tot)}` : ""}`;
+    $("roCopy").disabled = $("roPo").disabled = !pick.length;
+  };
+  main.innerHTML = `<h2>補貨建議</h2>
+    <div class="card"><div class="f2"><div class="f"><label for="roD">依近幾天銷量</label><select id="roD">${[14, 30, 60, 90].map(d => `<option value="${d}" ${d === roDays ? "selected" : ""}>近 ${d} 天</option>`).join("")}</select></div>
+      <div class="f"><label for="roC">要備幾天的貨</label><select id="roC">${[14, 30, 45, 60, 90].map(d => `<option value="${d}" ${d === roCover ? "selected" : ""}>${d} 天</option>`).join("")}</select></div></div>
+      <div class="note">建議量＝每日銷量 × 備貨天數 − 現有庫存 − 已叫未到。只列有實際庫存數的自有商品（代售品、不限量不列）。</div></div>
+    ${need.length ? "" : '<div class="card"><b>目前沒有需要補貨的商品</b><div class="note">庫存足夠，或近期沒有銷售紀錄。</div></div>'}
+    <div class="list" id="roList">${L.map(x => `<div class="row inrow${x.suggest > 0 ? " sel" : ""}">${invThumb(x)}<span class="nm"><b>${esc(invName(x))}</b>
+      <small>${x.model ? esc(x.model) + "・" : ""}庫存 ${x.stock}・近 ${roData.days} 天賣 ${x.sold}${x.daysLeft !== null ? "・約剩 " + x.daysLeft + " 天" : "・近期無銷售"}${x.onOrder ? "・已叫未到 " + x.onOrder : ""}</small></span>
+      <input type="number" inputmode="numeric" min="0" max="9999" class="lq" data-ro="${esc(x.id)}" value="${roQty[x.id] || ""}" placeholder="0" aria-label="叫貨數量"></div>`).join("") || '<div class="note">沒有符合的商品（先到「點貨入庫」建立實際庫存）</div>'}</div>
+    <div class="card selbar2"><div id="roSum"></div><div class="btns"><button type="button" class="btn ghost" id="roCopy">複製叫貨清單</button><button type="button" class="btn" id="roPo">建立採購紀錄</button></div>
+      <div class="note">建立採購紀錄後，到貨時在「點貨入庫」刷入即自動登記到貨，報表的採購明細也會列出。</div></div>`;
+  draw();
+  $("roD").onchange = e => { roDays = Number(e.target.value); lsSet("cp-ro-days", roDays); drawReorder(); };
+  $("roC").onchange = e => { roCover = Number(e.target.value); lsSet("cp-ro-cover", roCover); drawReorder(); };
+  $("roList").oninput = e => { const i = e.target.closest("[data-ro]"); if (!i) return; roQty[i.dataset.ro] = Math.max(0, Math.min(9999, Math.floor(Number(i.value)) || 0)); i.closest(".inrow").classList.toggle("sel", roQty[i.dataset.ro] > 0); draw(); };
+  const picks = () => L.filter(x => roQty[x.id] > 0);
+  $("roCopy").onclick = async () => {
+    const txt = "【赤貧軍團 叫貨清單】" + new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"}) + "\n" + picks().map(x => `${x.model ? x.model + " " : ""}${invName(x)} × ${roQty[x.id]}`).join("\n");
+    try { await navigator.clipboard.writeText(txt); toast("已複製叫貨清單"); } catch (e) { $("mPanel").innerHTML = `<h3>叫貨清單<button class="x" data-x>×</button></h3><textarea style="width:100%;min-height:240px">${esc(txt)}</textarea>`; openModal(); $("mPanel").onclick = ev => { if (ev.target.closest("[data-x]")) closeModal(); }; }
+  };
+  $("roPo").onclick = async () => {
+    const b = $("roPo"), P = picks(); if (!P.length) return;
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = `確定建立 ${P.length} 項採購？`; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ""; b.textContent = "建立採購紀錄"; } }, 4000); return; }
+    b.disabled = true;
+    try { await admin("admin_importPurchases", {vendor: "補貨建議", items: P.map(x => ({item: (x.model ? x.model + " " : "") + invName(x), qty: roQty[x.id], unitCost: x.cost || 0, productId: x.id}))});
+      toast(`已建立 ${P.length} 項採購紀錄`); purchases = null; drawReorder(); }
+    catch (e) { toast(e.message); b.disabled = false; b.dataset.sure = ""; b.textContent = "建立採購紀錄"; }
   };
 }
 
