@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-wKqHJsjoMnS7Te23CyojYmPhQ+FS4h5IVx8m6+BYnJk='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-RRTxfwc/y0l1prAcvvc5y+qDcuyqYPoFVIme/B2Y2H4='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612092355">
+<meta name="build" content="202612100025">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -280,7 +280,7 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 @media (max-width:700px){.tscroll .otable.rt{min-width:560px}}
 .rt td{text-align:right}
 .rt td:first-child{text-align:left;padding-right:8px}
-@media print{.top,.tabs,.pwwarn,#rCsv,#rPrint,.filters{display:none!important}body{background:#fff;color:#000}.card,.stats div{break-inside:avoid}}
+@media print{.top,.tabs,.gnav,.pwwarn,#rCsv,#rPrint,.filters{display:none!important}body{background:#fff;color:#000}.card,.stats div{break-inside:avoid}}
 
 /* 電腦版放大（2026-11-07）*/
 @media (min-width:900px){
@@ -370,7 +370,34 @@ details.fold[open] summary i{color:var(--faint)}
 .row.bsel .bck{background:var(--red);border-color:var(--red)}
 .bulkbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0;padding:8px 0;background:var(--bg)}.bulkbar span{font-weight:800;margin-right:auto}
 .bprice{display:flex;gap:8px}.bprice select{flex:none;width:130px}.bprice input{flex:1;min-width:0}
-.selbar2{position:sticky;bottom:0;z-index:5}.dtab .dtot td{border-top:2px solid var(--text);border-bottom:0;font-weight:900}
+.selbar2{position:sticky;bottom:0;z-index:5}
+/* 主導覽（12-10）：電腦＝頁首下一排；手機＝底部導覽列 */
+.gnav{position:sticky;top:54px;z-index:9;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
+.gnav .wrap{display:flex;gap:4px}
+.gnav button{flex:1 1 0;min-width:0;height:40px;border:0;border-radius:10px;background:var(--card);color:var(--dim);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px}
+.gnav button[aria-pressed=true]{background:var(--red);color:#fff}
+.gnav svg,.mgrid svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs{top:111px;padding:8px 0}.tabs .subnav{margin-top:0}
+.moreback{align-items:center}.moreback button{flex:none!important;padding:7px 14px!important}.moreback b{font-size:17px;margin-left:6px}
+.subtabs{top:165px}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:96px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font-weight:800;font-size:15px}
+.mgrid svg{width:28px;height:28px;color:var(--red)}
+.tdys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.tdy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);text-align:left}
+.tdy small{font-size:13px;color:var(--dim);font-weight:700}.tdy b{font-size:22px;font-weight:900}.tdy.hot{border-color:var(--red)}.tdy.hot b{color:var(--red)}
+@media (max-width:760px){
+  .gnav{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:30;padding:4px 0 calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-bottom:0;background:var(--card);box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+  .gnav button{height:54px;flex-direction:column;gap:3px;background:transparent;color:var(--faint);font-size:12px}
+  .gnav button[aria-pressed=true]{background:transparent;color:var(--red)}
+  .gnav svg{width:24px;height:24px}
+  html.hasnav body,html.hasnav.appview body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .selbar2{bottom:calc(62px + env(safe-area-inset-bottom))}
+  .tabs{top:54px}.subtabs{top:108px}
+  .tdys{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:900px){.gnav{top:64px}.gnav button{height:44px;font-size:17px}.tabs{top:125px}.subtabs{top:181px}}.dtab .dtot td{border-top:2px solid var(--text);border-bottom:0;font-weight:900}
 .trk{display:flex;gap:8px}.trk input{flex:1;min-width:0;font-size:16px}.trk .btn{flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{border:1.5px solid var(--line);background:var(--card);color:var(--dim);border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px}
@@ -393,22 +420,30 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612092355"></script>
+<script src="shop-core.js?v=202612100025"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
 let token = lsGet("cp-admin", "") || "";
 // 分級權限：分頁依角色顯示（後端也會擋，這裡只是不顯示用不到的）
-const TABS = [["dash", "儀表板"], ["orders", "訂單"], ["products", "商品"], ["videos", "影片"], ["stock", "庫存"], ["recv", "點貨"], ["count", "盤點"], ["reorder", "補貨"], ["moves", "異動"], ["pos", "收銀"], ["possales", "銷售紀錄"], ["posday", "日結"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["report", "報表"], ["audit", "紀錄"], ["settings", "設定"]];
+const TABS = [["dash", "首頁"], ["orders", "網路訂單"], ["possales", "門市銷售"], ["products", "商品"], ["stock", "庫存"], ["recv", "點貨"], ["count", "盤點"], ["reorder", "補貨"], ["pos", "結帳"], ["posday", "日結"], ["more", "更多"], ["report", "報表"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["videos", "影片"], ["moves", "庫存異動"], ["audit", "紀錄"], ["settings", "設定"]];
 // 2026-11-30 使用者：「太多選項」→ 上排只留 6 組；同組的分頁在下面一排切換（只有一項就不顯示）；操作紀錄收進「設定」
-const GROUPS = [["dash", "儀表板", ["dash"]], ["orders", "訂單", ["orders"]], ["prod", "商品", ["products", "videos"]], ["pos", "門市", ["pos", "possales", "posday"]], ["inv", "庫存", ["stock", "recv", "count", "reorder", "moves"]], ["mkt", "行銷", ["codes", "push"]], ["report", "報表", ["report"]], ["settings", "設定", ["settings"]]];
+// 2026-12-10 使用者：「後台好複雜、分類要簡單」→ 依工作分 5 大類；手機改底部導覽列（像一般 App），不常用的收進「更多」
+const GROUPS = [["home", "首頁", ["dash"]], ["orders", "訂單", ["orders", "possales"]], ["prod", "商品", ["products", "stock", "recv", "count", "reorder"]], ["pos", "收銀", ["pos", "posday"]], ["more", "更多", ["more", "report", "codes", "push", "videos", "moves", "settings"]]];
+const GICON = {home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', orders: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  prod: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>', pos: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+  more: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
+  report: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', codes: '<path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M9 9l6 6M9.5 14.5h0M14.5 9.5h0"/>',
+  push: '<path d="M4 5h16v11H8l-4 4z"/>', videos: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
+  moves: '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>', settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
+const gIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${GICON[k] || ""}</svg>`;
 const groupOf = t => GROUPS.find(g => g[2].includes(t)) || GROUPS[GROUPS.length - 1];
 const ROLE_NAME = {owner: "超級管理員", staff: "營運", shipper: "出貨", viewer: "報表", custom: "自訂", customer: "顧客", system: "系統"};
 const role = () => (data && data.me && data.me.role) || "owner";
 // 權限（後端 PERMS 為準）：超級管理員全部；其他帳號看 data.me.perms
 const has = p => role() === "owner" || ((data && data.me && data.me.perms) || []).includes(p);
-const TAB_PERM = {dash: "dash", orders: "orders", products: "products", videos: "videos", codes: "codes", push: "push", report: "report", stock: "inventory", recv: "inventory", count: "stocktake", reorder: "inventory", moves: "inventory", pos: "pos", possales: "pos", posday: "pos"};
+const TAB_PERM = {more: "", dash: "dash", orders: "orders", products: "products", videos: "videos", codes: "codes", push: "push", report: "report", stock: "inventory", recv: "inventory", count: "stocktake", reorder: "inventory", moves: "inventory", pos: "pos", possales: "pos", posday: "pos"};
 const myTabs = () => TABS.map(t => t[0]).filter(k => k === "audit" ? role() === "owner" : !TAB_PERM[k] || has(TAB_PERM[k]));
 let data = null, orders = null, unclaimed = [], tab = sessionStorage.getItem("cp-tab") || "dash", orderFilter = "新訂單";
 const STATUSES = ["新訂單", "已確認", "已出貨", "已完成", "已取消"];
@@ -484,18 +519,36 @@ function drawApp() {
   const gs = GROUPS.map(g => [g[0], g[1], g[2].filter(t => myTabs().includes(t))]).filter(g => g[2].length), cg = gs.find(g => g[2].includes(tab)) || gs[0];
   $("app").innerHTML = `<header class="top"><div class="wrap"><img src="badge.png?v=1" alt=""><b>赤貧軍團</b><span>${esc(data.me ? data.me.user : "")}・${ROLE_NAME[role()]}</span>
       <a href="shop.html" ${APP_SHELL ? "" : 'target="_blank" rel="noopener"'}>賣場</a><button id="outBtn">登出</button></div></header>
-    <nav class="tabs"><div class="wrap">
-      ${gs.map(([k, n, ts]) => `<button data-tab="${ts.includes(tab) ? tab : ts[0]}" aria-pressed="${cg[0] === k}">${n}</button>`).join("")}</div>
-      ${cg[2].length > 1 ? `<div class="wrap subnav">${cg[2].map(t => `<button data-tab="${t}" aria-pressed="${tab === t}">${TABS.find(x => x[0] === t)[1]}</button>`).join("")}</div>` : ""}</nav>
+    <nav class="gnav"><div class="wrap">
+      ${gs.map(([k, n, ts]) => `<button data-tab="${k === "more" ? "more" : ts.includes(tab) ? tab : ts[0]}" aria-pressed="${cg[0] === k}">${gIcon(k)}<span>${n}</span></button>`).join("")}</div></nav>
+    ${cg[0] === "more" ? (tab === "more" ? "" : `<nav class="tabs"><div class="wrap subnav moreback"><button data-tab="more">‹ 更多</button><b>${TABS.find(x => x[0] === tab)[1]}</b></div></nav>`)
+      : cg[2].length > 1 ? `<nav class="tabs"><div class="wrap subnav">${cg[2].map(t => `<button data-tab="${t}" aria-pressed="${tab === t}">${TABS.find(x => x[0] === t)[1]}</button>`).join("")}</div></nav>` : ""}
     ${lsGet("cp-default-pw", "") === "1" && role() === "owner" ? '<div class="wrap"><button class="pwwarn" data-gopw>目前為初始密碼，任何人都可能登入，請立即變更 ›</button></div>' : ""}
     <main class="wrap" id="main"></main>`;
   $("outBtn").onclick = logout;
   const gp = document.querySelector("[data-gopw]"); if (gp) gp.onclick = () => { tab = "settings"; sessionStorage.setItem("cp-tab", tab); drawApp(); };
-  document.querySelector(".tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; sessionStorage.setItem("cp-tab", tab); drawApp(); } };
-  ({audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, stock: drawStock, recv: drawRecv, count: drawCount, reorder: drawReorder, moves: drawMoves, pos: drawPos, possales: drawPosSales, posday: drawPosDay, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
+  document.documentElement.classList.add("hasnav");
+  document.querySelectorAll(".gnav,.tabs").forEach(n => n.onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; sessionStorage.setItem("cp-tab", tab); drawApp(); scrollTo(0, 0); } });
+  ({audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, more: drawMore, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, stock: drawStock, recv: drawRecv, count: drawCount, reorder: drawReorder, moves: drawMoves, pos: drawPos, possales: drawPosSales, posday: drawPosDay, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
 }
 
 
+/* ── 更多（2026-12-10）：不常用的功能收在這裡，圖示格狀選單 ── */
+function drawMore() {
+  const ts = GROUPS.find(g => g[0] === "more")[2].filter(t => t !== "more" && myTabs().includes(t));
+  $("main").innerHTML = `<h2>更多</h2><div class="mgrid">${ts.map(t => `<button type="button" data-go="${t}">${gIcon(t)}<span>${TABS.find(x => x[0] === t)[1]}</span></button>`).join("")}</div>`;
+  $("main").querySelector(".mgrid").onclick = e => { const b = e.target.closest("[data-go]"); if (b) { tab = b.dataset.go; sessionStorage.setItem("cp-tab", tab); drawApp(); scrollTo(0, 0); } };
+}
+// 首頁最上面的今日重點（12-10）：點了直接到要處理的地方
+function todayStrip() {
+  if (!orders) return "";
+  const today = new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"}), web = orders.filter(o => o.channel !== "pos");
+  const nNew = web.filter(o => o.status === "新訂單").length, nShip = web.filter(o => o.status === "已確認").length;
+  const nLow = (data.products || []).filter(p => p.active && isLow(p) && !p.preorder).length;
+  const rev = orders.filter(o => o.status !== "已取消" && String(o.createdAt).startsWith(today)).reduce((a, o) => a + (Number(o.total) || 0), 0);
+  const t = (go, label, val, hot) => `<button type="button" class="tdy${hot ? " hot" : ""}" data-tgo="${go}"><small>${label}</small><b>${val}</b></button>`;
+  return `<div class="tdys">${t("new", "新訂單", nNew, nNew > 0)}${t("ship", "待出貨", nShip, nShip > 0)}${t("low", "低庫存", nLow, nLow > 0)}${t("rev", "今日營業額", money(rev))}</div>`;
+}
 /* ── 儀表板（2026-11-08）：流量、轉換、會員。彙總都在後端 dashboard_ 算好，這裡只畫圖（純 SVG，不載外部套件） ── */
 let dashDays = Number(sessionStorage.getItem("cp-dash-days")) || 7, dashData = null;
 let ppSort = lsGet("cp-pp-sort", "views") || "views"; // 商品表現排序（12-06）
@@ -554,12 +607,15 @@ function heatmap(h) {
 }
 async function drawDash() {
   const main = $("main");
-  main.innerHTML = `<h2>儀表板 <button class="btn ghost" id="dReload">重新整理</button></h2>
+  main.innerHTML = `<h2>首頁 <button class="btn ghost" id="dReload">重新整理</button></h2>
     <div class="filters">${[[1, "今日"], [7, "近 7 天"], [30, "近 30 天"], [90, "近 90 天"]].map(([k, n]) => `<button data-d="${k}" aria-pressed="${dashDays === k}">${n}</button>`).join("")}</div>
     <div id="dBody">${dashData && dashData.days === dashDays ? "" : cpLoader("統計中")}</div>`;
   main.querySelector(".filters").onclick = e => { const b = e.target.closest("[data-d]"); if (b) { dashDays = Number(b.dataset.d); sessionStorage.setItem("cp-dash-days", dashDays); dashData = null; drawDash(); } };
   $("dReload").onclick = e => busy(e.target, async () => { dashData = null; await drawDash(); });
   // 商品表現排序（12-06）：用已載入的資料重畫，不重新向後端要
+  if (!main._td) { main._td = 1; main.addEventListener("click", e => { const b = e.target.closest("[data-tgo]"); if (!b) return; const g = b.dataset.tgo;
+    if (g === "low") { prodF.st = "low"; tab = "products"; } else { orderFilter = g === "ship" ? "已確認" : "新訂單"; tab = "orders"; }
+    sessionStorage.setItem("cp-tab", tab); drawApp(); scrollTo(0, 0); }); }
   if (!main._pp) { main._pp = 1; main.addEventListener("click", e => { const b = e.target.closest("[data-pps]"); if (!b || b.dataset.pps === ppSort) return; ppSort = b.dataset.pps; lsSet("cp-pp-sort", ppSort); drawDash(); }); }
   if (!dashData || dashData.days !== dashDays) {
     try { dashData = (dashP && await dashP) || null; dashP = null; if (!dashData || dashData.days !== dashDays) dashData = await admin("admin_dashboard", {days: dashDays}, {tries: 2, timeout: 90000}); }
@@ -572,7 +628,7 @@ async function drawDash() {
   const d = dashData, K = d.kpi, P = d.prev, cmp = d.days === 1 ? "較昨日" : `較前 ${d.days} 天`;
   const card = (label, val, dl, sub) => `<div class="kc"><small>${label}</small><b>${val}</b>${dl || ""}${sub ? `<span>${sub}</span>` : ""}</div>`;
   const f0 = d.funnel[0][1] || 1;
-  $("dBody").innerHTML = `
+  $("dBody").innerHTML = `${todayStrip()}
     <div class="live"><i></i>目前線上 <b>${K.online}</b> 人<span>${esc(d.from)} ～ ${esc(d.to)}・${cmp}</span></div>
     <div class="kpis">
       ${card("訪客數", K.visitors.toLocaleString(), delta(K.visitors, P.visitors), `新訪客 ${K.newVisitors}・回訪 ${Math.max(0, K.visitors - K.newVisitors)}`)}
@@ -963,7 +1019,7 @@ function drawProdList() {
 }
 function drawProducts() {
   const ps = data.products;
-  $("main").innerHTML = `<h2>商品 ${ps.length} 項 <span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" id="bulkBtn">${bulkOn ? "結束批次" : "批次編輯"}</button>${has("reviews") ? '<button class="btn ghost" id="revBtn">顧客評價</button>' : ""}<button class="btn" id="newP">新增商品</button></span></h2>
+  $("main").innerHTML = `<h2><span style="white-space:nowrap">商品 ${ps.length} 項</span> <span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" id="bulkBtn">${bulkOn ? "結束批次" : "批次編輯"}</button>${has("reviews") ? '<button class="btn ghost" id="revBtn">顧客評價</button>' : ""}<button class="btn" id="newP">新增商品</button></span></h2>
     ${ps.length > 12 ? `<div class="pfbar"><input id="pq" type="search" placeholder="搜尋名稱、編號、品牌、貨主" value="${esc(prodF.q)}" enterkeyhint="search">
       <div class="chips" id="pst">${PROD_ST.map(([k, n]) => `<button type="button" data-st="${k}" aria-pressed="${prodF.st === k}">${n}</button>`).join("")}</div><small id="pcount" class="note"></small></div>` : '<small id="pcount" hidden></small>'}
     ${bulkOn ? '<div class="bulkbar" id="bulkBar"></div>' : ""}
