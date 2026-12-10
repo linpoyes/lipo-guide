@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-oMqYwVFJDw1hHhaQgO0ViBLhf9ZP4HccfIJbHNF7j/A='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-MvKcnm1V6xDHcQc3MFwvEfyQDidxiirPs37UqqjdZLI='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612102200">
+<meta name="build" content="202612102211">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -420,7 +420,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612102200"></script>
+<script src="shop-core.js?v=202612102211"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -680,7 +680,7 @@ async function drawDash() {
       <div class="card dc"><h3>裝置</h3>${donut(d.devices)}</div>
       <div class="card dc"><h3>作業系統</h3>${hbars(d.os, "", "#7A64B8")}</div>
       <div class="card dc wide"><h3>熱門時段（瀏覽次數）</h3>${heatmap(d.heat)}<div class="note">顏色越深＝越多人在逛；適合排在這些時段發 LINE 推播與上新品</div></div>
-      <div class="card dc wide"><h3>商品表現 <span class="ppsort" id="ppSort">${[["views", "瀏覽"], ["sold", "售出"], ["rev", "營收"], ["rate", "加購率"]].map(([k, n]) => `<button type="button" data-pps="${k}" aria-pressed="${ppSort === k}">${n}</button>`).join("")}</span></h3>${d.products.length ? (() => {
+      <div class="card dc wide"><h3>商品表現 <span class="ppsort" id="ppSort">${[["views", "瀏覽"], ["sold", "售出"], ["rev", "營收"], ["rate", "加車率"]].map(([k, n]) => `<button type="button" data-pps="${k}" aria-pressed="${ppSort === k}">${n}</button>`).join("")}</span></h3>${d.products.length ? (() => {
         // 12-06 使用者：可切換依瀏覽或銷售排序；後端給前 60 名，這裡排序後取前 10
         const rate = p => p.views ? p.carts / p.views : 0;
         const list = d.products.slice().sort((a, b) => ppSort === "rate" ? (rate(b) - rate(a)) || (b.views - a.views) : (b[ppSort] - a[ppSort]) || (b.views - a.views)).slice(0, 10);
@@ -689,8 +689,8 @@ async function drawDash() {
         const maxR = Math.max(1e-9, ...list.map(p => p.views ? p.carts / p.views : 0));
         return `<div class="pcards">${list.map((p, k) => { const r = p.views ? p.carts / p.views : 0, u = img(p);
           return `<div class="pc"><div class="pch"><em>${k + 1}</em>${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : "<i></i>"}<b>${esc(p.name.replace(/\s*[｜|]\s*/g, " ") || p.name)}</b></div>
-            <div class="pcn"><div><small>瀏覽</small><b>${p.views}</b></div><div><small>加購</small><b>${p.carts}</b></div><div><small>售出</small><b>${p.sold}</b></div><div><small>營收</small><b>${money(p.rev)}</b></div></div>
-            <div class="pcr"><span>加購率</span><i><u style="width:${Math.round(r / maxR * 100)}%"></u></i><b>${p.views ? pct(p.carts, p.views) + "%" : "—"}</b></div></div>`; }).join("")}</div>`; })() : '<div class="note">尚無資料</div>'}</div>
+            <div class="pcn"><div><small>瀏覽</small><b>${p.views}</b></div><div><small>加入購物車</small><b>${p.carts}</b></div><div><small>售出</small><b>${p.sold}</b></div><div><small>營收</small><b>${money(p.rev)}</b></div></div>
+            <div class="pcr"><span>加車率</span><i><u style="width:${Math.round(r / maxR * 100)}%"></u></i><b>${p.views ? pct(p.carts, p.views) + "%" : "—"}</b></div></div>`; }).join("")}</div>`; })() : '<div class="note">尚無資料</div>'}</div>
       <div class="card dc"><h3>熱門搜尋</h3>${d.searches.length ? `<div class="chips">${d.searches.map(([q, n]) => `<span>${esc(q)}<b>${n}</b></span>`).join("")}</div>` : '<div class="note">尚無資料</div>'}
         ${d.zero.length ? `<h4>搜不到的關鍵字</h4><div class="chips warn">${d.zero.map(([q, n]) => `<span>${esc(q)}<b>${n}</b></span>`).join("")}</div><div class="note">客人想買但賣場沒有：進貨或上架的參考</div>` : ""}</div>
       <div class="card dc"><h3>短影音觀看</h3>${hbars(d.videos, " 次", "#C98A2A")}<h4>頁面瀏覽</h4>${hbars(d.pages.map(([k, v]) => [{"shop.html": "賣場", "index.html": "電池教學"}[k] || k, v]), "", "#4A6FB5")}</div>
