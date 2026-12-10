@@ -32,9 +32,9 @@ BASE = {
 }
 PAGES = {
   "shop.html": {
-    "script-src": ["https://static.line-scdn.net", "https://connect.facebook.net"],
-    "img-src": ["https://profile.line-scdn.net", "https://www.facebook.com"],
-    "connect-src": ["https://flbeejzexavjescmonlr.supabase.co"] + API + ["https://api.line.me", "https://liffsdk.line-scdn.net", "https://access.line.me", "https://www.facebook.com", "https://connect.facebook.net"],
+    # 12-11 安全審查：程式碼一律本站（LIFF SDK 自架在 vendor/liff/，FB 像素移除）；以下只剩資料連線與 LINE 頭像
+    "img-src": ["https://profile.line-scdn.net"],
+    "connect-src": ["https://flbeejzexavjescmonlr.supabase.co"] + API + ["https://api.line.me", "https://liffsdk.line-scdn.net", "https://access.line.me", "https://liff.line.me", "https://liff-subwindow.line.me"],
     "form-action": ["https://emap.presco.com.tw", "https://payment.ecpay.com.tw", "https://payment-stage.ecpay.com.tw"],
   },
   "admin.html": {

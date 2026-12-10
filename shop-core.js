@@ -205,16 +205,5 @@ function cpLoader(text = "載入中", inline = false) {
    不寫 inline 程式（CSP 以雜湊放行 inline），所以 fbq 的初始化放在這個外部檔。自動化瀏覽器與登入過後台的裝置不載入（同 track.js）。
    事件：PageView、ViewContent（商品）、AddToCart、InitiateCheckout、Purchase（value／currency TWD／content_ids）。 */
 let cpPxOn = false;
-function cpPixel(id) {
-  id = String(id || "").replace(/\D/g, "");
-  if (cpPxOn || !/^\d{10,20}$/.test(id) || navigator.webdriver) return;
-  try { if (localStorage.getItem("cp-notrack")) return; } catch (e) {}
-  const n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
-  if (!window._fbq) window._fbq = n;
-  n.push = n; n.loaded = true; n.version = "2.0"; n.queue = [];
-  const sc = document.createElement("script"); sc.async = true; sc.src = "https://connect.facebook.net/en_US/fbevents.js";
-  document.head.appendChild(sc);
-  fbq("set", "autoConfig", false, id); // 關掉自動偵測（不讓像素自己抓按鈕與表單內容；隱私權政策寫「不含姓名、手機、地址」）
-  fbq("init", id); fbq("track", "PageView"); cpPxOn = true;
-}
+function cpPixel() {} // 12-11 安全審查：不再從 connect.facebook.net 載入外部程式；要恢復需重新評估並改 tools/csp.py
 function cpPx(ev, data) { if (cpPxOn && window.fbq) try { fbq("track", ev, Object.assign({currency: "TWD"}, data || {})); } catch (e) {} }
