@@ -3461,8 +3461,8 @@ function sharePageHtml_(p, s, now) {
     shippingDestination: { "@type": "DefinedRegion", addressCountry: "TW" },
     deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" } } });
   const offer = { "@type": "Offer", url: url, priceCurrency: "TWD", price: eff, availability: "https://schema.org/" + av[0], itemCondition: "https://schema.org/NewCondition",
-    seller: { "@type": "Organization", name: "赤貧軍團", url: "https://pianyi.tw/shop.html" },
-    hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "TW", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 7, returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/FreeReturn" } };
+    seller: { "@type": "Organization", name: "赤貧軍團", url: "https://pianyi.tw/shop.html" } };
+  // 12-10 使用者：退換貨政策先不公開 → 拿掉 hasMerchantReturnPolicy（要恢復見 git 歷史）
   if (sale && p.saleEnd) offer.priceValidUntil = String(p.saleEnd).slice(0, 10);
   if (p.cvsOk) offer.shippingDetails = shipLd(cvsFee); else if (homeOn) offer.shippingDetails = shipLd(homeFee);
   const ld = { "@context": "https://schema.org", "@type": "Product", name: p.name, sku: id, productID: id, url: url, image: imgs.length ? imgs : [img0], description: desc1 || p.name, offers: offer };
