@@ -13,7 +13,9 @@ const catName = id => (CATEGORIES.find(c => c[0] === id) || [, "其他"])[1];
 
 // Apps Script /exec 會間歇回 404 或 HTML（冷啟動、併發），所以：
 // 一定要解析得出 JSON 才算成功；tries > 1 只給冪等的動作用。
-async function api(body, {tries = 1, timeout = 60000} = {}) {
+async function api(body, {tries = 1, timeout} = {}) {
+  // 12-10：Apps Script 會隨機卡住不回應（正常 2–4 秒）。可重試的請求每次最多等 25 秒就重來，不要卡 60 秒；呼叫端有指定 timeout（如儀表板）照指定
+  if (!timeout) timeout = tries > 1 ? 25000 : 60000;
   let last;
   for (let i = 0; i < tries; i++) {
     try {
