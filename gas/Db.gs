@@ -373,12 +373,12 @@ function dbFinish_() {
 }
 function doGet(e) {
   try { const a = (e && e.parameter || {}).action; if (a && PREFETCH_[a] && SB_()) dbPrefetch_(PREFETCH_[a]); } catch (err) {}
-  try { return doGet0_(e); } finally { dbFinish_(); }
+  reqCount_(e, "G"); try { return doGet0_(e); } finally { dbFinish_(); }
 }
 function doPost(e) {
   try { const m = String(e && e.postData && e.postData.contents || "").slice(0, 300).match(/"action"\s*:\s*"(\w+)"/), a = m && m[1];
     if (a && PREFETCH_[a] && SB_()) dbPrefetch_(PREFETCH_[a]); } catch (err) {}
-  try { return doPost0_(e); } finally { dbFinish_(); }
+  reqCount_(e, "P"); try { return doPost0_(e); } finally { dbFinish_(); }
 }
 
 /* ───────────── 維運：遷移、對帳、切換（myship op "maint"，Mac 金鑰保護） ───────────── */
@@ -537,4 +537,21 @@ function dbMaint_(act, req) {
     return { ok: true, mode: dbMode_(), ms: t };
   }
   return { ok: false, error: "unknown act" };
+}
+
+// 2026-12-10 排查：每分鐘各動作的請求次數（快取 20 分鐘），maint act=reqStats 讀；用來找是誰一直打後端
+function reqCount_(e, m) {
+  try {
+    let a = (e.parameter && (e.parameter.cb ? "cb:" + e.parameter.cb : e.parameter.action)) || "";
+    if (!a && m === "P") { const t = String((e.postData && e.postData.contents) || ""), x = t.match(/"action"\s*:\s*"([^"]{1,40})"/); a = x ? x[1] : "?"; const o = t.match(/"op"\s*:\s*"([^"]{1,20})"/); if (o) a += ":" + o[1]; }
+    const c = CacheService.getScriptCache(), k = "rq:" + Utilities.formatDate(new Date(), "Asia/Taipei", "HH:mm"), v = JSON.parse(c.get(k) || "{}");
+    v[m + " " + a] = (v[m + " " + a] || 0) + 1; c.put(k, JSON.stringify(v), 1200);
+  } catch (err) {}
+}
+function reqStats_() {
+  const c = CacheService.getScriptCache(), now = Date.now(), keys = [];
+  for (let i = 0; i < 20; i++) keys.push("rq:" + Utilities.formatDate(new Date(now - i * 60000), "Asia/Taipei", "HH:mm"));
+  const got = c.getAll(keys), out = {};
+  keys.forEach(k => { if (got[k]) out[k.slice(3)] = JSON.parse(got[k]); });
+  return out;
 }

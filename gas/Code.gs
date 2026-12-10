@@ -2402,6 +2402,7 @@ function myship_(req) {
     const ALLOW = ["admin_saveProduct", "admin_purchases", "admin_savePurchase", "admin_orders", "admin_expenses"];
     if (ALLOW.indexOf(act) >= 0) { const r = ADMIN[act](Object.assign({}, req.args || {}, { me: me })); dropCatalog_(); return Object.assign({ ok: true }, r || {}); }
     if (act === "dropCatalog") { dropCatalog_(); return { ok: true }; }
+    if (act === "reqStats") return { ok: true, stats: reqStats_() };
     // 多國語言（12-09）：translate＝產生介面翻譯初稿（Google 翻譯，一次一批）；i18nFill＝補商品翻譯（每次最多 n 件）
     if (act === "translate") { const to = String(req.to || ""); if (I18N_LANGS_.indexOf(to) < 0) return { ok: false, error: "lang" };
       return { ok: true, out: (req.texts || []).slice(0, 200).map(t => { try { return LanguageApp.translate(String(t), "zh-TW", to); } catch (e) { return ""; } }) }; }
