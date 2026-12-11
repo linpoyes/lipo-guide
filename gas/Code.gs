@@ -30,7 +30,7 @@ const SHEETS = {
   expenses: ["id", "date", "item", "amount", "note", "scope"],
   // 合夥帳採購單（2026-12-01 使用者：初始資金、叫貨成本、餘額；幾號到貨、到幾個、還缺多少、多少錢）
   // arrivals＝到貨紀錄 JSON [{date, qty}]；已到貨＝合計、未到貨＝qty − 已到貨
-  purchases: ["id", "date", "vendor", "item", "productId", "qty", "unitCost", "arrivals", "note", "updatedAt", "poNo"],
+  purchases: ["id", "date", "vendor", "item", "productId", "qty", "unitCost", "arrivals", "note", "updatedAt", "poNo", "book"],
   // 綠界物流貨態回報原始紀錄（核對貨態判斷用）
   logilog:  ["ts", "orderNo", "id", "code", "msg"],
   // 後台操作紀錄（2026-11-09 使用者：超級管理員要看得到每個人的每個動作）
@@ -1423,8 +1423,10 @@ const ADMIN = {
     return { id: id };
   },
   admin_deleteExpense: r => { remove_("expenses", "id", r.id); },
-  admin_purchases: () => ({ purchases: rows_("purchases").map(x => ({ id: String(x.id), date: String(x.date), vendor: String(x.vendor || ""), item: String(x.item), productId: String(x.productId || ""),
-    qty: Number(x.qty) || 0, unitCost: Number(x.unitCost) || 0, arrivals: json_(x.arrivals, []), note: String(x.note || ""), poNo: String(x.poNo || "") })).sort((a, b) => b.date.localeCompare(a.date)) }),
+  // 帳別 book（12-11 使用者：合夥帳與代售帳的貨款要分開）：partner＝合夥資金進貨、consign＝代售（貨主的貨）。舊資料空白 → 依對應商品判斷，沒對應商品算合夥
+  admin_purchases: () => { const pm = {}; rows_("products").forEach(p => pm[String(p.id)] = isConsign_(product_(p)));
+    return { purchases: rows_("purchases").map(x => ({ book: /^(partner|consign)$/.test(String(x.book)) ? String(x.book) : (pm[String(x.productId)] ? "consign" : "partner"), id: String(x.id), date: String(x.date), vendor: String(x.vendor || ""), item: String(x.item), productId: String(x.productId || ""),
+    qty: Number(x.qty) || 0, unitCost: Number(x.unitCost) || 0, arrivals: json_(x.arrivals, []), note: String(x.note || ""), poNo: String(x.poNo || "") })).sort((a, b) => b.date.localeCompare(a.date)) }; },
   admin_savePurchase: r => {
     const x = r.purchase || {}, qty = Math.round(Number(x.qty) || 0), unit = Math.round((Number(x.unitCost) || 0) * 100) / 100;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || ""))) throw new Error("請選擇採購日期");
@@ -1436,7 +1438,7 @@ const ADMIN = {
     if (arr.reduce((t, a) => t + a.qty, 0) > qty) throw new Error("到貨數量超過採購數量");
     const id = x.id || "b" + Date.now().toString(36);
     upsert_("purchases", "id", { id: id, date: x.date, vendor: String(x.vendor || "").trim().slice(0, 40), item: String(x.item).trim().slice(0, 60), productId: String(x.productId || "").slice(0, 20),
-      qty: String(qty), unitCost: String(unit), arrivals: JSON.stringify(arr), note: String(x.note || "").slice(0, 100), updatedAt: ts_(new Date()) });
+      qty: String(qty), unitCost: String(unit), arrivals: JSON.stringify(arr), note: String(x.note || "").slice(0, 100), updatedAt: ts_(new Date()), book: x.book === "consign" ? "consign" : "partner" });
     return { id: id };
   },
   admin_deletePurchase: r => { remove_("purchases", "id", r.id); },
@@ -1453,7 +1455,7 @@ const ADMIN = {
       if (!item || !(qty > 0) || !(unit >= 0)) throw new Error("第 " + (i + 1) + " 項資料不完整");
       const pid = /^p[0-9a-z]{1,20}$/.test(String(x.productId || "")) ? String(x.productId) : ""; // 12-09：補貨建議產生的叫貨單直接連到商品（點貨入庫會自動登記到貨）
       const o = { id: "b" + (base + i).toString(36), date: date, vendor: String(r.vendor || "").trim().slice(0, 40), item: item, productId: pid, qty: String(qty), unitCost: String(unit),
-        arrivals: "[]", note: po ? "採購單 " + po : "", updatedAt: now, poNo: po };
+        arrivals: "[]", note: po ? "採購單 " + po : "", updatedAt: now, poNo: po, book: (x.book || r.book) === "consign" ? "consign" : "partner" };
       return cols.map(c => String(o[c] === undefined ? "" : o[c]));
     });
     appendRows_("purchases", vals); // 試算表模式會加公式注入防護

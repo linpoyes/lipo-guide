@@ -284,7 +284,8 @@ create table if not exists public.purchases (
   "arrivals" json,
   "note" text default '',
   "updatedAt" text default '',
-  "poNo" text default ''
+  "poNo" text default '',
+  "book" text default ''
 );
 alter table public.purchases enable row level security;
 alter table public.purchases force row level security;

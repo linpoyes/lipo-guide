@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-P6OGpn5AConvcHSGWmdHleLUXfh9VirZ5MQyefZcr94='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-WywVGLcCvNEmo7YQwQ+rsqC+krVKCQgV6f4sIdi/TOs='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612111512">
+<meta name="build" content="202612111519">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -371,6 +371,17 @@ details.fold[open] summary i{color:var(--faint)}
 .bulkbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0;padding:8px 0;background:var(--bg)}.bulkbar span{font-weight:800;margin-right:auto}
 .bprice{display:flex;gap:8px}.bprice select{flex:none;width:130px}.bprice input{flex:1;min-width:0}
 .selbar2{position:sticky;bottom:0;z-index:5}
+/* 進貨（12-11）：帳別標籤；電腦表格、手機卡片（不必縮放；現場勾選＋實取 → 到貨入帳） */
+.bk{display:inline-block;font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;margin-right:6px;vertical-align:1px;border:1px solid}.bk.bkp{color:#2C7A52;border-color:#2C7A52}.bk.bkc{color:#9A5B12;border-color:#9A5B12}
+.bksum{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px;font-size:14px;font-weight:700;color:var(--dim)}
+.pmob{display:none}
+@media (max-width:760px){.pdesk{display:none}.pmob{display:grid;gap:8px}}
+.pcard{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.pcard.pdone{opacity:.55}.pcard.pon{border-color:#2C7A52;background:rgba(44,122,82,.07)}
+.pck{flex:none;width:36px;height:36px;border:2px solid var(--line);border-radius:9px;background:var(--card);font-size:20px;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center}.pcard.pon .pck,.pck.pok{background:#2C7A52;border-color:#2C7A52;color:#fff}
+.pbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.pbody>b{font-size:16px;line-height:1.35;word-break:break-word}
+.pnum{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--dim);font-weight:700;align-items:baseline}.pnum em{font-style:normal;font-size:22px;font-weight:900;color:var(--text);margin-left:4px}
+.pqty{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}.pqty input{width:90px;height:40px;font-size:18px;font-weight:800;text-align:center;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)}
+.pbody .btn{align-self:flex-start}.pmtot{font-weight:900;font-size:15px;padding:6px 2px}.pgo{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));width:100%;height:50px;font-size:17px}
 /* 主導覽（12-10）：電腦＝頁首下一排；手機＝底部導覽列 */
 .gnav{position:sticky;top:54px;z-index:9;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
 .gnav .wrap{display:flex;gap:4px}
@@ -420,7 +431,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612111512"></script>
+<script src="shop-core.js?v=202612111519"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1395,8 +1406,10 @@ function fundData() {
   const keep = {...rpt}; Object.assign(rpt, {range: "custom", from: "2000-01-01", to: "2100-12-31"});
   const all = rptCompute(); Object.assign(rpt, keep);
   const pl = all.lines.filter(l => !(l.supplier && l.mode === "commission"));
-  const buy = (purchases || []).reduce((a, x) => a + x.qty * x.unitCost, 0);
-  const owed = (purchases || []).reduce((a, x) => a + (x.qty - x.arrivals.reduce((t, v) => t + v.qty, 0)) * x.unitCost, 0);
+  // 12-11 使用者：合夥帳與代售帳貨款分開；合夥貨款「實際進貨（到貨）」才算、部分到貨就先入帳 → 只算 book=partner 的已到貨金額，未到貨另列不扣資金
+  const P = (purchases || []).filter(x => x.book !== "consign"), got = x => x.arrivals.reduce((t, v) => t + v.qty, 0);
+  const buy = P.reduce((a, x) => a + Math.min(x.qty, got(x)) * x.unitCost, 0);
+  const owed = P.reduce((a, x) => a + Math.max(0, x.qty - got(x)) * x.unitCost, 0);
   const income = all.sum(pl, "sale"), cost = all.sum(pl, "cost");
   return {cap, buy, owed, income, cost, bal: cap - buy + income - cost};
 }
@@ -1404,9 +1417,9 @@ function fundCard() {
   const edit = has("settings") ? '<button class="btn ghost" id="capEdit" style="flex:none;height:34px;padding:0 12px">修改</button>' : "";
   const {cap, buy, owed, income, cost, bal} = fundData();
   return `<div class="card capcard" id="capBox"><div class="caphd"><b>資金概況（全部期間）</b>${edit}</div>
-    <div class="rgrid"><div><small>初始資金</small><b>${money(cap)}</b></div><div><small>採購金額</small><b>−${money(buy)}</b></div><div><small>合夥商品實收</small><b>${money(income)}</b></div>
-      <div><small>營運費用</small><b>−${money(cost)}</b><i>金流・物流・其他支出</i></div><div><small>資金餘額</small><b class="${bal >= 0 ? "ok" : "bad"}">${bal < 0 ? "−" : ""}${money(Math.abs(bal))}</b></div><div><small>未到貨金額</small><b>${money(owed)}</b><i>已付款、廠商尚未出貨</i></div></div>
-    <div class="note">資金餘額＝初始資金 − 採購金額 ＋ 合夥商品實收 − 營運費用</div></div>`;
+    <div class="rgrid"><div><small>初始資金</small><b>${money(cap)}</b></div><div><small>進貨金額</small><b>−${money(buy)}</b><i>合夥進貨・已到貨</i></div><div><small>合夥商品實收</small><b>${money(income)}</b></div>
+      <div><small>營運費用</small><b>−${money(cost)}</b><i>金流・物流・其他支出</i></div><div><small>資金餘額</small><b class="${bal >= 0 ? "ok" : "bad"}">${bal < 0 ? "−" : ""}${money(Math.abs(bal))}</b></div><div><small>待進貨</small><b>${money(owed)}</b><i>合夥已訂、尚未到貨，不扣資金</i></div></div>
+    <div class="note">資金餘額＝初始資金 − 進貨金額（已到貨）＋ 合夥商品實收 − 營運費用；代售商品的進貨不計入合夥帳</div></div>`;
 }
 // 商品 → 進貨（12-11 使用者：匯入的進貨單找不到——原本只在「報表 → 合夥帳」最下面）：同一張採購明細卡，存檔後留在本頁
 const purRedraw = () => tab === "purch" ? drawPurch() : drawReport();
@@ -1414,45 +1427,82 @@ async function drawPurch() {
   const main = $("main"); main.innerHTML = `<h2>進貨單</h2><div class="card">${cpLoader()}</div>`;
   if (!purchases) { try { purchases = (await admin("admin_purchases", {}, {tries: 2})).purchases; } catch (e) { main.innerHTML = `<h2>進貨單</h2><div class="card bad">${esc(e.message)}</div>`; return; } }
   if (tab !== "purch") return;
-  main.innerHTML = `<h2>進貨單 <button class="btn ink" id="puPrint">列印取貨清單</button></h2>${purchaseCard()}`;
-  $("puPrint").onclick = printPickup;
+  main.innerHTML = `<h2>進貨單 <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" id="poPrint">輸出採購單</button><button class="btn ink" id="puPrint">列印取貨清單</button></span></h2>${purchaseCard()}`;
+  $("puPrint").onclick = () => printPickup(false); $("poPrint").onclick = () => printPickup(true);
+  bindPick(main);
   main.querySelectorAll("[data-pur]").forEach(b => b.onclick = () => purchaseForm((purchases || []).find(x => x.id === b.dataset.pur)));
   if ($("poPaste")) $("poPaste").onclick = poImportForm;
 }
 // 取貨清單（12-11 使用者：要去現場取貨）：只列還沒到貨的品項，依採購單分組，A4、每列有勾選格
-function pickupHtml() {
-  const left = x => x.qty - x.arrivals.reduce((t, v) => t + v.qty, 0), L = (purchases || []).filter(x => left(x) > 0);
-  const groups = {}; L.forEach(x => { const k = (x.poNo || "") + "|" + (x.vendor || "") + "|" + x.date; (groups[k] = groups[k] || []).push(x); });
-  const body = Object.entries(groups).map(([k, xs]) => { const [po, v, d] = k.split("|"), q = xs.reduce((a, x) => a + left(x), 0), amt = xs.reduce((a, x) => a + left(x) * x.unitCost, 0);
-    return `<section><h2>${esc(v || "供應商")}<span>${po ? "單號 " + esc(po) + "・" : ""}${esc(d)}・${xs.length} 項 ${q} 件・${money(amt)}</span></h2>
-      <table><tr><th class="ck"></th><th class="l">品項</th><th>應取</th><th>單價</th><th>小計</th><th>實取</th></tr>
-      ${xs.map(x => `<tr><td class="ck">☐</td><td class="l">${esc(x.item)}</td><td><b>${left(x)}</b></td><td>${money(x.unitCost)}</td><td>${money(left(x) * x.unitCost)}</td><td></td></tr>`).join("")}
-      <tr class="tot"><td></td><td class="l">合計</td><td><b>${q}</b></td><td></td><td>${money(amt)}</td><td></td></tr></table></section>`; }).join("") || '<p>目前沒有未到貨的品項</p>';
-  return `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>取貨清單_${new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"})}</title><style>
+function pickupHtml(all) {
+  const got = x => x.arrivals.reduce((t, v) => t + v.qty, 0), left = x => all ? x.qty : x.qty - got(x), L = (purchases || []).filter(x => left(x) > 0);
+  const groups = {}; L.forEach(x => { const k = x.date + "|" + (x.poNo || "") + "|" + (x.vendor || "") + "|" + (x.book === "consign" ? "代售帳" : "合夥帳"); (groups[k] = groups[k] || []).push(x); });
+  const body = Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0])).map(([k, xs]) => { const [d, po, v, bk] = k.split("|"), q = xs.reduce((a, x) => a + left(x), 0), amt = xs.reduce((a, x) => a + left(x) * x.unitCost, 0);
+    return `<section><h2>${esc(v || "供應商")}・${bk}<span>${po ? "單號 " + esc(po) + "・" : ""}${esc(d)}・${xs.length} 項 ${q} 件・${money(amt)}</span></h2>
+      <table><tr>${all ? "" : '<th class="ck"></th>'}<th class="l">品項</th><th>${all ? "採購" : "應取"}</th><th>單價</th><th>${all ? "金額" : "小計"}</th><th>${all ? "已到貨" : "實取"}</th></tr>
+      ${xs.map(x => `<tr>${all ? "" : '<td class="ck">☐</td>'}<td class="l">${esc(x.item)}</td><td><b>${left(x)}</b></td><td>${money(x.unitCost)}</td><td>${money(left(x) * x.unitCost)}</td><td>${all ? got(x) : ""}</td></tr>`).join("")}
+      <tr class="tot">${all ? "" : "<td></td>"}<td class="l">合計</td><td><b>${q}</b></td><td></td><td>${money(amt)}</td><td>${all ? xs.reduce((a, x) => a + got(x), 0) : ""}</td></tr></table></section>`; }).join("") || `<p>${all ? "沒有採購紀錄" : "目前沒有未到貨的品項"}</p>`;
+  return `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>${all ? "採購單" : "取貨清單"}_${new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"})}</title><style>
     @page{size:A4;margin:12mm}:root{color-scheme:light}body{font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#000;font-size:11pt;margin:0}
     h1{font-size:18pt;margin:0 0 2mm}.sub{color:#555;font-size:10pt;margin-bottom:5mm}h2{font-size:13pt;margin:6mm 0 2mm;display:flex;justify-content:space-between;gap:4mm;align-items:baseline}h2 span{font-size:9.5pt;font-weight:600;color:#444}
     table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:2.2mm 2mm;text-align:right;vertical-align:top}th{background:#EEE;font-size:9.5pt}.l{text-align:left}.ck{width:8mm;text-align:center;font-size:14pt}
     td:last-child{width:16mm}.tot td{font-weight:800;background:#F6F6F6}tr{break-inside:avoid}section{break-inside:auto}</style>
-    <body><h1>赤貧軍團 取貨清單</h1><div class="sub">列印時間 ${new Date().toLocaleString("zh-TW", {timeZone: "Asia/Taipei", hour12: false})}・只列尚未到貨的品項</div>${body}</body></html>`;
+    <body><h1>赤貧軍團 ${all ? "採購單" : "取貨清單"}</h1><div class="sub">列印時間 ${new Date().toLocaleString("zh-TW", {timeZone: "Asia/Taipei", hour12: false})}・${all ? "全部採購品項（依帳別分開）" : "只列尚未到貨的品項（依帳別分開）"}</div>${body}</body></html>`;
 }
-function printPickup() {
+function printPickup(all) {
   if (IN_APP) return toast("LINE 內無法列印，請用瀏覽器開啟後台");
   const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
-  document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(pickupHtml()); fr.contentDocument.close();
+  document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(pickupHtml(all)); fr.contentDocument.close();
   setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 3000); }, 300);
 }
 // 採購明細：每張採購單＝品項、數量、單價；到貨可分批登錄（日期＋數量），自動算已到貨／未到貨與金額
-function purchaseCard() {
-  const can = has("expense"), list = purchases || [];
-  const arrived = x => x.arrivals.reduce((t, v) => t + v.qty, 0);
+const BOOK_NAME = {partner: "合夥", consign: "代售"};
+// 現場取貨（12-11）：手機卡片勾選＋填實取數量 → 「到貨入帳」一次寫入到貨紀錄（部分到貨也可以，合夥帳隨即計入）；勾選與數量先存在這台裝置
+const pickGet = () => lsGet("cp-pick", {}) || {};
+function purchaseCard(book) {
+  const can = has("expense"), list = (purchases || []).filter(x => !book || x.book === book);
+  const arrived = x => x.arrivals.reduce((t, v) => t + v.qty, 0), pk = pickGet();
   const tot = list.reduce((a, x) => (a.amt += x.qty * x.unitCost, a.q += x.qty, a.got += arrived(x), a.short += (x.qty - arrived(x)) * x.unitCost, a), {amt: 0, q: 0, got: 0, short: 0});
-  return `<div class="card"><div class="tscroll"><table class="otable rt pur"><tr><th>採購日期</th><th>品項</th><th>採購數量</th><th>進貨單價</th><th>採購金額</th><th>已到貨</th><th>未到貨</th><th>未到貨金額</th>${can ? "<th></th>" : ""}</tr>
-    ${list.map(x => { const g = arrived(x), left = x.qty - g; return `<tr><td>${esc(x.date.slice(5))}</td><td>${esc(x.item)}${x.vendor ? `<small>${esc(x.vendor)}</small>` : ""}${x.arrivals.length ? `<small>到貨：${x.arrivals.map(a => esc(a.date.slice(5)) + "×" + a.qty).join("、")}</small>` : ""}</td>
+  const tag = x => book ? "" : `<i class="bk ${x.book === "consign" ? "bkc" : "bkp"}">${BOOK_NAME[x.book] || "合夥"}</i>`;
+  const bySub = !book && list.length ? ["partner", "consign"].map(b => { const L = list.filter(x => x.book === b); return L.length ? `<span>${BOOK_NAME[b]} ${L.length} 項・${money(L.reduce((a, x) => a + x.qty * x.unitCost, 0))}（未到 ${money(L.reduce((a, x) => a + (x.qty - arrived(x)) * x.unitCost, 0))}）</span>` : ""; }).join("") : "";
+  const nPick = list.filter(x => pk[x.id] && x.qty - arrived(x) > 0).length;
+  return `<div class="card">${bySub ? `<div class="bksum">${bySub}</div>` : ""}
+    <div class="tscroll pdesk"><table class="otable rt pur"><tr><th>採購日期</th><th>品項</th><th>採購數量</th><th>進貨單價</th><th>採購金額</th><th>已到貨</th><th>未到貨</th><th>未到貨金額</th>${can ? "<th></th>" : ""}</tr>
+    ${list.map(x => { const g = arrived(x), left = x.qty - g; return `<tr><td>${esc(x.date.slice(5))}</td><td>${tag(x)}${esc(x.item)}${x.vendor ? `<small>${esc(x.vendor)}</small>` : ""}${x.arrivals.length ? `<small>${x.arrivals.map(a => esc(a.date.slice(5)) + " 到 " + a.qty).join("、")}</small>` : ""}</td>
       <td>${x.qty}</td><td>${money(x.unitCost)}</td><td>${money(x.qty * x.unitCost)}</td><td>${g}</td><td class="${left ? "warnc" : ""}">${left}</td><td>${money(left * x.unitCost)}</td>
       ${can ? `<td><button class="btn ghost sm" data-pur="${esc(x.id)}">${left ? "登錄到貨" : "編輯"}</button></td>` : ""}</tr>`; }).join("") || `<tr><td colspan="${can ? 9 : 8}">尚無採購紀錄</td></tr>`}
     ${list.length ? `<tr class="tot"><td>合計</td><td></td><td>${tot.q}</td><td></td><td>${money(tot.amt)}</td><td>${tot.got}</td><td>${tot.q - tot.got}</td><td>${money(tot.short)}</td>${can ? "<td></td>" : ""}</tr>` : ""}</table></div>
+    <div class="pmob">${list.map(x => { const g = arrived(x), left = x.qty - g, on = !!pk[x.id], n = on ? Math.min(left, Number(pk[x.id]) || left) : left; return `<div class="pcard${left ? "" : " pdone"}${on ? " pon" : ""}" data-pc="${esc(x.id)}">
+      ${left && can ? `<button type="button" class="pck" data-pick="${esc(x.id)}" aria-pressed="${on}" aria-label="勾選到貨">${on ? "✓" : ""}</button>` : left ? "" : '<span class="pck pok">✓</span>'}
+      <div class="pbody"><b>${tag(x)}${esc(x.item)}</b><div class="pnum"><span>應取<em>${left}</em></span><span>已到 ${g}／${x.qty}</span><span>${money(x.unitCost)}</span></div>
+      ${left && can ? `<label class="pqty">實取<input type="number" inputmode="numeric" min="1" max="${left}" value="${n}" data-pq="${esc(x.id)}"></label>` : ""}
+      ${can ? `<button class="btn ghost sm" data-pur="${esc(x.id)}">${left ? "詳細" : "編輯"}</button>` : ""}</div></div>`; }).join("") || '<div class="note">尚無採購紀錄</div>'}
+      ${list.length ? `<div class="pmtot">共 ${list.length} 項・未到 ${tot.q - tot.got} 件・${money(tot.short)}</div>` : ""}
+      ${can && list.some(x => x.qty - arrived(x) > 0) ? `<button type="button" class="btn ink pgo" data-pgo ${nPick ? "" : "disabled"}>${nPick ? `勾選的 ${nPick} 項到貨入帳` : "勾選取到的品項"}</button>` : ""}</div>
     ${can ? '<div class="btns" style="margin-top:10px"><button class="btn ghost" id="poPaste">貼上採購單匯入</button><button class="btn ink" data-pur="">＋ 新增採購單</button></div>' : ""}</div>`;
 }
+// 勾選的品項一次登錄到貨（日期＝今天、數量＝實取）；寫入後重畫
+async function pickPost(btn) {
+  const pk = pickGet(), today = ymd(new Date()), L = (purchases || []).filter(x => pk[x.id]);
+  if (!L.length) return;
+  if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = `確定 ${L.length} 項到貨入帳？`; setTimeout(() => { if (btn.isConnected) { btn.dataset.sure = ""; btn.textContent = `勾選的 ${L.length} 項到貨入帳`; } }, 4000); return; }
+  btn.disabled = true; let ok = 0;
+  for (const x of L) {
+    const left = x.qty - x.arrivals.reduce((t, v) => t + v.qty, 0), n = Math.max(1, Math.min(left, Math.floor(Number(pk[x.id]) || left)));
+    if (left <= 0) { delete pk[x.id]; continue; }
+    try { await admin("admin_savePurchase", {purchase: {...x, arrivals: x.arrivals.concat([{date: today, qty: n}])}}, {tries: 3}); delete pk[x.id]; ok++; }
+    catch (e) { toast(esc(x.item).slice(0, 20) + "：" + e.message); }
+  }
+  lsSet("cp-pick", pk); purchases = null; toast(`已入帳 ${ok} 項`); purRedraw();
+}
+function bindPick(main) {
+  main.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { const pk = pickGet(), id = b.dataset.pick, inp = main.querySelector(`[data-pq="${id}"]`);
+    pk[id] ? delete pk[id] : pk[id] = Number(inp && inp.value) || 1; lsSet("cp-pick", pk);
+    const on = !!pk[id]; b.setAttribute("aria-pressed", on); b.textContent = on ? "✓" : ""; b.closest(".pcard").classList.toggle("pon", on); pickBtn(main); });
+  main.querySelectorAll("[data-pq]").forEach(i => i.oninput = () => { const pk = pickGet(); if (pk[i.dataset.pq]) { pk[i.dataset.pq] = Number(i.value) || 1; lsSet("cp-pick", pk); } });
+  main.querySelectorAll("[data-pgo]").forEach(b => b.onclick = () => pickPost(b));
+}
+function pickBtn(main) { const b = main.querySelector("[data-pgo]"); if (!b) return; const n = main.querySelectorAll(".pcard.pon").length; b.disabled = !n; b.dataset.sure = ""; b.textContent = n ? `勾選的 ${n} 項到貨入帳` : "勾選取到的品項"; }
 // 解析供應商採購單文字（狗狗雞 DDC 格式）：廠商、單號、時間；每項「編號 型號 品名」＋「款式：」＋「單價 $x × n 件」
 function parsePO(text) {
   const t = String(text || "").normalize("NFKC"), out = {vendor: "", poNo: "", date: "", items: [], total: 0};
@@ -1472,6 +1522,7 @@ function parsePO(text) {
 function poImportForm() {
   $("mPanel").innerHTML = `<h3>貼上採購單匯入<button class="x" data-x>×</button></h3>
     <div class="f"><label for="poText">採購單內容</label><textarea id="poText" rows="8" placeholder="把供應商的採購單整段貼上"></textarea></div>
+    <div class="f"><label>帳別</label><div class="seg" id="pobk"><button type="button" data-bk="partner" aria-pressed="true">合夥帳<small>合夥資金進貨</small></button><button type="button" data-bk="consign" aria-pressed="false">代售帳<small>貨主的貨</small></button></div><span class="note">同一張單混合兩種時，匯入後再逐項「編輯」改帳別</span></div>
     <div id="poPrev"></div><div class="err" id="poErr"></div><div class="btns"><button class="btn ink" id="poGo" disabled>匯入</button></div>`;
   openModal();
   let po = null;
@@ -1485,18 +1536,19 @@ function poImportForm() {
       ${po.total && po.total !== sum ? `<div class="err">解析合計 ${money(sum)} 與採購單總金額 ${money(po.total)} 不符，請檢查內容</div>` : po.total ? `<div class="note" style="color:var(--ok)">合計與採購單總金額 ${money(po.total)} 相符</div>` : ""}` : ($("poText").value.trim() ? '<div class="err">讀不到品項，請確認格式</div>' : "");
   };
   $("poText").oninput = show;
-  $("mPanel").onclick = e => { if (e.target.closest("[data-x]")) closeModal(); };
+  $("mPanel").onclick = e => { if (e.target.closest("[data-x]")) closeModal(); const k = e.target.closest("[data-bk]"); if (k) $("pobk").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === k)); };
   $("poGo").onclick = e => busy(e.target, async () => {
     $("poErr").textContent = "";
-    const r = await admin("admin_importPurchases", {vendor: po.vendor, poNo: po.poNo, date: po.date, items: po.items.map(i => ({item: i.item, qty: i.qty, unitCost: i.unitCost}))});
+    const r = await admin("admin_importPurchases", {vendor: po.vendor, poNo: po.poNo, date: po.date, book: $("pobk").querySelector("[aria-pressed=true]").dataset.bk, items: po.items.map(i => ({item: i.item, qty: i.qty, unitCost: i.unitCost}))});
     purchases = null; closeModal(); toast(`已匯入 ${r.n} 項採購`); purRedraw();
   }).catch(err => $("poErr").textContent = err.message);
 }
 function purchaseForm(x) {
-  const p = x || {date: ymd(new Date()), vendor: "", item: "", productId: "", qty: "", unitCost: "", arrivals: [], note: ""};
-  const opts = data.products.filter(q => !q.supplier).map(q => `<option value="${esc(q.id)}" ${q.id === p.productId ? "selected" : ""}>${esc(q.name.replace(/\s*[｜|]\s*/g, " "))}</option>`).join("");
+  const p = x || {date: ymd(new Date()), vendor: "", item: "", productId: "", qty: "", unitCost: "", arrivals: [], note: "", book: rpt.book === "consign" && tab !== "purch" ? "consign" : "partner"};
+  const opts = data.products.map(q => `<option value="${esc(q.id)}" ${q.id === p.productId ? "selected" : ""}>${esc(q.name.replace(/\s*[｜|]\s*/g, " "))}</option>`).join("");
   $("mPanel").innerHTML = `<h3>${x ? "採購單" : "新增採購單"}<button class="x" data-x>×</button></h3>
     <div class="f2"><div class="f"><label for="bd">採購日期</label><input id="bd" type="date" value="${esc(p.date)}"></div><div class="f"><label for="bv">廠商（選填）</label><input id="bv" value="${esc(p.vendor)}"></div></div>
+    <div class="f"><label>帳別</label><div class="seg" id="bbk"><button type="button" data-bk="partner" aria-pressed="${p.book !== "consign"}">合夥帳<small>合夥資金進貨</small></button><button type="button" data-bk="consign" aria-pressed="${p.book === "consign"}">代售帳<small>貨主的貨</small></button></div></div>
     <div class="f"><label for="bp">對應商品（選填）</label><select id="bp"><option value="">—</option>${opts}</select></div>
     <div class="f"><label for="bi">品項</label><input id="bi" value="${esc(p.item)}" placeholder="例：SCANIA 730S 甩尾拖車 標準版"></div>
     <div class="f2"><div class="f"><label for="bq">採購數量</label><input id="bq" type="number" inputmode="numeric" min="1" value="${p.qty}"></div><div class="f"><label for="bu">進貨單價</label><input id="bu" type="number" inputmode="decimal" min="0" value="${p.unitCost}"></div></div>
@@ -1510,13 +1562,13 @@ function purchaseForm(x) {
   $("bp").onchange = () => { const q = data.products.find(z => z.id === $("bp").value); if (q && !$("bi").value) $("bi").value = q.name.replace(/\s*[｜|]\s*/g, " "); if (q && !$("bu").value && q.cost) $("bu").value = q.cost; sumUp(); };
   $("baAdd").onclick = () => { $("barr").insertAdjacentHTML("beforeend", `<div class="f2 arr"><input type="date" value="${ymd(new Date())}"><input type="number" inputmode="numeric" min="1" placeholder="到貨數量" value="${Math.max(0, (Number($("bq").value) || 0) - [...$("barr").querySelectorAll(".arr")].reduce((t, r) => t + (Number(r.children[1].value) || 0), 0)) || ""}"></div>`); sumUp(); };
   $("mPanel").oninput = sumUp; sumUp();
-  $("mPanel").onclick = e => { if (e.target.closest("[data-x]")) closeModal(); };
+  $("mPanel").onclick = e => { if (e.target.closest("[data-x]")) closeModal(); const k = e.target.closest("[data-bk]"); if (k) $("bbk").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === k)); };
   if ($("bDel")) $("bDel").onclick = e => { const b = e.target; if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "確認刪除"; return; }
     busy(b, async () => { await admin("admin_deletePurchase", {id: x.id}); purchases = null; closeModal(); toast("已刪除採購單"); purRedraw(); }).catch(err => $("berr").textContent = err.message); };
   $("bSave").onclick = e => busy(e.target, async () => {
     $("berr").textContent = "";
     const arrivals = [...$("barr").querySelectorAll(".arr")].map(r => ({date: r.children[0].value, qty: Number(r.children[1].value) || 0})).filter(a => a.date && a.qty > 0);
-    await admin("admin_savePurchase", {purchase: {id: x ? x.id : "", date: $("bd").value, vendor: $("bv").value.trim(), item: $("bi").value.trim(), productId: $("bp").value, qty: Number($("bq").value), unitCost: Number($("bu").value), arrivals, note: $("bn").value.trim()}});
+    await admin("admin_savePurchase", {purchase: {id: x ? x.id : "", date: $("bd").value, vendor: $("bv").value.trim(), item: $("bi").value.trim(), productId: $("bp").value, book: $("bbk").querySelector("[aria-pressed=true]").dataset.bk, qty: Number($("bq").value), unitCost: Number($("bu").value), arrivals, note: $("bn").value.trim()}});
     purchases = null; closeModal(); toast("已儲存採購單"); purRedraw();
   }).catch(err => $("berr").textContent = err.message);
 }
@@ -1658,12 +1710,12 @@ function printReport(r) {
   } else {
     title = "合夥帳營運報表";
     const F = fundData(), prods = group(pl, ["qty", "sale", "cogs", "cost", "profit"]).sort((a, b) => b.sale - a.sale);
-    const pur = purchases || [], got = x => x.arrivals.reduce((t, v) => t + v.qty, 0);
+    const pur = (purchases || []).filter(x => x.book !== "consign"), got = x => x.arrivals.reduce((t, v) => t + v.qty, 0); // 合夥帳只列合夥進貨
     const pos = r.os.filter(o => o.items.some(i => !(i.supplier && i.splitMode === "commission")));
     const exp = r.exp;
     body = `${kpis([["成交金額（含運）", m(S(pl, "sale"))], ["件數", S(pl, "qty") + " 件"], ["進貨成本", m(S(pl, "cogs"))], ["營運費用", m(S(pl, "cost"))], ["毛利率", gm(S(pl, "sale"), S(pl, "cogs"))], ["淨利", m(S(pl, "profit")), 1]])}
-      <section><h2>資金概況<span>全部期間</span></h2>${kpis([["初始資金", m(F.cap)], ["採購金額", neg(F.buy)], ["合夥商品實收", m(F.income)], ["營運費用", neg(F.cost)], ["資金餘額", m(F.bal), 1]])}
-        <p class="memo">資金餘額＝初始資金 − 採購金額 ＋ 合夥商品實收 − 營運費用；未到貨金額 ${m(F.owed)}（已付款、廠商尚未出貨）。</p></section>
+      <section><h2>資金概況<span>全部期間</span></h2>${kpis([["初始資金", m(F.cap)], ["進貨金額（已到貨）", neg(F.buy)], ["合夥商品實收", m(F.income)], ["營運費用", neg(F.cost)], ["資金餘額", m(F.bal), 1]])}
+        <p class="memo">資金餘額＝初始資金 − 進貨金額（已到貨）＋ 合夥商品實收 − 營運費用；合夥待進貨 ${m(F.owed)}（已訂、尚未到貨，不扣資金）。代售商品的進貨不計入合夥帳。</p></section>
       <section><h2>商品銷售</h2>${tbl(["商品", "件數", "成交金額", "進貨成本", "毛利率", "營運費用", "淨利"], prods.map(p => `<tr><td>${esc(short(p.name))}</td><td>${p.qty}</td><td>${m(p.sale)}</td><td>${m(p.cogs)}</td><td>${gm(p.sale, p.cogs)}</td><td>${m(p.cost)}</td><td>${m(p.profit)}</td></tr>`),
         prods.length ? ["合計", S(pl, "qty"), m(S(pl, "sale")), m(S(pl, "cogs")), gm(S(pl, "sale"), S(pl, "cogs")), m(S(pl, "cost")), m(S(pl, "profit"))] : null)}</section>
       ${`<section><h2>活動折扣明細</h2>${(rows => rows.length ? tbl(["項目", "使用筆數", "折扣金額"], rows.map(x => `<tr><td>${esc(x[0])}</td><td>${x[1]} 筆</td><td>${x[2] < 0 ? "+" + money(-x[2]) : "−" + money(x[2])}</td></tr>`), ["合計", "", "−" + money(rows.reduce((a, x) => a + x[2], 0))]) : '<p class="memo">本期間沒有活動折扣</p>')(discRows(pl))}</section>`}
@@ -1745,13 +1797,14 @@ async function drawReport() {
     <div class="stats"><div><small>零售價合計</small><b>${money(S(cl, "retailAmt"))}</b></div><div><small>活動折扣</small><b>−${money(S(cl, "promo"))}</b></div><div><small>實收金額</small><b>${money(S(cl, "net"))}</b></div></div>
     <div class="stats"><div><small>分潤</small><b>${money(S(cl, "fee"))}</b></div><div><small>應付貨主</small><b>${money(S(cl, "net") - S(cl, "fee"))}</b></div><div><small>件數</small><b>${S(cl, "qty")}</b></div></div>
     ${discCard(cl)}
-    <h2>貨主結算</h2>${consignHtml || '<div class="empty">此期間沒有代售商品的訂單</div>'}` : `
+    <h2>貨主結算</h2>${consignHtml || '<div class="empty">此期間沒有代售商品的訂單</div>'}
+    <h2>代售進貨</h2>${purchaseCard("consign")}` : `
     <div class="stats"><div><small>成交金額</small><b>${money(S(pl, "sale"))}</b></div><div><small>件數</small><b>${S(pl, "qty")}</b></div><div><small>進貨成本</small><b>${money(S(pl, "cogs"))}</b></div></div>
     <div class="stats"><div><small>營運費用</small><b>${money(S(pl, "cost"))}</b></div><div><small>淨利</small><b>${money(S(pl, "profit"))}</b></div><div><small>訂單</small><b>${r.os.filter(o => o.items.some(i => !(i.supplier && i.splitMode === "commission"))).length}</b></div></div>
     <div class="stats"><div><small>毛利</small><b>${money(S(pl, "sale") - S(pl, "cogs"))}</b></div><div><small>毛利率</small><b>${gm(S(pl, "sale"), S(pl, "cogs"))}</b></div><div><small>淨利率</small><b>${gm(S(pl, "sale"), S(pl, "sale") - S(pl, "profit"))}</b></div></div>
     <div class="note" style="margin:-4px 0 10px">毛利＝成交 − 進貨成本；淨利＝毛利 − 金流手續費 − 物流費 − 其他支出（本期間）</div>
     ${fundCard()}
-    <h2>採購明細</h2>${purchaseCard()}
+    <h2>採購明細</h2>${purchaseCard("partner")}
     ${supRows.trim() && r.sup.some(g => g.lines.some(l => l.mode !== "commission")) ? `<h2>淨利分成商品</h2>${supRows}` : ""}
     ${discCard(pl)}
     ${feeSection(r)}
@@ -1765,6 +1818,7 @@ async function drawReport() {
   $("bookSeg").onclick = e => { const b = e.target.closest("[data-book]"); if (!b) return; rpt.book = b.dataset.book; sessionStorage.setItem("cp-book", rpt.book); drawReport(); };
   main.querySelectorAll("[data-pur]").forEach(b => b.onclick = () => purchaseForm((purchases || []).find(x => x.id === b.dataset.pur)));
   if ($("poPaste")) $("poPaste").onclick = poImportForm;
+  bindPick(main);
   const ce = $("capEdit");
   if (ce) ce.onclick = () => { const box = $("capBox"); box.innerHTML = `<div class="f2"><div class="f"><label for="capIn">初始資金</label><input id="capIn" type="number" inputmode="numeric" value="${Number(data.settings.capital) || ""}"></div><div class="f" style="justify-content:flex-end"><button class="btn ink" id="capSave">儲存</button></div></div>`;
     $("capSave").onclick = e => busy(e.target, async () => { await admin("admin_saveSettings", {settings: {capital: String(Math.max(0, Number($("capIn").value) || 0))}}); await loadAll(); toast("已儲存"); drawReport(); }).catch(err => toast(err.message)); };
