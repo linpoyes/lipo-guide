@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-L6zeWw7XWkbH2GknUUwizso+Sp1PuBT0wJ+Y3Nnscls='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-P6OGpn5AConvcHSGWmdHleLUXfh9VirZ5MQyefZcr94='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612110116">
+<meta name="build" content="202612111512">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -420,17 +420,17 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612110116"></script>
+<script src="shop-core.js?v=202612111512"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
 let token = lsGet("cp-admin", "") || "";
 // 分級權限：分頁依角色顯示（後端也會擋，這裡只是不顯示用不到的）
-const TABS = [["dash", "首頁"], ["orders", "網路訂單"], ["possales", "門市銷售"], ["products", "商品"], ["stock", "庫存"], ["recv", "點貨"], ["count", "盤點"], ["reorder", "補貨"], ["pos", "結帳"], ["posday", "日結"], ["more", "更多"], ["report", "報表"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["videos", "影片"], ["moves", "庫存異動"], ["audit", "紀錄"], ["settings", "設定"]];
+const TABS = [["dash", "首頁"], ["orders", "網路訂單"], ["possales", "門市銷售"], ["products", "商品"], ["stock", "庫存"], ["recv", "點貨"], ["count", "盤點"], ["reorder", "補貨"], ["purch", "進貨"], ["pos", "結帳"], ["posday", "日結"], ["more", "更多"], ["report", "報表"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["videos", "影片"], ["moves", "庫存異動"], ["audit", "紀錄"], ["settings", "設定"]];
 // 2026-11-30 使用者：「太多選項」→ 上排只留 6 組；同組的分頁在下面一排切換（只有一項就不顯示）；操作紀錄收進「設定」
 // 2026-12-10 使用者：「後台好複雜、分類要簡單」→ 依工作分 5 大類；手機改底部導覽列（像一般 App），不常用的收進「更多」
-const GROUPS = [["home", "首頁", ["dash"]], ["orders", "訂單", ["orders", "possales"]], ["prod", "商品", ["products", "stock", "recv", "count", "reorder"]], ["pos", "收銀", ["pos", "posday"]], ["more", "更多", ["more", "report", "codes", "push", "videos", "moves", "settings"]]];
+const GROUPS = [["home", "首頁", ["dash"]], ["orders", "訂單", ["orders", "possales"]], ["prod", "商品", ["products", "stock", "recv", "count", "reorder", "purch"]], ["pos", "收銀", ["pos", "posday"]], ["more", "更多", ["more", "report", "codes", "push", "videos", "moves", "settings"]]];
 const GICON = {home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', orders: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   prod: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>', pos: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
   more: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
@@ -443,7 +443,7 @@ const ROLE_NAME = {owner: "超級管理員", staff: "營運", shipper: "出貨",
 const role = () => (data && data.me && data.me.role) || "owner";
 // 權限（後端 PERMS 為準）：超級管理員全部；其他帳號看 data.me.perms
 const has = p => role() === "owner" || ((data && data.me && data.me.perms) || []).includes(p);
-const TAB_PERM = {more: "", dash: "dash", orders: "orders", products: "products", videos: "videos", codes: "codes", push: "push", report: "report", stock: "inventory", recv: "inventory", count: "stocktake", reorder: "inventory", moves: "inventory", pos: "pos", possales: "pos", posday: "pos"};
+const TAB_PERM = {more: "", purch: "report", dash: "dash", orders: "orders", products: "products", videos: "videos", codes: "codes", push: "push", report: "report", stock: "inventory", recv: "inventory", count: "stocktake", reorder: "inventory", moves: "inventory", pos: "pos", possales: "pos", posday: "pos"};
 const myTabs = () => TABS.map(t => t[0]).filter(k => k === "audit" ? role() === "owner" : !TAB_PERM[k] || has(TAB_PERM[k]));
 let data = null, orders = null, unclaimed = [], tab = sessionStorage.getItem("cp-tab") || "dash", orderFilter = "新訂單";
 const STATUSES = ["新訂單", "已確認", "已出貨", "已完成", "已取消"];
@@ -529,7 +529,7 @@ function drawApp() {
   const gp = document.querySelector("[data-gopw]"); if (gp) gp.onclick = () => { tab = "settings"; sessionStorage.setItem("cp-tab", tab); drawApp(); };
   document.documentElement.classList.add("hasnav");
   document.querySelectorAll(".gnav,.tabs").forEach(n => n.onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; sessionStorage.setItem("cp-tab", tab); drawApp(); scrollTo(0, 0); } });
-  ({audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, more: drawMore, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, stock: drawStock, recv: drawRecv, count: drawCount, reorder: drawReorder, moves: drawMoves, pos: drawPos, possales: drawPosSales, posday: drawPosDay, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
+  ({audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, more: drawMore, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, stock: drawStock, recv: drawRecv, count: drawCount, reorder: drawReorder, purch: drawPurch, moves: drawMoves, pos: drawPos, possales: drawPosSales, posday: drawPosDay, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
 }
 
 
@@ -1408,6 +1408,39 @@ function fundCard() {
       <div><small>營運費用</small><b>−${money(cost)}</b><i>金流・物流・其他支出</i></div><div><small>資金餘額</small><b class="${bal >= 0 ? "ok" : "bad"}">${bal < 0 ? "−" : ""}${money(Math.abs(bal))}</b></div><div><small>未到貨金額</small><b>${money(owed)}</b><i>已付款、廠商尚未出貨</i></div></div>
     <div class="note">資金餘額＝初始資金 − 採購金額 ＋ 合夥商品實收 − 營運費用</div></div>`;
 }
+// 商品 → 進貨（12-11 使用者：匯入的進貨單找不到——原本只在「報表 → 合夥帳」最下面）：同一張採購明細卡，存檔後留在本頁
+const purRedraw = () => tab === "purch" ? drawPurch() : drawReport();
+async function drawPurch() {
+  const main = $("main"); main.innerHTML = `<h2>進貨單</h2><div class="card">${cpLoader()}</div>`;
+  if (!purchases) { try { purchases = (await admin("admin_purchases", {}, {tries: 2})).purchases; } catch (e) { main.innerHTML = `<h2>進貨單</h2><div class="card bad">${esc(e.message)}</div>`; return; } }
+  if (tab !== "purch") return;
+  main.innerHTML = `<h2>進貨單 <button class="btn ink" id="puPrint">列印取貨清單</button></h2>${purchaseCard()}`;
+  $("puPrint").onclick = printPickup;
+  main.querySelectorAll("[data-pur]").forEach(b => b.onclick = () => purchaseForm((purchases || []).find(x => x.id === b.dataset.pur)));
+  if ($("poPaste")) $("poPaste").onclick = poImportForm;
+}
+// 取貨清單（12-11 使用者：要去現場取貨）：只列還沒到貨的品項，依採購單分組，A4、每列有勾選格
+function pickupHtml() {
+  const left = x => x.qty - x.arrivals.reduce((t, v) => t + v.qty, 0), L = (purchases || []).filter(x => left(x) > 0);
+  const groups = {}; L.forEach(x => { const k = (x.poNo || "") + "|" + (x.vendor || "") + "|" + x.date; (groups[k] = groups[k] || []).push(x); });
+  const body = Object.entries(groups).map(([k, xs]) => { const [po, v, d] = k.split("|"), q = xs.reduce((a, x) => a + left(x), 0), amt = xs.reduce((a, x) => a + left(x) * x.unitCost, 0);
+    return `<section><h2>${esc(v || "供應商")}<span>${po ? "單號 " + esc(po) + "・" : ""}${esc(d)}・${xs.length} 項 ${q} 件・${money(amt)}</span></h2>
+      <table><tr><th class="ck"></th><th class="l">品項</th><th>應取</th><th>單價</th><th>小計</th><th>實取</th></tr>
+      ${xs.map(x => `<tr><td class="ck">☐</td><td class="l">${esc(x.item)}</td><td><b>${left(x)}</b></td><td>${money(x.unitCost)}</td><td>${money(left(x) * x.unitCost)}</td><td></td></tr>`).join("")}
+      <tr class="tot"><td></td><td class="l">合計</td><td><b>${q}</b></td><td></td><td>${money(amt)}</td><td></td></tr></table></section>`; }).join("") || '<p>目前沒有未到貨的品項</p>';
+  return `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>取貨清單_${new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"})}</title><style>
+    @page{size:A4;margin:12mm}:root{color-scheme:light}body{font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#000;font-size:11pt;margin:0}
+    h1{font-size:18pt;margin:0 0 2mm}.sub{color:#555;font-size:10pt;margin-bottom:5mm}h2{font-size:13pt;margin:6mm 0 2mm;display:flex;justify-content:space-between;gap:4mm;align-items:baseline}h2 span{font-size:9.5pt;font-weight:600;color:#444}
+    table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:2.2mm 2mm;text-align:right;vertical-align:top}th{background:#EEE;font-size:9.5pt}.l{text-align:left}.ck{width:8mm;text-align:center;font-size:14pt}
+    td:last-child{width:16mm}.tot td{font-weight:800;background:#F6F6F6}tr{break-inside:avoid}section{break-inside:auto}</style>
+    <body><h1>赤貧軍團 取貨清單</h1><div class="sub">列印時間 ${new Date().toLocaleString("zh-TW", {timeZone: "Asia/Taipei", hour12: false})}・只列尚未到貨的品項</div>${body}</body></html>`;
+}
+function printPickup() {
+  if (IN_APP) return toast("LINE 內無法列印，請用瀏覽器開啟後台");
+  const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(pickupHtml()); fr.contentDocument.close();
+  setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 3000); }, 300);
+}
 // 採購明細：每張採購單＝品項、數量、單價；到貨可分批登錄（日期＋數量），自動算已到貨／未到貨與金額
 function purchaseCard() {
   const can = has("expense"), list = purchases || [];
@@ -1456,7 +1489,7 @@ function poImportForm() {
   $("poGo").onclick = e => busy(e.target, async () => {
     $("poErr").textContent = "";
     const r = await admin("admin_importPurchases", {vendor: po.vendor, poNo: po.poNo, date: po.date, items: po.items.map(i => ({item: i.item, qty: i.qty, unitCost: i.unitCost}))});
-    purchases = null; closeModal(); toast(`已匯入 ${r.n} 項採購`); drawReport();
+    purchases = null; closeModal(); toast(`已匯入 ${r.n} 項採購`); purRedraw();
   }).catch(err => $("poErr").textContent = err.message);
 }
 function purchaseForm(x) {
@@ -1479,12 +1512,12 @@ function purchaseForm(x) {
   $("mPanel").oninput = sumUp; sumUp();
   $("mPanel").onclick = e => { if (e.target.closest("[data-x]")) closeModal(); };
   if ($("bDel")) $("bDel").onclick = e => { const b = e.target; if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "確認刪除"; return; }
-    busy(b, async () => { await admin("admin_deletePurchase", {id: x.id}); purchases = null; closeModal(); toast("已刪除採購單"); drawReport(); }).catch(err => $("berr").textContent = err.message); };
+    busy(b, async () => { await admin("admin_deletePurchase", {id: x.id}); purchases = null; closeModal(); toast("已刪除採購單"); purRedraw(); }).catch(err => $("berr").textContent = err.message); };
   $("bSave").onclick = e => busy(e.target, async () => {
     $("berr").textContent = "";
     const arrivals = [...$("barr").querySelectorAll(".arr")].map(r => ({date: r.children[0].value, qty: Number(r.children[1].value) || 0})).filter(a => a.date && a.qty > 0);
     await admin("admin_savePurchase", {purchase: {id: x ? x.id : "", date: $("bd").value, vendor: $("bv").value.trim(), item: $("bi").value.trim(), productId: $("bp").value, qty: Number($("bq").value), unitCost: Number($("bu").value), arrivals, note: $("bn").value.trim()}});
-    purchases = null; closeModal(); toast("已儲存採購單"); drawReport();
+    purchases = null; closeModal(); toast("已儲存採購單"); purRedraw();
   }).catch(err => $("berr").textContent = err.message);
 }
 function capitalCard() {
