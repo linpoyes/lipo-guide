@@ -2401,10 +2401,12 @@ function myship_(req) {
   // 改成固定的維運 op（同一把 Mac 金鑰保護，金鑰只在這台 Mac），不再為了單次作業改程式碼部署。
   if (req.op === "maint") {
     const me = { user: "maint", role: "owner" }, act = String(req.act || "");
-    const ALLOW = ["admin_saveProduct", "admin_purchases", "admin_savePurchase", "admin_orders", "admin_expenses"];
+    const ALLOW = ["admin_saveProduct", "admin_purchases", "admin_savePurchase", "admin_orders", "admin_expenses", "admin_myshipLabel"];
     if (ALLOW.indexOf(act) >= 0) { const r = ADMIN[act](Object.assign({}, req.args || {}, { me: me })); dropCatalog_(); return Object.assign({ ok: true }, r || {}); }
     if (act === "dropCatalog") { dropCatalog_(); return { ok: true }; }
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
+    // 12-11：使用者在對話中回報到貨數量，由維運代為「點貨入庫」（同後台流程：加庫存、記異動、登記採購單到貨）
+    if (act === "invReceive") return { ok: true, res: ADMIN.admin_invReceive({ lines: req.lines, applyPurchase: true, note: String(req.note || "維運代入庫").slice(0, 100), me: { user: "系統（依使用者回報）" } }) };
     // 多國語言（12-09）：translate＝產生介面翻譯初稿（Google 翻譯，一次一批）；i18nFill＝補商品翻譯（每次最多 n 件）
     if (act === "translate") { const to = String(req.to || ""); if (I18N_LANGS_.indexOf(to) < 0) return { ok: false, error: "lang" };
       return { ok: true, out: (req.texts || []).slice(0, 200).map(t => { try { return LanguageApp.translate(String(t), "zh-TW", to); } catch (e) { return ""; } }) }; }
@@ -2423,6 +2425,8 @@ function myship_(req) {
       m.forEach((id, i) => pl["attached_media[" + i + "]"] = JSON.stringify({ media_fbid: id }));
       return { ok: true, id: fbPost_(pid + "/feed", pl).id };
     }
+    // 12-13：連結放留言（內文放外部連結會降觸及）
+    if (act === "fbComment") { if (!/^\d+_\d+$/.test(String(req.postId || ""))) return { ok: false, error: "postId" }; return { ok: true, id: fbPost_(String(req.postId) + "/comments", { message: String(req.message || "").slice(0, 500) }).id }; }
     if (act === "fbInsights") { const posts = fbApi_(pid + "/published_posts?limit=" + Math.min(30, Number(req.n) || 14) + "&fields=" + encodeURIComponent("id,created_time,message,attachments{media_type}")).data || [];
       return { ok: true, posts: posts.map(x => { const ins = {}; try { (fbApi_(x.id + "/insights?metric=post_media_view,post_clicks,post_reactions_by_type_total").data || []).forEach(q => ins[q.name] = q.values[0].value); } catch (e) {}
         const re = ins.post_reactions_by_type_total || {}; return [String(x.created_time).slice(0, 10), ((x.attachments || {}).data || [{}])[0].media_type || "", ins.post_media_view || 0, ins.post_clicks || 0, Object.keys(re).reduce((a, k) => a + re[k], 0), String(x.message || "").slice(0, 24)]; }) }; }
@@ -2433,7 +2437,7 @@ function myship_(req) {
     rows_("orders").forEach(o => {
       if (["已完成", "已取消"].indexOf(String(o.status)) >= 0) return;
       json_(o.shipments, []).forEach(s => { if (s.sub === "MYSHIP" && s.auto && s.id && !/取件|取消|退/.test(String(s.st)) && (Date.parse(String(s.at).replace(" ", "T") + "+08:00") || 0) > since)
-        out.push({ orderNo: String(o.orderNo), cm: s.id, code: s.no, st: String(s.st), label: !!s.label }); });
+        out.push({ orderNo: String(o.orderNo), cm: s.id, code: s.no, st: String(s.st), label: !!s.label, qr: !!s.qr }); });
     });
     return { ok: true, orders: out };
   }
@@ -2463,6 +2467,8 @@ function myship_(req) {
     const folder = DriveApp.getFolderById(p.getProperty("MEDIA_FOLDER"));
     if (sh.label) try { DriveApp.getFileById(sh.label).setTrashed(true); } catch (e) {}
     sh.label = folder.createFile(Utilities.newBlob(bytes, "application/pdf", "賣貨便寄件單-" + code + ".pdf")).getId();
+    // 寄件 QR（7-11 POS 掃的 JSON，Mac 從寄件單解碼）：後台訂單與出貨單顯示，手機出示即可寄件（12-14）
+    const qr = String(req.qr || ""); if (qr.length <= 400 && /^\{"Utility":\[\{"Ordinary":/.test(qr) && !/[<>]/.test(qr)) { try { JSON.parse(qr); sh.qr = qr; } catch (e) {} }
     setOrderField_(String(o.orderNo), { shipments: JSON.stringify(list) });
     return { ok: true };
   }

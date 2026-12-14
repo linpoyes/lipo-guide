@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-WywVGLcCvNEmo7YQwQ+rsqC+krVKCQgV6f4sIdi/TOs='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-sh6WXr0OCnuIdxZTj6ppgUqFr5Uh/JPRwqSFf2YTt1I='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612111519">
+<meta name="build" content="202612141318">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -259,6 +259,9 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 .rcard{margin-bottom:12px}
 .ohd{display:flex;align-items:center;gap:10px;margin:0 0 12px}.ohd>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.ohd b{font-size:20px}
 .ohd .ono{flex-basis:100%;background:none;border:0;padding:0;color:var(--dim);font-size:13px;font-weight:700;text-align:left;cursor:pointer}.ohd em{font-style:normal;font-size:20px;font-weight:900;color:var(--red)}
+.sendqr{display:flex;align-items:center;gap:14px;width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#111;text-align:left;cursor:pointer;font:inherit}
+.sendqr .sqimg{flex:none;line-height:0}.sendqr .sqt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.sendqr .sqt b{font-size:17px}.sendqr .sqt i{font-style:normal;font-size:13px;color:var(--red)}
+.sqfull{position:fixed;inset:0;z-index:400;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px}.sqfull>div{display:flex;flex-direction:column;align-items:center;gap:10px;color:#111}.sqfull b{font-size:22px}.sqfull small{font-size:14px;color:#666}
 .trk2{display:flex;align-items:center;gap:10px;padding:4px 0}.trk2 b{flex:1;font-size:22px;letter-spacing:.06em;font-variant-numeric:tabular-nums}.trk2 .btn{height:36px}
 .shipfold{margin-top:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}.shipbody{padding:10px 12px 12px}.shipbody .btns{padding:0!important}
 .bookseg{margin:0 0 12px}.rgrid b.bad{color:var(--bad)}.rgrid i{display:block;font-style:normal;font-size:11px;color:var(--faint);font-weight:700;margin-top:2px}
@@ -431,7 +434,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612111519"></script>
+<script src="shop-core.js?v=202612141318"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -776,6 +779,7 @@ function trackBlock(o) {
   const auto = list.filter(x => x.auto);
   if (auto.length) return `<div class="ship"><div class="hd"><span>賣貨便寄件代碼</span></div><div class="shipbody">
     ${auto.map(x => `<div class="trk2"><b>${esc(x.no)}</b><button class="btn ghost" data-copy="${esc(x.no)}">複製</button></div>
+      ${x.qr && !/寄件|送達|取件/.test(x.st || "") ? `<button class="sendqr" data-sendqr="${esc(x.qr)}" aria-label="放大寄件 QR"><span class="sqimg">${qrSvg(x.qr, 150)}</span><span class="sqt"><b>寄件 QR</b><i>點一下放大</i></span></button>` : ""}
       <div class="btns" style="margin-top:8px"><button class="btn ink" data-label>列印寄件單</button><button class="btn ghost" data-print>列印出貨單</button></div>
     <span class="note" style="display:block;margin-top:4px">${esc(x.st || "待寄件")}${x.due && !/寄件|送達|取件/.test(x.st || "") ? `・請於 ${esc(x.due)} 前至 7-11 ibon 列印寄出` : ""}</span>`).join("")}</div></div>`;
   return `<div class="ship"><div class="hd"><span>${cvs ? "賣貨便寄件代碼" : "黑貓託運單號"}</span></div>
@@ -822,6 +826,13 @@ function barcode128(text, h = 46) {
   codes.forEach(v => [...C128[v]].forEach((w, k) => { w = +w; if (k % 2 === 0) bars += `<rect x="${x}" y="0" width="${w}" height="${h}"/>`; x += w; }));
   return `<svg viewBox="0 0 ${x + 10} ${h}" preserveAspectRatio="none" style="width:100%;height:${h}px;display:block" fill="#000">${bars}</svg>`;
 }
+// 寄件 QR 放大（12-14）：白底全螢幕給 7-11 店員掃，點任何地方關閉
+function showSendQr(t) {
+  const d = document.createElement("div"); d.className = "sqfull";
+  const px = Math.min(innerWidth, innerHeight) - 64;
+  d.innerHTML = `<div>${qrSvg(t, Math.min(px, 420))}<b>7-11 寄件 QR</b><small>點任何地方關閉</small></div>`;
+  d.addEventListener("click", () => d.remove()); document.body.appendChild(d);
+}
 // QR（SVG）：qr.js 未載入時退回條碼
 function qrSvg(text, px = 128) {
   if (!window.qrcode) return barcode128(text);
@@ -832,7 +843,7 @@ function qrSvg(text, px = 128) {
 function printSlip(o) {
   if (IN_APP) return extOpen("#slip=" + o.orderNo);
   const cvs = o.shipMethod.startsWith("7-11"), f = Object.fromEntries(shipFields(o)), sh = o.shipments || [];
-  const code = sh.length ? sh[0].no : o.orderNo, due = (sh.find(x => x.due) || {}).due || "";
+  const code = sh.length ? sh[0].no : o.orderNo, due = (sh.find(x => x.due) || {}).due || "", sendQr = (sh[0] || {}).qr || "";
   const base = location.href.replace(/[^/]*$/, ""), made = new Date().toLocaleString("sv-SE", {timeZone: "Asia/Taipei"}).slice(0, 16);
   const sub = o.items.reduce((a, i) => a + i.total, 0), disc = (o.codeDiscount || 0) + (o.bundleDiscount || 0) + (o.pointsUsed || 0), qty = o.items.reduce((a, i) => a + i.qty, 0);
   const pay = o.payMethod === "COD" ? (cvs ? "7-11 取貨付款" : "黑貓貨到付款") : o.payStatus === "paid" ? "已付款" : "未付款";
@@ -865,7 +876,7 @@ function printSlip(o) {
     .meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}table{table-layout:fixed}td:nth-child(2){word-break:break-all}th:nth-child(3),th:nth-child(5){width:84px}th:nth-child(4){width:52px}th:nth-child(6){width:56px}
   </style><body><div class="page">
   <div class="top"><div class="brand"><img src="${base}badge.png"><div><b>赤貧軍團</b><small>出 貨 單</small></div></div>
-    <div class="bc"><div class="qr">${qrSvg(code, 96)}</div><div class="qt"><small>${sh.length ? (cvs ? "7-11 寄件代碼" : "託運單號") : "訂單編號"}</small><strong>${esc(code)}</strong><em>訂單 ${esc(o.orderNo)}</em></div></div></div>
+    <div class="bc"><div class="qr">${qrSvg(sendQr || code, sendQr ? 120 : 96)}</div><div class="qt"><small>${sendQr ? "7-11 寄件 QR・櫃台掃描即可寄件" : sh.length ? (cvs ? "7-11 寄件代碼" : "託運單號") : "訂單編號"}</small><strong>${esc(code)}</strong><em>訂單 ${esc(o.orderNo)}</em></div></div></div>
   <div class="meta"><div><small>訂單編號</small><b>${esc(o.orderNo)}</b></div><div><small>下單時間</small><b>${esc(o.createdAt)}</b></div>
     <div><small>寄送方式</small><b>${cvs ? "7-11 店到店" : "黑貓宅急便"}・${o.packages || 1} ${cvs ? "件" : "箱"}</b></div><div><small>${due ? "寄件期限" : "付款方式"}</small><b>${esc(due || pay)}</b></div></div>
   <div class="to"><div class="h"><span>收 件 資 訊</span><span>${esc(pay)}</span></div>
@@ -926,6 +937,7 @@ function openOrder(no) {
     if (pr) { if (pr.dataset.confirm !== "1") { pr.dataset.confirm = "1"; pr.textContent = "確認已到貨（會扣庫存）"; return; }
       return busy(pr, async () => { await admin("admin_preRelease", {orderNo: o.orderNo}, {tries: 1}); await loadOrders(); toast("已轉為待出貨"); openOrder(no); drawOrders(); }).catch(err => toast(err.message)); }
     const lb = e.target.closest("[data-label]"); if (lb) return printLabel(o.orderNo, lb);
+    const sq = e.target.closest("[data-sendqr]"); if (sq) return showSendQr(sq.dataset.sendqr);
     const cpb = e.target.closest("[data-copy]"); if (cpb) return copyText(cpb.dataset.copy).then(() => toast("已複製"));
     const lc = e.target.closest("[data-logi]");
     if (lc && lc.dataset.logi === "again" && lc.dataset.c !== "1") { lc.dataset.c = "1"; lc.textContent = "確認重新建單"; return; }
