@@ -2398,6 +2398,14 @@ function myship_(req) {
     .map(b => ("0" + (b & 255).toString(16)).slice(-2)).join("");
   if (hex !== MYSHIP_KEY_HASH) return { ok: false, error: "auth" };
   const p = PROPS_();
+  // 換電腦（12-14 使用者：一鍵搬家）：同時只能一台取號。新電腦以 takeover 接手 → 記 MYSHIP_HOST；
+  // 其他電腦之後的請求一律回 handoff，bot 收到就自行停用（不會兩台重複取號）。maint 是維運工具，不受限。
+  if (req.op !== "maint") {
+    const host = String(req.host || "").slice(0, 80), owner = p.getProperty("MYSHIP_HOST") || "";
+    if (req.takeover && host) {
+      if (owner !== host) { p.setProperty("MYSHIP_HOST", host); try { linePush_("【赤貧軍團】賣貨便自動取號已改由這台電腦負責\n" + host + (owner ? "\n原本那台（" + owner + "）會自動停用。" : "")); } catch (e) {} }
+    } else if (owner && host !== owner) return { ok: false, error: "handoff", owner: owner };
+  }
   p.setProperty("MYSHIP_SEEN", String(Date.now()));
   const find = no => rowsBy_("orders", "orderNo", [String(no || "")])[0];
   if (req.op === "pending") {
