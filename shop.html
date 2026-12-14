@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-MzRJemW7njPn3ZkruOE53LP9Q6Rl4kRYrPmErxglllo=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-iDbXuWo4bYF8eO833sA4igNaDhgGL8BeHIhSzkE8UNU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-MzRJemW7njPn3ZkruOE53LP9Q6Rl4kRYrPmErxglllo=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-Ys4zoQ+Op5yOikPVoqh69Qg9lnbhB5XYK7u+4rddxD8='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612141318">
+<meta name="build" content="202612141325">
 <link rel="preconnect" href="https://flbeejzexavjescmonlr.supabase.co" crossorigin>
 <script>
 // 型錄快照一開頁就先抓（2026-12-03），跟圖片、程式並行；shop-core.js 的 loadCatalog() 會接著用這個結果（SB_SNAP 與 shop-core.js 一致）
@@ -25,7 +25,7 @@ if(/ChipinApp\//.test(navigator.userAgent)){document.documentElement.classList.a
   location.replace("https://liff.line.me/2012457738-sW2OqmOO"+location.search+location.hash);
 }catch(e){}})();
 </script>
-<script src="i18n.js?v=202612141318"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
+<script src="i18n.js?v=202612141325"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>赤貧軍團｜RC 遙控車玩車商城</title>
 <meta name="description" content="桃園 RC 遙控車店「赤貧軍團」網路賣場：遙控車、甩尾車、拖車、工程車與 RC 鋰電池。7-11 取貨付款，便宜治百病。">
@@ -428,6 +428,8 @@ footer nav a{color:var(--faint);text-decoration:none}
 .pcard .badge.out{top:8px;left:8px}
 .vbadge{position:absolute;right:8px;bottom:8px;width:26px;height:26px;border-radius:50%;background:rgba(23,24,29,.75);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding-left:2px}
 .pcard .body{gap:6px;padding:10px 10px 12px}
+.popn{font-size:12px;color:var(--muted,#6B7280);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pPanel .popn{font-size:14px;margin:6px 0 0}
 .prow{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .prow .price{flex-wrap:nowrap;gap:4px;min-width:0}
 .prow .price b{font-size:18px}
@@ -805,9 +807,9 @@ html:not([lang^=zh]) .slogan b{letter-spacing:.02em;text-indent:0;font-size:clam
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612141318"></script>
-<script src="shop-core.js?v=202612141318"></script>
-<script src="tw-zip.js?v=202612141318"></script>
+<script src="track.js?v=202612141325"></script>
+<script src="shop-core.js?v=202612141325"></script>
+<script src="tw-zip.js?v=202612141325"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1011,6 +1013,13 @@ function kitCard() {
       <div class="prow"><span class="price"><b>${money(min)}</b><small class="from">起</small></span></div>
       <div class="tags"><i class="t nh">${ps.length} 款可選</i><i class="t">清單選購</i></div></div></div>`;
 }
+// 人氣（12-14 使用者）：真實數字；已售滿 5 件、近 7 天滿 10 人看過才顯示（少的不顯示，不出現「已售 0」）
+const SOLD_MIN = 5, VIEW_MIN = 10;
+function popLine(p) {
+  const sold = sibs(p).reduce((a, q) => a + (q.sold || 0), 0), v = p.views7 || 0;
+  const t = [sold >= SOLD_MIN && `已售 ${sold}`, v >= VIEW_MIN && `近 7 天 ${v} 人看過`].filter(Boolean);
+  return t.length ? `<div class="popn">${t.join("・")}</div>` : "";
+}
 function card(p) {
   if (p.__kit) return kitCard();
   const out = p.stock === 0 && !isPre(p), best = (p.tiers || []).slice(-1)[0];
@@ -1023,7 +1032,7 @@ function card(p) {
     <div class="body"><span class="name">${esc(p.name)}</span>
       <div class="prow"><span class="price"><b>${money(effPrice(p))}</b>${(o => o > effPrice(p) ? `<s>${money(o)}</s>` : "")(sale ? Math.max(p.price, p.listPrice) : p.listPrice)}</span>
         ${out || !canBuy(p) ? "" : `<button class="qadd" data-qadd="${esc(p.id)}" aria-label="加入購物車"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6"/><circle cx="10" cy="20" r="1.3" fill="currentColor"/><circle cx="17" cy="20" r="1.3" fill="currentColor"/></svg></button>`}</div>
-      ${tags ? `<div class="tags">${tags}</div>` : ""}
+      ${popLine(p)}${tags ? `<div class="tags">${tags}</div>` : ""}
     </div></div>`;
 }
 $("grid").addEventListener("click", e => { if (e.target.closest("[data-reset]")) { filter = {...filter, cat: "all", brand: "", q: "", zone: "", zn: ""}; spec = {scale: "", price: "", stock: false}; saveSpec(); $("q").value = ""; refilter(); } });
@@ -1281,7 +1290,7 @@ function openProduct(id) {
       ${p.rating ? `<button type="button" class="rate" data-gorev><span class="stars">${stars(p.rating.avg)}</span>${p.rating.avg}（${p.rating.n} 則評價）</button>` : ""}
       ${sb.length > 1 ? `<div class="swatches" role="group" aria-label="款式">${sb.map(q => `<button type="button" data-sib="${esc(q.id)}" aria-pressed="${q.id === p.id}" class="${q.stock === 0 && !isPre(q) ? "out" : ""}">${esc(optName(q))}</button>`).join("")}</div>` : ""}
       ${sale ? `<div class="salebar"><span>限時特價</span>${p.saleEnd ? `<span>剩 <b id="saleCd">${cdText(tpe(p.saleEnd) - Date.now())}</b></span>` : ""}</div>` : ""}
-      <div class="price"><b>${money(ep)}</b>${(o => o > ep ? `<s>${money(o)}</s>` : "")(sale ? Math.max(p.price, p.listPrice) : p.listPrice)}<span class="hint">${esc(catName(p.category))}${p.stock > 0 ? `・庫存 ${p.stock}` : ""}</span></div>
+      <div class="price"><b>${money(ep)}</b>${(o => o > ep ? `<s>${money(o)}</s>` : "")(sale ? Math.max(p.price, p.listPrice) : p.listPrice)}<span class="hint">${esc(catName(p.category))}${p.stock > 0 ? `・庫存 ${p.stock}` : ""}</span></div>${popLine(p)}
       <div class="sizeln"><b>${esc(sizeName(p))}</b><span>${p.cvsOk ? `7-11 取貨${catalog.settings.shipFeeCvs ? " 運費 " + money(catalog.settings.shipFeeCvs) : "免運"}・一個包裹可放 ${p.cvsPer || 6} 件` : (homeOn() ? `限黑貓宅配・運費 ${money(catalog.settings.shipFee)}` : "目前暫停宅配")}</span></div>
       ${p.tiers.length ? `<table class="tiers"><tr><th>多件優惠</th><th>每件</th></tr>
         <tr class="${u === ep ? "on" : ""}"><td>1 件</td><td>${money(ep)}</td></tr>

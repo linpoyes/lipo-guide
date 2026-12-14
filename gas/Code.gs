@@ -362,6 +362,20 @@ function withSold_(products) {
   products.forEach(p => p.sold = sold[p.id] || 0);
   return products;
 }
+// 近 7 天看過的人數（12-14 使用者：讓客人看到人氣，用真實流量）：商品頁瀏覽 distinct 訪客，同款群組合併計算；弱掃流量不算
+function withViews_(products) {
+  try {
+    const from = Utilities.formatDate(new Date(Date.now() - 7 * 86400000), "Asia/Taipei", "yyyy-MM-dd HH:mm:ss");
+    const key = {}; products.forEach(p => key[p.id] = p.group ? "g:" + p.group : p.id);
+    const seen = {};
+    trafficWindow_(from).ev.forEach(e => {
+      if (e.type !== "product" || !key[e.pid] || /^pentest/.test(e.vid)) return;
+      (seen[key[e.pid]] = seen[key[e.pid]] || {})[e.vid] = 1;
+    });
+    products.forEach(p => p.views7 = Object.keys(seen[key[p.id]] || {}).length);
+  } catch (e) {}
+  return products;
+}
 // 一次性資料調整（只跑一次，用指令碼屬性記號）：2026-11-08 建立入會禮折扣碼 WELCOME50（折 $50）並設為 LINE 入會禮
 function migrate_() {
   const p = PROPS_();
@@ -522,7 +536,7 @@ function catalog_() {
   const s = getSettings_();
   return {
     ok: true,
-    products: withExtras_(withSold_(rows_("products").map(product_).filter(p => p.active && !p.storeOnly)).sort(bySort)).map(p => { delete p.cost; delete p.splitMode; delete p.costBy; delete p.supplier; delete p.commission; delete p.dims; delete p.weight; delete p.barcode; delete p.storeOnly; return p; }),
+    products: withExtras_(withViews_(withSold_(rows_("products").map(product_).filter(p => p.active && !p.storeOnly))).sort(bySort)).map(p => { delete p.cost; delete p.splitMode; delete p.costBy; delete p.supplier; delete p.commission; delete p.dims; delete p.weight; delete p.barcode; delete p.storeOnly; return p; }),
     videos: rows_("videos").map(video_).filter(v => v.active && v.src).sort(bySort),
     settings: { ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, shipFeeCvs: s.shipFeeCvs, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
       bundles: bundlesOn_(), gift: (g => g && { min: g.min, text: g.text, pid: g.pid, end: g.end })(giftCfg_()), fbPixelId: String(s.fbPixelId || "").replace(/\D/g, "").slice(0, 20), invoiceOn: bool_(s.invoiceOn), refOn: bool_(s.refOn) },
