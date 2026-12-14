@@ -2427,6 +2427,8 @@ function myship_(req) {
     if (ALLOW.indexOf(act) >= 0) { const r = ADMIN[act](Object.assign({}, req.args || {}, { me: me })); dropCatalog_(); return Object.assign({ ok: true }, r || {}); }
     if (act === "dropCatalog") { dropCatalog_(); return { ok: true }; }
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
+    // 12-14：維運確認訊息（推給管理者 LINE，吃 1 則額度）
+    if (act === "linePing") { linePush_("【赤貧軍團】" + String(req.msg || "").slice(0, 400)); return { ok: true }; }
     // 12-11：使用者在對話中回報到貨數量，由維運代為「點貨入庫」（同後台流程：加庫存、記異動、登記採購單到貨）
     if (act === "invReceive") return { ok: true, res: ADMIN.admin_invReceive({ lines: req.lines, applyPurchase: true, note: String(req.note || "維運代入庫").slice(0, 100), me: { user: "系統（依使用者回報）" } }) };
     // 多國語言（12-09）：translate＝產生介面翻譯初稿（Google 翻譯，一次一批）；i18nFill＝補商品翻譯（每次最多 n 件）
