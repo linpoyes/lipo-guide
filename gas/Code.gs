@@ -2651,6 +2651,8 @@ function welcomeMessages_(name, w) {
 function productCarousel_(n) {
   const ps = rows_("products").map(product_).filter(p => p.active && p.stock !== 0 && p.images.length).sort((a, b) => (b.hot - a.hot) || a.sort - b.sort).slice(0, n);
   if (!ps.length) return null;
+  // 12-14：同款實際已售未滿 5 件的「熱銷」改稱「老闆推薦」（同賣場 hotWord）
+  const sold = {}; withSold_(rows_("products").map(product_)).forEach(p => { const k = p.group || p.id; sold[k] = (sold[k] || 0) + (p.sold || 0); });
   const img = src => /^drive:/.test(src) ? "https://lh3.googleusercontent.com/d/" + src.slice(6) + "=w1000" : /^https:/.test(src) ? src : LINE_SITE + src;
   const short = nm => String(nm).replace(/\s*[｜|]\s*/g, " ") || nm;
   const bubble = p => ({ type: "bubble", size: "kilo",
@@ -2661,7 +2663,7 @@ function productCarousel_(n) {
       { type: "box", layout: "baseline", spacing: "sm", contents: [
         { type: "text", text: "$" + p.price.toLocaleString(), weight: "bold", size: "lg", color: "#D7261E", flex: 0 },
         p.listPrice > p.price ? { type: "text", text: "$" + p.listPrice.toLocaleString(), size: "xs", color: "#8C8880", decoration: "line-through", flex: 0 } : { type: "filler" },
-        p.preorder ? { type: "text", text: "即將開賣", size: "xxs", color: "#575D69", align: "end" } : (p.hot ? { type: "text", text: "熱銷", size: "xxs", color: "#D7261E", weight: "bold", align: "end" } : { type: "filler" })] }] },
+        p.preorder ? { type: "text", text: "即將開賣", size: "xxs", color: "#575D69", align: "end" } : (p.hot ? { type: "text", text: (sold[p.group || p.id] || 0) >= 5 ? "熱銷" : "老闆推薦", size: "xxs", color: "#D7261E", weight: "bold", align: "end" } : { type: "filler" })] }] },
     footer: { type: "box", layout: "vertical", paddingAll: "10px", contents: [{ type: "button", style: "secondary", height: "sm", action: { type: "uri", label: "查看商品", uri: LIFF_URL + UTM + "#p=" + p.id } }] } });
   const more = { type: "bubble", size: "kilo", body: { type: "box", layout: "vertical", justifyContent: "center", alignItems: "center", spacing: "md", paddingAll: "20px", backgroundColor: "#1D2129", contents: [
     { type: "image", url: LINE_SITE + "badge.png", size: "sm", aspectRatio: "1:1" },

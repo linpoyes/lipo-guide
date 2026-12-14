@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-MzRJemW7njPn3ZkruOE53LP9Q6Rl4kRYrPmErxglllo=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-Ys4zoQ+Op5yOikPVoqh69Qg9lnbhB5XYK7u+4rddxD8='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-MzRJemW7njPn3ZkruOE53LP9Q6Rl4kRYrPmErxglllo=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-nqG5o/EmYT31zhuUhbM7yTTLdtizeArZoKx8pyuw+To='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612141325">
+<meta name="build" content="202612141438">
 <link rel="preconnect" href="https://flbeejzexavjescmonlr.supabase.co" crossorigin>
 <script>
 // 型錄快照一開頁就先抓（2026-12-03），跟圖片、程式並行；shop-core.js 的 loadCatalog() 會接著用這個結果（SB_SNAP 與 shop-core.js 一致）
@@ -25,7 +25,7 @@ if(/ChipinApp\//.test(navigator.userAgent)){document.documentElement.classList.a
   location.replace("https://liff.line.me/2012457738-sW2OqmOO"+location.search+location.hash);
 }catch(e){}})();
 </script>
-<script src="i18n.js?v=202612141325"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
+<script src="i18n.js?v=202612141438"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>赤貧軍團｜RC 遙控車玩車商城</title>
 <meta name="description" content="桃園 RC 遙控車店「赤貧軍團」網路賣場：遙控車、甩尾車、拖車、工程車與 RC 鋰電池。7-11 取貨付款，便宜治百病。">
@@ -807,9 +807,9 @@ html:not([lang^=zh]) .slogan b{letter-spacing:.02em;text-indent:0;font-size:clam
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612141325"></script>
-<script src="shop-core.js?v=202612141325"></script>
-<script src="tw-zip.js?v=202612141325"></script>
+<script src="track.js?v=202612141438"></script>
+<script src="shop-core.js?v=202612141438"></script>
+<script src="tw-zip.js?v=202612141438"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1016,19 +1016,22 @@ function kitCard() {
 // 人氣（12-14 使用者）：真實數字；已售滿 5 件、近 7 天滿 10 人看過才顯示（少的不顯示，不出現「已售 0」）
 const SOLD_MIN = 5, VIEW_MIN = 10;
 function popLine(p) {
-  const sold = sibs(p).reduce((a, q) => a + (q.sold || 0), 0), v = p.views7 || 0;
+  const sold = soldOf(p), v = p.views7 || 0;
   const t = [sold >= SOLD_MIN && `已售 ${sold}`, v >= VIEW_MIN && `近 7 天 ${v} 人看過`].filter(Boolean);
   return t.length ? `<div class="popn">${t.join("・")}</div>` : "";
 }
+// 熱銷標示（12-14 使用者）：後台勾「熱銷」但同款實際已售未滿 SOLD_MIN → 對客人顯示「老闆推薦」，不宣稱熱銷
+const soldOf = p => sibs(p).reduce((a, q) => a + (q.sold || 0), 0);
+const hotWord = p => soldOf(p) >= SOLD_MIN ? "熱銷" : "老闆推薦";
 function card(p) {
   if (p.__kit) return kitCard();
   const out = p.stock === 0 && !isPre(p), best = (p.tiers || []).slice(-1)[0];
   const hasVid = catalog.videos && catalog.videos.some(v => v.productId === p.id);
   const nSib = sibs(p).length, sale = onSale(p);
-  const tags = [!out && (APP_SHELL ? p.preorder && !p.preorderOpen : !canBuy(p)) && '<i class="t soon">缺貨中・敬請期待</i>', shopOpen() && isPre(p) && `<i class="t soon">${preTag(p)}</i>`, sibs(p).some(q => onSale(q)) && '<i class="t sale">限時特價</i>', nSib > 1 && `<i class="t nh">${nSib} 款可選</i>`, p.rating && `<i class="t nh rt">★ ${p.rating.avg}</i>`, p.hot && '<i class="t hot">熱銷</i>', isNew(p) && '<i class="t new">新品</i>', best && `<i class="t deal">${best.qty} 件起 ${zhe(best.price, p.price)}</i>`, p.brand && `<i class="t">${esc(p.brand)}</i>`].filter(Boolean).join("");
+  const tags = [!out && (APP_SHELL ? p.preorder && !p.preorderOpen : !canBuy(p)) && '<i class="t soon">缺貨中・敬請期待</i>', shopOpen() && isPre(p) && `<i class="t soon">${preTag(p)}</i>`, sibs(p).some(q => onSale(q)) && '<i class="t sale">限時特價</i>', nSib > 1 && `<i class="t nh">${nSib} 款可選</i>`, p.rating && `<i class="t nh rt">★ ${p.rating.avg}</i>`, p.hot && `<i class="t hot">${hotWord(p)}</i>`, isNew(p) && '<i class="t new">新品</i>', best && `<i class="t deal">${best.qty} 件起 ${zhe(best.price, p.price)}</i>`, p.brand && `<i class="t">${esc(p.brand)}</i>`].filter(Boolean).join("");
   return `<div class="pcard${out ? " out" : ""}${p.hot && !out ? " ishot" : ""}" data-id="${esc(p.id)}" role="button" tabindex="0">
     <div class="img">${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], CARD_W))}" alt="" loading="lazy">` : svg(p.category || "all")}
-      ${out ? '<span class="badge out">售完</span>' : p.hot ? '<span class="rib hot"><svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.6 5.2-1.6 8 0 1.3.8 2.3 1.9 2.3 1.4 0 2-1.2 1.7-3.2 2.6 1.6 4 4.3 4 7a6 6 0 0 1-12 0c0-4.7 4.6-7.4 6-14z" fill="#FFE08A"/></svg>HOT</span>' : isNew(p) ? '<span class="rib new">NEW</span>' : ""}${hasVid ? '<span class="vbadge" aria-label="有影片">▶</span>' : ""}</div>
+      ${out ? '<span class="badge out">售完</span>' : p.hot ? '<span class="rib hot"><svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.6 5.2-1.6 8 0 1.3.8 2.3 1.9 2.3 1.4 0 2-1.2 1.7-3.2 2.6 1.6 4 4.3 4 7a6 6 0 0 1-12 0c0-4.7 4.6-7.4 6-14z" fill="#FFE08A"/></svg>' + (soldOf(p) >= SOLD_MIN ? "HOT" : "推薦") + '</span>' : isNew(p) ? '<span class="rib new">NEW</span>' : ""}${hasVid ? '<span class="vbadge" aria-label="有影片">▶</span>' : ""}</div>
     <div class="body"><span class="name">${esc(p.name)}</span>
       <div class="prow"><span class="price"><b>${money(effPrice(p))}</b>${(o => o > effPrice(p) ? `<s>${money(o)}</s>` : "")(sale ? Math.max(p.price, p.listPrice) : p.listPrice)}</span>
         ${out || !canBuy(p) ? "" : `<button class="qadd" data-qadd="${esc(p.id)}" aria-label="加入購物車"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6"/><circle cx="10" cy="20" r="1.3" fill="currentColor"/><circle cx="17" cy="20" r="1.3" fill="currentColor"/></svg></button>`}</div>
@@ -1127,7 +1130,7 @@ function wallTiles(nv) {
   const ps = catalog.products.filter(p => p.stock !== 0 && p.images[0]).sort((a, b) => (b.hot - a.hot) || a.sort - b.sort).slice(0, Math.max(4, 10 - nv * 2));
   const short = n => n.replace(/\s*[｜|]\s*/g, " ") || n;
   // 手機 3 欄只放 4 格、電腦 5 欄放 8 格：多出來的用 class 藏（不能用 nth-of-type，影片也是 button 會算進去）
-  return ps.map((p, i) => `<button type="button" class="wtile${i >= 8 ? " m2 m3" : i >= 4 ? " m2" : ""}" data-pid="${esc(p.id)}"><img src="${esc(imgUrl(p.images[0], CARD_W))}" alt="" loading="lazy">${p.hot ? "<em>熱銷</em>" : isNew(p) ? "<em>新品</em>" : ""}<span>${esc(short(p.name))}　${money(p.price)}</span></button>`).join("");
+  return ps.map((p, i) => `<button type="button" class="wtile${i >= 8 ? " m2 m3" : i >= 4 ? " m2" : ""}" data-pid="${esc(p.id)}"><img src="${esc(imgUrl(p.images[0], CARD_W))}" alt="" loading="lazy">${p.hot ? `<em>${hotWord(p)}</em>` : isNew(p) ? "<em>新品</em>" : ""}<span>${esc(short(p.name))}　${money(p.price)}</span></button>`).join("");
 }
 let reelIO = null;
 $("igRow").onclick = e => { const b = e.target.closest(".igc"); if (b) playVideo(b.dataset.id, "ig"); };
