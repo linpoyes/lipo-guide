@@ -74,7 +74,7 @@ const DEFAULT_SETTINGS = { lowStock: 2, refOn: "FALSE", refPts: 100, refNewPts: 
   // 手續費分攤：ratio＝先從營收扣手續費再依分潤比例拆（雙方按比例負擔）；us＝我方全付；owner＝貨主全付
   feeSplit: "ratio",
   // 2026-11-30 自動推播開關（每則都吃 LINE 官方帳號每月免費額度）＋生日禮折扣碼（空白＝不送）
-  cartRemindOn: "TRUE", reviewOn: "TRUE", restockOn: "TRUE", birthdayCode: "", joinRemindOn: "TRUE" };
+  cartRemindOn: "TRUE", reviewOn: "TRUE", restockOn: "TRUE", birthdayCode: "", joinRemindOn: "TRUE", orderNoticeOn: "FALSE", shipNoticeOn: "FALSE" };
 const ECPAY_STAGE = { mid: "3002607", key: "pwFHCqoQZGmho4w6", iv: "EkRm7iFT261dpevs" }; // 綠界公開的測試帳號（非機密）
 // 登入有效 10 天（使用者 2026-10-31：登入過的裝置不要一直登出）。
 // CacheService 最長只存 6 小時，所以 session 存在指令碼屬性：SESS_<token 雜湊> = 到期毫秒。
@@ -829,6 +829,7 @@ function offlinePay_(o) {
 // 下單後通知客人（有 LINE 會員才送）：轉帳單附匯款資訊，取貨付款單提醒取件時付款
 function customerOrderNotice_(orderNo) {
   try {
+    if (getSettings_().orderNoticeOn !== "TRUE") return; // 12-16：預設不發（下單完成頁與會員中心都看得到）
     const o = rows_("orders").find(x => String(x.orderNo) === orderNo); if (!o || !o.lineUid) return;
     const items = json_(o.items, []).map(i => "・" + String(i.name).replace(/\s*[｜|]\s*/g, " ") + " ×" + i.qty).join("\n");
     const tr = String(o.payMethod) === "Transfer";
@@ -1422,7 +1423,7 @@ const ADMIN = {
     const list = nos.map(no => ({ id: "", no: no, sub: sub, at: at, st: "已寄出", manual: true, cost: logiFee_(cvs) }));
     const first = !json_(o.shipments, []).length && list.length;
     setOrderField_(String(o.orderNo), Object.assign({ shipments: JSON.stringify(list) }, list.length && ["新訂單", "已確認"].indexOf(String(o.status)) >= 0 ? { status: "已出貨" } : {}));
-    if (first && o.lineUid) try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n" +
+    if (first && o.lineUid && getSettings_().shipNoticeOn === "TRUE") try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n" +
       (cvs ? "7-11 賣貨便寄件代碼：" : "黑貓託運單號：") + nos.join("、") + "\n" + (cvs ? "商品寄達門市後將再通知您，取件時請付款並出示證件。" : "可至黑貓宅急便官網以單號查詢配送進度。" + (String(o.payMethod) === "COD" ? "送達時請將 $" + Number(o.total).toLocaleString() + " 交給司機。" : "")) }] }); } catch (e) {}
     return { shipments: list, status: list.length && ["新訂單", "已確認"].indexOf(String(o.status)) >= 0 ? "已出貨" : String(o.status) };
   },
@@ -1531,7 +1532,7 @@ const ADMIN = {
       .forEach(k => { if (s[k] !== undefined && s[k] !== "") { const n = Number(s[k]); if (!isFinite(n) || n < 0) throw new Error("數字欄位格式錯誤"); s[k] = String(n); } });
     if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
-    ["homeOn", "cartRemindOn", "reviewOn", "restockOn", "joinRemindOn", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
+    ["homeOn", "cartRemindOn", "reviewOn", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
       "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
     if (s.lowStock !== undefined) try { lowStockCheck_(); } catch (e) {}
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
@@ -1958,6 +1959,7 @@ function welcomeGrant_(uid, create) {
   return { date: Utilities.formatDate(new Date(end), "Asia/Taipei", "yyyy/MM/dd"), left: Math.max(0, Math.ceil((end - Date.now()) / 86400000)), expired: Date.now() > end, end: end };
 }
 function remindWelcome_() {
+  if (quotaLow_()) return;
   const cache = CACHE_(); if (cache.get("wrem")) return; cache.put("wrem", "1", 21600);
   const w = welcomeInfo_(); if (!w) return;
   const p = PROPS_(), all = p.getProperties(), before = Math.max(1, Number(getSettings_().welcomeRemind) || 3) * 86400000, now = Date.now();
@@ -2192,6 +2194,7 @@ function pointsOf_(uid, list) {
 }
 // 點數到期前 30 天提醒一次（排程呼叫）；PTREM_<uid 雜湊>＝已提醒的到期日，續期後到期日變了會再提醒
 function remindPoints_() {
+  if (quotaLow_()) return;
   const all = rows_("orders"), uids = {}, p = PROPS_(), now = Date.now();
   all.forEach(o => { if (o.lineUid) uids[String(o.lineUid)] = 1; });
   Object.keys(uids).forEach(uid => {
@@ -2428,6 +2431,7 @@ function myship_(req) {
     if (act === "dropCatalog") { dropCatalog_(); return { ok: true }; }
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
     // 12-14：維運確認訊息（推給管理者 LINE，吃 1 則額度）
+    if (act === "lineQuota") return { ok: true, quota: lineQuota_(), admins: json_(p.getProperty("LINE_USERS"), []).length };
     if (act === "linePing") { linePush_("【赤貧軍團】" + String(req.msg || "").slice(0, 400)); return { ok: true }; }
     // 12-11：使用者在對話中回報到貨數量，由維運代為「點貨入庫」（同後台流程：加庫存、記異動、登記採購單到貨）
     if (act === "invReceive") return { ok: true, res: ADMIN.admin_invReceive({ lines: req.lines, applyPurchase: true, note: String(req.note || "維運代入庫").slice(0, 100), me: { user: "系統（依使用者回報）" } }) };
@@ -2518,9 +2522,9 @@ function myship_(req) {
     setOrderField_(String(o.orderNo), upd);
     sysLog_("賣貨便", "system", "物流狀態", o.orderNo + "・" + sh.st, String(o.orderNo));
     const uid = String(o.lineUid || ""), push = t => { if (uid) try { lineApi_("message/push", { to: uid, messages: [{ type: "text", text: t }] }); } catch (e) {} };
-    if (s === "shipped") push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n7-11 賣貨便寄件代碼：" + sh.no + "\n商品送達取貨門市後，將再次通知您。");
+    if (s === "shipped" && getSettings_().shipNoticeOn === "TRUE") push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n7-11 賣貨便寄件代碼：" + sh.no + "\n商品送達取貨門市後，將再次通知您。");
     if (s === "arrived") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") + "\n請於 7 日內攜帶身分證件至門市取貨並付款 $" + Number(o.total).toLocaleString() + "。");
-    if (s === "done") { if (!reviewInvite_(o)) push("【赤貧軍團】取件完成\n訂單編號：" + o.orderNo + "\n感謝您的訂購，期待再次為您服務。"); }
+    if (s === "done") reviewInvite_(o); // 12-16：沒有發評價邀請時不再另發「取件完成」（省額度）
     if (s === "back") linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n賣貨便狀態：" + sh.st + "\n寄件代碼：" + sh.no + "\n請確認：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo);
     return { ok: true };
   }
@@ -2887,7 +2891,7 @@ const AUDIT_NAME = {
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
 const SET_NAME = { homeOn: "黑貓宅配", homeCod: "黑貓貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "黑貓運費", shipFeeCvs: "7-11 運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
   shipBarOn: "免運公告條", shipBar: "免運公告文字", feeCardPct: "信用卡費率", feeCardMin: "信用卡最低", feeCardOrder: "信用卡處理費", feeAtmPct: "ATM 費率", feeAtmMin: "ATM 最低", feeSplit: "手續費分攤",
-  welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", joinRemindOn: "入會提醒", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
+  welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", joinRemindOn: "入會提醒", orderNoticeOn: "訂單成立通知", shipNoticeOn: "出貨通知", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
   logiOn: "綠界物流", logiStage: "物流測試模式", logiAuto: "自動建單", senderName: "寄件人", senderPhone: "寄件手機", senderZip: "寄件郵遞區號", senderAddr: "寄件地址", logiSize: "黑貓材積",
   logiFeeCvs: "交貨便運費成本", logiFeeHome: "黑貓運費成本", homeBox: "黑貓紙箱", lowStock: "低庫存提醒門檻", bundles: "套組優惠", giftOn: "滿額贈", giftMin: "滿額贈門檻", giftText: "滿額贈贈品", giftPid: "滿額贈商品", giftStart: "滿額贈開始", giftEnd: "滿額贈結束", fbPixelId: "FB 像素 ID", refOn: "推薦好友", refPts: "推薦人獎勵", refNewPts: "新客獎勵", refCap: "推薦每月上限", invoiceOn: "電子發票" };
 const AUDIT_ALERT = /^admin_(lineInvite|lineUnbindUser|deleteOrder|deleteProduct|deleteCode|deleteUser|saveUser|saveEcpay|lineSave|setGithubToken|setLoginSecret|deleteExpense)$/;
@@ -3114,6 +3118,13 @@ const tpeStr_ = v => { const t = String(v || "").trim().replace("T", " ").slice(
 const maskName_ = n => { n = String(n || "").trim(); return !n ? "會員" : n.length <= 1 ? n : n.length === 2 ? n[0] + "*" : n[0] + "*".repeat(Math.min(3, n.length - 2)) + n.slice(-1); };
 const gkey_ = p => p.group ? "g:" + p.group : p.id;
 function pushTo_(uid, messages) { try { const r = lineApi_("message/push", { to: uid, messages: messages }); return !!(r && r.getResponseCode() === 200); } catch (e) { return false; } }
+// 額度保護（12-16 使用者：LINE 額度快用完）：剩不到 30 則時，行銷類推播（評價邀請、購物車、到貨、入會、生日、到期提醒）自動暫停，
+// 只留管理者通知與到店通知。結果快取 1 小時。
+function quotaLow_() {
+  const c = CACHE_(); let v = c.get("lq");
+  if (v === null) { const q = lineQuota_(); v = q.limit > 0 && q.limit - q.used < 30 ? "1" : "0"; c.put("lq", v, 3600); }
+  return v === "1";
+}
 function lineQuota_() {
   try { const a = JSON.parse(lineApi_("message/quota").getContentText()), b = JSON.parse(lineApi_("message/quota/consumption").getContentText());
     return { limit: a.type === "limited" ? Number(a.value) : -1, used: Number(b.totalUsage) || 0 }; } catch (e) { return { limit: 0, used: 0 }; }
@@ -3163,6 +3174,7 @@ function restockSub_(req) {
   return { ok: true };
 }
 function restockNotify_() {
+  if (quotaLow_()) return 0;
   const s = getSettings_(); if (!s.ordersOpen || s.restockOn === "FALSE") return 0;
   const prods = {}; rows_("products").map(product_).forEach(p => prods[p.id] = p);
   let n = 0;
@@ -3313,6 +3325,7 @@ function cartSync_(req) {
   return { ok: true };
 }
 function remindCarts_() {
+  if (quotaLow_()) return 0;
   const s = getSettings_(); if (!s.ordersOpen || s.cartRemindOn === "FALSE") return 0;
   const h = Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H")); if (h < 10 || h >= 21) return 0;
   const prods = {}; rows_("products").map(product_).forEach(p => prods[p.id] = p);
@@ -3330,7 +3343,7 @@ function remindCarts_() {
 /* ── 評價：訂單完成（取件）後推一次邀請；會員在賣場對自己的訂單評 1–5 星＋心得 ── */
 function reviewInvite_(o) {
   try {
-    if (!o || !o.lineUid || getSettings_().reviewOn === "FALSE") return false;
+    if (!o || !o.lineUid || getSettings_().reviewOn === "FALSE" || quotaLow_()) return false;
     const p = PROPS_(), k = "RVI_" + o.orderNo; if (p.getProperty(k)) return true;
     p.setProperty(k, String(Date.now()));
     return pushTo_(String(o.lineUid), [{ type: "text", text: "【赤貧軍團】取件完成\n訂單編號：" + o.orderNo + "\n感謝您的訂購。歡迎分享使用心得，您的評價是其他車友最好的參考：\n" + liffLink_("review", "review=" + o.orderNo) }]);
@@ -3409,6 +3422,7 @@ function birthdayPush_(uid) {
   return pushTo_(uid, [{ type: "text", text: "【赤貧軍團】生日快樂\n祝您生日快樂！送上 " + b.label + "，生日當月使用。\n折扣碼：" + b.code + (b.minSpend ? "\n使用條件：消費滿 $" + b.minSpend : "") + "\n\n立即選購：" + liffLink_("birthday") }]);
 }
 function remindBirthdays_() {
+  if (quotaLow_()) return 0;
   if (!birthdayInfo_()) return 0;
   const h = Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H")); if (h < 10 || h >= 21) return 0;
   const mm = today_().slice(5, 7); let n = 0;
@@ -3700,6 +3714,7 @@ function joinFlex_(w) {
     footer: { type: "box", layout: "vertical", contents: [{ type: "button", style: "primary", color: "#C9362C", action: { type: "uri", label: "一鍵加入會員", uri: LIFF_URL + "?utm_source=LINE&utm_medium=join&utm_content=chat#member" } }] } } };
 }
 function remindJoin_() {
+  if (quotaLow_()) return 0;
   if (getSettings_().joinRemindOn === "FALSE") return 0;
   const h = Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H")); if (h < 10 || h >= 21) return 0;
   const p = PROPS_(), all = p.getProperties(), now = Date.now(), mem = {}; rows_("members").forEach(r => mem[String(r.uid)] = 1);

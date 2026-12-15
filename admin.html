@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-sh6WXr0OCnuIdxZTj6ppgUqFr5Uh/JPRwqSFf2YTt1I='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-eBa/84ZLZGF1vUC+Lt0+fABBROSAdCMjr3m62lp5oRM='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612141438">
+<meta name="build" content="202612160139">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -434,7 +434,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612141438"></script>
+<script src="shop-core.js?v=202612160139"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2074,11 +2074,13 @@ function drawSettings() {
       <h4 class="ph4">行銷追蹤</h4>
 
       <h4 class="ph4">自動推播</h4>
+      <label class="check"><input type="checkbox" id="sarO" ${s.orderNoticeOn === "TRUE" ? "checked" : ""}>訂單成立通知（下單後）</label>
+      <label class="check"><input type="checkbox" id="sarP" ${s.shipNoticeOn === "TRUE" ? "checked" : ""}>出貨通知（寄出後；到店通知一律會發）</label>
       <label class="check"><input type="checkbox" id="sarJ" ${s.joinRemindOn !== "FALSE" ? "checked" : ""}>入會提醒（加好友 24 小時仍未成為會員）</label>
       <label class="check"><input type="checkbox" id="sarC" ${s.cartRemindOn !== "FALSE" ? "checked" : ""}>購物車提醒（加入購物車 20 小時未結帳）</label>
       <label class="check"><input type="checkbox" id="sarR" ${s.reviewOn !== "FALSE" ? "checked" : ""}>取件後邀請評價</label>
       <label class="check"><input type="checkbox" id="sarS" ${s.restockOn !== "FALSE" ? "checked" : ""}>到貨／開賣通知</label>
-      <span class="note" style="display:block;margin:-4px 0 8px">每則都會用到 LINE 官方帳號每月免費訊息額度（推播頁可看剩餘則數）</span>
+      <span class="note" style="display:block;margin:-4px 0 8px">每則都會用到 LINE 官方帳號每月免費訊息額度；剩不到 30 則時，評價、購物車、到貨、入會、生日等提醒會自動暫停</span>
       <div class="err" id="serr"></div><div class="btns"><button class="btn" id="sSave">儲存設定</button></div></div>
     </section><section data-sec="pay" ${st === "pay" ? "" : "hidden"}>
     <h2>綠界金流</h2><div class="card" id="ecStatus">${cpLoader("讀取中", true)}</div><div class="card" id="ecCard" hidden>
@@ -2161,7 +2163,7 @@ function drawSettings() {
     await admin("admin_saveSettings", {settings: {homeOn: $("shOn").checked ? "TRUE" : "FALSE", shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", lowStock: $("slow").value.trim() === "" ? "" : String(Math.max(0, Math.floor(Number($("slow").value) || 0))), shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
       bundles: JSON.stringify(bundlesEd), giftOn: $("sgOn").checked ? "TRUE" : "FALSE", giftMin: String(Math.max(0, Math.floor(Number($("sgMin").value) || 0))), giftText: $("sgText").value.trim(), giftPid: $("sgPid").value,
       giftStart: $("sgS").value.replace("T", " "), giftEnd: $("sgE").value.replace("T", " "), refOn: $("srOn").checked ? "TRUE" : "FALSE", refPts: String(Math.max(0, Math.floor(Number($("srP").value) || 0))), refNewPts: String(Math.max(0, Math.floor(Number($("srN").value) || 0))), refCap: String(Math.max(0, Math.floor(Number($("srC").value) || 0))), invoiceOn: $("siOn").checked ? "TRUE" : "FALSE",
-      birthdayCode: $("sbc").value, cartRemindOn: $("sarC").checked ? "TRUE" : "FALSE", joinRemindOn: $("sarJ").checked ? "TRUE" : "FALSE", reviewOn: $("sarR").checked ? "TRUE" : "FALSE", restockOn: $("sarS").checked ? "TRUE" : "FALSE"}});
+      birthdayCode: $("sbc").value, cartRemindOn: $("sarC").checked ? "TRUE" : "FALSE", joinRemindOn: $("sarJ").checked ? "TRUE" : "FALSE", orderNoticeOn: $("sarO").checked ? "TRUE" : "FALSE", shipNoticeOn: $("sarP").checked ? "TRUE" : "FALSE", reviewOn: $("sarR").checked ? "TRUE" : "FALSE", restockOn: $("sarS").checked ? "TRUE" : "FALSE"}});
     await loadAll(); toast("已儲存");
   }).catch(err => $("serr").textContent = err.message);
   if (has("integrations") && st === "pay") admin("admin_ecpayStatus", {}, {tries: 2}).then(r => {
