@@ -74,7 +74,7 @@ const DEFAULT_SETTINGS = { lowStock: 2, refOn: "FALSE", refPts: 100, refNewPts: 
   // 手續費分攤：ratio＝先從營收扣手續費再依分潤比例拆（雙方按比例負擔）；us＝我方全付；owner＝貨主全付
   feeSplit: "ratio",
   // 2026-11-30 自動推播開關（每則都吃 LINE 官方帳號每月免費額度）＋生日禮折扣碼（空白＝不送）
-  cartRemindOn: "TRUE", reviewOn: "TRUE", restockOn: "TRUE", birthdayCode: "", joinRemindOn: "TRUE", orderNoticeOn: "FALSE", shipNoticeOn: "FALSE" };
+  cartRemindOn: "TRUE", reviewOn: "TRUE", restockOn: "TRUE", birthdayCode: "", joinRemindOn: "TRUE", orderNoticeOn: "FALSE", shipNoticeOn: "FALSE", noPickLimit: 2 };
 const ECPAY_STAGE = { mid: "3002607", key: "pwFHCqoQZGmho4w6", iv: "EkRm7iFT261dpevs" }; // 綠界公開的測試帳號（非機密）
 // 登入有效 10 天（使用者 2026-10-31：登入過的裝置不要一直登出）。
 // CacheService 最長只存 6 小時，所以 session 存在指令碼屬性：SESS_<token 雜湊> = 到期毫秒。
@@ -733,6 +733,11 @@ function placeOrder_(req) {
     if (!mem) return { ok: false, error: "請先用 LINE 登入會員", needLogin: true };
     if (!mem.friend) return { ok: false, error: "請先加入赤貧軍團官方帳號好友", needFriend: true };
   }
+  // 未取貨 N 次以上不能下單（12-16 使用者：2 次；設定 noPickLimit，0＝不限），同手機或同 LINE 帳號合併計算
+  { const lim = Number(getSettings_().noPickLimit); if (lim > 0) {
+    const seen = {}, mine = rowsBy_("orders", "phone", [String(c.phone || "")]).concat(mem ? rowsBy_("orders", "lineUid", [mem.uid]) : []);
+    const n = mine.filter(o => !seen[o.orderNo] && (seen[o.orderNo] = 1) && noPickOf_(o)).length;
+    if (n >= lim) return { ok: false, error: "您有 " + n + " 次未取貨紀錄，已暫停網路下單。如有疑問請聯絡客服。" }; } }
   if (c.shipMethod !== SHIP_HOME && c.shipMethod !== SHIP_CVS) return { ok: false, error: "請選擇寄送方式" };
   if (c.shipMethod === SHIP_HOME && getSettings_().homeOn === "FALSE") return { ok: false, error: "目前暫停黑貓宅配，請選擇 7-11 取貨；超過一個包裹請分開下單" };
   // 線上付款（綠界）關閉時：7-11 賣貨便＝取貨付款（COD）、黑貓＝銀行轉帳（Transfer）
@@ -1060,8 +1065,12 @@ const ADMIN = {
     if (u[name].role === "owner" && Object.keys(u).filter(n => u[n].role === "owner").length < 2) throw new Error("至少要保留一個超級管理員");
     delete u[name]; saveUsers_(u); revokeUser_(name);
   },
-  admin_orders: () => { expireOrders_(true); const all = rows_("orders"), np = noPickMap_(all); return {
-    orders: all.map(o => ({ noPick: noPickOf_(o), noPickN: np(o),
+  admin_orders: () => { expireOrders_(true); const all = rows_("orders"), np = noPickMap_(all);
+    // 物流紀錄（12-16 使用者：未取貨也要看得到物流狀態）：操作紀錄裡的「賣貨便取號」「物流狀態」依訂單整理成時間軸
+    const lg = {}; try { rowsBy_("audit", "action", ["賣貨便取號", "物流狀態"]).forEach(a => { const no = String(a.target || ""); if (!no) return;
+      const d = String(a.detail || "").split("・"); (lg[no] = lg[no] || []).push({ at: String(a.ts).slice(5, 16), st: a.action === "賣貨便取號" ? "取號 " + (d[1] || "") : (d[1] || "").slice(0, 20) }); }); } catch (e) {}
+    return {
+    orders: all.map(o => ({ noPick: noPickOf_(o), noPickN: np(o), logi: (lg[String(o.orderNo)] || []).sort((a, b) => a.at < b.at ? -1 : 1),
       orderNo: String(o.orderNo), createdAt: String(o.createdAt), name: String(o.name), phone: String(o.phone),
       line: String(o.line), shipMethod: String(o.shipMethod), address: String(o.address), note: String(o.note),
       items: json_(o.items, []), subtotal: Number(o.subtotal), tierSaving: Number(o.tierSaving), code: String(o.code),
@@ -1532,7 +1541,7 @@ const ADMIN = {
       .forEach(k => { if (s[k] !== undefined && s[k] !== "") { const n = Number(s[k]); if (!isFinite(n) || n < 0) throw new Error("數字欄位格式錯誤"); s[k] = String(n); } });
     if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
-    ["homeOn", "cartRemindOn", "reviewOn", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
+    ["homeOn", "cartRemindOn", "reviewOn", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
       "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
     if (s.lowStock !== undefined) try { lowStockCheck_(); } catch (e) {}
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
@@ -2531,7 +2540,9 @@ function myship_(req) {
     // 取貨付款：客人取件＝已在門市付款 → 標記已付款（會員積分、等級、報表都看已付款）
     if (s === "done" && String(o.payMethod) === "COD" && String(o.payStatus) !== "paid") { upd.payStatus = "paid"; upd.paidAt = ts_(new Date()); }
     if ((s === "shipped" || s === "arrived") && (st === "新訂單" || st === "已確認")) upd.status = "已出貨";
+    if (sh.noPick && st !== "已取消") upd.status = "已取消"; // 未取貨退回＝訂單結束（後台顯示「未取貨」），退回庫存與折扣碼次數
     setOrderField_(String(o.orderNo), upd);
+    if (sh.noPick && st !== "已取消") try { releaseOrder_(o); } catch (e) {}
     sysLog_("賣貨便", "system", "物流狀態", o.orderNo + "・" + sh.st, String(o.orderNo));
     const uid = String(o.lineUid || ""), push = t => { if (uid) try { lineApi_("message/push", { to: uid, messages: [{ type: "text", text: t }] }); } catch (e) {} };
     if (s === "shipped" && getSettings_().shipNoticeOn === "TRUE") push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n7-11 賣貨便寄件代碼：" + sh.no + "\n商品送達取貨門市後，將再次通知您。");
@@ -2905,7 +2916,7 @@ const AUDIT_NAME = {
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
 const SET_NAME = { homeOn: "黑貓宅配", homeCod: "黑貓貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "黑貓運費", shipFeeCvs: "7-11 運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
   shipBarOn: "免運公告條", shipBar: "免運公告文字", feeCardPct: "信用卡費率", feeCardMin: "信用卡最低", feeCardOrder: "信用卡處理費", feeAtmPct: "ATM 費率", feeAtmMin: "ATM 最低", feeSplit: "手續費分攤",
-  welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", joinRemindOn: "入會提醒", orderNoticeOn: "訂單成立通知", shipNoticeOn: "出貨通知", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
+  welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", joinRemindOn: "入會提醒", orderNoticeOn: "訂單成立通知", shipNoticeOn: "出貨通知", noPickLimit: "未取貨停權次數", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
   logiOn: "綠界物流", logiStage: "物流測試模式", logiAuto: "自動建單", senderName: "寄件人", senderPhone: "寄件手機", senderZip: "寄件郵遞區號", senderAddr: "寄件地址", logiSize: "黑貓材積",
   logiFeeCvs: "交貨便運費成本", logiFeeHome: "黑貓運費成本", homeBox: "黑貓紙箱", lowStock: "低庫存提醒門檻", bundles: "套組優惠", giftOn: "滿額贈", giftMin: "滿額贈門檻", giftText: "滿額贈贈品", giftPid: "滿額贈商品", giftStart: "滿額贈開始", giftEnd: "滿額贈結束", fbPixelId: "FB 像素 ID", refOn: "推薦好友", refPts: "推薦人獎勵", refNewPts: "新客獎勵", refCap: "推薦每月上限", invoiceOn: "電子發票" };
 const AUDIT_ALERT = /^admin_(lineInvite|lineUnbindUser|deleteOrder|deleteProduct|deleteCode|deleteUser|saveUser|saveEcpay|lineSave|setGithubToken|setLoginSecret|deleteExpense)$/;
