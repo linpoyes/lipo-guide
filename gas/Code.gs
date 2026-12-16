@@ -1060,8 +1060,8 @@ const ADMIN = {
     if (u[name].role === "owner" && Object.keys(u).filter(n => u[n].role === "owner").length < 2) throw new Error("至少要保留一個超級管理員");
     delete u[name]; saveUsers_(u); revokeUser_(name);
   },
-  admin_orders: () => (expireOrders_(true), {
-    orders: rows_("orders").map(o => ({
+  admin_orders: () => { expireOrders_(true); const all = rows_("orders"), np = noPickMap_(all); return {
+    orders: all.map(o => ({ noPick: noPickOf_(o), noPickN: np(o),
       orderNo: String(o.orderNo), createdAt: String(o.createdAt), name: String(o.name), phone: String(o.phone),
       line: String(o.line), shipMethod: String(o.shipMethod), address: String(o.address), note: String(o.note),
       items: json_(o.items, []), subtotal: Number(o.subtotal), tierSaving: Number(o.tierSaving), code: String(o.code),
@@ -1072,7 +1072,7 @@ const ADMIN = {
       channel: String(o.channel || ""), staff: String(o.staff || ""), cashIn: Number(o.cashIn) || 0, refOrder: String(o.refOrder || ""),
     })).reverse(),
     unclaimed: unclaimed_(),
-  }),
+  }; },
   admin_saveProduct: r => {
     const p = r.product || {};
     if (!p.name) throw new Error("請填寫商品名稱");
@@ -1797,6 +1797,15 @@ function shipFields_(o) {
     ["代收金額", String(o.payMethod) === "COD" ? String(Number(o.total)) : ""], ["備註", String(o.note || "")]];
 }
 // 新訂單（不走綠界）：LINE 卡片，每一列點一下就複製，貼進賣貨便／黑貓寄件（LINE 14 以上支援複製動作）
+// 未取貨註記（12-16 使用者）：賣貨便已送達門市後被退回＝客人沒來取 → 寄件資料記 noPick；同手機或同 LINE 帳號的其他訂單都會帶出累計次數
+const noPickOf_ = o => json_(o.shipments, []).some(x => x.noPick);
+function noPickMap_(all) {
+  const ph = {}, uid = {};
+  (all || rows_("orders")).forEach(o => { if (!noPickOf_(o)) return; const a = String(o.phone || ""), b = String(o.lineUid || "");
+    if (a) ph[a] = (ph[a] || 0) + 1; if (b) uid[b] = (uid[b] || 0) + 1; });
+  return o => Math.max(ph[String(o.phone || "")] || 0, uid[String(o.lineUid || "")] || 0);
+}
+const noPickLine_ = o => { const n = noPickMap_()(o); return n ? "⚠ 此客人曾未取貨 " + n + " 次" : ""; };
 function shipFlex_(o, title) {
   const cvs = String(o.shipMethod) === SHIP_CVS, f = shipFields_(o).filter(x => x[1]);
   const row = (k, v) => ({ type: "box", layout: "horizontal", spacing: "md", paddingTop: "8px", paddingBottom: "8px",
@@ -1808,6 +1817,7 @@ function shipFlex_(o, title) {
   return { type: "flex", altText: "【赤貧軍團】" + title + " " + o.orderNo + "・" + o.name + "・" + payTxt, contents: { type: "bubble",
     header: { type: "box", layout: "vertical", backgroundColor: "#2B2F38", paddingAll: "16px", contents: [
       { type: "text", text: "【赤貧軍團】" + title, color: "#FFFFFF", weight: "bold", size: "lg" },
+      ...(w => w ? [{ type: "text", text: w, color: "#FFB4A8", weight: "bold", size: "sm", margin: "sm" }] : [])(noPickLine_(o)),
       { type: "text", text: (cvs ? "7-11 賣貨便" : "黑貓宅急便") + "・" + (Number(o.packages) || 1) + (cvs ? " 件" : " 箱") + "・" + payTxt, color: "#E6E1D8", size: "sm", margin: "sm", wrap: true }] },
     body: { type: "box", layout: "vertical", paddingAll: "12px", contents: f.map(x => row(x[0], x[1])).reduce((a, r, i) => a.concat(i ? [{ type: "separator", color: "#EEEAE2" }, r] : [r]), []).concat(
       String(o.payMethod) === "Transfer" ? [{ type: "text", text: "確認入帳後再寄出；客人回報後五碼時會另外通知。", size: "xs", color: "#B4691F", wrap: true, margin: "md" }] : []) },
@@ -2481,11 +2491,11 @@ function myship_(req) {
     const list = cur.concat([{ id: String(req.cm || "").slice(0, 30), no: code, sub: "MYSHIP", at: ts_(new Date()), st: "待寄件", auto: true, due: String(req.due || "").slice(0, 20), cost: logiFee_(true) }]);
     setOrderField_(String(o.orderNo), Object.assign({ shipments: JSON.stringify(list) }, String(o.status) === "新訂單" ? { status: "已確認" } : {}));
     sysLog_("賣貨便", "system", "賣貨便取號", o.orderNo + "・" + code + (req.cm ? "・" + req.cm : ""), String(o.orderNo));
-    linePush_(["【赤貧軍團】寄件代碼已產生", "訂單編號：" + o.orderNo, "收件人：" + o.name + "　" + o.phone, "門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）.*$/, ""),
+    linePush_(["【赤貧軍團】寄件代碼已產生", noPickLine_(o), "訂單編號：" + o.orderNo, "收件人：" + o.name + "　" + o.phone, "門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）.*$/, ""),
       "品名：" + json_(o.items, []).map(i => String(i.name).replace(/\s*[｜|]\s*/g, " ") + "×" + i.qty).join("、"), "代收金額：$" + Number(o.total).toLocaleString(),
       "寄件代碼：" + code, (req.due ? "請於 " + req.due + " 前寄出，逾期訂單將自動取消。" : "") + "可直接列印寄件單貼在包裹上，到 7-11 櫃台寄件（或至 ibon 輸入寄件代碼列印）。",
       "列印寄件單：https://pianyi.tw/admin.html?openExternalBrowser=1#label=" + o.orderNo,
-      "訂單明細：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].join("\n"));
+      "訂單明細：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].filter(Boolean).join("\n"));
     return { ok: true };
   }
   if (req.op === "label") { // Mac 從賣貨便產生的官方寄件單 PDF → 存媒體資料夾（只有擁有者可讀），記在 shipments[].label
@@ -2513,7 +2523,9 @@ function myship_(req) {
     const key = "LGN_" + sh.no + "_" + s[0];
     if (p.getProperty(key)) return { ok: true, dup: true };
     p.setProperty(key, String(Date.now()));
-    sh.st = { shipped: "已寄件", arrived: "已送達門市", done: "已取件", back: String(req.msg || "取消或退回").slice(0, 40) }[s]; sh.upd = ts_(new Date());
+    const wasArrived = sh.st === "已送達門市";
+    if (s === "back" && (wasArrived || /未取/.test(String(req.msg || "")))) sh.noPick = true;
+    sh.st = { shipped: "已寄件", arrived: "已送達門市", done: "已取件", back: sh.noPick ? "未取件退回" : String(req.msg || "取消或退回").slice(0, 40) }[s]; sh.upd = ts_(new Date());
     const st = String(o.status), upd = { shipments: JSON.stringify(list) };
     if (s === "done" && st !== "已取消") upd.status = "已完成";
     // 取貨付款：客人取件＝已在門市付款 → 標記已付款（會員積分、等級、報表都看已付款）
@@ -2525,7 +2537,9 @@ function myship_(req) {
     if (s === "shipped" && getSettings_().shipNoticeOn === "TRUE") push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n7-11 賣貨便寄件代碼：" + sh.no + "\n商品送達取貨門市後，將再次通知您。");
     if (s === "arrived") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") + "\n請於 7 日內攜帶身分證件至門市取貨並付款 $" + Number(o.total).toLocaleString() + "。");
     if (s === "done") reviewInvite_(o); // 12-16：沒有發評價邀請時不再另發「取件完成」（省額度）
-    if (s === "back") linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n賣貨便狀態：" + sh.st + "\n寄件代碼：" + sh.no + "\n請確認：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo);
+    if (s === "back" && sh.noPick) { o.shipments = JSON.stringify(list); const n = noPickMap_()(o);
+      linePush_("【赤貧軍團】客人未取貨（包裹退回）\n訂單編號：" + o.orderNo + "\n客人：" + o.name + "　" + o.phone + (o.lineUid ? "（LINE 會員）" : "（非會員）") + "\n此客人累計未取貨 " + n + " 次\n包裹會退回寄件門市，請留意賣貨便通知取回。\n訂單明細：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo); }
+    else if (s === "back") linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n賣貨便狀態：" + sh.st + "\n寄件代碼：" + sh.no + "\n請確認：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo);
     return { ok: true };
   }
   return { ok: false, error: "unknown op" };

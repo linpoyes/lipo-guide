@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-eBa/84ZLZGF1vUC+Lt0+fABBROSAdCMjr3m62lp5oRM='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-Cig/xPyhFxy8t4XuiiyxVYdT+98+izKM6zVftYRkMqM='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612160139">
+<meta name="build" content="202612160924">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -70,6 +70,8 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .pill.on{background:rgba(31,122,74,.14);color:var(--ok)} .pill.off{background:var(--wash);color:var(--faint)}
 .pill.new{background:var(--red);color:#fff} .pill.warn{background:rgba(168,90,0,.14);color:var(--warn)}
 /* 預購收單（12-03） */
+.npbadge{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;border-radius:6px;padding:0 7px;background:var(--red,#C9362C);color:#fff;white-space:nowrap;vertical-align:middle}
+.npwarn{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#FDECEA;color:#B3261E;font-weight:800;font-size:15px}
 .prebadge{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:0 7px;background:var(--wash);color:var(--warn);white-space:nowrap}
 .prebox{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:10px}
 .prebox>div{flex:1 1 180px;min-width:0}
@@ -434,7 +436,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612160139"></script>
+<script src="shop-core.js?v=202612160924"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -731,7 +733,7 @@ async function drawOrders() {
       `<div class="card shipq"><div><b>待寄件 ${pend.length} 筆</b><small>${pend.reduce((a, o) => a + o.shipments.length, 0)} 件寄件單已建立，可一次列印</small></div><button class="btn ink" data-pall>批次列印託運單</button></div>` : ""; })()}
     <div class="filters">${["新訂單", "已確認", "已出貨", "已完成", "已取消", "全部"].map(s => `<button data-f="${s}" aria-pressed="${orderFilter === s}">${s} ${s === "全部" ? web.length : web.filter(o => o.status === s).length}</button>`).join("")}</div>
     <div class="list">${list.length ? list.map(o => `<button class="row" data-o="${esc(o.orderNo)}">
-      <div class="info"><b>${esc(o.name)}　${esc(o.phone)}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
+      <div class="info"><b>${esc(o.name)}　${esc(o.phone)}${o.noPick ? '<span class="npbadge">未取貨</span>' : o.noPickN ? `<span class="npbadge">曾未取貨 ${o.noPickN} 次</span>` : ""}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
       <div class="right"><b>${money(o.total)}</b><br><span class="pill ${o.status === "新訂單" ? "new" : o.status === "已取消" ? "off" : "on"}">${esc(o.status)}</span></div></button>`).join("") : '<div class="empty">尚無訂單</div>'}</div>`;
   $("reload").onclick = e => busy(e.target, async () => { await loadOrders(); drawOrders(); });
   main.querySelector(".filters").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { orderFilter = b.dataset.f; drawOrders(); } };
@@ -902,6 +904,7 @@ function openOrder(no) {
   const autoShip = (o.shipments || []).some(x => x.auto), addr = String(o.address || "").replace(/門市門市/, "門市");
   $("mPanel").innerHTML = `<div class="ohd"><div><b>${esc(o.name)}</b><span class="pill ${o.status === "已取消" ? "off" : "on"}">${esc(o.status)}</span>
       <button type="button" class="ono" data-copy="${esc(o.orderNo)}" title="複製訂單編號">${esc(o.createdAt.slice(5, 16).replace("-", "/"))}・#${esc(o.orderNo.slice(-6))}</button></div><em>${money(o.total)}</em><button class="x" data-x>×</button></div>
+    ${o.noPick ? '<div class="npwarn">客人未取貨，包裹已退回寄件門市</div>' : o.noPickN ? `<div class="npwarn">此客人曾未取貨 ${o.noPickN} 次</div>` : ""}
     <dl class="kv"><dt>手機</dt><dd><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></dd>${o.line ? `<dt>LINE</dt><dd>${esc(o.line)}</dd>` : ""}
       <dt>寄送</dt><dd>${esc(o.shipMethod)}${addr ? `<br><span style="color:var(--dim)">${esc(addr.replace(/^7-11 /, ""))}</span>` : ""}</dd>${o.note ? `<dt>備註</dt><dd>${esc(o.note)}</dd>` : ""}
       <dt>付款</dt><dd>${o.payStatus === "paid" ? "已付款" : o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}${o.payMethod ? `（${payName(o.payMethod)}）` : ""}${o.paidAt ? `　${esc(o.paidAt)}` : ""}</dd>
@@ -2021,6 +2024,7 @@ function drawSettings() {
     <section data-sec="shop" ${st === "shop" ? "" : "hidden"}><h2>賣場設定</h2><div class="card">
       <h4 class="ph4 first">營業</h4>
       <label class="check" style="margin-top:0"><input type="checkbox" id="sopen" ${s.ordersOpen ? "checked" : ""}>開放下單</label>
+      <label class="check"><input type="checkbox" id="sreqL" ${String(s.requireLine) !== "FALSE" && s.requireLine !== false ? "checked" : ""}>限 LINE 會員下單</label>
       <div class="f"><label for="slow">低庫存提醒（件）</label><input id="slow" type="number" inputmode="numeric" min="0" value="${esc(String(s.lowStock ?? 2))}"><span class="note">庫存降到此數量以下時以 LINE 通知；空白＝不提醒</span></div>
       <span class="note" style="display:block;margin:-6px 0 8px 28px">未勾選＝商品照常展示，結帳顯示「尚未開放下單」</span>
       <h4 class="ph4">寄送與運費</h4>
@@ -2160,7 +2164,7 @@ function drawSettings() {
     const hadNotice = !!(s.notice || s.noticeTitle || s.noticeImg), emptyNow = !$("snt").value.trim() && !$("sn").value.trim() && !$("sni").value.trim();
     if (hadNotice && emptyNow && e.target.dataset.confirm !== "1") { e.target.dataset.confirm = "1"; e.target.textContent = "確認清除公告並儲存"; setTimeout(() => { e.target.dataset.confirm = ""; e.target.textContent = "儲存設定"; }, 5000); return; }
     e.target.dataset.confirm = "";
-    await admin("admin_saveSettings", {settings: {homeOn: $("shOn").checked ? "TRUE" : "FALSE", shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", lowStock: $("slow").value.trim() === "" ? "" : String(Math.max(0, Math.floor(Number($("slow").value) || 0))), shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
+    await admin("admin_saveSettings", {settings: {homeOn: $("shOn").checked ? "TRUE" : "FALSE", shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", requireLine: $("sreqL").checked ? "TRUE" : "FALSE", lowStock: $("slow").value.trim() === "" ? "" : String(Math.max(0, Math.floor(Number($("slow").value) || 0))), shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
       bundles: JSON.stringify(bundlesEd), giftOn: $("sgOn").checked ? "TRUE" : "FALSE", giftMin: String(Math.max(0, Math.floor(Number($("sgMin").value) || 0))), giftText: $("sgText").value.trim(), giftPid: $("sgPid").value,
       giftStart: $("sgS").value.replace("T", " "), giftEnd: $("sgE").value.replace("T", " "), refOn: $("srOn").checked ? "TRUE" : "FALSE", refPts: String(Math.max(0, Math.floor(Number($("srP").value) || 0))), refNewPts: String(Math.max(0, Math.floor(Number($("srN").value) || 0))), refCap: String(Math.max(0, Math.floor(Number($("srC").value) || 0))), invoiceOn: $("siOn").checked ? "TRUE" : "FALSE",
       birthdayCode: $("sbc").value, cartRemindOn: $("sarC").checked ? "TRUE" : "FALSE", joinRemindOn: $("sarJ").checked ? "TRUE" : "FALSE", orderNoticeOn: $("sarO").checked ? "TRUE" : "FALSE", shipNoticeOn: $("sarP").checked ? "TRUE" : "FALSE", reviewOn: $("sarR").checked ? "TRUE" : "FALSE", restockOn: $("sarS").checked ? "TRUE" : "FALSE"}});
