@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-PyXLyKnQlPmbMocZ2GTLvtiPWABpcv9p4NK5hDXHzIM='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-myZPLL+nQFUN6BV1wyVGsARxdbGG9q0gh/4wDHkggr8='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="build" content="202612181945">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
@@ -790,9 +790,9 @@ function trackBlock(o) {
   const auto = list.filter(x => x.auto);
   if (auto.length) return `<div class="ship"><div class="hd"><span>賣貨便寄件代碼</span></div><div class="shipbody">
     ${auto.map(x => `<div class="trk2"><b>${esc(x.no)}</b><button class="btn ghost" data-copy="${esc(x.no)}">複製</button></div>
-      ${x.qr && !/寄件|送達|取件/.test(x.st || "") ? `<button class="sendqr" data-sendqr="${esc(x.qr)}" aria-label="放大寄件 QR"><span class="sqimg">${qrSvg(x.qr, 150)}</span><span class="sqt"><b>寄件 QR</b><i>點一下放大</i></span></button>` : ""}
+      ${x.qr && !/已寄件|送達|取件|退|異常/.test(x.st || "") ? `<button class="sendqr" data-sendqr="${esc(x.qr)}" aria-label="放大寄件 QR"><span class="sqimg">${qrSvg(x.qr, 150)}</span><span class="sqt"><b>寄件 QR</b><i>點一下放大</i></span></button>` : ""}
       <div class="btns" style="margin-top:8px"><button class="btn ink" data-label>列印寄件單</button><button class="btn ghost" data-print>列印出貨單</button></div>
-    <span class="note" style="display:block;margin-top:4px">${esc(x.st || "待寄件")}${x.due && !/寄件|送達|取件/.test(x.st || "") ? `・請於 ${esc(x.due)} 前至 7-11 ibon 列印寄出` : ""}</span>`).join("")}</div></div>`;
+    <span class="note" style="display:block;margin-top:4px">${esc(x.st || "待寄件")}${x.due && !/已寄件|送達|取件|退|異常/.test(x.st || "") ? `・請於 ${esc(x.due)} 前至 7-11 ibon 列印寄出` : ""}</span>`).join("")}</div></div>`;
   return `<div class="ship"><div class="hd"><span>${cvs ? "賣貨便寄件代碼" : "黑貓託運單號"}</span></div>
     <div class="trk"><input id="trkIn" value="${esc(list.map(x => x.no).join(" "))}" placeholder="${cvs ? "賣貨便寄件代碼" : "託運單號"}（多件以空白分隔）" autocomplete="off">
       <button class="btn ink" data-trk>${list.length ? "更新" : "儲存並通知"}</button></div>
