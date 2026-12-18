@@ -1092,6 +1092,8 @@ const ADMIN = {
     if (!(Number(p.price) >= 0) || !(Number(p.listPrice || 0) >= 0)) throw new Error("售價不可為負數");
     if (!(p.stock === "" || p.stock === null || p.stock === undefined) && !(Number.isInteger(Number(p.stock)) && Number(p.stock) >= -1)) throw new Error("庫存請填整數（空白＝不限）");
     if ((p.images || []).some(x => !MEDIA_IMG_RE_.test(String(x)))) throw new Error("商品圖片請用上傳（不接受外部網址）");
+    // 12-18 使用者：合夥商品的庫存要照實際到貨數量，不可不限量（不限量＝貨還沒到、其實是老闆出貨，應為代售）
+    if (!String(p.supplier || "").trim() && !p.storeOnly && (p.stock === "" || p.stock === null || p.stock === undefined || Number(p.stock) < 0)) throw new Error("合夥商品請依實際到貨數量填寫庫存；貨還沒到請先設為代售");
     const old = rowsBy_("products", "id", [id])[0];
     let bc;
     if (p.barcode !== undefined) { bc = barcodeClean_(p.barcode); if (bc && barcodeOwner_(bc, id)) throw new Error("條碼 " + bc + " 已被「" + barcodeOwner_(bc, id).name + "」使用"); }
