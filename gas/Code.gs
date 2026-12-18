@@ -2544,8 +2544,15 @@ function myship_(req) {
     return { ok: true };
   }
   if (req.op === "fail") {
-    const n = Number(p.getProperty("MSF_" + o.orderNo) || 0) + 1; p.setProperty("MSF_" + o.orderNo, String(n));
     const msg = String(req.msg || "").slice(0, 200);
+    // 12-19：只因「賣貨便登入失效」失敗的單不放棄 → 不計入 MSF，重新登入後自動取號；第 3 次只通知一次（不叫使用者手動建單，避免重複寄件單）
+    if (/登入失效/.test(msg) && !req.final) {
+      const k = "MSL_" + o.orderNo, m = Number(p.getProperty(k) || 0) + 1; p.setProperty(k, String(m));
+      sysLog_("賣貨便", "system", "賣貨便取號失敗", o.orderNo + "・登入失效（重新登入後自動取號）", String(o.orderNo));
+      if (m === 3) linePush_("【赤貧軍團】訂單待自動取號\n訂單編號：" + o.orderNo + "\n收件人：" + o.name + "\n賣貨便登入已失效，重新登入後系統會自動取號，請勿手動建立寄件單（避免重複）。");
+      return { ok: true, tries: m, wait: true };
+    }
+    const n = Number(p.getProperty("MSF_" + o.orderNo) || 0) + 1; p.setProperty("MSF_" + o.orderNo, String(n));
     sysLog_("賣貨便", "system", "賣貨便取號失敗", o.orderNo + "・第 " + n + " 次・" + msg, String(o.orderNo));
     if (n >= 3 || req.final) { p.setProperty("MSF_" + o.orderNo, "3"); linePushMsg_([shipFlex_(o, "自動取號失敗，請手動建立寄件單")]) || linePush_("【赤貧軍團】自動取號失敗\n訂單編號：" + o.orderNo + "\n原因：" + msg + "\n請至賣貨便手動建立寄件單。"); }
     return { ok: true, tries: n };
