@@ -2247,7 +2247,7 @@ function memberCenter_(req) {
     codeDiscount: Number(o.codeDiscount) || 0, bundleDiscount: Number(o.bundleDiscount) || 0, pointsUsed: Number(o.pointsUsed) || 0, items: json_(o.items, []).map(i => Object.assign({ id: i.id, name: i.name, qty: i.qty, unit: i.unit, total: i.total }, i.pre ? { pre: true, eta: i.eta || "" } : {}, i.gift ? { gift: true } : {})), preHold: String(o.preHold || ""),
     earn: orderLive_(o) ? Math.floor(goods_(o) / pc.rate) : 0, vaBank: String(o.vaBank || ""), vaAccount: String(o.vaAccount || ""), vaExpire: String(o.vaExpire || ""),
     payRef: String(o.payRef || ""), ...(String(o.payStatus) !== "paid" && String(o.status) !== "已取消" ? offlinePay_(o) : {}),
-    tracking: json_(o.shipments, []).map(x => String(x.no)).join("、"), reviewed: (rv => json_(o.items, []).filter(i => rv[o.orderNo + "_" + i.id]).map(i => String(i.id)))(rvd) }));
+    ...custNote_(o), tracking: json_(o.shipments, []).map(x => String(x.no)).join("、"), reviewed: (rv => json_(o.items, []).filter(i => rv[o.orderNo + "_" + i.id]).map(i => String(i.id)))(rvd) }));
   // 優惠券：入會禮（未用過）＋後台勾「會員中心顯示」且仍有效的折扣碼
   const d = today_(), coupons = [], w = welcomeInfo_();
   if (w && m.friend) { const g = welcomeGrant_(m.uid, true); coupons.push({ code: w.code, label: w.label, minSpend: w.minSpend, endAt: g.date.replace(/\//g, "-"), note: "入會禮・限用一次", used: welcomeUsed_(m.uid), expired: g.expired, daysLeft: g.left }); }
@@ -2460,6 +2460,8 @@ function myship_(req) {
     if (act === "dropCatalog") { dropCatalog_(); return { ok: true }; }
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
     // 12-14：維運確認訊息（推給管理者 LINE，吃 1 則額度）
+    // 12-18：維運代發 LINE 給單一會員（例如物流異常致歉）；吃 1 則額度
+    if (act === "pushUser") { if (!/^U[0-9a-f]{32}$/.test(String(req.uid || ""))) return { ok: false, error: "uid" }; return { ok: pushTo_(String(req.uid), [{ type: "text", text: String(req.msg || "").slice(0, 2000) }]) }; }
     if (act === "lineQuota") return { ok: true, quota: lineQuota_(), admins: json_(p.getProperty("LINE_USERS"), []).length };
     if (act === "linePing") { linePush_("【赤貧軍團】" + String(req.msg || "").slice(0, 400)); return { ok: true }; }
     // 12-11：使用者在對話中回報到貨數量，由維運代為「點貨入庫」（同後台流程：加庫存、記異動、登記採購單到貨）
@@ -3402,6 +3404,13 @@ function reviewSubmit_(req) {
 const reviewedOf_ = uid => { const m = {}; rows_("reviews").forEach(r => { if (String(r.uid) === uid) m[String(r.orderNo) + "_" + String(r.productId)] = Number(r.stars) || 0; }); return m; };
 
 /* ── 非會員查訂單：訂單編號＋下單手機 ── */
+// 給客人看的退回說明（12-18 使用者：物流異常不是客人的問題，訂單查詢要看得出來）
+function custNote_(o) {
+  const sh = json_(o.shipments, []);
+  if (sh.some(x => /物流異常/.test(String(x.st || "")))) return { logiErr: true, note: "物流端異常，包裹未能送達取貨門市，已退回並取消訂單，您不需付款。此為物流問題，不影響您的會員權益，如仍需要歡迎重新下單。" };
+  if (sh.some(x => x.noPick)) return { note: "包裹逾期未取，已退回寄件門市，訂單已取消。" };
+  return {};
+}
 function orderLookup_(req) {
   const no = String(req.no || "").trim().toUpperCase(), ph = String(req.phone || "").replace(/\D/g, "");
   const c = CACHE_(), k = "olk:" + ph, n = Number(c.get(k) || 0), g = Number(c.get("olk:all") || 0);
@@ -3413,7 +3422,7 @@ function orderLookup_(req) {
   return Object.assign({ ok: true, order: { orderNo: String(o.orderNo), createdAt: String(o.createdAt), status: String(o.status), payStatus: String(o.payStatus), payMethod: String(o.payMethod || ""),
     shipMethod: String(o.shipMethod), store: String(o.shipMethod) === SHIP_CVS ? String(o.address).replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") : String(o.address).replace(/^(\d{3})?(.{0,6}).*$/, "$2…"),
     total: Number(o.total) || 0, shipping: Number(o.shipping) || 0, items: json_(o.items, []).map(i => Object.assign({ name: i.name, qty: i.qty, total: i.total }, i.pre ? { pre: true, eta: i.eta || "" } : {})), preHold: String(o.preHold || ""),
-    tracking: sh.map(x => String(x.no)).join("、"), shipState: sh.length ? String(sh[sh.length - 1].st || "") : "", payRef: String(o.payRef || "") } },
+    tracking: sh.map(x => String(x.no)).join("、"), shipState: sh.length ? String(sh[sh.length - 1].st || "") : "", payRef: String(o.payRef || ""), ...custNote_(o) } },
     String(o.payStatus) !== "paid" && String(o.status) !== "已取消" ? { pay: offlinePay_(o) } : {});
 }
 
