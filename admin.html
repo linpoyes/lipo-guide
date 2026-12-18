@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-jj3H/7ihGE+wnzH2IM/SgkQgjGMn1/MbD9s/S4t2YSU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-rrKuTJuiCtVtgrDYIY7i+oVantLckt/ec3+gagbljFE='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612182118">
+<meta name="build" content="202612190140">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -74,6 +74,11 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .lgl{list-style:none;margin:4px 0 0;padding:0}.lgl li{display:flex;gap:12px;padding:6px 0;border-top:1px dashed var(--line);font-size:15px}.lgl li:first-child{border-top:0}
 .lgl time{flex:none;width:92px;color:var(--dim);font-variant-numeric:tabular-nums}.lgl li.bad span{color:#B3261E;font-weight:800}
 .paycard{margin-bottom:10px;padding:10px 14px}.payh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.payh span{display:flex;align-items:center;gap:6px;font-size:14px}.payh input{height:36px;max-width:160px}.paycard .stats{margin:0}.paycard .stats i{display:block;font-style:normal;font-size:12px;color:var(--dim)}
+.ordlist{display:flex;flex-direction:column;gap:6px}.ordrow{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.ordrow>b{width:26px;text-align:center;color:var(--dim);font-size:13px}
+.ordrow img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--wash);flex:none}.ordrow span{flex:1;min-width:0;font-size:14px;line-height:1.35}.ordrow small{display:block;color:var(--dim);font-size:12px}
+.ordrow button{flex:none;min-width:44px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-size:14px}.ordrow button:disabled{opacity:.3}
+.draftnote{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#FFF4E5;color:#8A4B00;font-size:14px;font-weight:700}.draftnote button{border:0;background:none;color:var(--red);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+.sibs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}.sibs span{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--wash)}.sibs small{flex-basis:100%;font-size:12px;color:var(--dim)}.sibs small:first-child{flex-basis:auto}
 .npbadge{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;border-radius:6px;padding:0 7px;background:var(--red,#C9362C);color:#fff;white-space:nowrap;vertical-align:middle}
 .npwarn.retw{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.npwarn.retw span{flex:1 1 100%}.npwarn.retw input{flex:1;min-width:0;max-width:180px;height:40px}.npwarn.retw .btn{height:40px}
 .npwarn.retok{background:var(--wash);color:var(--ok)}
@@ -439,7 +444,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612182118"></script>
+<script src="shop-core.js?v=202612190140"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1011,6 +1016,7 @@ function prodMatch(p) {
   return !q || q.split(/\s+/).every(w => (p.name + " " + p.id + " " + (p.brand || "") + " " + (p.supplier || "") + " " + (p.group || "")).toLowerCase().includes(w));
 }
 let bulkOn = false, bulkSel = new Set(); // 批次編輯（12-09）
+let ordIds = null; // 調整順序模式（12-19 老闆：商品順序沒辦法調整）：暫存新順序，按「儲存順序」才寫入
 function prodRow(p) {
   return `<button class="row${bulkOn && bulkSel.has(p.id) ? " bsel" : ""}" data-p="${esc(p.id)}">${bulkOn ? `<span class="bck" aria-hidden="true">${bulkSel.has(p.id) ? "✓" : ""}</span>` : ""}
       ${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 150))}" alt="" loading="lazy">` : '<div class="ph"></div>'}
@@ -1070,12 +1076,13 @@ function drawProdList() {
 }
 function drawProducts() {
   const ps = data.products;
-  $("main").innerHTML = `<h2><span style="white-space:nowrap">商品 ${ps.length} 項</span> <span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" id="bulkBtn">${bulkOn ? "結束批次" : "批次編輯"}</button>${has("reviews") ? '<button class="btn ghost" id="revBtn">顧客評價</button>' : ""}<button class="btn" id="newP">新增商品</button></span></h2>
+  $("main").innerHTML = `<h2><span style="white-space:nowrap">商品 ${ps.length} 項</span> <span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" id="ordBtn">調整順序</button><button class="btn ghost" id="bulkBtn">${bulkOn ? "結束批次" : "批次編輯"}</button>${has("reviews") ? '<button class="btn ghost" id="revBtn">顧客評價</button>' : ""}<button class="btn" id="newP">新增商品</button></span></h2>
     ${ps.length > 12 ? `<div class="pfbar"><input id="pq" type="search" placeholder="搜尋名稱、編號、品牌、貨主" value="${esc(prodF.q)}" enterkeyhint="search">
       <div class="chips" id="pst">${PROD_ST.map(([k, n]) => `<button type="button" data-st="${k}" aria-pressed="${prodF.st === k}">${n}</button>`).join("")}</div><small id="pcount" class="note"></small></div>` : '<small id="pcount" hidden></small>'}
     ${bulkOn ? '<div class="bulkbar" id="bulkBar"></div>' : ""}
     <div class="list" id="plist"></div><button class="btn ghost pmore" id="pmore" hidden></button>`;
   drawProdList();
+  $("ordBtn").onclick = () => { ordIds = data.products.map(x => x.id); drawOrder(); };
   $("newP").onclick = () => editProduct(null);
   $("bulkBtn").onclick = () => { bulkOn = !bulkOn; bulkSel.clear(); drawProducts(); };
   $("plist").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return;
@@ -1087,6 +1094,19 @@ function drawProducts() {
   if ($("pst")) $("pst").onclick = e => { const b = e.target.closest("[data-st]"); if (!b) return; prodF.st = b.dataset.st; prodF.n = 60; $("pst").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); drawProdList(); };
   if ($("revBtn")) $("revBtn").onclick = drawReviews;
 }
+// 調整順序：賣場「推薦」排序與同款卡片的封面都照這個順序（同款排最前面的那一款＝封面）
+function drawOrder() {
+  const byId = {}; data.products.forEach(x => byId[x.id] = x);
+  const row = (id, i) => { const x = byId[id]; return `<div class="ordrow"><b>${i + 1}</b><img src="${esc(x.images[0] ? imgUrl(x.images[0], 120) : "")}" alt=""><span>${esc(x.name.replace(/\s*[｜|]\s*/g, " "))}<small>${money(x.price)}${x.group ? "・同款：" + esc(x.group) + (x.groupLabel ? "／" + esc(x.groupLabel) : "") : ""}${x.active ? "" : "・下架"}</small></span>
+    <button type="button" data-top="${i}" aria-label="移到最前面" ${i ? "" : "disabled"}>置頂</button><button type="button" data-up="${i}" aria-label="往上" ${i ? "" : "disabled"}>▲</button><button type="button" data-dn="${i}" aria-label="往下" ${i < ordIds.length - 1 ? "" : "disabled"}>▼</button></div>`; };
+  $("main").innerHTML = `<h2>調整順序 <span style="display:flex;gap:8px"><button class="btn ghost" id="ordCancel">取消</button><button class="btn" id="ordSave">儲存順序</button></span></h2>
+    <div class="note" style="margin-bottom:8px">賣場「推薦」照這個順序排；同款的商品，排最前面的那一款會當賣場卡片的封面與價格。</div>
+    <div class="ordlist" id="ordList">${ordIds.map(row).join("")}</div>`;
+  $("ordList").onclick = e => { const b = e.target.closest("button"); if (!b) return; const i = Number(b.dataset.top ?? b.dataset.up ?? b.dataset.dn), [id] = ordIds.splice(i, 1);
+    ordIds.splice(b.dataset.top !== undefined ? 0 : b.dataset.up !== undefined ? i - 1 : i + 1, 0, id); const y = scrollY; drawOrder(); scrollTo(0, y); };
+  $("ordCancel").onclick = () => { ordIds = null; drawProducts(); };
+  $("ordSave").onclick = e => busy(e.target, async () => { await admin("admin_sortProducts", {ids: ordIds}); ordIds = null; await loadAll(); drawProducts(); toast("已儲存順序，賣場數分鐘內更新"); }).catch(err => toast(err.message));
+}
 // 搭配推薦的選擇：商品多時只列已選的＋搜尋結果（最多 40 個），不把 1000 個膠囊全畫出來
 function relChips(p, q, sel) {
   sel = sel || p.related || [];
@@ -1095,13 +1115,23 @@ function relChips(p, q, sel) {
   const list = !many ? others : others.filter(x => sel.includes(x.id)).concat(ql ? others.filter(x => !sel.includes(x.id) && (x.name + " " + x.id + " " + (x.brand || "")).toLowerCase().includes(ql)).slice(0, 40) : []);
   return list.map(x => `<button type="button" data-rel="${esc(x.id)}" aria-pressed="${sel.includes(x.id)}">${esc(x.name.replace(/\s*[｜|]\s*/g, " ") || x.name)}</button>`).join("") || `<span class="note">${many ? "輸入關鍵字搜尋商品" : "沒有其他商品"}</span>`;
 }
-function editProduct(id) {
+function editProduct(id, tpl) {
   const src = id ? data.products.find(p => p.id === id) : null;
-  const p = src ? JSON.parse(JSON.stringify(src)) : {name: "", category: "battery", price: "", listPrice: "", desc: "", images: [], tiers: [], stock: -1, active: true, hot: false, cvsOk: false,
-    sort: Math.min(0, ...data.products.map(x => x.sort)) - 1};
-  const relSel = (p.related || []).slice(); // 搭配推薦已選（搜尋重畫膠囊時保留）
+  // 12-19：新商品預設代售（老闆的貨；合售要到貨才改），避免「合售商品要填庫存」擋住存檔
+  const p = src ? JSON.parse(JSON.stringify(src)) : Object.assign({name: "", category: "battery", price: "", listPrice: "", desc: "", images: [], tiers: [], stock: -1, active: true, hot: false, cvsOk: false,
+    supplier: "赤貧軍團(老闆)", commission: 5, splitMode: "commission", costBy: "owner",
+    sort: Math.min(0, ...data.products.map(x => x.sort)) - 1}, tpl || {});
+  // 草稿（12-19 老闆：不小心按到別的地方表單就不見）：每次輸入都存本機，下次打開同一個商品自動還原
+  const DK = "cp-pdraft-" + (id || "new");
+  const saveDraft = () => { try { localStorage.setItem(DK, JSON.stringify({at: Date.now(), p, rel: relSel})); } catch (e) {} };
+  const clearDraft = () => { try { localStorage.removeItem(DK); } catch (e) {} };
+  let restored = false;
+  if (!tpl) try { const d = JSON.parse(localStorage.getItem(DK) || "null");
+    if (d && Date.now() - d.at < 3 * 86400000 && (d.p.name || (d.p.images || []).length) && (!src || d.at > (Date.parse(src.updatedAt) || 0))) { Object.assign(p, d.p); restored = d.rel || null; } } catch (e) {}
+  const relSel = (restored && Array.isArray(restored) ? restored : p.related || []).slice(); // 搭配推薦已選（搜尋重畫膠囊時保留）
   const draw = () => {
     $("mPanel").innerHTML = `<h3>${id ? "編輯商品" : "新增商品"}<button class="x" data-x>×</button></h3>
+      ${restored ? '<div class="draftnote">已還原上次未儲存的內容<button type="button" data-dclear>捨棄，重新開始</button></div>' : ""}
       <div class="f"><label>商品圖片（第一張為封面）</label><div class="thumbs">
         ${p.images.map((s, i) => `<div class="thumb"><img src="${esc(imgUrl(s, 200))}" alt=""><button data-rm="${i}" aria-label="移除">×</button>${i === 0 ? '<span class="first">封面</span>' : `<button class="setfirst" data-first="${i}">設為封面</button>`}</div>`).join("")}
         <button class="addimg" data-addimg>＋ 圖片</button></div></div>
@@ -1140,10 +1170,12 @@ function editProduct(id) {
       <label class="check"><input type="checkbox" id="ppoo" ${p.preorderOpen ? "checked" : ""}>開放預購下單（缺貨中或售完仍可下單，到貨後出貨）</label>
       <div class="f" id="ppoeF" ${p.preorderOpen ? "" : "hidden"}><label for="ppoe">預計到貨（選填）</label><input id="ppoe" maxlength="20" value="${esc(p.preorderEta || "")}" placeholder="例：12 月中"></div>
       <label class="check"><input type="checkbox" id="ph" ${p.hot ? "checked" : ""}>標示熱銷</label>
-      <h4 class="ph4">同款多色</h4>
-      <div class="f2"><div class="f"><label for="pgr">同款群組</label><input id="pgr" list="pgrL" value="${esc(p.group || "")}" placeholder="例：Supra 迷你漂移車"><datalist id="pgrL">${[...new Set(data.products.map(q => q.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>
-        <div class="f"><label for="pgl">款式名稱</label><input id="pgl" value="${esc(p.groupLabel || "")}" placeholder="例：飆速黃"></div></div>
-      <span class="note" style="display:block;margin:2px 0 8px">群組相同的商品在賣場合成一張卡，商品頁切換款式</span>
+      <h4 class="ph4">同款不同款式（顏色、版本）</h4>
+      <span class="note" style="display:block;margin:-2px 0 6px">同一台車有不同顏色或版本時：每一款各存一個商品，「同款名稱」填一樣，賣場會合成一張卡，客人在商品頁點選款式。</span>
+      <div class="f2"><div class="f"><label for="pgr">同款名稱</label><input id="pgr" list="pgrL" value="${esc(p.group || "")}" placeholder="例：雷拉洛 964"><datalist id="pgrL">${[...new Set(data.products.map(q => q.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>
+        <div class="f"><label for="pgl">這一款叫</label><input id="pgl" value="${esc(p.groupLabel || "")}" placeholder="例：RTR 到手玩、紅色"></div></div>
+      ${(sb => sb.length ? `<div class="sibs"><small>同款已有：</small>${sb.map(x => `<span>${esc(x.groupLabel || x.name)}・${money(x.price)}</span>`).join("")}<small>賣場卡片封面＝商品列表排最前面的那一款（「調整順序」可改）</small></div>` : "")(p.group ? data.products.filter(x => x.group === p.group && x.id !== id) : [])}
+      <button type="button" class="btn ghost" data-sibnew style="align-self:flex-start;margin:2px 0 8px">＋ 儲存並新增同款另一款</button>
       <h4 class="ph4">限時特價</h4>
       <div class="f"><label for="psp">特價</label><input id="psp" type="number" inputmode="numeric" min="0" value="${p.salePrice || ""}" placeholder="不設"></div>
       <div class="f2"><div class="f"><label for="pss">開始</label><input id="pss" type="datetime-local" value="${esc(String(p.saleStart || "").replace(" ", "T"))}"></div>
@@ -1169,14 +1201,27 @@ function editProduct(id) {
     p.related = relSel.slice();
     p.tiers = [...document.querySelectorAll("[data-tq]")].map((el, i) => ({qty: Number(el.value) || 0, price: Number(document.querySelector(`[data-tp="${i}"]`).value) || 0}));
   };
-  draw(); openModal();
+  const validate = () => {
+    if (!p.name) return "請填寫商品名稱";
+    if (!(p.price > 0)) return "請填寫售價";
+    if (p.supplier && !(p.commission > 0 && p.commission < 100)) return "有貨主的商品請填寫我方分潤 %（1–99）";
+    if (!p.supplier && !p.storeOnly && p.stock < 0) return "合售商品請依實際到貨數量填寫庫存；貨還沒到請選「代售商品」";
+    if (p.tiers.find(t => !(t.qty >= 2) || !(t.price > 0) || t.price >= p.price)) return "多件優惠：件數需 2 以上，每件價格需低於售價";
+    if (p.salePrice && p.salePrice >= p.price) return "特價需低於售價";
+    if (p.saleStart && p.saleEnd && p.saleEnd <= p.saleStart) return "特價結束時間需晚於開始時間";
+    return "";
+  };
+  const doSave = async btn => { read(); saveDraft(); const err = validate(); if (err) { $("perr").textContent = err; return false; }
+    try { await busy(btn, async () => { await admin("admin_saveProduct", {product: {...p, id}}); clearDraft(); await loadAll(); }); return true; }
+    catch (err) { if ($("perr")) $("perr").textContent = err.message; return false; } };
+  draw(); openModal(); $("modal").dataset.sticky = "1"; // 商品編輯不因點到外面就關掉（12-19 老闆）
   $("mPanel").addEventListener("click", e => {
     const rb = e.target.closest("[data-rel]"); if (rb) { const on = rb.getAttribute("aria-pressed") !== "true", i = relSel.indexOf(rb.dataset.rel); rb.setAttribute("aria-pressed", on); if (on && i < 0) relSel.push(rb.dataset.rel); if (!on && i >= 0) relSel.splice(i, 1); return; }
     if (e.target.closest("[data-sharelink]")) { const u = new URL("p/" + id + ".html", location.href).href; navigator.clipboard.writeText(u).then(() => toast("已複製分享連結"), () => prompt("分享連結", u)); }
   });
   $("mPanel").addEventListener("input", e => { if (e.target.id === "prq") { clearTimeout(editProduct.t); const v = e.target.value; editProduct.t = setTimeout(() => { if ($("prel")) $("prel").innerHTML = relChips(p, v, relSel); }, 150); } });
   // 寄送方式（2026-11-30 使用者：自己決定小件走 7-11、大件走黑貓，不量尺寸）
-  $("pship").addEventListener("click", e => { const b = e.target.closest("[data-sz]"); if (!b) return;
+  $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-sz]"); if (!b) return;
     $("pship").querySelectorAll("[data-sz]").forEach(x => x.setAttribute("aria-pressed", x === b)); splitShow(); });
   // 拆帳試算：以售價、每件成本、預估金流 2.75%＋物流（交貨便每件 / 可裝數）算一件的我方與貨主各得多少
   const splitShow = () => {
@@ -1202,6 +1247,8 @@ function editProduct(id) {
       if (!$("pcm").value) $("pcm").value = 5; $("pcb").value = "owner"; $("pcoL").textContent = "每件成本"; }
     splitShow(); });
   $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-sm]"); if (!b) return; $("psm").querySelectorAll("[data-sm]").forEach(x => x.setAttribute("aria-pressed", x === b)); splitShow(); });
+  $("mPanel").addEventListener("input", () => { clearTimeout(editProduct.dt); editProduct.dt = setTimeout(() => { if ($("pn")) { read(); saveDraft(); } }, 400); });
+  $("mPanel").addEventListener("click", e => { if (e.target.closest("[data-sz],[data-acct],[data-sm],[data-rel]")) setTimeout(() => { if ($("pn")) { read(); saveDraft(); } }); });
   $("mPanel").oninput = e => { if (e.target.matches("[data-tp],[data-tq],#pp")) { read(); [...document.querySelectorAll(".tierrow span")].forEach((s, i) => s.textContent = zhe(p.tiers[i].price, p.price)); } };
   $("mPanel").onclick = async e => {
     if (e.target.closest("[data-x]")) return closeModal();
@@ -1211,19 +1258,23 @@ function editProduct(id) {
     const sf = e.target.closest("[data-first]"); if (sf) { read(); p.images.unshift(p.images.splice(Number(sf.dataset.first), 1)[0]); draw(); return; }
     const add = e.target.closest("[data-addimg]");
     if (add) { read(); const files = await pickFiles("image/*", true); if (!files.length) return;
-      await busy(add, async () => { for (const f of files) { add.textContent = "上傳中"; p.images.push(await uploadImage(f)); } }).catch(err => toast(err.message)); draw(); return; }
+      // 12-19 老闆：上傳失敗、上傳時打的字不見 → 每張最多試 3 次、失敗不中斷其他張；上傳完重新讀一次表單再重畫
+      let ok = 0, fail = 0;
+      await busy(add, async () => { for (let k = 0; k < files.length; k++) { add.textContent = `上傳中 ${k + 1}/${files.length}`;
+        let url = null; for (let t = 0; t < 3 && !url; t++) { try { url = await uploadImage(files[k]); } catch (err) { if (t < 2) await new Promise(r => setTimeout(r, 2000)); } }
+        if (url) { p.images.push(url); ok++; saveDraft(); } else fail++; } }).catch(() => {});
+      if (!$("pn")) return saveDraft();
+      read(); saveDraft(); draw(); if (fail) toast(`${ok} 張上傳成功，${fail} 張失敗，請再按「＋ 圖片」補傳`); return; }
+    if (e.target.closest("[data-dclear]")) { clearDraft(); closeModal(); return editProduct(id); }
     const save = e.target.closest("[data-save]");
-    if (save) { read();
-      if (!p.name) return $("perr").textContent = "請填寫商品名稱";
-      if (!(p.price > 0)) return $("perr").textContent = "請填寫售價";
-      if (p.supplier && !(p.commission > 0 && p.commission < 100)) return $("perr").textContent = "有貨主的商品請填寫我方分潤 %（1–99）";
-      if (!p.supplier && !p.storeOnly && p.stock < 0) return $("perr").textContent = "合售商品請依實際到貨數量填寫庫存；貨還沒到請先設為代售";
-      const bad = p.tiers.find(t => !(t.qty >= 2) || !(t.price > 0) || t.price >= p.price);
-      if (bad) return $("perr").textContent = "多件優惠：件數需 2 以上，每件價格需低於售價";
-      if (p.salePrice && p.salePrice >= p.price) { $("perr").textContent = "特價需低於售價"; return; }
-      if (p.saleStart && p.saleEnd && p.saleEnd <= p.saleStart) { $("perr").textContent = "特價結束時間需晚於開始時間"; return; }
-      busy(save, async () => { await admin("admin_saveProduct", {product: {...p, id}}); await loadAll(); closeModal(); drawProducts(); toast("已儲存"); })
-        .catch(err => $("perr").textContent = err.message); }
+    if (save) { if (await doSave(save)) { closeModal(); drawProducts(); toast("已儲存"); } return; }
+    const sib = e.target.closest("[data-sibnew]");
+    if (sib) { read();
+      if (!p.group) { $("pgr").value = p.name; }
+      if (!$("pgl").value.trim()) { $("perr").textContent = "請先填「這一款叫」（例：RTR 到手玩、紅色），再新增另一款"; $("pgl").focus(); return; }
+      if (await doSave(sib)) { const tpl = JSON.parse(JSON.stringify(p)); delete tpl.id; tpl.images = []; tpl.groupLabel = ""; tpl.barcode = ""; tpl.stock = tpl.supplier ? -1 : 0; tpl.sort = (Number(p.sort) || 0) + 0.5;
+        closeModal(); drawProducts(); editProduct(null, tpl); toast("已儲存，請填寫另一款的款式名稱、價格與圖片"); }
+      return; }
     const del = e.target.closest("[data-del]");
     if (del) { if (del.dataset.confirm !== "1") { del.dataset.confirm = "1"; del.textContent = "確認刪除"; return; }
       busy(del, async () => { await admin("admin_deleteProduct", {id}); await loadAll(); closeModal(); drawProducts(); toast("已刪除"); }).catch(err => toast(err.message)); }
@@ -2746,8 +2797,9 @@ async function drawPosDay() {
 }
 
 function openModal() { $("modal").classList.add("open"); lockBody(true); $("mPanel").scrollTop = 0; }
-function closeModal() { camStop(); $("modal").classList.remove("open"); lockBody(false); $("mPanel").onclick = $("mPanel").oninput = null; }
-$("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+function closeModal() { camStop(); $("modal").classList.remove("open"); delete $("modal").dataset.sticky; lockBody(false);
+  const o = $("mPanel"), n = o.cloneNode(false); o.replaceWith(n); } // 換成乾淨的 mPanel：前一個視窗加的監聽全部清掉（12-19：累積的監聽讓商品編輯錯亂）
+$("modal").addEventListener("click", e => { if (e.target.id === "modal" && !$("modal").dataset.sticky) closeModal(); });
 
 // 送簽好章的表單到綠界列印頁；target 省略＝本分頁（LINE 通知點進來不必再按一次，也不會被擋彈出視窗）
 function postForm(f, target) {
