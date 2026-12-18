@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-gr5GxOudwkVPaeyl7/ESucz/shtlE3iZvntB/RvLAzU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-uStI1tpzqDnLoKbE+SgN7aIev2YN7TvfDZjzARvNikA='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612182003">
+<meta name="build" content="202612182010">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -267,8 +267,8 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 .ohd{display:flex;align-items:center;gap:10px;margin:0 0 12px}.ohd>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.ohd b{font-size:20px}
 .ohd .ono{flex-basis:100%;background:none;border:0;padding:0;color:var(--dim);font-size:13px;font-weight:700;text-align:left;cursor:pointer}.ohd em{font-style:normal;font-size:20px;font-weight:900;color:var(--red)}
 .sendqr{display:flex;align-items:center;gap:14px;width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;color:#111;text-align:left;cursor:pointer;font:inherit}
-.sendqr .sqimg{flex:none;line-height:0}.sendqr .sqt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.sendqr .sqt b{font-size:17px}.sendqr .sqt i{font-style:normal;font-size:13px;color:var(--red)}
-.sqfull{position:fixed;inset:0;z-index:400;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px}.sqfull>div{display:flex;flex-direction:column;align-items:center;gap:10px;color:#111}.sqfull b{font-size:22px}.sqfull small{font-size:14px;color:#666}.sqfull .sqno{font-size:26px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.sendqr .sqimg{flex:none;line-height:0}.sendqr .sqt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.sendqr .sqt b{font-size:17px}.sendqr .sqt i{font-style:normal;font-size:13px;color:var(--red)}.sendqr .sqt .sqib{font-style:normal;font-size:12px;color:#666}
+.sqfull{position:fixed;inset:0;z-index:400;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px}.sqfull>div{display:flex;flex-direction:column;align-items:center;gap:10px;color:#111}.sqfull b{font-size:22px}.sqfull small{font-size:14px;color:#666;text-align:center;line-height:1.6}.sqfull .sqno{font-size:26px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 .trk2{display:flex;align-items:center;gap:10px;padding:4px 0}.trk2 b{flex:1;font-size:22px;letter-spacing:.06em;font-variant-numeric:tabular-nums}.trk2 .btn{height:36px}
 .shipfold{margin-top:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}.shipbody{padding:10px 12px 12px}.shipbody .btns{padding:0!important}
 .bookseg{margin:0 0 12px}.rgrid b.bad{color:var(--bad)}.rgrid i{display:block;font-style:normal;font-size:11px;color:var(--faint);font-weight:700;margin-top:2px}
@@ -441,7 +441,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612182003"></script>
+<script src="shop-core.js?v=202612182010"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -790,9 +790,9 @@ function trackBlock(o) {
   const auto = list.filter(x => x.auto);
   if (auto.length) return `<div class="ship"><div class="hd"><span>賣貨便寄件代碼</span></div><div class="shipbody">
     ${auto.map(x => `<div class="trk2"><b>${esc(x.no)}</b><button class="btn ghost" data-copy="${esc(x.no)}">複製</button></div>
-      ${x.qr && !/已寄件|送達|取件|退|異常/.test(x.st || "") ? `<button class="sendqr" data-sendqr="${esc(x.qr)}" data-sendno="${esc(x.no)}" aria-label="放大寄件 QR"><span class="sqimg">${qrSvg(x.qr, 150, "L")}</span><span class="sqt"><b>寄件 QR</b><i>點一下放大</i></span></button>` : ""}
+      ${x.qr && !/已寄件|送達|取件|退|異常/.test(x.st || "") ? `<button class="sendqr" data-sendqr="${esc(x.qr)}" data-sendno="${esc(x.no)}" aria-label="放大寄件 QR"><span class="sqimg">${qrSvg(x.qr, 150, "L")}</span><span class="sqt"><b>寄件 QR</b><i>櫃台店員掃描用・點一下放大</i><em class="sqib">ibon 請選「代碼輸入」</em></span></button>` : ""}
       <div class="btns" style="margin-top:8px"><button class="btn ink" data-label>列印寄件單</button><button class="btn ghost" data-print>列印出貨單</button></div>
-    <span class="note" style="display:block;margin-top:4px">${esc(x.st || "待寄件")}${x.due && !/已寄件|送達|取件|退|異常/.test(x.st || "") ? `・請於 ${esc(x.due)} 前至 7-11 ibon 列印寄出` : ""}</span>`).join("")}</div></div>`;
+    <span class="note" style="display:block;margin-top:4px">${esc(x.st || "待寄件")}${x.due && !/已寄件|送達|取件|退|異常/.test(x.st || "") ? `・請於 ${esc(x.due)} 前至 7-11 寄出（櫃台掃 QR，或 ibon 代碼輸入）` : ""}</span>`).join("")}</div></div>`;
   return `<div class="ship"><div class="hd"><span>${cvs ? "賣貨便寄件代碼" : "黑貓託運單號"}</span></div>
     <div class="trk"><input id="trkIn" value="${esc(list.map(x => x.no).join(" "))}" placeholder="${cvs ? "賣貨便寄件代碼" : "託運單號"}（多件以空白分隔）" autocomplete="off">
       <button class="btn ink" data-trk>${list.length ? "更新" : "儲存並通知"}</button></div>
@@ -843,7 +843,7 @@ function barcode128(text, h = 46) {
 function showSendQr(t, code) {
   const d = document.createElement("div"); d.className = "sqfull";
   const avail = Math.min(innerWidth - 32, innerHeight - 200, 520);
-  d.innerHTML = `<div><span class="sqc"></span><b>7-11 寄件 QR</b>${code ? `<strong class="sqno">${esc(code)}</strong>` : ""}<small>螢幕亮度調到最亮・點任何地方關閉</small></div>`;
+  d.innerHTML = `<div><span class="sqc"></span><b>7-11 櫃台寄件 QR</b>${code ? `<strong class="sqno">${esc(code)}</strong>` : ""}<small>請櫃台店員掃描・ibon 無法掃描，請選「代碼輸入」<br>螢幕亮度調到最亮・點任何地方關閉</small></div>`;
   d.querySelector(".sqc").appendChild(qrCanvas(t, avail));
   let lock = null;
   try { navigator.wakeLock && navigator.wakeLock.request("screen").then(l => lock = l).catch(() => {}); } catch (e) {}
