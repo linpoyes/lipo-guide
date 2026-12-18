@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-rrKuTJuiCtVtgrDYIY7i+oVantLckt/ec3+gagbljFE='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-vNFSvXOrDjNEFtqxopUIDubXdQ0NYCYkVJ0CX9ox/Tk='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190140">
+<meta name="build" content="202612190158">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -77,6 +77,12 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .ordlist{display:flex;flex-direction:column;gap:6px}.ordrow{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.ordrow>b{width:26px;text-align:center;color:var(--dim);font-size:13px}
 .ordrow img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--wash);flex:none}.ordrow span{flex:1;min-width:0;font-size:14px;line-height:1.35}.ordrow small{display:block;color:var(--dim);font-size:12px}
 .ordrow button{flex:none;min-width:44px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-size:14px}.ordrow button:disabled{opacity:.3}
+/* 商品編輯分區（12-19 老闆：UI／UX 要好懂） */
+.psec{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;margin:0 0 12px;background:var(--card)}
+.psec>h4{margin:0;font-size:16px}.psec .f{margin:0}.req{color:var(--red);font-style:normal;margin-left:2px}.psec label.sub{font-weight:800;font-size:14px;margin-top:4px}
+.padv>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px}.padv>summary::-webkit-details-marker{display:none}.padv>summary b{font-size:16px}.padv>summary b::after{content:" ▾";color:var(--dim)}.padv[open]>summary b::after{content:" ▴"}.padv>summary small{font-size:12px;color:var(--dim)}
+.pfoot{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:4px -2px 0;padding:8px 2px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.pfoot .err:empty{display:none}.pfoot .btns{margin:0}
+.upprog{display:flex;flex-direction:column;gap:4px;margin-top:6px}.upbar{height:10px;border-radius:999px;background:var(--wash);overflow:hidden}.upbar i{display:block;height:100%;width:0;background:var(--red);border-radius:999px;transition:width .25s}.upprog span{font-size:14px;font-weight:700;color:var(--text)}
 .draftnote{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#FFF4E5;color:#8A4B00;font-size:14px;font-weight:700}.draftnote button{border:0;background:none;color:var(--red);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 .sibs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}.sibs span{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--wash)}.sibs small{flex-basis:100%;font-size:12px;color:var(--dim)}.sibs small:first-child{flex-basis:auto}
 .npbadge{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;border-radius:6px;padding:0 7px;background:var(--red,#C9362C);color:#fff;white-space:nowrap;vertical-align:middle}
@@ -444,7 +450,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190140"></script>
+<script src="shop-core.js?v=202612190158"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1129,30 +1135,26 @@ function editProduct(id, tpl) {
   if (!tpl) try { const d = JSON.parse(localStorage.getItem(DK) || "null");
     if (d && Date.now() - d.at < 3 * 86400000 && (d.p.name || (d.p.images || []).length) && (!src || d.at > (Date.parse(src.updatedAt) || 0))) { Object.assign(p, d.p); restored = d.rel || null; } } catch (e) {}
   const relSel = (restored && Array.isArray(restored) ? restored : p.related || []).slice(); // 搭配推薦已選（搜尋重畫膠囊時保留）
+  let advOpen = false, uploading = false; // 進階設定是否展開（重畫時保留）；上傳中不可存檔
   const draw = () => {
     $("mPanel").innerHTML = `<h3>${id ? "編輯商品" : "新增商品"}<button class="x" data-x>×</button></h3>
       ${restored ? '<div class="draftnote">已還原上次未儲存的內容<button type="button" data-dclear>捨棄，重新開始</button></div>' : ""}
-      <div class="f"><label>商品圖片（第一張為封面）</label><div class="thumbs">
+      <section class="psec"><h4>① 圖片</h4>
+      <div class="f"><label>商品圖片（第一張是封面，可一次選多張）</label><div class="thumbs">
         ${p.images.map((s, i) => `<div class="thumb"><img src="${esc(imgUrl(s, 200))}" alt=""><button data-rm="${i}" aria-label="移除">×</button>${i === 0 ? '<span class="first">封面</span>' : `<button class="setfirst" data-first="${i}">設為封面</button>`}</div>`).join("")}
-        <button class="addimg" data-addimg>＋ 圖片</button></div></div>
-      <div class="f"><label for="pn">商品名稱</label><input id="pn" value="${esc(p.name)}"></div>
-      <div class="f"><label for="pb">品牌（選填）</label><input id="pb" list="brandList" value="${esc(p.brand || "")}" placeholder="例：MJX、Gens Ace">
-        <datalist id="brandList">${[...new Set(data.products.map(x => x.brand).filter(Boolean))].map(b => `<option value="${esc(b)}">`).join("")}</datalist>
-        <span class="note">賣場「品牌」區依此分組；已用過的品牌可直接選，名稱要一致才會歸在同一個品牌</span></div>
-      <div class="f"><label for="psc">比例（選填）</label><input id="psc" inputmode="text" maxlength="8" value="${esc(p.scaleAuto ? "" : p.scale || "")}" placeholder="${p.scaleAuto && p.scale ? "自動：" + esc(p.scale) : "例：1:64"}"><span class="note">空白＝依品名自動帶出；賣場「篩選」用</span></div>
-      <div class="f2"><div class="f"><label for="pc">分類</label><select id="pc">${CATEGORIES.map(([k, n]) => `<option value="${k}" ${p.category === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>
-        <div class="f"><label for="ps">庫存</label><input id="ps" type="number" inputmode="numeric" placeholder="不限" value="${p.stock < 0 ? "" : p.stock}"><span class="note">合售商品依到貨數量填；代售空白＝不限量；0＝售完</span></div></div>
-      <div class="f2"><div class="f"><label for="pbc">條碼（選填）</label><input id="pbc" inputmode="text" autocomplete="off" maxlength="32" value="${esc(p.barcode || "")}" placeholder="刷條碼或輸入"></div>
-        <label class="check" style="align-self:end"><input type="checkbox" id="pso" ${p.storeOnly ? "checked" : ""}>門市限定（不上網路賣場）</label></div>
-      <div class="f2"><div class="f"><label for="pp">售價</label><input id="pp" type="number" inputmode="numeric" value="${p.price}"></div>
-        <div class="f"><label for="pl">原價（選填）</label><input id="pl" type="number" inputmode="numeric" value="${p.listPrice || ""}"><span class="note">高於售價時顯示刪除線</span></div></div>
-      <div class="f"><label>多件優惠</label><div id="tiers">${p.tiers.map((t, i) => `<div class="tierrow">
-          <input type="number" inputmode="numeric" data-tq="${i}" value="${t.qty}" placeholder="件數" aria-label="件數">
-          <input type="number" inputmode="numeric" data-tp="${i}" value="${t.price}" placeholder="每件價格" aria-label="每件價格">
-          <span>${zhe(t.price, Number(p.price)) || ""}</span><button data-trm="${i}" aria-label="刪除">×</button></div>`).join("")}</div>
-        <button class="btn ghost" data-tadd style="align-self:flex-start">＋ 新增級距</button><span class="note">例：2 件以上每件 $900、3 件以上每件 $850</span></div>
-      <div class="f"><label for="pd">商品介紹</label><textarea id="pd">${esc(p.desc)}</textarea></div>
-      <h4 class="ph4">帳別與成本</h4>
+        <button class="addimg" data-addimg>＋ 圖片</button></div><div class="upprog" id="upProg" hidden><div class="upbar"><i></i></div><span></span></div></div></section>
+      <section class="psec"><h4>② 基本資料</h4>
+      <div class="f"><label for="pn">商品名稱<i class="req">*</i></label><input id="pn" placeholder="例：雷拉洛 XDX 1/10 甩尾車 964 造型" value="${esc(p.name)}"></div>
+
+      <div class="f2"><div class="f"><label for="pp">售價<i class="req">*</i></label><input id="pp" type="number" inputmode="numeric" value="${p.price}"></div>
+        <div class="f"><label for="pc">分類</label><select id="pc">${CATEGORIES.map(([k, n]) => `<option value="${k}" ${p.category === k ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
+      <div class="f"><label for="pd">商品介紹</label><textarea id="pd">${esc(p.desc)}</textarea></div></section>
+      <section class="psec"><h4>③ 庫存與寄送</h4>
+      <div class="f"><label for="ps">庫存</label><input id="ps" type="number" inputmode="numeric" placeholder="不限" value="${p.stock < 0 ? "" : p.stock}"><span class="note">合售商品依到貨數量填；代售空白＝不限量；0＝售完</span></div>
+      <div class="f"><label>尺寸（決定 7-11 一個包裹裝幾件）</label>
+      <div class="seg" id="pship">${SIZES.map(([k, n, per]) => `<button type="button" data-sz="${k}" aria-pressed="${sizeOf(p) === k}">${n}<small>${per ? `7-11 一包 ${per} 件` : "限黑貓"}</small></button>`).join("")}</div></div></section>
+      <section class="psec"><h4>④ 帳別與成本</h4>
+      
       <div class="f"><div class="seg" id="pacct"><button type="button" data-acct="partner" aria-pressed="${!p.supplier}">合售商品<small>計入合售帳</small></button>
         <button type="button" data-acct="consign" aria-pressed="${!!p.supplier}">代售商品<small>計入代售帳</small></button></div></div>
       <div class="f2"><div class="f"><label for="pco" id="pcoL">${p.supplier ? "每件成本" : "每件進貨成本"}</label><input id="pco" type="number" inputmode="decimal" min="0" value="${p.cost || ""}" placeholder="未填＝0"></div>
@@ -1164,31 +1166,44 @@ function editProduct(id, tpl) {
           <button type="button" data-sm="commission" aria-pressed="${p.splitMode === "commission"}">銷售抽成<small>（售價 − 成本）的固定 %</small></button></div></div>
         <div class="f2"><div class="f"><label for="pcm" id="pcmL">${p.splitMode === "commission" ? "我方抽成 %" : "我方成數 %"}</label><input id="pcm" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${p.supplier ? p.commission : ""}" placeholder="${p.splitMode === "commission" ? "例：5" : "例：50"}"></div>
           <div class="f" id="pcbF" ${p.splitMode === "commission" ? "hidden" : ""}><label for="pcb">成本出資</label><select id="pcb"><option value="us" ${p.costBy !== "owner" ? "selected" : ""}>我方出資</option><option value="owner" ${p.costBy === "owner" ? "selected" : ""}>貨主出資</option></select></div></div>
-        <div class="splitprev" id="splitPrev"></div></div>
+        <div class="splitprev" id="splitPrev"></div></div></section>
+      <section class="psec"><h4>⑤ 上架狀態</h4>
       <label class="check"><input type="checkbox" id="pa" ${p.active ? "checked" : ""}>上架</label>
       <label class="check"><input type="checkbox" id="ppo" ${p.preorder ? "checked" : ""}>缺貨中・敬請期待（顯示但不能下單，可登記到貨通知）</label>
       <label class="check"><input type="checkbox" id="ppoo" ${p.preorderOpen ? "checked" : ""}>開放預購下單（缺貨中或售完仍可下單，到貨後出貨）</label>
       <div class="f" id="ppoeF" ${p.preorderOpen ? "" : "hidden"}><label for="ppoe">預計到貨（選填）</label><input id="ppoe" maxlength="20" value="${esc(p.preorderEta || "")}" placeholder="例：12 月中"></div>
-      <label class="check"><input type="checkbox" id="ph" ${p.hot ? "checked" : ""}>標示熱銷</label>
-      <h4 class="ph4">同款不同款式（顏色、版本）</h4>
+      <label class="check"><input type="checkbox" id="ph" ${p.hot ? "checked" : ""}>標示熱銷</label></section>
+      <section class="psec"><h4>⑥ 同款不同款式（顏色、版本）</h4>
+      
       <span class="note" style="display:block;margin:-2px 0 6px">同一台車有不同顏色或版本時：每一款各存一個商品，「同款名稱」填一樣，賣場會合成一張卡，客人在商品頁點選款式。</span>
       <div class="f2"><div class="f"><label for="pgr">同款名稱</label><input id="pgr" list="pgrL" value="${esc(p.group || "")}" placeholder="例：雷拉洛 964"><datalist id="pgrL">${[...new Set(data.products.map(q => q.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>
         <div class="f"><label for="pgl">這一款叫</label><input id="pgl" value="${esc(p.groupLabel || "")}" placeholder="例：RTR 到手玩、紅色"></div></div>
       ${(sb => sb.length ? `<div class="sibs"><small>同款已有：</small>${sb.map(x => `<span>${esc(x.groupLabel || x.name)}・${money(x.price)}</span>`).join("")}<small>賣場卡片封面＝商品列表排最前面的那一款（「調整順序」可改）</small></div>` : "")(p.group ? data.products.filter(x => x.group === p.group && x.id !== id) : [])}
-      <button type="button" class="btn ghost" data-sibnew style="align-self:flex-start;margin:2px 0 8px">＋ 儲存並新增同款另一款</button>
-      <h4 class="ph4">限時特價</h4>
+      <button type="button" class="btn ghost" data-sibnew style="align-self:flex-start;margin:2px 0 8px">＋ 儲存並新增同款另一款</button></section>
+      <details class="psec padv" id="padv" ${advOpen ? "open" : ""}><summary><b>⑦ 進階設定（選填）</b><small>${[p.brand && "品牌", p.listPrice && "原價", p.tiers.length && "多件優惠", p.salePrice && "限時特價", (p.related || []).length && "搭配推薦", p.barcode && "條碼"].filter(Boolean).join("、") || "品牌、原價、多件優惠、特價、搭配推薦、條碼"}</small></summary>
+      <div class="f"><label for="pb">品牌（選填）</label><input id="pb" list="brandList" value="${esc(p.brand || "")}" placeholder="例：MJX、Gens Ace">
+        <datalist id="brandList">${[...new Set(data.products.map(x => x.brand).filter(Boolean))].map(b => `<option value="${esc(b)}">`).join("")}</datalist>
+        <span class="note">賣場「品牌」區依此分組；已用過的品牌可直接選，名稱要一致才會歸在同一個品牌</span></div>
+      <div class="f"><label for="psc">比例（選填）</label><input id="psc" inputmode="text" maxlength="8" value="${esc(p.scaleAuto ? "" : p.scale || "")}" placeholder="${p.scaleAuto && p.scale ? "自動：" + esc(p.scale) : "例：1:64"}"><span class="note">空白＝依品名自動帶出；賣場「篩選」用</span></div>
+      <div class="f2"><div class="f"><label for="pl">原價（選填）</label><input id="pl" type="number" inputmode="numeric" value="${p.listPrice || ""}"><span class="note">高於售價時顯示刪除線</span></div></div>
+      <div class="f"><label>多件優惠</label><div id="tiers">${p.tiers.map((t, i) => `<div class="tierrow">
+          <input type="number" inputmode="numeric" data-tq="${i}" value="${t.qty}" placeholder="件數" aria-label="件數">
+          <input type="number" inputmode="numeric" data-tp="${i}" value="${t.price}" placeholder="每件價格" aria-label="每件價格">
+          <span>${zhe(t.price, Number(p.price)) || ""}</span><button data-trm="${i}" aria-label="刪除">×</button></div>`).join("")}</div>
+        <button class="btn ghost" data-tadd style="align-self:flex-start">＋ 新增級距</button><span class="note">例：2 件以上每件 $900、3 件以上每件 $850</span></div>
+      <div class="f2"><div class="f"><label for="pbc">條碼（選填）</label><input id="pbc" inputmode="text" autocomplete="off" maxlength="32" value="${esc(p.barcode || "")}" placeholder="刷條碼或輸入"></div>
+        <label class="check" style="align-self:end"><input type="checkbox" id="pso" ${p.storeOnly ? "checked" : ""}>門市限定（不上網路賣場）</label></div>
+      <label class="sub">限時特價</label>
       <div class="f"><label for="psp">特價</label><input id="psp" type="number" inputmode="numeric" min="0" value="${p.salePrice || ""}" placeholder="不設"></div>
       <div class="f2"><div class="f"><label for="pss">開始</label><input id="pss" type="datetime-local" value="${esc(String(p.saleStart || "").replace(" ", "T"))}"></div>
         <div class="f"><label for="pse">結束</label><input id="pse" type="datetime-local" value="${esc(String(p.saleEnd || "").replace(" ", "T"))}"></div></div>
       <span class="note" style="display:block;margin:2px 0 8px">空白＝立即開始／不設結束；有結束時間時商品頁顯示倒數</span>
-      <h4 class="ph4">搭配推薦</h4>
+      <label class="sub">搭配推薦</label>
       ${data.products.length > 40 ? '<input id="prq" type="search" placeholder="搜尋要搭配的商品" style="margin-bottom:6px">' : ""}
       <div class="chips" id="prel">${relChips(p, "", relSel)}</div>
-      <span class="note" style="display:block;margin:4px 0 8px">未指定時依「常被一起購買」自動推薦</span>
-      <h4 class="ph4">尺寸</h4>
-      <div class="seg" id="pship">${SIZES.map(([k, n, per]) => `<button type="button" data-sz="${k}" aria-pressed="${sizeOf(p) === k}">${n}<small>${per ? `7-11 一包 ${per} 件` : "限黑貓"}</small></button>`).join("")}</div>
-      <div class="err" id="perr"></div>
-      <div class="btns">${id ? '<button class="btn danger" data-del style="flex:none">刪除</button><button class="btn ghost" data-sharelink style="flex:none">分享連結</button>' : ""}<button class="btn" data-save>儲存</button></div>`;
+      <span class="note" style="display:block;margin:4px 0 8px">未指定時依「常被一起購買」自動推薦</span></details>
+      <div class="pfoot"><div class="err" id="perr"></div>
+      <div class="btns">${id ? '<button class="btn danger" data-del style="flex:none">刪除</button><button class="btn ghost" data-sharelink style="flex:none">分享連結</button>' : ""}<button class="btn" data-save>儲存</button></div></div>`;
   };
   const read = () => {
     p.name = $("pn").value.trim(); p.category = $("pc").value; p.price = Number($("pp").value) || 0; p.listPrice = Number($("pl").value) || 0;
@@ -1211,9 +1226,12 @@ function editProduct(id, tpl) {
     if (p.saleStart && p.saleEnd && p.saleEnd <= p.saleStart) return "特價結束時間需晚於開始時間";
     return "";
   };
-  const doSave = async btn => { read(); saveDraft(); const err = validate(); if (err) { $("perr").textContent = err; return false; }
+  const doSave = async btn => { read(); saveDraft();
+    if (uploading) { $("perr").textContent = "圖片還在上傳，請等上傳完成再儲存"; return false; }
+    const err = validate(); if (err) { $("perr").textContent = err; if (/多件優惠|特價/.test(err) && $("padv")) { $("padv").open = advOpen = true; } return false; }
     try { await busy(btn, async () => { await admin("admin_saveProduct", {product: {...p, id}}); clearDraft(); await loadAll(); }); return true; }
     catch (err) { if ($("perr")) $("perr").textContent = err.message; return false; } };
+  $("mPanel").addEventListener("toggle", e => { if (e.target.id === "padv") advOpen = e.target.open; }, true);
   draw(); openModal(); $("modal").dataset.sticky = "1"; // 商品編輯不因點到外面就關掉（12-19 老闆）
   $("mPanel").addEventListener("click", e => {
     const rb = e.target.closest("[data-rel]"); if (rb) { const on = rb.getAttribute("aria-pressed") !== "true", i = relSel.indexOf(rb.dataset.rel); rb.setAttribute("aria-pressed", on); if (on && i < 0) relSel.push(rb.dataset.rel); if (!on && i >= 0) relSel.splice(i, 1); return; }
@@ -1259,12 +1277,23 @@ function editProduct(id, tpl) {
     const add = e.target.closest("[data-addimg]");
     if (add) { read(); const files = await pickFiles("image/*", true); if (!files.length) return;
       // 12-19 老闆：上傳失敗、上傳時打的字不見 → 每張最多試 3 次、失敗不中斷其他張；上傳完重新讀一次表單再重畫
-      let ok = 0, fail = 0;
-      await busy(add, async () => { for (let k = 0; k < files.length; k++) { add.textContent = `上傳中 ${k + 1}/${files.length}`;
-        let url = null; for (let t = 0; t < 3 && !url; t++) { try { url = await uploadImage(files[k]); } catch (err) { if (t < 2) await new Promise(r => setTimeout(r, 2000)); } }
-        if (url) { p.images.push(url); ok++; saveDraft(); } else fail++; } }).catch(() => {});
+      // 上傳進度（12-19 老闆：要有 % 才知道進度）：整體％＝(已完成張數＋目前這張的進度)／總張數；這張的進度依階段（壓縮→送出→伺服器儲存）推估
+      let ok = 0, fail = 0, k = 0, part = 0, t0 = 0; uploading = true;
+      const pg = $("upProg"), bar = pg.querySelector("i"), lab = pg.querySelector("span"); pg.hidden = false;
+      const paint = () => { if (t0) part = .15 + .8 * (1 - Math.exp(-(Date.now() - t0) / 4000)); const pct = Math.min(99, Math.floor((k + part) / files.length * 100));
+        bar.style.width = pct + "%"; lab.textContent = `上傳中 ${Math.min(k + 1, files.length)} / ${files.length} 張・${pct}%${fail ? `（${fail} 張失敗）` : ""}`; };
+      const tick = setInterval(paint, 200); paint();
+      await busy(add, async () => { for (k = 0; k < files.length; k++) { add.textContent = "上傳中"; part = .03; t0 = 0;
+        let url = null; for (let t = 0; t < 3 && !url; t++) { try { url = await uploadImage(files[k], () => { t0 = Date.now(); part = .15; }); } catch (err) { if (t < 2) await new Promise(r => setTimeout(r, 2000)); } }
+        if (url) { p.images.push(url); ok++; saveDraft();
+          const th = document.createElement("div"); th.className = "thumb"; th.innerHTML = `<img src="${esc(imgUrl(url, 200))}" alt="">`; add.before(th); } else fail++;
+        part = 0; t0 = 0; } }).catch(() => {});
+      clearInterval(tick); uploading = false; bar.style.width = "100%"; lab.textContent = fail ? `完成：${ok} 張成功，${fail} 張失敗` : `完成：${ok} 張上傳成功`;
       if (!$("pn")) return saveDraft();
-      read(); saveDraft(); draw(); if (fail) toast(`${ok} 張上傳成功，${fail} 張失敗，請再按「＋ 圖片」補傳`); return; }
+      read(); saveDraft(); draw();
+      { const msg = fail ? `完成：${ok} 張成功，${fail} 張失敗，請再按「＋ 圖片」補傳` : `完成：${ok} 張上傳成功`, g = $("upProg");
+        if (g) { g.hidden = false; g.querySelector("i").style.width = "100%"; g.querySelector("span").textContent = msg; if (!fail) setTimeout(() => { if ($("upProg")) $("upProg").hidden = true; }, 5000); } }
+      return; }
     if (e.target.closest("[data-dclear]")) { clearDraft(); closeModal(); return editProduct(id); }
     const save = e.target.closest("[data-save]");
     if (save) { if (await doSave(save)) { closeModal(); drawProducts(); toast("已儲存"); } return; }
@@ -2300,7 +2329,7 @@ async function uploadFile(file, extra) {
   return r.src;
 }
 // 圖片先在瀏覽器縮到最長邊 1600、轉 JPEG，上傳快、賣場載入也快
-async function uploadImage(file) {
+async function uploadImage(file, onSend) {
   const img = await createImageBitmap(file);
   const k = Math.min(1, 1600 / Math.max(img.width, img.height));
   const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
@@ -2309,6 +2338,7 @@ async function uploadImage(file) {
   const ks = Math.min(1, 640 / Math.max(img.width, img.height)), cs = document.createElement("canvas"); cs.width = Math.round(img.width * ks); cs.height = Math.round(img.height * ks);
   cs.getContext("2d").drawImage(img, 0, 0, cs.width, cs.height);
   const prev = cs.toDataURL("image/jpeg", .82); // 列表用 640px 小圖（media/u/s/），也當上傳後的暫時預覽
+  if (onSend) onSend();
   const src = await uploadFile(new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", {type: "image/jpeg"}), {small: prev.split(",")[1]});
   LOCAL_PREV[src] = prev;
   return src;
