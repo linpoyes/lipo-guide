@@ -2462,6 +2462,8 @@ function myship_(req) {
     // 12-14：維運確認訊息（推給管理者 LINE，吃 1 則額度）
     // 12-18：維運代發 LINE 給單一會員（例如物流異常致歉）；吃 1 則額度
     if (act === "pushUser") { if (!/^U[0-9a-f]{32}$/.test(String(req.uid || ""))) return { ok: false, error: "uid" }; return { ok: pushTo_(String(req.uid), [{ type: "text", text: String(req.msg || "").slice(0, 2000) }]) }; }
+    // 12-18：取號失敗 3 次後 bot 不再重試；賣貨便重新登入後用這個把單放回待取號
+    if (act === "retryOrder") { const no = String(req.orderNo || ""); if (!/^CP\d{14,16}$/.test(no)) return { ok: false, error: "orderNo" }; p.deleteProperty("MSF_" + no); p.deleteProperty("MSW_" + no); return { ok: true }; }
     if (act === "lineQuota") return { ok: true, quota: lineQuota_(), admins: json_(p.getProperty("LINE_USERS"), []).length };
     if (act === "linePing") { linePush_("【赤貧軍團】" + String(req.msg || "").slice(0, 400)); return { ok: true }; }
     // 12-11：使用者在對話中回報到貨數量，由維運代為「點貨入庫」（同後台流程：加庫存、記異動、登記採購單到貨）
@@ -2874,7 +2876,8 @@ function myshipWatch_() {
   rows_("orders").forEach(o => {
     if (String(o.shipMethod) !== SHIP_CVS || String(o.payMethod) !== "COD" || String(o.status) !== "新訂單" || String(o.preHold) === "1" || json_(o.shipments, []).length) return;
     const age = now - (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0);
-    if (age < 1200000 || age > 10800000 || p.getProperty("MSW_" + o.orderNo)) return;
+    // 已因取號失敗 3 次發過手動卡片（MSF_≥3）就不再重發（12-18 同一張單收到兩張卡片）
+    if (age < 1200000 || age > 10800000 || p.getProperty("MSW_" + o.orderNo) || Number(p.getProperty("MSF_" + o.orderNo) || 0) >= 3) return;
     p.setProperty("MSW_" + o.orderNo, "1"); lineNotifyOrder_(String(o.orderNo), "新訂單・自動取號未完成，請手動建立寄件單"); n++;
   });
   return n;
