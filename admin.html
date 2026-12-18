@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-jZJ2uEdGNWulY3HBZKJ4XirudQB8PTNiU1AFZwJKjV8='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-PyXLyKnQlPmbMocZ2GTLvtiPWABpcv9p4NK5hDXHzIM='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612181516">
+<meta name="build" content="202612181945">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -441,7 +441,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612181516"></script>
+<script src="shop-core.js?v=202612181945"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1135,7 +1135,7 @@ function editProduct(id) {
       <div id="splitBox" ${p.supplier ? "" : "hidden"}>
         <div class="f"><label>拆帳方式</label><div class="seg" id="psm">
           <button type="button" data-sm="profit" aria-pressed="${p.splitMode !== "commission"}">淨利分成<small>扣成本與支出後依成數拆</small></button>
-          <button type="button" data-sm="commission" aria-pressed="${p.splitMode === "commission"}">銷售抽成<small>我方淨賺售價的固定 %</small></button></div></div>
+          <button type="button" data-sm="commission" aria-pressed="${p.splitMode === "commission"}">銷售抽成<small>（售價 − 成本）的固定 %</small></button></div></div>
         <div class="f2"><div class="f"><label for="pcm" id="pcmL">${p.splitMode === "commission" ? "我方抽成 %" : "我方成數 %"}</label><input id="pcm" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${p.supplier ? p.commission : ""}" placeholder="${p.splitMode === "commission" ? "例：5" : "例：50"}"></div>
           <div class="f" id="pcbF" ${p.splitMode === "commission" ? "hidden" : ""}><label for="pcb">成本出資</label><select id="pcb"><option value="us" ${p.costBy !== "owner" ? "selected" : ""}>我方出資</option><option value="owner" ${p.costBy === "owner" ? "selected" : ""}>貨主出資</option></select></div></div>
         <div class="splitprev" id="splitPrev"></div></div>
@@ -1190,7 +1190,7 @@ function editProduct(id) {
     const price = Number($("pp").value) || 0, cost = Number($("pco").value) || 0, rate = Number($("pcm").value) || 0;
     const fee = Math.round((Math.max(price * 0.0275, 5) * 1.05) + 1), logi = Math.round(38 / Math.max(1, (SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz) || [, , 1])[2] || 1));
     let us, owner, note;
-    if (mode === "commission") { us = Math.round(price * rate / 100); owner = price - us - fee - logi; note = `售價 ${money(price)} × ${rate}%`; }
+    if (mode === "commission") { us = Math.round((price - cost) * rate / 100); owner = price - us; note = `（售價 ${money(price)} − 成本 ${money(cost)}）× ${rate}%`; }
     else { const profit = price - cost - fee - logi; us = Math.round(profit * rate / 100); owner = profit - us + ($("pcb").value === "owner" ? cost : 0); note = `淨利 ${money(profit)}（售價 − 成本 ${money(cost)} − 金流約 ${money(fee)} − 物流約 ${money(logi)}）× ${rate}%`; }
     $("splitPrev").innerHTML = price ? `<div><span>每賣一件・我方</span><b>${money(us)}</b></div><div><span>應付貨主</span><b>${money(owner)}</b></div><small>${note}${mode === "profit" && $("pcb").value === "us" && cost ? "；成本由我方出資，已從淨利扣除" : ""}</small>` : "";
   };
@@ -1653,7 +1653,7 @@ function rptCompute() {
       lines.push({date: o.createdAt.slice(0, 10), orderNo: o.orderNo, status: o.status, paid: o.payStatus === "paid", name: i.name, qty: i.qty, unit: i.unit, pid: i.id || "",
         retailAmt: retail * i.qty, promo: Math.max(0, retail * i.qty - i.total) + disc,
         gross: i.total, disc, net, ship, sale: net + ship, pf, logi, other: 0, supplier: i.supplier || "", rate: i.supplier ? Number(i.commission) || 0 : 100,
-        cogs: Math.round((Number(i.cost) || 0) * i.qty), mode: i.splitMode === "commission" ? "commission" : "profit", costBy: i.costBy === "owner" ? "owner" : "us", ...dk});
+        cogs: Math.round((Number(i.cost) || (i.supplier && i.splitMode === "commission" ? Number(((data.products || []).find(q => q.id === i.id) || {}).cost) || 0 : 0)) * i.qty), mode: i.splitMode === "commission" ? "commission" : "profit", costBy: i.costBy === "owner" ? "owner" : "us", ...dk});
     }
   }
   // 賣貨便未取件：每月第 11 件起的運費由後端算好，當成系統登錄的其他支出（auto，不能刪）
@@ -1668,11 +1668,11 @@ function rptCompute() {
   }
   // 兩種拆帳（商品頁設定，下單時快照進訂單）：
   //   淨利分成：淨利＝成交 − 成本 − 金流 − 物流 − 其他支出；我方＝淨利 × 成數；貨主＝淨利 − 我方（成本由貨主出資時再加回成本）
-  //   銷售抽成：我方＝商品淨額 × 抽成 %（淨賺）；金流、物流、其他支出都由貨主那份負擔
+  //   銷售抽成（12-18 使用者改）：我方分潤＝（商品實收 − 成本）× %；應付貨主＝實收 − 分潤（運費、物流不列入代售結算）
   for (const l of lines) {
     l.cost = l.pf + l.logi + l.other;
     if (l.mode === "commission" && l.supplier) {
-      l.fee = Math.round(l.net * l.rate / 100); l.profit = l.sale - l.cogs - l.cost; l.payable = l.sale - l.cost - l.fee;
+      l.fee = Math.round((l.net - l.cogs) * l.rate / 100); l.profit = l.sale - l.cogs - l.cost; l.payable = l.net - l.fee;
     } else {
       l.profit = l.sale - l.cogs - l.cost; l.fee = Math.round(l.profit * l.rate / 100);
       l.payable = l.supplier ? l.profit - l.fee + (l.costBy === "owner" ? l.cogs : 0) : 0;
@@ -1736,7 +1736,7 @@ function printReport(r) {
           ["合計", T("qty"), m(T("retailAmt")), T("promo") ? "−" + money(T("promo")) : "—", m(T("net")), m(T("fee")), m(T("net") - T("fee"))])}</section>
         ${`<section><h2>活動折扣明細</h2>${(rows => rows.length ? tbl(["項目", "使用筆數", "折扣金額"], rows.map(x => `<tr><td>${esc(x[0])}</td><td>${x[1]} 筆</td><td>${x[2] < 0 ? "+" + money(-x[2]) : "−" + money(x[2])}</td></tr>`), ["合計", "", "−" + money(rows.reduce((a, x) => a + x[2], 0))]) : '<p class="memo">本期間沒有活動折扣</p>')(discRows(L))}</section>`}
         <section><h2>銷售明細</h2>${tbl(["日期", "訂單編號", "商品", "件數", "零售價", "活動折扣", "實收", "分潤"], L.map(l => `<tr><td>${esc(l.date.slice(5))}</td><td>${esc(l.orderNo)}</td><td>${esc(short(l.name))}</td><td>${l.qty}</td><td>${m(l.retailAmt)}</td><td>${l.promo ? "−" + money(l.promo) : "—"}</td><td>${m(l.net)}</td><td>${m(l.fee)}</td></tr>`))}</section>
-        <p class="memo">說明：實收金額＝零售價扣除活動折扣（特價、多件優惠、折扣碼、會員積分）後實際收取的商品金額；運費由顧客支付並抵付物流費，不列入結算。應付貨主＝實收金額 − 分潤。</p>
+        <p class="memo">說明：實收金額＝零售價扣除活動折扣（特價、多件優惠、折扣碼、會員積分）後實際收取的商品金額；運費由顧客支付並抵付物流費，不列入結算。分潤＝（實收金額 − 成本）× 分潤 %；應付貨主＝實收金額 − 分潤。</p>
         <div class="sign"><div>赤貧軍團（代營運）</div><div>貨主確認</div><div>結算日期</div></div>`;
     }).join('<div class="pb"></div>') || `<section><p class="emptybox">本期間沒有代售商品的${rpt.withUnpaid ? "" : "已收款"}訂單</p></section>`;
   } else {
@@ -1796,14 +1796,14 @@ async function drawReport() {
   const consignHtml = Object.values(cg).map(g => { const T = k => S(g.lines, k), rates = [...new Set(g.lines.map(l => l.rate + "%"))].join("／");
     return `<div class="card rcard"><h3 class="rh">${esc(g.name)}<span class="pill warn">代售</span><span class="pill on">抽成 ${rates}</span></h3>
       <div class="rgrid"><div><small>零售價合計</small><b>${money(T("retailAmt"))}</b></div><div><small>活動折扣</small><b>−${money(T("promo"))}</b><i>特價・多件優惠・折扣碼・積分</i></div><div><small>實收金額</small><b>${money(T("net"))}</b></div>
-        <div><small>分潤 ${rates}</small><b class="ok">${money(T("fee"))}</b></div><div><small>應付貨主</small><b>${money(T("net") - T("fee"))}</b><i>實收金額 − 分潤</i></div><div><small>件數</small><b>${T("qty")}</b></div></div>
+        <div><small>分潤 ${rates}</small><b class="ok">${money(T("fee"))}</b></div><div><small>應付貨主</small><b>${money(T("net") - T("fee"))}</b><i>實收 −（實收 − 成本）× %</i></div><div><small>件數</small><b>${T("qty")}</b></div></div>
       <div class="tscroll"><table class="otable rt"><tr><th>商品</th><th>件數</th><th>零售價合計</th><th>活動折扣</th><th>實收金額</th><th>分潤</th><th>應付貨主</th></tr>
         ${Object.values(g.prods).sort((a, b) => b.net - a.net).map(p => `<tr><td>${esc(p.name.replace(/\s*[｜|]\s*/g, " "))}</td><td>${p.qty}</td><td>${money(p.retailAmt)}</td><td>${p.promo ? "−" + money(p.promo) : "—"}</td><td>${money(p.net)}</td><td>${money(p.fee)}</td><td>${money(p.payable)}</td></tr>`).join("")}
         <tr class="tot"><td>合計</td><td>${T("qty")}</td><td>${money(T("retailAmt"))}</td><td>${T("promo") ? "−" + money(T("promo")) : "—"}</td><td>${money(T("net"))}</td><td>${money(T("fee"))}</td><td>${money(T("net") - T("fee"))}</td></tr></table></div>
       <span class="note">運費由客人支付、直接抵付物流費，不列入貨主結算</span></div>`; }).join("");
   const supRows = r.sup.filter(g => g.lines.some(l => l.mode !== "commission")).map(g => `<div class="card rcard">
       <h3 class="rh">${esc(g.name)}${g.lines.some(l => l.mode === "commission") ? '<span class="pill warn">代賣</span>' : ""}<span class="pill on">${[...new Set(g.lines.map(l => (l.mode === "commission" ? "抽成 " : "成數 ") + l.rate + "%"))].join("／")}</span></h3>
-      ${g.lines.some(l => l.mode === "commission") ? `<div class="note" style="margin:-2px 0 8px">幫${esc(g.name.replace(/^.*（(.+)）$/, "$1"))}代賣的商品：我方抽成 ${[...new Set(g.lines.filter(l => l.mode === "commission").map(l => l.rate + "%"))].join("／")}，其餘為應付貨主</div>` : ""}
+      ${g.lines.some(l => l.mode === "commission") ? `<div class="note" style="margin:-2px 0 8px">幫${esc(g.name.replace(/^.*（(.+)）$/, "$1"))}代賣的商品：我方分潤＝（實收 − 成本）× ${[...new Set(g.lines.filter(l => l.mode === "commission").map(l => l.rate + "%"))].join("／")}，其餘為應付貨主</div>` : ""}
       <div class="rgrid"><div><small>成交金額（含運）</small><b>${money(S(g.lines, "sale"))}</b></div><div><small>成本</small><b>−${money(S(g.lines, "cogs"))}</b></div><div><small>手續費＋所有支出</small><b>−${money(S(g.lines, "cost"))}</b></div>
         <div><small>淨利</small><b>${money(S(g.lines, "profit"))}</b></div><div><small>我方分潤</small><b class="ok">${money(S(g.lines, "fee"))}</b></div>
         <div><small>應付貨主</small><b>${money(S(g.lines, "payable"))}</b></div><div><small>毛利率</small><b>${gm(S(g.lines, "sale"), S(g.lines, "cogs"))}</b></div><div><small>支出明細</small><b style="font-size:13px">金流 ${money(S(g.lines, "pf"))}・物流 ${money(S(g.lines, "logi"))}・其他 ${money(S(g.lines, "other"))}</b></div></div>
