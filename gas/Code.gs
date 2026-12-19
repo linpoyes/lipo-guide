@@ -1500,7 +1500,7 @@ const ADMIN = {
   // 帳別 book（12-11 使用者：合夥帳與代售帳的貨款要分開）：partner＝合夥資金進貨、consign＝代售（貨主的貨）。舊資料空白 → 依對應商品判斷，沒對應商品算合夥
   admin_purchases: () => { const pm = {}; rows_("products").forEach(p => pm[String(p.id)] = isConsign_(product_(p)));
     return { purchases: rows_("purchases").map(x => ({ book: /^(partner|consign)$/.test(String(x.book)) ? String(x.book) : (pm[String(x.productId)] ? "consign" : "partner"), id: String(x.id), date: String(x.date), vendor: String(x.vendor || ""), item: String(x.item), productId: String(x.productId || ""),
-    qty: Number(x.qty) || 0, unitCost: Number(x.unitCost) || 0, arrivals: json_(x.arrivals, []), note: String(x.note || ""), poNo: String(x.poNo || "") })).sort((a, b) => b.date.localeCompare(a.date)) }; },
+    qty: Number(x.qty) || 0, unitCost: Number(x.unitCost) || 0, arrivals: json_(x.arrivals, []), note: String(x.note || ""), poNo: String(x.poNo || ""), pay: String(x.pay) === "cod" ? "cod" : "paid" })).sort((a, b) => b.date.localeCompare(a.date)) }; },
   admin_savePurchase: r => {
     const x = r.purchase || {}, qty = Math.round(Number(x.qty) || 0), unit = Math.round((Number(x.unitCost) || 0) * 100) / 100;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || ""))) throw new Error("請選擇採購日期");
