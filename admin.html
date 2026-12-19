@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-zWUyvI4d0FVsDKVFAKZNttpg9GUFBTGDBqVM+mNYw7g='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-AD0WuO0E5BKl1QnG2YhD9mwqmUEW54BIwa6YlFMZKaI='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190915">
+<meta name="build" content="202612190920">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -97,7 +97,12 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .psec>h4{margin:0;font-size:16px}.psec .f{margin:0}.req{color:var(--red);font-style:normal;margin-left:2px}.psec label.sub{font-weight:800;font-size:14px;margin-top:4px}
 .padv>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;padding:2px 0;border-radius:8px;outline:none}.padv>summary::-webkit-details-marker{display:none}
 .padv>summary b{font-size:16px}.padv>summary small{grid-column:1;font-size:12px;color:var(--dim)}.padv>summary::after{content:"展開 ▾";grid-column:2;grid-row:1/3;font-size:13px;font-weight:700;color:var(--red);border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--bg)}.padv[open]>summary::after{content:"收合 ▴"}.padv>summary:focus-visible{box-shadow:0 0 0 2px var(--red)}
-.varbox{display:flex;flex-direction:column;gap:10px;padding-top:4px}.varbox .note{font-size:12px}.varadd{align-self:stretch}label small.lh{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+.varbox{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.vlist{display:flex;flex-direction:column;gap:6px}.vhd,.vrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr) 44px 36px;gap:6px;align-items:center}
+.vhd span{font-size:12px;font-weight:700;color:var(--dim)}.vrow input{min-width:0;height:44px;padding:0 10px}.vrow em{font-style:normal;font-size:14px;color:var(--dim);padding-left:4px}.vrow b{font-size:15px;padding-left:4px}
+.vrow small{font-size:11px;color:var(--dim);text-align:center}.vrow img{width:44px;height:44px;border-radius:8px;object-fit:cover;display:block}.vimg0{padding:0!important}
+.vpick{width:44px;height:44px;padding:0;border:2px solid var(--red);border-radius:10px;overflow:hidden;background:var(--wash);color:var(--dim)}.vpick img{border-radius:0}
+.vdel{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--bg);font-size:18px;line-height:1;color:var(--dim)}.vold{opacity:.75}.vme{background:var(--wash);border-radius:10px;padding:4px}.varbox .note{font-size:12px}.varadd{align-self:stretch}label small.lh{display:block;font-weight:400;font-size:12px;color:var(--dim)}
 .pfoot{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:4px -2px 0;padding:8px 2px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.pfoot .err:empty{display:none}.pfoot .btns{margin:0}
 .upprog{display:flex;flex-direction:column;gap:4px;margin-top:6px}.upbar{height:10px;border-radius:999px;background:var(--wash);overflow:hidden}.upbar i{display:block;height:100%;width:0;background:var(--red);border-radius:999px;transition:width .25s}.upprog span{font-size:14px;font-weight:700;color:var(--text)}
 .icons{display:block;margin-top:6px;padding:6px 10px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--dim);font:inherit;font-size:13px;cursor:pointer}.icons[data-confirm="1"]{border-color:var(--red);color:var(--red);font-weight:700}
@@ -468,7 +473,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190915"></script>
+<script src="shop-core.js?v=202612190920"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1151,12 +1156,13 @@ function editProduct(id, tpl) {
     sort: Math.min(0, ...data.products.map(x => x.sort)) - 1}, tpl || {});
   // 草稿（12-19 老闆：不小心按到別的地方表單就不見）：每次輸入都存本機，下次打開同一個商品自動還原
   const DK = "cp-pdraft-" + (id || "new");
-  const saveDraft = () => { try { localStorage.setItem(DK, JSON.stringify({at: Date.now(), p, rel: relSel})); } catch (e) {} };
+  const saveDraft = () => { try { localStorage.setItem(DK, JSON.stringify({at: Date.now(), p, rel: relSel, vars})); } catch (e) {} };
   const clearDraft = () => { try { localStorage.removeItem(DK); } catch (e) {} };
-  let restored = false;
+  let restored = false, restoredVars = null;
   if (!tpl) try { const d = JSON.parse(localStorage.getItem(DK) || "null");
-    if (d && Date.now() - d.at < 3 * 86400000 && (d.p.name || (d.p.images || []).length) && (!src || d.at > (Date.parse(src.updatedAt) || 0))) { Object.assign(p, d.p); restored = d.rel || null; } } catch (e) {}
-  const relSel = (restored && Array.isArray(restored) ? restored : p.related || []).slice(); // 搭配推薦已選（搜尋重畫膠囊時保留）
+    if (d && Date.now() - d.at < 3 * 86400000 && (d.p.name || (d.p.images || []).length) && (!src || d.at > (Date.parse(src.updatedAt) || 0))) { Object.assign(p, d.p); restored = d.rel || true; restoredVars = d.vars || null; } } catch (e) {}
+  const relSel = (Array.isArray(restored) ? restored : p.related || []).slice(); // 搭配推薦已選（搜尋重畫膠囊時保留）
+  const vars = restored && Array.isArray(restoredVars) ? restoredVars : []; // 12-19：同一畫面直接加其他款式，一次建立
   let advOpen = false, uploading = false; // 進階設定是否展開（重畫時保留）；上傳中不可存檔
   const draw = () => {
     $("mPanel").innerHTML = `<div class="phead"><div class="pht"><b>${id ? "編輯商品" : "新增商品"}</b><small>${id ? esc(p.name) : "依序完成以下欄位，按「建立商品」即可上架"}</small></div><button class="x" data-x aria-label="關閉">×</button>
@@ -1199,12 +1205,15 @@ function editProduct(id, tpl) {
       <label class="check"><input type="checkbox" id="ph" ${p.hot ? "checked" : ""}>標示熱銷</label></section>
       <section class="psec" id="ps6"><h4><i>6</i><span>其他顏色或版本<small>同一台車有多種顏色、RTR／KIT 等版本時使用</small></span></h4>
       <div class="seg" id="pvar"><button type="button" data-var="0" aria-pressed="${!p.group}">沒有<small>只有這一款</small></button><button type="button" data-var="1" aria-pressed="${!!p.group}">有<small>不同顏色、RTR／KIT 等</small></button></div>
-      <div class="varbox" id="pvarBox" ${p.group ? "" : "hidden"}>
-        <div class="f2"><div class="f"><label for="pgr">車款名稱<small class="lh">每一款都填一樣</small></label><input id="pgr" list="pgrL" value="${esc(p.group || "")}" placeholder="例如：雷拉洛 964"><datalist id="pgrL">${[...new Set(data.products.map(q => q.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>
-          <div class="f"><label for="pgl">這一款是<small class="lh">客人選款式時看到的字</small></label><input id="pgl" value="${esc(p.groupLabel || "")}" placeholder="例如：紅色、RTR 完成品"></div></div>
-        ${(sb => sb.length ? `<div class="sibs"><small>已經建立的款式：</small>${sb.map(x => `<span>${esc(x.groupLabel || x.name)}・${money(x.price)}</span>`).join("")}</div>` : "")(p.group ? data.products.filter(x => x.group === p.group && x.id !== id) : [])}
-        <button type="button" class="btn ink varadd" data-sibnew>＋ 存好這一款，接著新增下一款</button>
-        <span class="note">賣場會把同車款合成一張卡片，客人在商品頁點選款式；卡片封面是排最前面的那一款（商品列表「調整順序」可改）。</span>
+      <div class="varbox" id="pvarBox" ${p.group || vars.length ? "" : "hidden"}>
+        <div class="f"><label for="pgr">車款名稱<small class="lh">同車款的商品會合成一張卡片；留空自動使用商品名稱</small></label><input id="pgr" list="pgrL" value="${esc(p.group || "")}" placeholder="例如：雷拉洛 964"><datalist id="pgrL">${[...new Set(data.products.map(q => q.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>
+        <div class="vlist"><div class="vhd"><span>款式名稱</span><span>售價</span><span>庫存</span><span>封面</span><span></span></div>
+          <div class="vrow vme"><input id="pgl" value="${esc(p.groupLabel || "")}" placeholder="例如：黑色"><em>${p.price ? money(p.price) : "同上方"}</em><em>${p.stock < 0 ? "不限" : p.stock}</em><em class="vimg0">${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 120))}" alt="">` : "—"}</em><small>本頁</small></div>
+          ${(p.group ? data.products.filter(x => x.group === p.group && x.id !== id) : []).map(x => `<div class="vrow vold"><b>${esc(x.groupLabel || x.name)}</b><em>${money(x.price)}</em><em>${x.stock < 0 ? "不限" : x.stock}</em><em class="vimg0">${x.images[0] ? `<img src="${esc(imgUrl(x.images[0], 120))}" alt="">` : "—"}</em><small>已建立</small></div>`).join("")}
+          ${vars.map((v, i) => `<div class="vrow"><input data-vl="${i}" value="${esc(v.label)}" placeholder="款式名稱"><input data-vp="${i}" type="number" inputmode="numeric" value="${esc(v.price)}" placeholder="售價"><input data-vs="${i}" type="number" inputmode="numeric" value="${esc(v.stock)}" placeholder="不限"><button type="button" class="vpick" data-vimg="${i}" aria-label="換封面">${p.images.length ? `<img src="${esc(imgUrl(p.images[v.img % p.images.length] || p.images[0], 120))}" alt="">` : "—"}</button><button type="button" class="vdel" data-vrm="${i}" aria-label="刪除">×</button></div>`).join("")}
+        </div>
+        <button type="button" class="btn ghost varadd" data-vadd>＋ 新增款式</button>
+        <span class="note">新增的款式會沿用本頁的介紹、分類、尺寸、帳別與圖片；點「封面」可切換該款式使用哪一張圖當封面。按「${id ? "儲存變更" : "建立商品"}」會一次建立全部款式。賣場卡片封面是排最前面的那一款。</span>
       </div></section>
       <details class="psec padv" id="padv" ${advOpen ? "open" : ""}><summary><b><i>7</i>進階設定（選填）</b><small>${[p.brand && "品牌", p.listPrice && "原價", p.tiers.length && "多件優惠", p.salePrice && "限時特價", (p.related || []).length && "搭配推薦", p.barcode && "條碼"].filter(Boolean).join("、") || "品牌、原價、多件優惠、特價、搭配推薦、條碼"}</small></summary>
       <div class="f"><label for="pb">品牌（選填）</label><input id="pb" list="brandList" value="${esc(p.brand || "")}" placeholder="例如：MJX、問南風">
@@ -1237,7 +1246,8 @@ function editProduct(id, tpl) {
     p.barcode = $("pbc").value.normalize("NFKC").replace(/[^0-9A-Za-z-]/g, ""); p.storeOnly = $("pso").checked;
     p.cost = Number($("pco").value) || 0; p.splitMode = ($("psm").querySelector('[aria-pressed="true"]') || {dataset: {sm: "profit"}}).dataset.sm; p.costBy = $("pcb").value;
     p.dims = ""; p.weight = 0;
-    p.group = $("pgr").value.trim(); p.groupLabel = $("pgl").value.trim(); p.salePrice = Number($("psp").value) || 0;
+    p.group = $("pvarBox").hidden ? "" : ($("pgr").value.trim() || (p.name.split(/\s*[｜|]\s*/)[0] || "").trim()); p.groupLabel = $("pvarBox").hidden ? "" : $("pgl").value.trim();
+    vars.forEach((v, i) => { const l = document.querySelector(`[data-vl="${i}"]`); if (!l) return; v.label = l.value.trim(); v.price = document.querySelector(`[data-vp="${i}"]`).value; v.stock = document.querySelector(`[data-vs="${i}"]`).value; }); p.salePrice = Number($("psp").value) || 0;
     p.saleStart = $("pss").value.replace("T", " "); p.saleEnd = $("pse").value.replace("T", " ");
     p.related = relSel.slice();
     p.tiers = [...document.querySelectorAll("[data-tq]")].map((el, i) => ({qty: Number(el.value) || 0, price: Number(document.querySelector(`[data-tp="${i}"]`).value) || 0}));
@@ -1250,16 +1260,28 @@ function editProduct(id, tpl) {
     if (p.tiers.find(t => !(t.qty >= 2) || !(t.price > 0) || t.price >= p.price)) return "多件優惠：件數需 2 以上，每件價格需低於售價";
     if (p.salePrice && p.salePrice >= p.price) return "特價需低於售價";
     if (p.saleStart && p.saleEnd && p.saleEnd <= p.saleStart) return "特價結束時間需晚於開始時間";
+    if (vars.length && !p.groupLabel) return "請填寫本頁這一款的款式名稱（例如：黑色）";
+    for (const v of vars) { if (!v.label) return "請填寫每個款式的名稱"; if (!(Number(v.price || p.price) > 0)) return "請填寫款式「" + v.label + "」的售價";
+      if (!p.supplier && !p.storeOnly && v.stock === "") return "合售商品請填寫款式「" + v.label + "」的到貨數量"; }
+    const labels = [p.groupLabel, ...vars.map(v => v.label)].filter(Boolean); if (new Set(labels).size !== labels.length) return "款式名稱不可重複";
     return "";
   };
   const doSave = async btn => { read(); saveDraft();
     if (uploading) { $("perr").textContent = "圖片還在上傳，請等上傳完成再儲存"; return false; }
     const err = validate(); if (err) { $("perr").textContent = err; if (/多件優惠|特價/.test(err) && $("padv")) { $("padv").open = advOpen = true; } return false; }
-    try { await busy(btn, async () => { await admin("admin_saveProduct", {product: {...p, id}}); clearDraft(); await loadAll(); }); return true; }
+    try { await busy(btn, async () => {
+      const base = (p.name.split(/\s*[｜|]\s*/)[0] || p.name).trim();
+      if (!id && p.groupLabel && !/[｜|]/.test(p.name)) p.name = base + "｜" + p.groupLabel; // 新商品有款式：名稱＝車名｜款式（與既有商品一致）
+      await admin("admin_saveProduct", {product: {...p, id}});
+      for (let i = 0; i < vars.length; i++) { const v = vars[i]; btn.textContent = `建立款式 ${i + 1}/${vars.length}`;
+        const imgs = p.images.length ? [p.images[v.img % p.images.length], ...p.images.filter((_, k) => k !== v.img % p.images.length)] : [];
+        await admin("admin_saveProduct", {product: {...p, id: undefined, name: base + "｜" + v.label, groupLabel: v.label, price: Number(v.price) || p.price, stock: v.stock === "" ? -1 : Number(v.stock),
+          images: imgs, barcode: "", sort: (Number(p.sort) || 0) + (i + 1) / 10}}); }
+      vars.length = 0; clearDraft(); await loadAll(); }); return true; }
     catch (err) { if ($("perr")) $("perr").textContent = err.message; return false; } };
   $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-var]"); if (!b) return;
     $("pvar").querySelectorAll("[data-var]").forEach(x => x.setAttribute("aria-pressed", x === b)); const on = b.dataset.var === "1"; $("pvarBox").hidden = !on;
-    if (!on) { $("pgr").value = ""; $("pgl").value = ""; } else if (!$("pgr").value.trim()) { $("pgr").value = ($("pn").value || "").split(/\s*[｜|]\s*/)[0].trim(); $("pgl").focus(); } });
+    if (!on) { $("pgr").value = ""; $("pgl").value = ""; if (vars.length) { vars.length = 0; read(); draw(); } } else if (!$("pgr").value.trim()) { $("pgr").value = ($("pn").value || "").split(/\s*[｜|]\s*/)[0].trim(); $("pgl").focus(); } });
   $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-jump]"); if (!b) return; const el = $(b.dataset.jump); if (!el) return;
     if (el.tagName === "DETAILS") el.open = advOpen = true; const pnl = $("mPanel"), hd = pnl.querySelector(".phead");
     pnl.scrollTo({top: el.offsetTop - (hd ? hd.offsetHeight : 0) - 8, behavior: "smooth"}); });
@@ -1327,6 +1349,10 @@ function editProduct(id, tpl) {
       { const msg = fail ? `完成：${ok} 張成功，${fail} 張失敗，請再按「＋ 圖片」補傳` : `完成：${ok} 張上傳成功`, g = $("upProg");
         if (g) { g.hidden = false; g.querySelector("i").style.width = "100%"; g.querySelector("span").textContent = msg; if (!fail) setTimeout(() => { if ($("upProg")) $("upProg").hidden = true; }, 5000); } }
       return; }
+    if (e.target.closest("[data-vadd]")) { read(); vars.push({label: "", price: p.price || "", stock: p.stock < 0 ? "" : p.stock, img: Math.min(vars.length + 1, Math.max(0, p.images.length - 1))}); draw(); saveDraft();
+      setTimeout(() => { const el = document.querySelector(`[data-vl="${vars.length - 1}"]`); if (el) el.focus(); }); return; }
+    const vr = e.target.closest("[data-vrm]"); if (vr) { read(); vars.splice(Number(vr.dataset.vrm), 1); draw(); saveDraft(); return; }
+    const vi = e.target.closest("[data-vimg]"); if (vi) { read(); const v = vars[Number(vi.dataset.vimg)]; if (p.images.length) v.img = (v.img + 1) % p.images.length; draw(); saveDraft(); return; }
     if (e.target.closest("[data-dclear]")) { clearDraft(); closeModal(); return editProduct(id); }
     const save = e.target.closest("[data-save]");
     if (save) { if (await doSave(save)) { closeModal(); drawProducts(); toast("已儲存"); } return; }
