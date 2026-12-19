@@ -74,7 +74,7 @@ const DEFAULT_SETTINGS = { lowStock: 2, refOn: "FALSE", refPts: 100, refNewPts: 
   // 手續費分攤：ratio＝先從營收扣手續費再依分潤比例拆（雙方按比例負擔）；us＝我方全付；owner＝貨主全付
   feeSplit: "ratio",
   // 2026-11-30 自動推播開關（每則都吃 LINE 官方帳號每月免費額度）＋生日禮折扣碼（空白＝不送）
-  cartRemindOn: "TRUE", reviewOn: "TRUE", restockOn: "TRUE", birthdayCode: "", joinRemindOn: "TRUE", orderNoticeOn: "FALSE", shipNoticeOn: "FALSE", noPickLimit: 2 };
+  cartRemindOn: "TRUE", reviewOn: "TRUE", reviewShow: "FALSE", restockOn: "TRUE", birthdayCode: "", joinRemindOn: "TRUE", orderNoticeOn: "FALSE", shipNoticeOn: "FALSE", noPickLimit: 2 };
 const ECPAY_STAGE = { mid: "3002607", key: "pwFHCqoQZGmho4w6", iv: "EkRm7iFT261dpevs" }; // 綠界公開的測試帳號（非機密）
 // 登入有效 10 天（使用者 2026-10-31：登入過的裝置不要一直登出）。
 // CacheService 最長只存 6 小時，所以 session 存在指令碼屬性：SESS_<token 雜湊> = 到期毫秒。
@@ -1591,7 +1591,7 @@ const ADMIN = {
       .forEach(k => { if (s[k] !== undefined && s[k] !== "") { const n = Number(s[k]); if (!isFinite(n) || n < 0) throw new Error("數字欄位格式錯誤"); s[k] = String(n); } });
     if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
-    ["homeOn", "cartRemindOn", "reviewOn", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
+    ["homeOn", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
       "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
     if (s.lowStock !== undefined) try { lowStockCheck_(); } catch (e) {}
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
@@ -2503,7 +2503,7 @@ function myship_(req) {
   // 改成固定的維運 op（同一把 Mac 金鑰保護，金鑰只在這台 Mac），不再為了單次作業改程式碼部署。
   if (req.op === "maint") {
     const me = { user: "maint", role: "owner" }, act = String(req.act || "");
-    const ALLOW = ["admin_saveProduct", "admin_purchases", "admin_savePurchase", "admin_orders", "admin_expenses", "admin_myshipLabel"];
+    const ALLOW = ["admin_saveProduct", "admin_purchases", "admin_savePurchase", "admin_orders", "admin_expenses", "admin_myshipLabel", "admin_infra", "admin_pushMembers"];
     if (ALLOW.indexOf(act) >= 0) { const r = ADMIN[act](Object.assign({}, req.args || {}, { me: me })); dropCatalog_(); return Object.assign({ ok: true }, r || {}); }
     if (act === "dropCatalog") { dropCatalog_(); return { ok: true }; }
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
@@ -2986,7 +2986,7 @@ const AUDIT_NAME = {
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
 const SET_NAME = { homeOn: "黑貓宅配", homeCod: "黑貓貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "黑貓運費", shipFeeCvs: "7-11 運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
   shipBarOn: "免運公告條", shipBar: "免運公告文字", feeCardPct: "信用卡費率", feeCardMin: "信用卡最低", feeCardOrder: "信用卡處理費", feeAtmPct: "ATM 費率", feeAtmMin: "ATM 最低", feeSplit: "手續費分攤",
-  welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", joinRemindOn: "入會提醒", orderNoticeOn: "訂單成立通知", shipNoticeOn: "出貨通知", noPickLimit: "未取貨停權次數", payoutThru: "賣貨便已撥款至", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
+  welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", reviewShow: "賣場顯示評價", joinRemindOn: "入會提醒", orderNoticeOn: "訂單成立通知", shipNoticeOn: "出貨通知", noPickLimit: "未取貨停權次數", payoutThru: "賣貨便已撥款至", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
   logiOn: "綠界物流", logiStage: "物流測試模式", logiAuto: "自動建單", senderName: "寄件人", senderPhone: "寄件手機", senderZip: "寄件郵遞區號", senderAddr: "寄件地址", logiSize: "黑貓材積",
   logiFeeCvs: "交貨便運費成本", logiFeeHome: "黑貓運費成本", homeBox: "黑貓紙箱", lowStock: "低庫存提醒門檻", bundles: "套組優惠", giftOn: "滿額贈", giftMin: "滿額贈門檻", giftText: "滿額贈贈品", giftPid: "滿額贈商品", giftStart: "滿額贈開始", giftEnd: "滿額贈結束", fbPixelId: "FB 像素 ID", refOn: "推薦好友", refPts: "推薦人獎勵", refNewPts: "新客獎勵", refCap: "推薦每月上限", invoiceOn: "電子發票" };
 const AUDIT_ALERT = /^admin_(lineInvite|lineUnbindUser|deleteOrder|deleteProduct|deleteCode|deleteUser|saveUser|saveEcpay|lineSave|setGithubToken|setLoginSecret|deleteExpense)$/;
@@ -3236,8 +3236,10 @@ function withExtras_(list) {
   const pair = {};
   rows_("orders").forEach(o => { if (String(o.status) === "已取消") return; const ids = [...new Set(json_(o.items, []).map(i => String(i.id)))];
     ids.forEach(a => ids.forEach(b => { if (a !== b) { pair[a] = pair[a] || {}; pair[a][b] = (pair[a][b] || 0) + 1; } })); });
+  // 12-19 使用者：評價數量夠了再開放顯示（reviewShow）；關閉時照常收集，只是賣場不顯示
+  const showRv = String(getSettings_().reviewShow) === "TRUE";
   list.forEach(p => {
-    const r = (rv[gkey_(p)] || []).sort((a, b) => a.at < b.at ? 1 : -1);
+    const r = showRv ? (rv[gkey_(p)] || []) : [].sort((a, b) => a.at < b.at ? 1 : -1);
     p.rating = r.length ? { avg: Math.round(r.reduce((a, x) => a + x.stars, 0) / r.length * 10) / 10, n: r.length } : null;
     p.reviews = r.slice(0, 8).map(x => ({ name: maskName_(x.name), stars: x.stars, text: x.text.slice(0, 300), at: x.at.slice(0, 10), reply: x.reply }));
     const same = q => q.id === p.id || (p.group && q.group === p.group);
