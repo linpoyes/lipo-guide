@@ -2957,12 +2957,12 @@ function myshipWatch_() {
    文案裡有 pianyi.tw/p/<商品編號> 就自動連到那個商品。每輪最多 2 支（Apps Script 執行時間有限）。 */
 function syncFbVideos_() {
   const pp = PROPS_(), pid = pp.getProperty("FB_PAGE_ID"), gh = pp.getProperty("GH_TOKEN"); if (!pid || !gh) return "no-config";
-  const since = pp.getProperty("FBV_SINCE") || "2026-11-15T14:30:00+0000", done = json_(pp.getProperty("FBV_DONE"), ["1149342444560702"]);
+  const since = pp.getProperty("FBV_SINCE") || "2026-11-15T14:30:00+0000", done = json_(pp.getProperty("FBV_DONE"), ["1149342444560702", "1789965312083066"]);
   const vids = rows_("videos"), now = Date.now(); let n = 0, on = 0;
   // 上一輪建好、已超過 10 分鐘的 → 上架
   vids.filter(v => /^fb\d+$/.test(String(v.id)) && !bool_(v.active) && now - Date.parse(String(v.updatedAt || "")) > 600000).forEach(v => { upsert_("videos", "id", { id: String(v.id), active: "TRUE", updatedAt: new Date().toISOString() }); on++; });
   const list = [];
-  ["video_reels", "videos"].forEach(ed => { try { (fbApi_(pid + "/" + ed + "?limit=10&fields=" + encodeURIComponent("id,created_time,description,length,source")).data || []).forEach(v => { if (!list.some(x => x.id === v.id)) list.push(v); }); } catch (e) {} });
+  ["video_reels", "videos"].forEach(ed => { try { (fbApi_(pid + "/" + ed + "?limit=10&fields=" + encodeURIComponent("id,created_time,description,length,source")).data || []).forEach(v => { if (!list.some(x => x.id === v.id) && (ed === "video_reels" || String(v.description || "").trim())) list.push(v); }); } catch (e) {} }); // 沒文案的「影片」多半是 FB 自動把相片貼文做成的動態，不收
   const put = (path, b64) => { const r = UF_.fetch("https://api.github.com/repos/" + GH_REPO + "/contents/" + path, { method: "put", contentType: "application/json", muteHttpExceptions: true,
     headers: { Authorization: "Bearer " + gh, Accept: "application/vnd.github+json" }, payload: JSON.stringify({ message: "粉專影片同步 " + path, content: b64, branch: "main" }) });
     if (r.getResponseCode() >= 300 && r.getResponseCode() !== 422) throw new Error("GitHub " + r.getResponseCode()); };
