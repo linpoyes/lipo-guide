@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-AD0WuO0E5BKl1QnG2YhD9mwqmUEW54BIwa6YlFMZKaI='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-PtbApQeFf1HaT4dLXGAXSqAgQw0o06sS1dD33lY9SWw='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190920">
+<meta name="build" content="202612190921">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -473,7 +473,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190920"></script>
+<script src="shop-core.js?v=202612190921"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1264,6 +1264,7 @@ function editProduct(id, tpl) {
     for (const v of vars) { if (!v.label) return "請填寫每個款式的名稱"; if (!(Number(v.price || p.price) > 0)) return "請填寫款式「" + v.label + "」的售價";
       if (!p.supplier && !p.storeOnly && v.stock === "") return "合售商品請填寫款式「" + v.label + "」的到貨數量"; }
     const labels = [p.groupLabel, ...vars.map(v => v.label)].filter(Boolean); if (new Set(labels).size !== labels.length) return "款式名稱不可重複";
+    if (p.group) { const ex = data.products.filter(x => x.group === p.group && x.id !== id).map(x => x.groupLabel).filter(Boolean), dup = labels.find(l => ex.includes(l)); if (dup) return "款式「" + dup + "」這個車款已經有了，請改名稱或直接編輯原本那一款"; }
     return "";
   };
   const doSave = async btn => { read(); saveDraft();
