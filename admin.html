@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-PtbApQeFf1HaT4dLXGAXSqAgQw0o06sS1dD33lY9SWw='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-oayPkiQvBUAajQlBmghiiB7XJBBL44od8t9j4cUwtSs='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190921">
+<meta name="build" content="202612190928">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -100,7 +100,7 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .varbox{display:flex;flex-direction:column;gap:10px;padding-top:4px}
 .vlist{display:flex;flex-direction:column;gap:6px}.vhd,.vrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr) 44px 36px;gap:6px;align-items:center}
 .vhd span{font-size:12px;font-weight:700;color:var(--dim)}.vrow input{min-width:0;height:44px;padding:0 10px}.vrow em{font-style:normal;font-size:14px;color:var(--dim);padding-left:4px}.vrow b{font-size:15px;padding-left:4px}
-.vrow small{font-size:11px;color:var(--dim);text-align:center}.vrow img{width:44px;height:44px;border-radius:8px;object-fit:cover;display:block}.vimg0{padding:0!important}
+.vrow small{font-size:11px;color:var(--dim);text-align:center}.vrow .vtag{font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:6px;padding:3px 0}.noimg{display:grid;place-items:center;width:44px;height:44px;border-radius:8px;background:var(--wash);font-size:11px;color:var(--dim)}.vrow img{width:44px;height:44px;border-radius:8px;object-fit:cover;display:block}.vimg0{padding:0!important}
 .vpick{width:44px;height:44px;padding:0;border:2px solid var(--red);border-radius:10px;overflow:hidden;background:var(--wash);color:var(--dim)}.vpick img{border-radius:0}
 .vdel{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--bg);font-size:18px;line-height:1;color:var(--dim)}.vold{opacity:.75}.vme{background:var(--wash);border-radius:10px;padding:4px}.varbox .note{font-size:12px}.varadd{align-self:stretch}label small.lh{display:block;font-weight:400;font-size:12px;color:var(--dim)}
 .pfoot{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:4px -2px 0;padding:8px 2px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.pfoot .err:empty{display:none}.pfoot .btns{margin:0}
@@ -473,7 +473,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190921"></script>
+<script src="shop-core.js?v=202612190928"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1208,7 +1208,7 @@ function editProduct(id, tpl) {
       <div class="varbox" id="pvarBox" ${p.group || vars.length ? "" : "hidden"}>
         <div class="f"><label for="pgr">車款名稱<small class="lh">同車款的商品會合成一張卡片；留空自動使用商品名稱</small></label><input id="pgr" list="pgrL" value="${esc(p.group || "")}" placeholder="例如：雷拉洛 964"><datalist id="pgrL">${[...new Set(data.products.map(q => q.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>
         <div class="vlist"><div class="vhd"><span>款式名稱</span><span>售價</span><span>庫存</span><span>封面</span><span></span></div>
-          <div class="vrow vme"><input id="pgl" value="${esc(p.groupLabel || "")}" placeholder="例如：黑色"><em>${p.price ? money(p.price) : "同上方"}</em><em>${p.stock < 0 ? "不限" : p.stock}</em><em class="vimg0">${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 120))}" alt="">` : "—"}</em><small>本頁</small></div>
+          <div class="vrow vme"><input id="pgl" value="${esc(p.groupLabel || "")}" placeholder="主款名稱，例如：黑色"><input id="pvp" type="number" inputmode="numeric" value="${p.price || ""}" placeholder="售價"><input id="pvs" type="number" inputmode="numeric" value="${p.stock < 0 ? "" : p.stock}" placeholder="不限"><em class="vimg0">${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 120))}" alt="">` : '<span class="noimg">無圖</span>'}</em><small class="vtag">主款</small></div>
           ${(p.group ? data.products.filter(x => x.group === p.group && x.id !== id) : []).map(x => `<div class="vrow vold"><b>${esc(x.groupLabel || x.name)}</b><em>${money(x.price)}</em><em>${x.stock < 0 ? "不限" : x.stock}</em><em class="vimg0">${x.images[0] ? `<img src="${esc(imgUrl(x.images[0], 120))}" alt="">` : "—"}</em><small>已建立</small></div>`).join("")}
           ${vars.map((v, i) => `<div class="vrow"><input data-vl="${i}" value="${esc(v.label)}" placeholder="款式名稱"><input data-vp="${i}" type="number" inputmode="numeric" value="${esc(v.price)}" placeholder="售價"><input data-vs="${i}" type="number" inputmode="numeric" value="${esc(v.stock)}" placeholder="不限"><button type="button" class="vpick" data-vimg="${i}" aria-label="換封面">${p.images.length ? `<img src="${esc(imgUrl(p.images[v.img % p.images.length] || p.images[0], 120))}" alt="">` : "—"}</button><button type="button" class="vdel" data-vrm="${i}" aria-label="刪除">×</button></div>`).join("")}
         </div>
@@ -1286,6 +1286,7 @@ function editProduct(id, tpl) {
   $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-jump]"); if (!b) return; const el = $(b.dataset.jump); if (!el) return;
     if (el.tagName === "DETAILS") el.open = advOpen = true; const pnl = $("mPanel"), hd = pnl.querySelector(".phead");
     pnl.scrollTo({top: el.offsetTop - (hd ? hd.offsetHeight : 0) - 8, behavior: "smooth"}); });
+  $("mPanel").addEventListener("input", e => { const m = {pvp: "pp", pp: "pvp", pvs: "ps", ps: "pvs"}[e.target.id]; if (m && $(m)) $(m).value = e.target.value; });
   $("mPanel").addEventListener("change", e => { if (e.target.id === "pwm") { lsSet("cp-wm", e.target.checked); toast(e.target.checked ? "已開啟浮水印" : "已關閉浮水印"); } });
   $("mPanel").addEventListener("toggle", e => { if (e.target.id === "padv") advOpen = e.target.open; }, true);
   draw(); openModal(); $("modal").dataset.sticky = "1"; $("modal").classList.add("pedit"); // 商品編輯不因點到外面就關掉（12-19 老闆）
