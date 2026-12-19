@@ -3392,9 +3392,7 @@ function lowStockCheck_() {
     pp.setProperty(k, String(Date.now())); hit.push(p);
   });
   if (init) { pp.setProperty("LOWS_INIT", String(Date.now())); return 0; }
-  if (!hit.length) return 0;
-  linePush_(["【赤貧軍團】低庫存提醒（門檻 " + th + " 件）"].concat(hit.slice(0, 15).map(p =>
-    "・" + String(p.name).replace(/\s*[｜|]\s*/g, " ") + "：剩 " + p.stock + " 件\nhttps://pianyi.tw/admin.html?openExternalBrowser=1#product=" + p.id)).concat(hit.length > 15 ? ["另有 " + (hit.length - 15) + " 項，請到後台商品「低庫存」查看"] : []).join("\n"));
+  // 12-19 使用者：低庫存不要用 LINE 官方通知（新增商品時一直推、浪費額度）→ 只記錄，後台商品列表的「低庫存」標籤照常顯示
   return hit.length;
 }
 // 商品卡片（推播用）：圖、名稱、價格、立即選購
