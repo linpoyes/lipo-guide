@@ -44,9 +44,10 @@ PAGES = {
     "frame-src": ["'self'", "blob:"],  # 出貨單／報表列印用隱藏 iframe
     "form-action": ["https://logistics.ecpay.com.tw", "https://logistics-stage.ecpay.com.tw"],
   },
-  "index.html": {"connect-src": API},  # track.js 流量統計
+  "lipo.html": {"connect-src": API},  # 鋰電池頁（12-19 前是 index.html）；track.js 流量統計
   "policy.html": {"form-action": ["'none'"]},
 }
+PAGES["index.html"] = PAGES["shop.html"]  # 12-19 首頁＝賣場（deploy.sh 從 shop.html 複製）
 for f in sys.argv[1:]:
     s = open(f).read()
     body = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n?', "", s)

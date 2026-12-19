@@ -1660,7 +1660,7 @@ const ADMIN = {
 /* ───────────── 7-11 電子地圖回傳 ───────────── */
 // 7-11 交貨便電子地圖（emap.presco.com.tw/c2cemap.ashx）選完門市會 POST：storeid／storename／storeaddress（大小寫不一，全部容錯）。
 // 回一個小頁面把門市帶回賣場網址的 #store=…；Apps Script 頁面在 iframe 裡，跳轉要用使用者點擊（target=_top），自動跳轉當備援。
-const SHOP_PAGE = "https://pianyi.tw/shop.html";
+const SHOP_PAGE = "https://pianyi.tw/"; // 12-19 首頁＝賣場
 const GH_REPO = "linpoyes/lipo-guide";
 // 網站上的圖片檔（商品圖、封面、公告圖；安全審查 2026-12-03：所有素材自架，不收外部網址）
 const MEDIA_IMG_RE_ = /^media\/(?!.*\.\.)[\w\/.-]+\.(jpe?g|png|webp)$/i;
@@ -3327,7 +3327,7 @@ function refGrant_() {
 function refInfo_(uid, all) {
   if (!bool_(getSettings_().refOn)) return null;
   const mine = (all || rows_("orders")).filter(o => String(o.refBy) === uid && String(o.status) !== "已取消");
-  return { code: refCode_(uid), link: "https://pianyi.tw/shop.html?ref=" + refCode_(uid), friends: mine.length, done: mine.filter(o => o.refAt).length,
+  return { code: refCode_(uid), link: "https://pianyi.tw/?ref=" + refCode_(uid), friends: mine.length, done: mine.filter(o => o.refAt).length,
     pts: mine.reduce((a, o) => a + (Number(o.refPts) || 0), 0), give: Number(getSettings_().refPts) || 0, get: Number(getSettings_().refNewPts) || 0 };
 }
 /* ── 預購收單（2026-12-03）──
@@ -3614,7 +3614,7 @@ function sharePageHtml_(p, s, now) {
     shippingDestination: { "@type": "DefinedRegion", addressCountry: "TW" },
     deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" } } });
   const offer = { "@type": "Offer", url: url, priceCurrency: "TWD", price: eff, availability: "https://schema.org/" + av[0], itemCondition: "https://schema.org/NewCondition",
-    seller: { "@type": "Organization", name: "赤貧軍團", url: "https://pianyi.tw/shop.html" } };
+    seller: { "@type": "Organization", name: "赤貧軍團", url: "https://pianyi.tw/" } };
   // 12-10 使用者：退換貨政策先不公開 → 拿掉 hasMerchantReturnPolicy（要恢復見 git 歷史）
   if (sale && p.saleEnd) offer.priceValidUntil = String(p.saleEnd).slice(0, 10);
   if (p.cvsOk) offer.shippingDetails = shipLd(cvsFee); else if (homeOn) offer.shippingDetails = shipLd(homeFee);

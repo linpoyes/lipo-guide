@@ -47,7 +47,7 @@ function gitDate(rel) {
     }
   }
   // sitemap：首頁、賣場、政策頁＋所有可收錄的分享頁（沒有 noindex 的）；lastmod＝檔案最後一次 commit 日期（這次有改的＝今天）
-  const urls = [["", "index.html"], ["shop.html", "shop.html"], ["policy.html", "policy.html"]].filter(([, f]) => fs.existsSync(path.join(ROOT, f)))
+  const urls = [["", "index.html"], ["lipo.html", "lipo.html"], ["policy.html", "policy.html"]].filter(([, f]) => fs.existsSync(path.join(ROOT, f)))
     .map(([u, f]) => [SITE + u, gitDate(f) || today()]);
   fs.readdirSync(pdir).filter(x => /^p[0-9a-z]+\.html$/.test(x)).sort().forEach(fn => {
     if (/name="robots" content="noindex"/.test(fs.readFileSync(path.join(pdir, fn), "utf8"))) return;

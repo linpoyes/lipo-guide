@@ -24,7 +24,7 @@
     /youtube|youtu\.be/.test(ref) ? "YouTube" : /threads/.test(ref) ? "Threads" : /bing|yahoo|duckduckgo/.test(ref) ? "搜尋引擎" : ref ? "其他網站" : "直接造訪");
   const dev = /iPad|Tablet/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "平板" : /Mobi|Android|iPhone/i.test(ua) ? "手機" : "電腦";
   const os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : "其他";
-  const page = location.pathname.split("/").pop() || "index.html";
+  const page = (location.pathname.split("/").pop() || "shop.html").replace(/^index\.html$/, "shop.html"); // 12-19 起首頁＝賣場；鋰電池頁改 lipo.html
   let q = [], timer = null;
   function flush() {
     clearTimeout(timer); timer = null;
