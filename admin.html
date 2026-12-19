@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-3bdZ9VfHj4keKZO11MdTYavmXlodKrQYEGST7MWbNJ8='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-bYcjj2aVl/jGFIa/MyDecZm/zCYhSU8OuVq7EQB7Ne8='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190941">
+<meta name="build" content="202612190944">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -498,7 +498,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190941"></script>
+<script src="shop-core.js?v=202612190944"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1237,6 +1237,7 @@ function editProduct(id, tpl) {
           ${(p.group ? data.products.filter(x => x.group === p.group && x.id !== id) : []).map(x => `<div class="vrow vold"><b>${esc(x.groupLabel || x.name)}</b><em>${money(x.price)}</em><em>${x.stock < 0 ? "不限" : x.stock}</em><em class="vimg0">${x.images[0] ? `<img src="${esc(imgUrl(x.images[0], 120))}" alt="">` : "—"}</em><small>已建立</small></div>`).join("")}
           ${vars.map((v, i) => `<div class="vrow"><input data-vl="${i}" value="${esc(v.label)}" placeholder="款式名稱"><input data-vp="${i}" type="number" inputmode="numeric" value="${esc(v.price)}" placeholder="售價"><input data-vs="${i}" type="number" inputmode="numeric" value="${esc(v.stock)}" placeholder="不限"><button type="button" class="vpick" data-vimg="${i}" aria-label="換封面">${p.images.length ? `<img src="${esc(imgUrl(p.images[v.img % p.images.length] || p.images[0], 120))}" alt="">` : "—"}</button><button type="button" class="vdel" data-vrm="${i}" aria-label="刪除">×</button></div>`).join("")}
         </div>
+        ${(mem => mem.length > 1 ? `<div class="f vcover"><label for="pvcov">賣場卡片封面<small class="lh">客人在商品列表先看到哪一款（圖片與價格），選了立即生效</small></label><select id="pvcov">${mem.map((x, k) => `<option value="${esc(x.id)}" ${k === 0 ? "selected" : ""}>${esc(x.groupLabel || x.name)}・${money(x.price)}</option>`).join("")}</select></div>` : "")(p.group ? data.products.filter(x => x.group === p.group).slice().sort((a, b) => a.sort - b.sort) : [])}
         <button type="button" class="btn ghost varadd" data-vadd>＋ 新增款式</button>
         <span class="note">新增的款式會沿用本頁的介紹、分類、尺寸、帳別與圖片；點「封面」可切換該款式使用哪一張圖當封面。按「${id ? "儲存變更" : "建立商品"}」會一次建立全部款式。賣場卡片封面是排最前面的那一款。</span>
       </div></section>
@@ -1312,6 +1313,11 @@ function editProduct(id, tpl) {
     if (el.tagName === "DETAILS") el.open = advOpen = true; const pnl = $("mPanel"), hd = pnl.querySelector(".phead");
     pnl.scrollTo({top: el.offsetTop - (hd ? hd.offsetHeight : 0) - 8, behavior: "smooth"}); });
   $("mPanel").addEventListener("input", e => { const m = {pvp: "pp", pp: "pvp", pvs: "ps", ps: "pvs"}[e.target.id]; if (m && $(m)) $(m).value = e.target.value; });
+  // 同款封面：把選的那一款排到同車款第一個（admin_sortProducts，不必按儲存）
+  $("mPanel").addEventListener("change", async e => { if (e.target.id !== "pvcov") return; const pick = e.target.value, grp = p.group;
+    const ids = data.products.slice().sort((a, b) => a.sort - b.sort).map(x => x.id), i0 = ids.findIndex(x => (data.products.find(q => q.id === x) || {}).group === grp);
+    ids.splice(ids.indexOf(pick), 1); ids.splice(Math.max(0, i0), 0, pick); e.target.disabled = true;
+    try { await admin("admin_sortProducts", {ids}); await loadAll(); toast("已更新封面款式，賣場數分鐘內更新"); } catch (err) { toast(err.message); } e.target.disabled = false; });
   $("mPanel").addEventListener("change", e => { if (e.target.id === "pwm") { lsSet("cp-wm", e.target.checked); toast(e.target.checked ? "已開啟浮水印" : "已關閉浮水印"); } });
   $("mPanel").addEventListener("toggle", e => { if (e.target.id === "padv") advOpen = e.target.open; }, true);
   draw(); openModal(); $("modal").dataset.sticky = "1"; $("modal").classList.add("pedit"); // 商品編輯不因點到外面就關掉（12-19 老闆）
