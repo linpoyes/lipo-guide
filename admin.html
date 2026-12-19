@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-71DqnbVSCTx+X54L0b5sH2HsRmRXHzjh17x/8gotoLQ='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-zWUyvI4d0FVsDKVFAKZNttpg9GUFBTGDBqVM+mNYw7g='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190912">
+<meta name="build" content="202612190915">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -89,7 +89,8 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .addimg.big{width:100%;height:auto;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;background:var(--bg)}
 .addimg.big b{font-size:30px;line-height:1;color:var(--red)}.addimg.big span{font-size:15px;color:var(--text)}.addimg.big small{font-size:12px;font-weight:400}
 .pfx{display:flex;align-items:stretch}.pfx span{display:flex;align-items:center;padding:0 10px;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:var(--wash);font-weight:800;color:var(--dim)}.pfx input{flex:1;min-width:0;border-radius:0 10px 10px 0}
-.wmck{margin-top:8px}.wmck small{display:block;font-size:12px;font-weight:400;color:var(--dim)}
+.wmck{margin-top:8px;flex-wrap:wrap}.wmck small{flex-basis:100%;padding-left:32px;font-size:12px;font-weight:400;color:var(--dim)}
+@media (max-width:699px){.modal.pedit .psec .f2{grid-template-columns:1fr}}
 .pfoot .btns{display:flex;gap:10px}.pfoot .pcancel{flex:0 0 auto;min-width:88px}
 /* 商品編輯分區（12-19 老闆：UI／UX 要好懂） */
 .psec{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;margin:0 0 12px;background:var(--card)}
@@ -467,7 +468,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190912"></script>
+<script src="shop-core.js?v=202612190915"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1167,7 +1168,7 @@ function editProduct(id, tpl) {
         <button class="addimg${p.images.length ? "" : " big"}" data-addimg>${p.images.length ? "＋ 新增" : '<b>＋</b><span>上傳商品圖片</span><small>支援一次選取多張，建議使用實拍照</small>'}</button></div><div class="upprog" id="upProg" hidden><div class="upbar"><i></i></div><span></span></div>
         <label class="check wmck"><input type="checkbox" id="pwm" ${wmOn() ? "checked" : ""}>上傳時加上「赤貧軍團」浮水印<small>只影響之後上傳的圖片，已上傳的不變</small></label></div></section>
       <section class="psec" id="ps2"><h4><i>2</i><span>基本資料<small>客人在賣場看到的名稱、價格與說明</small></span></h4>
-      <div class="f"><label for="pn">商品名稱<i class="req">*</i></label><input id="pn" placeholder="請輸入商品名稱，例如：雷拉洛 XDX 1/10 甩尾車 964 造型" value="${esc(p.name)}"></div>
+      <div class="f"><label for="pn">商品名稱<i class="req">*</i></label><input id="pn" placeholder="例如：雷拉洛 XDX 1/10 甩尾車 964 造型" value="${esc(p.name)}"></div>
 
       <div class="f2"><div class="f"><label for="pp">售價<i class="req">*</i></label><div class="pfx"><span>NT$</span><input id="pp" type="number" inputmode="numeric" placeholder="請輸入售價" value="${p.price}"></div></div>
         <div class="f"><label for="pc">分類</label><select id="pc">${CATEGORIES.map(([k, n]) => `<option value="${k}" ${p.category === k ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
@@ -2369,8 +2370,8 @@ function drawWatermark(c) {
   g.font = `900 ${fs}px "PingFang TC","Noto Sans TC",sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
   const stepX = fs * 6, stepY = fs * 3.4, R = Math.hypot(c.width, c.height);
   for (let y = -R; y <= R; y += stepY) for (let x = -R + ((Math.round(y / stepY) % 2) ? stepX / 2 : 0); x <= R; x += stepX) {
-    g.lineWidth = Math.max(1, fs / 18); g.strokeStyle = "rgba(0,0,0,.10)"; g.strokeText("赤貧軍團", x, y);
-    g.fillStyle = "rgba(255,255,255,.28)"; g.fillText("赤貧軍團", x, y); }
+    g.lineWidth = Math.max(1, fs / 16); g.strokeStyle = "rgba(0,0,0,.14)"; g.strokeText("赤貧軍團", x, y);
+    g.fillStyle = "rgba(255,255,255,.34)"; g.fillText("赤貧軍團", x, y); }
   g.restore();
 }
 async function uploadImage(file, onSend) {
