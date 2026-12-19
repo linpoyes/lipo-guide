@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-uS4C6lKkntrPdfp6IOZocJoGOAMzts60sI0bJNR4SOU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-3bdZ9VfHj4keKZO11MdTYavmXlodKrQYEGST7MWbNJ8='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190938">
+<meta name="build" content="202612190941">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -366,7 +366,7 @@ details.fold[open] summary i{color:var(--faint)}
 .note{font-size:12px;color:var(--faint);font-weight:600;line-height:1.5}
 /* 庫存系統（12-06） */
 .scanbox{display:flex;gap:8px}.scanbox input{flex:1;min-width:0;font-size:18px;height:48px;padding:0 12px;border:2px solid var(--ink);border-radius:10px;background:var(--card);color:var(--text)}
-.scanbox .btn{height:48px;flex:none}
+.scanbox .btn{height:48px;flex:none}.blebtn.on{color:var(--ok);border-color:var(--ok)}
 .pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pills button{border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
 .pills button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.pills small{margin-left:4px;opacity:.7;font-size:12px}
 #stockQ,#skQ,#pkq{width:100%;font-size:16px;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);margin-top:8px}
@@ -498,7 +498,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190938"></script>
+<script src="shop-core.js?v=202612190941"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2460,7 +2460,60 @@ const invByCode = code => { const c = bcClean(code); return c && (invItems.find(
 const invName = p => String(p.name).replace(/\s*[｜|]\s*/g, " ");
 const stockTxt = s => s < 0 ? "不限" : String(s);
 const invThumb = p => p.image ? `<img src="${esc(imgUrl(p.image, 120))}" alt="" loading="lazy">` : "<i></i>";
-const scanBox = (id, ph) => `<div class="scanbox"><input id="${id}" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${ph}"><button type="button" class="btn ghost" data-cam="${id}">相機</button></div>`;
+const scanBox = (id, ph) => `<div class="scanbox"><input id="${id}" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${ph}" data-scan><button type="button" class="btn ghost" data-cam="${id}">相機</button>${bleP() ? `<button type="button" class="btn ghost blebtn" data-ble>${bleLabel()}</button>` : ""}</div>`;
+/* ── 掃描槍（12-19 從狗老闆移植：lib/scanner.js＋lib/blescanner.js）──
+   1. 鍵盤式（USB／2.4G／藍牙 HID）：看按鍵間隔分辨掃描與手打；不管焦點在哪都接，iPhone 開注音時讀實體鍵位（e.code）避免變成ㄅㄆ亂碼。
+      掃描開始時焦點在一般輸入框（例：商品條碼欄）→ 條碼填進那格；其他情況 → 送進目前頁面的刷條碼欄（結帳、點貨、盤點、庫存）。
+   2. 藍牙 BLE 直連：只有 App 有（原生 BLEScannerPlugin，~/chipin-app）；網頁走鍵盤模式。 */
+const SCAN_BOXES = ["posScan", "rcScan", "skScan", "stScan", "bcIn"];
+function routeScan(code) {
+  code = String(code || "").normalize("NFKC").replace(/[^0-9A-Za-z-]/g, ""); if (code.length < 3) return;
+  try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+  const el = SCAN_BOXES.map(id => $(id)).find(x => x && x.offsetParent !== null);
+  if (!el) return toast("條碼 " + code + "：請先到結帳、點貨入庫或盤點頁面再刷");
+  el.value = code; el.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+}
+(() => {
+  const FAST = 50, MIN = 4, ZY = {"ㄅ": "1", "ㄉ": "2", "ˇ": "3", "ˋ": "4", "ㄓ": "5", "ˊ": "6", "˙": "7", "ㄚ": "8", "ㄞ": "9", "ㄢ": "0", "ㄦ": "-"};
+  let buf = "", last = 0, tgt = null, before = "";
+  const kc = e => { const c = e.code || ""; let m = c.match(/^(?:Digit|Numpad)(\d)$/); if (m) return m[1]; m = c.match(/^Key([A-Z])$/); if (m) return e.shiftKey ? m[1] : m[1].toLowerCase();
+    if (c === "Minus" || c === "NumpadSubtract") return "-"; if (e.key && e.key.length === 1) { if (ZY[e.key]) return ZY[e.key]; if (/^[\x21-\x7e]$/.test(e.key)) return e.key; } return null; };
+  const typing = el => el && el !== document.body && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+  const restore = (el, v) => { if (!el || !("value" in el)) return; el.blur(); el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); setTimeout(() => el.focus && el.focus(), 0); };
+  window.addEventListener("keydown", e => {
+    if (!e.isTrusted) return;
+    const now = performance.now(), el = document.activeElement, fast = now - last < FAST;
+    if (e.key === "Enter" || e.key === "Tab" || e.code === "Enter" || e.code === "NumpadEnter") {
+      const burst = now - last < 200 && buf.length >= MIN ? buf : "", t = tgt, b = before; buf = ""; tgt = null;
+      if (!burst) return;
+      e.preventDefault(); e.stopPropagation();
+      if (t && typing(t) && t.dataset.scan === undefined && t.type !== "search") return restore(t, b + burst); // 一般欄位（商品條碼）：填進去
+      if (t && typing(t)) restore(t, "");
+      routeScan(burst); return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const ch = kc(e); if (!ch) return;
+    if (!fast) { buf = ""; tgt = typing(el) ? el : null; before = tgt && "value" in el ? el.value : ""; }
+    else if (typing(el)) e.preventDefault(); // 第二字起確定是掃描：擋掉，不讓注音組字
+    buf += ch; last = now;
+  }, true);
+})();
+const bleP = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BLEScanner) || null;
+const BLE_TXT = {idle: "藍牙掃描槍", scanning: "搜尋中…", connecting: "連線中…", connected: "● 已連線", off: "藍牙未開啟", unauthorized: "未允許藍牙"};
+let bleState = {state: "idle"};
+const bleLabel = () => BLE_TXT[bleState.state] || "藍牙掃描槍";
+const blePaint = () => document.querySelectorAll(".blebtn").forEach(b => { b.textContent = bleLabel(); b.classList.toggle("on", bleState.state === "connected"); });
+(() => { const p = bleP(); if (!p) return;
+  p.addListener("scan", d => d && d.code && routeScan(d.code));
+  p.addListener("state", r => { bleState = Object.assign(bleState, r || {}); blePaint(); });
+  p.autoConnect().then(r => { bleState = Object.assign(bleState, r || {}); blePaint(); }).catch(() => {});
+  document.addEventListener("click", async e => { if (!e.target.closest("[data-ble]")) return;
+    if (bleState.state === "connected") { if (!confirm("要解除這支藍牙掃描槍的綁定嗎？")) return; bleState = Object.assign(bleState, await p.disconnect().catch(() => ({state: "idle"}))); return blePaint(); }
+    bleState.state = "scanning"; blePaint(); toast("請按掃描槍按鍵喚醒（BLE 模式）");
+    const r = await p.connect().catch(() => null); bleState = Object.assign(bleState, r || {state: "idle"}); blePaint();
+    toast(bleState.state === "connected" ? "藍牙掃描槍已連線" : bleState.state === "off" ? "請先開啟手機藍牙" : bleState.state === "unauthorized" ? "請到設定允許藍牙權限" : "找不到掃描槍，請確認已切到 BLE 模式");
+  });
+})();
 // 條碼槍會送 Enter；名稱也能搜：唯一一筆直接用，多筆跳選單
 function bindScan(id, onItem, opts = {}) {
   const el = $(id);
