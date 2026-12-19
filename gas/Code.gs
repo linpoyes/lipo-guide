@@ -2536,6 +2536,11 @@ function myship_(req) {
     if (/^(db|stg)[A-Z]/.test(act)) return dbMaint_(act, req); // 資料庫遷移、對帳、切換（Db.gs）
     const pid = p.getProperty("FB_PAGE_ID");
     if (act === "fbScheduled") return { ok: true, posts: (fbApi_(pid + "/scheduled_posts?limit=80&fields=" + encodeURIComponent("id,scheduled_publish_time,message")).data || []).map(x => [x.id, Utilities.formatDate(new Date(Number(x.scheduled_publish_time) * 1000), "Asia/Taipei", "yyyy-MM-dd HH:mm"), String(x.message || "").slice(0, 40)]) };
+    // 12-20：粉專影片清單（同步到賣場短影音前先看有哪些）
+    if (act === "fbVideos") { const out = [];
+      ["video_reels", "videos"].forEach(ed => { try { (fbApi_(pid + "/" + ed + "?limit=" + Math.min(50, Number(req.n) || 25) + "&fields=" + encodeURIComponent("id,created_time,description,length,picture,source,permalink_url")).data || []).forEach(v => { if (!out.some(x => x.id === v.id)) out.push({ edge: ed, id: v.id, at: v.created_time, len: v.length, desc: String(v.description || "").slice(0, 60), hasSrc: !!v.source, link: v.permalink_url }); }); } catch (e) { out.push({ edge: ed, error: String(e.message || e).slice(0, 120) }); } });
+      return { ok: true, videos: out }; }
+    if (act === "fbvSync") return Object.assign({ ok: true }, { r: syncFbVideos_() });
     if (act === "fbDelete") return { ok: true, r: fbPost_(String(req.id), {}, "delete") };
     if (act === "fbPost") { // 一次一篇（避免逾時重試造成重複）；ts 省略＝立即發
       const m = []; (req.images || []).slice(0, 6).forEach(u => m.push(fbPost_(pid + "/photos", { url: u, published: "false", temporary: req.ts ? "true" : "false" }).id));
@@ -2946,6 +2951,36 @@ function myshipWatch_() {
   });
   return n;
 }
+/* ── 粉專影片同步到賣場短影音（12-20 使用者：賣場的短影片也要跟粉專同步）──
+   每次排程看粉專 Reels／影片：11-15 之後新發、5～90 秒、還沒同步過的 → 下載 MP4＋封面 commit 到 media/fb/，
+   先建成未上架（GitHub Pages 要 1–5 分鐘才看得到檔案），下一輪（≥10 分鐘後）才上架，客人不會看到壞掉的影片。
+   文案裡有 pianyi.tw/p/<商品編號> 就自動連到那個商品。每輪最多 2 支（Apps Script 執行時間有限）。 */
+function syncFbVideos_() {
+  const pp = PROPS_(), pid = pp.getProperty("FB_PAGE_ID"), gh = pp.getProperty("GH_TOKEN"); if (!pid || !gh) return "no-config";
+  const since = pp.getProperty("FBV_SINCE") || "2026-11-15T14:30:00+0000", done = json_(pp.getProperty("FBV_DONE"), ["1149342444560702"]);
+  const vids = rows_("videos"), now = Date.now(); let n = 0, on = 0;
+  // 上一輪建好、已超過 10 分鐘的 → 上架
+  vids.filter(v => /^fb\d+$/.test(String(v.id)) && !bool_(v.active) && now - Date.parse(String(v.updatedAt || "")) > 600000).forEach(v => { upsert_("videos", "id", { id: String(v.id), active: "TRUE", updatedAt: new Date().toISOString() }); on++; });
+  const list = [];
+  ["video_reels", "videos"].forEach(ed => { try { (fbApi_(pid + "/" + ed + "?limit=10&fields=" + encodeURIComponent("id,created_time,description,length,source")).data || []).forEach(v => { if (!list.some(x => x.id === v.id)) list.push(v); }); } catch (e) {} });
+  const put = (path, b64) => { const r = UF_.fetch("https://api.github.com/repos/" + GH_REPO + "/contents/" + path, { method: "put", contentType: "application/json", muteHttpExceptions: true,
+    headers: { Authorization: "Bearer " + gh, Accept: "application/vnd.github+json" }, payload: JSON.stringify({ message: "粉專影片同步 " + path, content: b64, branch: "main" }) });
+    if (r.getResponseCode() >= 300 && r.getResponseCode() !== 422) throw new Error("GitHub " + r.getResponseCode()); };
+  list.filter(v => String(v.created_time) > since && done.indexOf(String(v.id)) < 0 && v.source && Number(v.length) >= 5 && Number(v.length) <= 90 && !vids.some(x => String(x.id) === "fb" + v.id))
+    .sort((a, b) => String(a.created_time).localeCompare(String(b.created_time))).slice(0, 2).forEach(v => {
+      const blob = UF_.fetch(String(v.source), { muteHttpExceptions: true }).getBlob(); if (blob.getBytes().length > 30 * 1024 * 1024) { done.push(String(v.id)); return; }
+      put("media/fb/" + v.id + ".mp4", Utilities.base64Encode(blob.getBytes()));
+      let poster = ""; try { const t = (fbApi_(v.id + "?fields=" + encodeURIComponent("thumbnails{uri,is_preferred}")).thumbnails || {}).data || []; const u = (t.find(x => x.is_preferred) || t[0] || {}).uri;
+        if (u) { put("media/fb/" + v.id + ".jpg", Utilities.base64Encode(UF_.fetch(u).getBlob().getBytes())); poster = "media/fb/" + v.id + ".jpg"; } } catch (e) {}
+      const desc = String(v.description || ""), title = (desc.split("\n").map(x => x.replace(/#\S+/g, "").replace(/https?:\/\/\S+/g, "").replace(/[👉🔥]+/g, "").trim()).filter(Boolean)[0] || "老闆新影片").slice(0, 30);
+      const m = desc.match(/pianyi\.tw\/p\/(p[0-9a-z]{1,20})/), minSort = Math.min(90, ...vids.map(x => Number(x.sort) || 0));
+      upsert_("videos", "id", { id: "fb" + v.id, title: title, src: "media/fb/" + v.id + ".mp4", poster: poster, productId: m ? m[1] : "", active: "FALSE", sort: String(minSort - 1 - n), updatedAt: new Date().toISOString(), kind: "boss" });
+      done.push(String(v.id)); n++;
+    });
+  pp.setProperty("FBV_DONE", JSON.stringify(done.slice(-200)));
+  if (n || on) dropCatalog_();
+  return { added: n, published: on };
+}
 function cron_() {
   try { migrateNoEcpay_(); migrateLogiLive_(); } catch (e) {}
   const c = CACHE_(); if (c.get("cronRan3")) return { ok: true, skipped: true }; c.put("cronRan3", "1", 900);
@@ -2957,6 +2992,7 @@ function cron_() {
   try { if (!c.get("ptrem")) { c.put("ptrem", "1", 21600); remindPoints_(); } res.ptrem = "ok"; } catch (e) { res.ptrem = String(e.message || e).slice(0, 80); }
   try { if (!c.get("clean")) { c.put("clean", "1", 21600); res.props = cleanProps_(); } } catch (e) {}
   try { const l = logiCfg_().public; res.logi = (l.enabled ? "on" : "off") + "/" + (l.stage ? "stage" : "live") + "/" + (l.auto ? "auto" : "manual") + "/" + (l.senderOk ? "senderOk" : "senderMissing"); } catch (e) {} // 只回狀態，不含寄件人資料
+  try { res.fbv = syncFbVideos_(); } catch (e) { res.fbv = String(e.message || e).slice(0, 100); }
   try { res.paid = syncPaid_(); } catch (e) { res.paid = String(e.message || e).slice(0, 100); }
   try { res.fees = syncFees_(); } catch (e) { res.fees = String(e.message || e).slice(0, 100); }
   // 2026-11-30 新功能的排程：購物車提醒、生日禮（每天一次）、到貨通知補送、商品分享頁初次建立
