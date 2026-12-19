@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-MzRJemW7njPn3ZkruOE53LP9Q6Rl4kRYrPmErxglllo=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-RoV/G2+MX0ABEGbDIRO9Zf1YLYUZ0+kMMcEzB1WIqyo='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-MzRJemW7njPn3ZkruOE53LP9Q6Rl4kRYrPmErxglllo=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-nFPTyBcfttUT+60nw4U9NqgbQjAvl6hiPaf2nDeBSC0='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612191045">
+<meta name="build" content="202612191057">
 <link rel="preconnect" href="https://flbeejzexavjescmonlr.supabase.co" crossorigin>
 <script>
 // 型錄快照一開頁就先抓（2026-12-03），跟圖片、程式並行；shop-core.js 的 loadCatalog() 會接著用這個結果（SB_SNAP 與 shop-core.js 一致）
@@ -25,7 +25,7 @@ if(/ChipinApp\//.test(navigator.userAgent)){document.documentElement.classList.a
   location.replace("https://liff.line.me/2012457738-sW2OqmOO"+location.search+location.hash);
 }catch(e){}})();
 </script>
-<script src="i18n.js?v=202612191045"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
+<script src="i18n.js?v=202612191057"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>赤貧軍團｜RC 遙控車玩車商城</title>
 <meta name="description" content="桃園 RC 遙控車店「赤貧軍團」網路賣場：遙控車、甩尾車、拖車、工程車與 RC 鋰電池。7-11 取貨付款，便宜治百病。">
@@ -209,6 +209,12 @@ h2::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;backgro
 .reel b{position:absolute;left:8px;right:8px;bottom:8px;z-index:1;font-size:13px;line-height:1.35;text-align:left;font-weight:800}
 
 /* ── 專區橫幅 ── */
+.nbg{margin:4px 0 14px;display:flex;flex-direction:column;gap:10px}.nbg h3{margin:0;font-size:18px;font-weight:900}
+.nbs{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 12px 10px}.nbs>b{display:block;font-size:16px;font-weight:900}.nbs>small{display:block;font-size:13px;color:var(--dim);margin:2px 0 8px;line-height:1.5}
+.nbr{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.nbr::-webkit-scrollbar{display:none}
+.nbr button{flex:none;width:132px;display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:6px;color:var(--text);font:inherit;cursor:pointer}
+.nbr img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:8px}.nbr span{font-size:13px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.nbr em{font-style:normal;font-size:13px;font-weight:900;color:var(--red)}
+@media (min-width:900px){.nbr button{width:160px}}
 .promos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .promos button{position:relative;display:block;height:104px;padding:0;border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:#17181D;text-align:left;color:#fff}
 .promos img{position:absolute;right:0;top:0;width:62%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 35%);mask-image:linear-gradient(90deg,transparent,#000 35%)}
@@ -218,7 +224,8 @@ h2::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;backgro
 .promos i{align-self:flex-start;margin-top:6px;font-style:normal;font-size:13px;font-weight:800;background:#fff;color:#17181D;border-radius:999px;padding:3px 12px}
 .promos button::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--red);z-index:1}
 /* 12-05 四個專區：寬螢幕一排四塊（標題不折行、小字超出省略），中等寬度 2×2 */
-@media (min-width:1100px){.promos{grid-template-columns:repeat(4,minmax(0,1fr))}.promos b{font-size:18px;white-space:nowrap}.promos small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.promos span{max-width:72%}}
+@media (min-width:761px) and (max-width:1099px){.promos button:first-child{grid-column:1/-1}}
+@media (min-width:1100px){.promos{grid-template-columns:repeat(5,minmax(0,1fr))}.promos b{font-size:18px;white-space:nowrap}.promos small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.promos span{max-width:72%}}
 @media (max-width:760px){.promos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -14px;padding:0 14px}
   .promos::-webkit-scrollbar{display:none}.promos button{flex:none;width:72%;height:96px;scroll-snap-align:start}.promos i{display:none}.promos span{max-width:78%}.promos small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 
@@ -761,6 +768,8 @@ html:not([lang^=zh]) .slogan b{letter-spacing:.02em;text-indent:0;font-size:clam
     <div class="promos">
       <!-- 12-02：鋰電池、改裝配件還沒有商品 → 先換成有貨的專區（關鍵字篩選）；上架後可換回 data-cat="battery"／"parts" -->
       <!-- 12-05 使用者：零件・改裝專區，第一個放對應的車（DEFENDER），後面接 1:43 攀爬車配件；data-pin＝置頂 -->
+      <!-- 12-19 使用者：新手入坑專區（不知道要挑什麼 → 依玩法推薦）；推薦清單在 NEWBIE（shop.html 程式） -->
+      <button data-zone="^(?!.*(配件|KIT)).*(GR YARIS|CITROEN C3|M4 四驅|精小創|DEFENDER 110|遙控垃圾桶|對戰坦克|三合一遙控小挖機|雷拉洛)" data-zn="新手入坑"><img src="promo-newbie.jpg?v=1" alt="" width="640" height="346"><span><b>新手入坑</b><small>第一台怎麼挑・依玩法推薦</small><i>看推薦 ›</i></span></button>
       <button data-zone="DEFENDER|攀爬車配件|攀爬路障" data-zn="零件・改裝專區" data-pin="DEFENDER"><img src="promo-mods.jpg?v=1" alt="" width="640" height="346"><span><b>零件・改裝專區</b><small>DEFENDER＋改裝配件</small><i>立即選購 ›</i></span></button>
       <button data-zone="^(?!.*攀爬車配件).*(拖車|拖板)" data-zn="甩尾拖車"><img src="promo-trailer.jpg?v=1" alt="" width="640" height="346"><span><b>甩尾拖車</b><small>SCANIA・雙層拖車・限量聯名</small><i>立即選購 ›</i></span></button>
       <button data-zone="^(?!.*攀爬車配件).*(DEFENDER|EVOLUTION|甩尾遙控)" data-zn="攀爬・甩尾車"><img src="promo-crawler.jpg?v=1" alt="" width="640" height="346"><span><b>攀爬・甩尾車</b><small>DEFENDER・EVO・美嘉欣 1:43 甩尾車</small><i>立即選購 ›</i></span></button>
@@ -782,6 +791,7 @@ html:not([lang^=zh]) .slogan b{letter-spacing:.02em;text-indent:0;font-size:clam
     </div>
     <div class="spec" id="specBox" hidden></div>
     <div class="latest" id="latest" hidden></div>
+    <div class="nbg" id="nbGuide" hidden></div>
     <div class="grid" id="grid"></div>
   </section>
 
@@ -820,9 +830,9 @@ html:not([lang^=zh]) .slogan b{letter-spacing:.02em;text-indent:0;font-size:clam
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612191045"></script>
-<script src="shop-core.js?v=202612191045"></script>
-<script src="tw-zip.js?v=202612191045"></script>
+<script src="track.js?v=202612191057"></script>
+<script src="shop-core.js?v=202612191057"></script>
+<script src="tw-zip.js?v=202612191057"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1033,7 +1043,7 @@ function renderList() {
     b.setAttribute("aria-pressed", on);
     if (k === "price") b.textContent = filter.sort === "high" ? "價格 ↓" : filter.sort === "low" ? "價格 ↑" : "價格";
   }
-  renderLatest();
+  renderLatest(); renderNewbie();
   lastCount = list.length;
   const more = list.length - shown;
   $("grid").innerHTML = list.length ? list.slice(0, shown).map(card).join("") + (more > 0 ? `<button type="button" class="btn ghost moreb" data-more>顯示更多商品（還有 ${more} 件）</button>` : "")
@@ -1051,6 +1061,24 @@ const optName = p => p.groupLabel || String(p.name).replace(/^.*?[｜|]\s*/, "")
 // 改裝配件清單（2026-12-05 使用者：照叫貨網頁的呈現，一張卡點開是整份配件清單、可一次選多樣）：
 // category parts 的商品在一般列表合成一張「清單選購」卡；車款商品頁依配件的 related（適用車款）列出可裝的配件
 const isPart = p => !!p && p.category === "parts";
+/* 新手入坑（12-19）：依玩法分三種推薦，每種列同款一張（有貨的優先、價格低的優先）；點了開商品 */
+const NEWBIE = [
+  {t: "桌上就能玩", d: "1:43 迷你甩尾車，客廳桌面、走廊就能練，附遙控器、充電即玩", re: /GR YARIS|CITROEN C3|M4 四驅|精小創/},
+  {t: "想玩越野攀爬", d: "DEFENDER 迷你攀爬車，爬書本、爬沙發；之後還能加裝車頂架、露營拖車等配件", re: /DEFENDER 110/},
+  {t: "親子・桌遊", d: "操作簡單、小朋友也會玩，價格入門", re: /遙控垃圾桶|對戰坦克|三合一遙控小挖機/},
+  {t: "預算充足・一步到位", d: "1/10 大尺寸甩尾車，到手就能玩", re: /^(?!.*KIT).*雷拉洛/}];
+function renderNewbie() {
+  const box = $("nbGuide"); if (!box) return;
+  if (filter.zn !== "新手入坑" || filter.q || !catalog) { box.hidden = true; return; }
+  box.innerHTML = `<h3>第一台怎麼挑</h3>` + NEWBIE.map(s => {
+    const seen = {}, ps = catalog.products.filter(p => s.re.test(p.name) && !isPart(p)).sort((a, b) => (!buyable(a) - !buyable(b)) || effPrice(a) - effPrice(b))
+      .filter(p => !p.group || (seen[p.group] ? false : (seen[p.group] = 1)));
+    if (!ps.length) return "";
+    return `<div class="nbs"><b>${esc(s.t)}</b><small>${esc(s.d)}</small><div class="nbr">${ps.map(p => `<button type="button" data-nbp="${esc(p.id)}"><img src="${esc(imgUrl((p.images || [])[0] || "", 320))}" alt="" loading="lazy"><span>${esc(p.group || p.name)}</span><em>${money(effPrice(p))}${p.group ? " 起" : ""}</em></button>`).join("")}</div></div>`;
+  }).join("");
+  box.hidden = false;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-nbp]"); if (b) openProduct(b.dataset.nbp); });
 const kitAll = () => catalog ? catalog.products.filter(isPart) : [];
 const kitFor = p => { const ids = new Set(sibs(p).map(q => q.id)); return kitAll().filter(q => (q.related || []).some(id => ids.has(id))); };
 const KIT_COVER = "media/wnf/m-g17.jpg";
