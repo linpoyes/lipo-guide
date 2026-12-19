@@ -230,7 +230,7 @@ function setSetting_(key, value) { upsert_("settings", "key", { key: key, value:
 
 const bool_ = v => v === true || String(v).toUpperCase() === "TRUE" || v === "1";
 const json_ = (v, d) => { try { return v ? JSON.parse(v) : d; } catch (e) { return d; } };
-function scale_(t) { const m = String(t || "").normalize("NFKC").match(/(?:^|[^\d.])1\s*[:/]\s*(\d{1,3})(?!\d)/); return m ? "1:" + m[1] : ""; }
+function scale_(t) { const m = String(t || "").normalize("NFKC").match(/(?:^|[^\d.])1\s*[:/]\s*(\d{1,3})(?!\d)/); return m ? "1/" + m[1] : ""; } // 12-19：比例一律存 1/43
 // ── 庫存系統 helper（2026-12-06）──
 // 條碼：只留英數與 -（掃描槍有時會帶空白或換行），最長 32
 const barcodeClean_ = v => String(v || "").normalize("NFKC").replace(/[^0-9A-Za-z-]/g, "").slice(0, 32);
