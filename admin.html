@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-HDQoNR3a9cufDmqhQPLDu0sOkqYvPPq2idHl9F3j4Ow='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-71DqnbVSCTx+X54L0b5sH2HsRmRXHzjh17x/8gotoLQ='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190909">
+<meta name="build" content="202612190912">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -77,10 +77,26 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .ordlist{display:flex;flex-direction:column;gap:6px}.ordrow{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.ordrow>b{width:26px;text-align:center;color:var(--dim);font-size:13px}
 .ordrow img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--wash);flex:none}.ordrow span{flex:1;min-width:0;font-size:14px;line-height:1.35}.ordrow small{display:block;color:var(--dim);font-size:12px}
 .ordrow button{flex:none;min-width:44px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-size:14px}.ordrow button:disabled{opacity:.3}
+/* 商品編輯專注模式（12-19 老闆：介面要專心、直覺） */
+.modal.pedit .panel{max-width:760px;max-height:100vh;height:100%;border-radius:0;padding:0 16px calc(16px + env(safe-area-inset-bottom))}
+@media (min-width:700px){.modal.pedit{align-items:center}.modal.pedit .panel{height:auto;max-height:94vh;border-radius:18px}}
+.phead{position:sticky;top:0;z-index:4;background:var(--card);margin:0 -16px 12px;padding:14px 16px 8px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+.pht b{display:block;font-size:19px}.pht small{display:block;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnav{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px 0 0}.pnav::-webkit-scrollbar{display:none}
+.pnav button{flex:none;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.psec>h4{display:flex;align-items:flex-start;gap:10px}.psec>h4>i,.padv>summary b>i{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-style:normal;font-size:14px;margin-right:2px}
+.psec>h4 span{display:flex;flex-direction:column;gap:2px}.psec>h4 small{font-size:12.5px;font-weight:400;color:var(--dim)}.padv>summary b{display:flex;align-items:center;gap:8px}
+.addimg.big{width:100%;height:auto;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;background:var(--bg)}
+.addimg.big b{font-size:30px;line-height:1;color:var(--red)}.addimg.big span{font-size:15px;color:var(--text)}.addimg.big small{font-size:12px;font-weight:400}
+.pfx{display:flex;align-items:stretch}.pfx span{display:flex;align-items:center;padding:0 10px;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:var(--wash);font-weight:800;color:var(--dim)}.pfx input{flex:1;min-width:0;border-radius:0 10px 10px 0}
+.wmck{margin-top:8px}.wmck small{display:block;font-size:12px;font-weight:400;color:var(--dim)}
+.pfoot .btns{display:flex;gap:10px}.pfoot .pcancel{flex:0 0 auto;min-width:88px}
 /* 商品編輯分區（12-19 老闆：UI／UX 要好懂） */
 .psec{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;margin:0 0 12px;background:var(--card)}
 .psec>h4{margin:0;font-size:16px}.psec .f{margin:0}.req{color:var(--red);font-style:normal;margin-left:2px}.psec label.sub{font-weight:800;font-size:14px;margin-top:4px}
-.padv>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px}.padv>summary::-webkit-details-marker{display:none}.padv>summary b{font-size:16px}.padv>summary b::after{content:" ▾";color:var(--dim)}.padv[open]>summary b::after{content:" ▴"}.padv>summary small{font-size:12px;color:var(--dim)}
+.padv>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;padding:2px 0;border-radius:8px;outline:none}.padv>summary::-webkit-details-marker{display:none}
+.padv>summary b{font-size:16px}.padv>summary small{grid-column:1;font-size:12px;color:var(--dim)}.padv>summary::after{content:"展開 ▾";grid-column:2;grid-row:1/3;font-size:13px;font-weight:700;color:var(--red);border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--bg)}.padv[open]>summary::after{content:"收合 ▴"}.padv>summary:focus-visible{box-shadow:0 0 0 2px var(--red)}
+.varbox{display:flex;flex-direction:column;gap:10px;padding-top:4px}.varbox .note{font-size:12px}.varadd{align-self:stretch}label small.lh{display:block;font-weight:400;font-size:12px;color:var(--dim)}
 .pfoot{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:4px -2px 0;padding:8px 2px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.pfoot .err:empty{display:none}.pfoot .btns{margin:0}
 .upprog{display:flex;flex-direction:column;gap:4px;margin-top:6px}.upbar{height:10px;border-radius:999px;background:var(--wash);overflow:hidden}.upbar i{display:block;height:100%;width:0;background:var(--red);border-radius:999px;transition:width .25s}.upprog span{font-size:14px;font-weight:700;color:var(--text)}
 .icons{display:block;margin-top:6px;padding:6px 10px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--dim);font:inherit;font-size:13px;cursor:pointer}.icons[data-confirm="1"]{border-color:var(--red);color:var(--red);font-weight:700}
@@ -451,7 +467,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190909"></script>
+<script src="shop-core.js?v=202612190912"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1142,28 +1158,30 @@ function editProduct(id, tpl) {
   const relSel = (restored && Array.isArray(restored) ? restored : p.related || []).slice(); // 搭配推薦已選（搜尋重畫膠囊時保留）
   let advOpen = false, uploading = false; // 進階設定是否展開（重畫時保留）；上傳中不可存檔
   const draw = () => {
-    $("mPanel").innerHTML = `<h3>${id ? "編輯商品" : "新增商品"}<button class="x" data-x>×</button></h3>
+    $("mPanel").innerHTML = `<div class="phead"><div class="pht"><b>${id ? "編輯商品" : "新增商品"}</b><small>${id ? esc(p.name) : "依序完成以下欄位，按「建立商品」即可上架"}</small></div><button class="x" data-x aria-label="關閉">×</button>
+      <nav class="pnav"><button type="button" data-jump="ps1">圖片</button><button type="button" data-jump="ps2">基本資料</button><button type="button" data-jump="ps3">庫存寄送</button><button type="button" data-jump="ps4">帳別成本</button><button type="button" data-jump="ps5">上架</button><button type="button" data-jump="ps6">款式</button><button type="button" data-jump="padv">進階</button></nav></div>
       ${restored ? '<div class="draftnote">已還原上次未儲存的內容<button type="button" data-dclear>捨棄，重新開始</button></div>' : ""}
-      <section class="psec"><h4>① 圖片</h4>
-      <div class="f"><label>商品圖片（第一張是封面，可一次選多張）</label><div class="thumbs">
+      <section class="psec" id="ps1"><h4><i>1</i><span>商品圖片<small>第一張為賣場封面，可一次選取多張</small></span></h4>
+      <div class="f"><div class="thumbs">
         ${p.images.map((s, i) => `<div class="thumb"><img src="${esc(imgUrl(s, 200))}" alt=""><button data-rm="${i}" aria-label="移除">×</button>${i === 0 ? '<span class="first">封面</span>' : `<button class="setfirst" data-first="${i}">設為封面</button>`}</div>`).join("")}
-        <button class="addimg" data-addimg>＋ 圖片</button></div><div class="upprog" id="upProg" hidden><div class="upbar"><i></i></div><span></span></div></div></section>
-      <section class="psec"><h4>② 基本資料</h4>
-      <div class="f"><label for="pn">商品名稱<i class="req">*</i></label><input id="pn" placeholder="例：雷拉洛 XDX 1/10 甩尾車 964 造型" value="${esc(p.name)}"></div>
+        <button class="addimg${p.images.length ? "" : " big"}" data-addimg>${p.images.length ? "＋ 新增" : '<b>＋</b><span>上傳商品圖片</span><small>支援一次選取多張，建議使用實拍照</small>'}</button></div><div class="upprog" id="upProg" hidden><div class="upbar"><i></i></div><span></span></div>
+        <label class="check wmck"><input type="checkbox" id="pwm" ${wmOn() ? "checked" : ""}>上傳時加上「赤貧軍團」浮水印<small>只影響之後上傳的圖片，已上傳的不變</small></label></div></section>
+      <section class="psec" id="ps2"><h4><i>2</i><span>基本資料<small>客人在賣場看到的名稱、價格與說明</small></span></h4>
+      <div class="f"><label for="pn">商品名稱<i class="req">*</i></label><input id="pn" placeholder="請輸入商品名稱，例如：雷拉洛 XDX 1/10 甩尾車 964 造型" value="${esc(p.name)}"></div>
 
-      <div class="f2"><div class="f"><label for="pp">售價<i class="req">*</i></label><input id="pp" type="number" inputmode="numeric" value="${p.price}"></div>
+      <div class="f2"><div class="f"><label for="pp">售價<i class="req">*</i></label><div class="pfx"><span>NT$</span><input id="pp" type="number" inputmode="numeric" placeholder="請輸入售價" value="${p.price}"></div></div>
         <div class="f"><label for="pc">分類</label><select id="pc">${CATEGORIES.map(([k, n]) => `<option value="${k}" ${p.category === k ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
-      <div class="f"><label for="pd">商品介紹</label><textarea id="pd">${esc(p.desc)}</textarea></div></section>
-      <section class="psec"><h4>③ 庫存與寄送</h4>
-      <div class="f"><label for="ps">庫存</label><input id="ps" type="number" inputmode="numeric" placeholder="不限" value="${p.stock < 0 ? "" : p.stock}"><span class="note">合售商品依到貨數量填；代售空白＝不限量；0＝售完</span></div>
-      <div class="f"><label>尺寸（決定 7-11 一個包裹裝幾件）</label>
+      <div class="f"><label for="pd">商品介紹</label><textarea id="pd" placeholder="請輸入商品特色、比例、內容物與使用說明">${esc(p.desc)}</textarea></div></section>
+      <section class="psec" id="ps3"><h4><i>3</i><span>庫存與寄送<small>可售數量與 7-11 包裹尺寸</small></span></h4>
+      <div class="f"><label for="ps">庫存</label><input id="ps" type="number" inputmode="numeric" placeholder="不限量" value="${p.stock < 0 ? "" : p.stock}"><span class="note">合售商品請填實際到貨數量；代售商品留空表示不限量；填 0 表示售完。</span></div>
+      <div class="f"><label>包裹尺寸<small class="lh">決定 7-11 一個包裹可裝幾件</small></label>
       <div class="seg" id="pship">${SIZES.map(([k, n, per]) => `<button type="button" data-sz="${k}" aria-pressed="${sizeOf(p) === k}">${n}<small>${per ? `7-11 一包 ${per} 件` : "限黑貓"}</small></button>`).join("")}</div></div></section>
-      <section class="psec"><h4>④ 帳別與成本</h4>
+      <section class="psec" id="ps4"><h4><i>4</i><span>帳別與成本<small>老闆的貨選代售；合售資金進貨且已到貨才選合售</small></span></h4>
       
       <div class="f"><div class="seg" id="pacct"><button type="button" data-acct="partner" aria-pressed="${!p.supplier}">合售商品<small>計入合售帳</small></button>
         <button type="button" data-acct="consign" aria-pressed="${!!p.supplier}">代售商品<small>計入代售帳</small></button></div></div>
-      <div class="f2"><div class="f"><label for="pco" id="pcoL">${p.supplier ? "每件成本" : "每件進貨成本"}</label><input id="pco" type="number" inputmode="decimal" min="0" value="${p.cost || ""}" placeholder="未填＝0"></div>
-        <div class="f"><label for="psu">貨主（代售商品）</label><input id="psu" list="supList" value="${esc(p.supplier || "")}" placeholder="空白＝自有商品">
+      <div class="f2"><div class="f"><label for="pco" id="pcoL">${p.supplier ? "每件成本" : "每件進貨成本"}</label><input id="pco" type="number" inputmode="decimal" min="0" value="${p.cost || ""}" placeholder="未填寫視為 0"></div>
+        <div class="f"><label for="psu">貨主（代售商品）</label><input id="psu" list="supList" value="${esc(p.supplier || "")}" placeholder="代售商品請填寫貨主">
           <datalist id="supList">${[...new Set(data.products.map(x => x.supplier).filter(Boolean))].map(b => `<option value="${esc(b)}">`).join("")}</datalist></div></div>
       <div id="splitBox" ${p.supplier ? "" : "hidden"}>
         <div class="f"><label>拆帳方式</label><div class="seg" id="psm">
@@ -1172,43 +1190,45 @@ function editProduct(id, tpl) {
         <div class="f2"><div class="f"><label for="pcm" id="pcmL">${p.splitMode === "commission" ? "我方抽成 %" : "我方成數 %"}</label><input id="pcm" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${p.supplier ? p.commission : ""}" placeholder="${p.splitMode === "commission" ? "例：5" : "例：50"}"></div>
           <div class="f" id="pcbF" ${p.splitMode === "commission" ? "hidden" : ""}><label for="pcb">成本出資</label><select id="pcb"><option value="us" ${p.costBy !== "owner" ? "selected" : ""}>我方出資</option><option value="owner" ${p.costBy === "owner" ? "selected" : ""}>貨主出資</option></select></div></div>
         <div class="splitprev" id="splitPrev"></div></div></section>
-      <section class="psec"><h4>⑤ 上架狀態</h4>
+      <section class="psec" id="ps5"><h4><i>5</i><span>上架狀態<small>控制商品是否在賣場顯示與可否下單</small></span></h4>
       <label class="check"><input type="checkbox" id="pa" ${p.active ? "checked" : ""}>上架</label>
       <label class="check"><input type="checkbox" id="ppo" ${p.preorder ? "checked" : ""}>缺貨中・敬請期待（顯示但不能下單，可登記到貨通知）</label>
       <label class="check"><input type="checkbox" id="ppoo" ${p.preorderOpen ? "checked" : ""}>開放預購下單（缺貨中或售完仍可下單，到貨後出貨）</label>
-      <div class="f" id="ppoeF" ${p.preorderOpen ? "" : "hidden"}><label for="ppoe">預計到貨（選填）</label><input id="ppoe" maxlength="20" value="${esc(p.preorderEta || "")}" placeholder="例：12 月中"></div>
+      <div class="f" id="ppoeF" ${p.preorderOpen ? "" : "hidden"}><label for="ppoe">預計到貨（選填）</label><input id="ppoe" maxlength="20" value="${esc(p.preorderEta || "")}" placeholder="例如：12 月中旬"></div>
       <label class="check"><input type="checkbox" id="ph" ${p.hot ? "checked" : ""}>標示熱銷</label></section>
-      <section class="psec"><h4>⑥ 同款不同款式（顏色、版本）</h4>
-      
-      <span class="note" style="display:block;margin:-2px 0 6px">同一台車有不同顏色或版本時：每一款各存一個商品，「同款名稱」填一樣，賣場會合成一張卡，客人在商品頁點選款式。</span>
-      <div class="f2"><div class="f"><label for="pgr">同款名稱</label><input id="pgr" list="pgrL" value="${esc(p.group || "")}" placeholder="例：雷拉洛 964"><datalist id="pgrL">${[...new Set(data.products.map(q => q.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>
-        <div class="f"><label for="pgl">這一款叫</label><input id="pgl" value="${esc(p.groupLabel || "")}" placeholder="例：RTR 到手玩、紅色"></div></div>
-      ${(sb => sb.length ? `<div class="sibs"><small>同款已有：</small>${sb.map(x => `<span>${esc(x.groupLabel || x.name)}・${money(x.price)}</span>`).join("")}<small>賣場卡片封面＝商品列表排最前面的那一款（「調整順序」可改）</small></div>` : "")(p.group ? data.products.filter(x => x.group === p.group && x.id !== id) : [])}
-      <button type="button" class="btn ghost" data-sibnew style="align-self:flex-start;margin:2px 0 8px">＋ 儲存並新增同款另一款</button></section>
-      <details class="psec padv" id="padv" ${advOpen ? "open" : ""}><summary><b>⑦ 進階設定（選填）</b><small>${[p.brand && "品牌", p.listPrice && "原價", p.tiers.length && "多件優惠", p.salePrice && "限時特價", (p.related || []).length && "搭配推薦", p.barcode && "條碼"].filter(Boolean).join("、") || "品牌、原價、多件優惠、特價、搭配推薦、條碼"}</small></summary>
-      <div class="f"><label for="pb">品牌（選填）</label><input id="pb" list="brandList" value="${esc(p.brand || "")}" placeholder="例：MJX、Gens Ace">
+      <section class="psec" id="ps6"><h4><i>6</i><span>其他顏色或版本<small>同一台車有多種顏色、RTR／KIT 等版本時使用</small></span></h4>
+      <div class="seg" id="pvar"><button type="button" data-var="0" aria-pressed="${!p.group}">沒有<small>只有這一款</small></button><button type="button" data-var="1" aria-pressed="${!!p.group}">有<small>不同顏色、RTR／KIT 等</small></button></div>
+      <div class="varbox" id="pvarBox" ${p.group ? "" : "hidden"}>
+        <div class="f2"><div class="f"><label for="pgr">車款名稱<small class="lh">每一款都填一樣</small></label><input id="pgr" list="pgrL" value="${esc(p.group || "")}" placeholder="例如：雷拉洛 964"><datalist id="pgrL">${[...new Set(data.products.map(q => q.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join("")}</datalist></div>
+          <div class="f"><label for="pgl">這一款是<small class="lh">客人選款式時看到的字</small></label><input id="pgl" value="${esc(p.groupLabel || "")}" placeholder="例如：紅色、RTR 完成品"></div></div>
+        ${(sb => sb.length ? `<div class="sibs"><small>已經建立的款式：</small>${sb.map(x => `<span>${esc(x.groupLabel || x.name)}・${money(x.price)}</span>`).join("")}</div>` : "")(p.group ? data.products.filter(x => x.group === p.group && x.id !== id) : [])}
+        <button type="button" class="btn ink varadd" data-sibnew>＋ 存好這一款，接著新增下一款</button>
+        <span class="note">賣場會把同車款合成一張卡片，客人在商品頁點選款式；卡片封面是排最前面的那一款（商品列表「調整順序」可改）。</span>
+      </div></section>
+      <details class="psec padv" id="padv" ${advOpen ? "open" : ""}><summary><b><i>7</i>進階設定（選填）</b><small>${[p.brand && "品牌", p.listPrice && "原價", p.tiers.length && "多件優惠", p.salePrice && "限時特價", (p.related || []).length && "搭配推薦", p.barcode && "條碼"].filter(Boolean).join("、") || "品牌、原價、多件優惠、特價、搭配推薦、條碼"}</small></summary>
+      <div class="f"><label for="pb">品牌（選填）</label><input id="pb" list="brandList" value="${esc(p.brand || "")}" placeholder="例如：MJX、問南風">
         <datalist id="brandList">${[...new Set(data.products.map(x => x.brand).filter(Boolean))].map(b => `<option value="${esc(b)}">`).join("")}</datalist>
         <span class="note">賣場「品牌」區依此分組；已用過的品牌可直接選，名稱要一致才會歸在同一個品牌</span></div>
-      <div class="f"><label for="psc">比例（選填）</label><input id="psc" inputmode="text" maxlength="8" value="${esc(p.scaleAuto ? "" : p.scale || "")}" placeholder="${p.scaleAuto && p.scale ? "自動：" + esc(p.scale) : "例：1:64"}"><span class="note">空白＝依品名自動帶出；賣場「篩選」用</span></div>
+      <div class="f"><label for="psc">比例（選填）</label><input id="psc" inputmode="text" maxlength="8" value="${esc(p.scaleAuto ? "" : p.scale || "")}" placeholder="${p.scaleAuto && p.scale ? "自動判斷：" + esc(p.scale) : "留空將依商品名稱自動判斷，例如：1:64"}"><span class="note">空白＝依品名自動帶出；賣場「篩選」用</span></div>
       <div class="f2"><div class="f"><label for="pl">原價（選填）</label><input id="pl" type="number" inputmode="numeric" value="${p.listPrice || ""}"><span class="note">高於售價時顯示刪除線</span></div></div>
       <div class="f"><label>多件優惠</label><div id="tiers">${p.tiers.map((t, i) => `<div class="tierrow">
           <input type="number" inputmode="numeric" data-tq="${i}" value="${t.qty}" placeholder="件數" aria-label="件數">
           <input type="number" inputmode="numeric" data-tp="${i}" value="${t.price}" placeholder="每件價格" aria-label="每件價格">
           <span>${zhe(t.price, Number(p.price)) || ""}</span><button data-trm="${i}" aria-label="刪除">×</button></div>`).join("")}</div>
         <button class="btn ghost" data-tadd style="align-self:flex-start">＋ 新增級距</button><span class="note">例：2 件以上每件 $900、3 件以上每件 $850</span></div>
-      <div class="f2"><div class="f"><label for="pbc">條碼（選填）</label><input id="pbc" inputmode="text" autocomplete="off" maxlength="32" value="${esc(p.barcode || "")}" placeholder="刷條碼或輸入"></div>
+      <div class="f2"><div class="f"><label for="pbc">條碼（選填）</label><input id="pbc" inputmode="text" autocomplete="off" maxlength="32" value="${esc(p.barcode || "")}" placeholder="請掃描或輸入商品條碼"></div>
         <label class="check" style="align-self:end"><input type="checkbox" id="pso" ${p.storeOnly ? "checked" : ""}>門市限定（不上網路賣場）</label></div>
       <label class="sub">限時特價</label>
-      <div class="f"><label for="psp">特價</label><input id="psp" type="number" inputmode="numeric" min="0" value="${p.salePrice || ""}" placeholder="不設"></div>
+      <div class="f"><label for="psp">特價</label><input id="psp" type="number" inputmode="numeric" min="0" value="${p.salePrice || ""}" placeholder="未設定"></div>
       <div class="f2"><div class="f"><label for="pss">開始</label><input id="pss" type="datetime-local" value="${esc(String(p.saleStart || "").replace(" ", "T"))}"></div>
         <div class="f"><label for="pse">結束</label><input id="pse" type="datetime-local" value="${esc(String(p.saleEnd || "").replace(" ", "T"))}"></div></div>
       <span class="note" style="display:block;margin:2px 0 8px">空白＝立即開始／不設結束；有結束時間時商品頁顯示倒數</span>
       <label class="sub">搭配推薦</label>
-      ${data.products.length > 40 ? '<input id="prq" type="search" placeholder="搜尋要搭配的商品" style="margin-bottom:6px">' : ""}
+      ${data.products.length > 40 ? '<input id="prq" type="search" placeholder="搜尋要搭配推薦的商品" style="margin-bottom:6px">' : ""}
       <div class="chips" id="prel">${relChips(p, "", relSel)}</div>
       <span class="note" style="display:block;margin:4px 0 8px">未指定時依「常被一起購買」自動推薦</span></details>
       <div class="pfoot"><div class="err" id="perr"></div>
-      <div class="btns">${id ? '<button class="btn danger" data-del style="flex:none">刪除</button><button class="btn ghost" data-sharelink style="flex:none">分享連結</button>' : ""}<button class="btn" data-save>儲存</button></div></div>`;
+      <div class="btns">${id ? '<button class="btn danger" data-del style="flex:none">刪除</button><button class="btn ghost" data-sharelink style="flex:none">分享連結</button>' : ""}<button class="btn ghost pcancel" data-x>取消</button><button class="btn" data-save>${id ? "儲存變更" : "建立商品"}</button></div></div>`;
   };
   const read = () => {
     p.name = $("pn").value.trim(); p.category = $("pc").value; p.price = Number($("pp").value) || 0; p.listPrice = Number($("pl").value) || 0;
@@ -1236,8 +1256,15 @@ function editProduct(id, tpl) {
     const err = validate(); if (err) { $("perr").textContent = err; if (/多件優惠|特價/.test(err) && $("padv")) { $("padv").open = advOpen = true; } return false; }
     try { await busy(btn, async () => { await admin("admin_saveProduct", {product: {...p, id}}); clearDraft(); await loadAll(); }); return true; }
     catch (err) { if ($("perr")) $("perr").textContent = err.message; return false; } };
+  $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-var]"); if (!b) return;
+    $("pvar").querySelectorAll("[data-var]").forEach(x => x.setAttribute("aria-pressed", x === b)); const on = b.dataset.var === "1"; $("pvarBox").hidden = !on;
+    if (!on) { $("pgr").value = ""; $("pgl").value = ""; } else if (!$("pgr").value.trim()) { $("pgr").value = ($("pn").value || "").split(/\s*[｜|]\s*/)[0].trim(); $("pgl").focus(); } });
+  $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-jump]"); if (!b) return; const el = $(b.dataset.jump); if (!el) return;
+    if (el.tagName === "DETAILS") el.open = advOpen = true; const pnl = $("mPanel"), hd = pnl.querySelector(".phead");
+    pnl.scrollTo({top: el.offsetTop - (hd ? hd.offsetHeight : 0) - 8, behavior: "smooth"}); });
+  $("mPanel").addEventListener("change", e => { if (e.target.id === "pwm") { lsSet("cp-wm", e.target.checked); toast(e.target.checked ? "已開啟浮水印" : "已關閉浮水印"); } });
   $("mPanel").addEventListener("toggle", e => { if (e.target.id === "padv") advOpen = e.target.open; }, true);
-  draw(); openModal(); $("modal").dataset.sticky = "1"; // 商品編輯不因點到外面就關掉（12-19 老闆）
+  draw(); openModal(); $("modal").dataset.sticky = "1"; $("modal").classList.add("pedit"); // 商品編輯不因點到外面就關掉（12-19 老闆）
   $("mPanel").addEventListener("click", e => {
     const rb = e.target.closest("[data-rel]"); if (rb) { const on = rb.getAttribute("aria-pressed") !== "true", i = relSel.indexOf(rb.dataset.rel); rb.setAttribute("aria-pressed", on); if (on && i < 0) relSel.push(rb.dataset.rel); if (!on && i >= 0) relSel.splice(i, 1); return; }
     if (e.target.closest("[data-sharelink]")) { const u = new URL("p/" + id + ".html", location.href).href; navigator.clipboard.writeText(u).then(() => toast("已複製分享連結"), () => prompt("分享連結", u)); }
@@ -2334,14 +2361,27 @@ async function uploadFile(file, extra) {
   return r.src;
 }
 // 圖片先在瀏覽器縮到最長邊 1600、轉 JPEG，上傳快、賣場載入也快
+// 浮水印（12-19 使用者：上傳的圖要有浮水印，可開關）：斜向重複「赤貧軍團」，白字＋淡黑描邊，深淺底都看得到又不搶畫面
+const wmOn = () => lsGet("cp-wm", true) !== false;
+function drawWatermark(c) {
+  const g = c.getContext("2d"), fs = Math.max(18, Math.round(Math.min(c.width, c.height) / 13));
+  g.save(); g.translate(c.width / 2, c.height / 2); g.rotate(-Math.PI / 7);
+  g.font = `900 ${fs}px "PingFang TC","Noto Sans TC",sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  const stepX = fs * 6, stepY = fs * 3.4, R = Math.hypot(c.width, c.height);
+  for (let y = -R; y <= R; y += stepY) for (let x = -R + ((Math.round(y / stepY) % 2) ? stepX / 2 : 0); x <= R; x += stepX) {
+    g.lineWidth = Math.max(1, fs / 18); g.strokeStyle = "rgba(0,0,0,.10)"; g.strokeText("赤貧軍團", x, y);
+    g.fillStyle = "rgba(255,255,255,.28)"; g.fillText("赤貧軍團", x, y); }
+  g.restore();
+}
 async function uploadImage(file, onSend) {
   const img = await createImageBitmap(file);
   const k = Math.min(1, 1600 / Math.max(img.width, img.height));
   const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  if (wmOn()) drawWatermark(c);
   const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .86));
   const ks = Math.min(1, 640 / Math.max(img.width, img.height)), cs = document.createElement("canvas"); cs.width = Math.round(img.width * ks); cs.height = Math.round(img.height * ks);
-  cs.getContext("2d").drawImage(img, 0, 0, cs.width, cs.height);
+  cs.getContext("2d").drawImage(c, 0, 0, cs.width, cs.height); // 小圖從已加浮水印的大圖縮
   const prev = cs.toDataURL("image/jpeg", .82); // 列表用 640px 小圖（media/u/s/），也當上傳後的暫時預覽
   if (onSend) onSend();
   const src = await uploadFile(new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", {type: "image/jpeg"}), {small: prev.split(",")[1]});
@@ -2832,7 +2872,7 @@ async function drawPosDay() {
 }
 
 function openModal() { $("modal").classList.add("open"); lockBody(true); $("mPanel").scrollTop = 0; }
-function closeModal() { camStop(); $("modal").classList.remove("open"); delete $("modal").dataset.sticky; lockBody(false);
+function closeModal() { camStop(); $("modal").classList.remove("open", "pedit"); delete $("modal").dataset.sticky; lockBody(false);
   const o = $("mPanel"), n = o.cloneNode(false); o.replaceWith(n); } // 換成乾淨的 mPanel：前一個視窗加的監聽全部清掉（12-19：累積的監聽讓商品編輯錯亂）
 $("modal").addEventListener("click", e => { if (e.target.id === "modal" && !$("modal").dataset.sticky) closeModal(); });
 
