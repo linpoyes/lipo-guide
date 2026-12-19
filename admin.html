@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-DAHva2DSTdKAzzM+BGeYGrhSil5GBwSb81u59TYDeuE='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-0oGXrYOB3Eh7ucytWVtI/xIpSfehfXqxIXHDF43HU/A='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612191057">
+<meta name="build" content="202612191103">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -508,7 +508,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612191057"></script>
+<script src="shop-core.js?v=202612191103"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1191,7 +1191,7 @@ function editProduct(id, tpl) {
   // 12-19：新商品預設代售（老闆的貨；合售要到貨才改），避免「合售商品要填庫存」擋住存檔
   const p = src ? JSON.parse(JSON.stringify(src)) : Object.assign({name: "", category: "battery", price: "", listPrice: "", desc: "", images: [], tiers: [], stock: -1, active: true, hot: false, cvsOk: true, cvsPer: 6, // 12-19：預設尺寸「小」（原本預設特大＝限黑貓，但黑貓暫停）
     supplier: "赤貧軍團(老闆)", commission: 5, splitMode: "commission", costBy: "owner",
-    sort: Math.min(0, ...data.products.map(x => x.sort)) - 1}, tpl || {});
+    sort: Math.max(0, ...data.products.map(x => x.sort)) + 1}, tpl || {}); // 12-19 使用者：新增的不要跑到賣場最上面 → 排最後，要置頂用「商品排序」或標示熱銷
   // 草稿（12-19 老闆：不小心按到別的地方表單就不見）：每次輸入都存本機，下次打開同一個商品自動還原
   const DK = "cp-pdraft-" + (id || "new");
   const saveDraft = () => { try { localStorage.setItem(DK, JSON.stringify({at: Date.now(), p, rel: relSel, vars})); } catch (e) {} };
