@@ -2541,6 +2541,9 @@ function myship_(req) {
       ["video_reels", "videos"].forEach(ed => { try { (fbApi_(pid + "/" + ed + "?limit=" + Math.min(50, Number(req.n) || 25) + "&fields=" + encodeURIComponent("id,created_time,description,length,picture,source,permalink_url")).data || []).forEach(v => { if (!out.some(x => x.id === v.id)) out.push({ edge: ed, id: v.id, at: v.created_time, len: v.length, desc: String(v.description || "").slice(0, 60), hasSrc: !!v.source, link: v.permalink_url }); }); } catch (e) { out.push({ edge: ed, error: String(e.message || e).slice(0, 120) }); } });
       return { ok: true, videos: out }; }
     if (act === "fbvSync") return Object.assign({ ok: true }, { r: syncFbVideos_() });
+    // 12-20：讀某則貼文／影片的留言（回覆客人詢問用）
+    if (act === "fbComments") { const id = String(req.id || ""); if (!/^[\d_]+$/.test(id)) return { ok: false, error: "id" };
+      return { ok: true, comments: (fbApi_(id + "/comments?limit=100&filter=stream&fields=" + encodeURIComponent("id,message,created_time,from,comment_count,comments.limit(5){from,message}")).data || []).map(c => ({ id: c.id, at: c.created_time, from: (c.from || {}).name || "", msg: String(c.message || "").slice(0, 100), replies: ((c.comments || {}).data || []).map(r => ((r.from || {}).name || "") + "：" + String(r.message || "").slice(0, 60)) })) }; }
     if (act === "fbDelete") return { ok: true, r: fbPost_(String(req.id), {}, "delete") };
     if (act === "fbPost") { // 一次一篇（避免逾時重試造成重複）；ts 省略＝立即發
       const m = []; (req.images || []).slice(0, 6).forEach(u => m.push(fbPost_(pid + "/photos", { url: u, published: "false", temporary: req.ts ? "true" : "false" }).id));
