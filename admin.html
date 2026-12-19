@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-bYcjj2aVl/jGFIa/MyDecZm/zCYhSU8OuVq7EQB7Ne8='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-wEgS9QQRu6x8avWfNOyNbIcR3gRSzBCZuDJKJMEtVg4='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190944">
+<meta name="build" content="202612190953">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -73,7 +73,12 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .pill.np{background:#FDECEA;color:#B3261E}
 .lgl{list-style:none;margin:4px 0 0;padding:0}.lgl li{display:flex;gap:12px;padding:6px 0;border-top:1px dashed var(--line);font-size:15px}.lgl li:first-child{border-top:0}
 .lgl time{flex:none;width:92px;color:var(--dim);font-variant-numeric:tabular-nums}.lgl li.bad span{color:#B3261E;font-weight:800}
-.paycard{margin-bottom:10px;padding:10px 14px}.payh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.payh span{display:flex;align-items:center;gap:6px;font-size:14px}.payh input{height:36px;max-width:160px}.paycard .stats{margin:0}.paycard .stats i{display:block;font-style:normal;font-size:12px;color:var(--dim)}
+.paycard{display:flex;flex-direction:column;gap:12px;margin-bottom:12px;padding:16px}.payh b{display:block;font-size:17px}.payh small{display:block;font-size:12.5px;color:var(--dim);margin-top:2px;line-height:1.5}
+.payset{display:flex;align-items:center;gap:8px}.payset label{flex:none;font-size:14px;font-weight:700;color:var(--dim);white-space:nowrap}.payset input{flex:1;min-width:0;max-width:220px;height:42px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--text);font:inherit;font-size:16px}
+.paygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.paygrid>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);min-width:0}.paygrid small{display:block;font-size:12.5px;color:var(--dim);font-weight:700}.paygrid b{display:block;font-size:19px;font-weight:900;margin:2px 0;white-space:nowrap}.paygrid i{display:block;font-style:normal;font-size:11.5px;color:var(--dim);line-height:1.4}.paygrid>div.warn{border-color:var(--warn)}.paygrid>div.warn b{color:var(--warn)}
+@media (max-width:420px){.paygrid{grid-template-columns:1fr 1fr}.paygrid>div:last-child{grid-column:1/-1}}
+/* 報表頁統計卡改淺色、較鬆（12-19 使用者：太擠不好看） */
+body[data-tab=report] .stats{gap:8px}body[data-tab=report] .stats>div{background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:none;padding:10px 12px}body[data-tab=report] .stats small{color:var(--dim)}body[data-tab=report] .stats b{font-size:20px;color:var(--text)}
 .ordlist{display:flex;flex-direction:column;gap:6px}.ordrow{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.ordrow>b{width:26px;text-align:center;color:var(--dim);font-size:13px}
 .ordrow img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--wash);flex:none}.ordrow span{flex:1;min-width:0;font-size:14px;line-height:1.35}.ordrow small{display:block;color:var(--dim);font-size:12px}
 .ordrow button{flex:none;min-width:44px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-size:14px}.ordrow button:disabled{opacity:.3}
@@ -107,6 +112,11 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .pfoot{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:4px -2px 0;padding:8px 2px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.pfoot .err:empty{display:none}.pfoot .btns{margin:0}
 .upprog{display:flex;flex-direction:column;gap:4px;margin-top:6px}.upbar{height:10px;border-radius:999px;background:var(--wash);overflow:hidden}.upbar i{display:block;height:100%;width:0;background:var(--red);border-radius:999px;transition:width .25s}.upprog span{font-size:14px;font-weight:700;color:var(--text)}
 .icons{display:block;margin-top:6px;padding:6px 10px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--dim);font:inherit;font-size:13px;cursor:pointer}.icons[data-confirm="1"]{border-color:var(--red);color:var(--red);font-weight:700}
+.igrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:12px}.igrid .card{margin:0;display:flex;flex-direction:column;gap:8px}
+.ibig{font-size:26px;font-weight:900;line-height:1.2}.ibig small{font-size:13px;font-weight:600;color:var(--dim)}.ibar{height:10px;border-radius:999px;background:var(--wash);overflow:hidden}.ibar i{display:block;height:100%;background:var(--red);border-radius:999px}
+.itab td{padding:8px 4px;font-size:14px}.itab td:not(:first-child){text-align:right;white-space:nowrap}.itab td small{display:block;font-size:12px;color:var(--dim);font-weight:400;white-space:normal}.itab tr.tot td{font-weight:900;border-top:2px solid var(--ink)}
+.ispark{display:flex;align-items:flex-end;gap:3px;height:56px;padding-top:4px}.ispark i{flex:1;background:var(--accent);opacity:.75;border-radius:3px 3px 0 0;min-height:3px}
+.mpick{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;margin-top:8px}.mpick button{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:8px 10px;min-height:52px;color:var(--text);font:inherit;cursor:pointer}.mpick button[aria-pressed=true]{border-color:var(--red);background:var(--wash)}.mpick img,.mpick .av{width:36px;height:36px;border-radius:50%;flex:none;object-fit:cover;background:var(--wash)}.mpick b{display:block;font-size:15px}.mpick small{display:block;font-size:12.5px;color:var(--dim)}
 .draftnote{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#FFF4E5;color:#8A4B00;font-size:14px;font-weight:700}.draftnote button{border:0;background:none;color:var(--red);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 .sibs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}.sibs span{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--wash)}.sibs small{flex-basis:100%;font-size:12px;color:var(--dim)}.sibs small:first-child{flex-basis:auto}
 .npbadge{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;border-radius:6px;padding:0 7px;background:var(--red,#C9362C);color:#fff;white-space:nowrap;vertical-align:middle}
@@ -498,23 +508,25 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190944"></script>
+<script src="shop-core.js?v=202612190953"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
 let token = lsGet("cp-admin", "") || "";
 // 分級權限：分頁依角色顯示（後端也會擋，這裡只是不顯示用不到的）
-const TABS = [["dash", "首頁"], ["orders", "網路訂單"], ["possales", "門市銷售"], ["products", "商品"], ["stock", "庫存"], ["recv", "點貨"], ["count", "盤點"], ["reorder", "補貨"], ["purch", "進貨"], ["pos", "結帳"], ["posday", "日結"], ["more", "更多"], ["report", "報表"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["videos", "影片"], ["moves", "庫存異動"], ["audit", "紀錄"], ["settings", "設定"]];
+const TABS = [["dash", "首頁"], ["orders", "網路訂單"], ["possales", "門市銷售"], ["products", "商品"], ["stock", "庫存"], ["recv", "點貨"], ["count", "盤點"], ["reorder", "補貨"], ["purch", "進貨"], ["pos", "結帳"], ["posday", "日結"], ["more", "更多"], ["report", "報表"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["videos", "影片"], ["moves", "庫存異動"], ["audit", "紀錄"], ["infra", "系統狀態"], ["settings", "設定"]];
 // 2026-11-30 使用者：「太多選項」→ 上排只留 6 組；同組的分頁在下面一排切換（只有一項就不顯示）；操作紀錄收進「設定」
 // 2026-12-10 使用者：「後台好複雜、分類要簡單」→ 依工作分 5 大類；手機改底部導覽列（像一般 App），不常用的收進「更多」
-const GROUPS = [["home", "首頁", ["dash"]], ["orders", "訂單", ["orders", "possales"]], ["prod", "商品", ["products", "stock", "recv", "count", "reorder", "purch"]], ["pos", "收銀", ["pos", "posday"]], ["more", "更多", ["more", "report", "codes", "push", "videos", "moves", "settings"]]];
+const GROUPS = [["home", "首頁", ["dash"]], ["orders", "訂單", ["orders", "possales"]], ["prod", "商品", ["products", "stock", "recv", "count", "reorder", "purch"]], ["pos", "收銀", ["pos", "posday"]], ["more", "更多", ["more", "report", "codes", "push", "videos", "moves", "infra", "settings"]]];
 const GICON = {home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', orders: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   prod: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>', pos: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
   more: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
   report: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', codes: '<path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M9 9l6 6M9.5 14.5h0M14.5 9.5h0"/>',
   push: '<path d="M4 5h16v11H8l-4 4z"/>', videos: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
-  moves: '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>', settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
+  moves: '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>', infra: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>', settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
+// 12-19 使用者：設定沒開黑貓，建立商品卻能選「特大（限黑貓）」→ 黑貓關閉時特大不可選、已是特大的標警示
+const homeOff = () => data && data.settings && String(data.settings.homeOn) === "FALSE";
 const gIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${GICON[k] || ""}</svg>`;
 const groupOf = t => GROUPS.find(g => g[2].includes(t)) || GROUPS[GROUPS.length - 1];
 const ROLE_NAME = {owner: "超級管理員", staff: "營運", shipper: "出貨", viewer: "報表", custom: "自訂", customer: "顧客", system: "系統"};
@@ -522,7 +534,7 @@ const role = () => (data && data.me && data.me.role) || "owner";
 // 權限（後端 PERMS 為準）：超級管理員全部；其他帳號看 data.me.perms
 const has = p => role() === "owner" || ((data && data.me && data.me.perms) || []).includes(p);
 const TAB_PERM = {more: "", purch: "report", dash: "dash", orders: "orders", products: "products", videos: "videos", codes: "codes", push: "push", report: "report", stock: "inventory", recv: "inventory", count: "stocktake", reorder: "inventory", moves: "inventory", pos: "pos", possales: "pos", posday: "pos"};
-const myTabs = () => TABS.map(t => t[0]).filter(k => k === "audit" ? role() === "owner" : !TAB_PERM[k] || has(TAB_PERM[k]));
+const myTabs = () => TABS.map(t => t[0]).filter(k => k === "audit" || k === "infra" ? role() === "owner" : !TAB_PERM[k] || has(TAB_PERM[k]));
 let data = null, orders = null, unclaimed = [], tab = sessionStorage.getItem("cp-tab") || "dash", orderFilter = "新訂單";
 const STATUSES = ["新訂單", "已確認", "已出貨", "已完成", "已取消"];
 
@@ -607,7 +619,8 @@ function drawApp() {
   const gp = document.querySelector("[data-gopw]"); if (gp) gp.onclick = () => { tab = "settings"; sessionStorage.setItem("cp-tab", tab); drawApp(); };
   document.documentElement.classList.add("hasnav");
   document.querySelectorAll(".gnav,.tabs").forEach(n => n.onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; sessionStorage.setItem("cp-tab", tab); drawApp(); scrollTo(0, 0); } });
-  ({audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, more: drawMore, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, stock: drawStock, recv: drawRecv, count: drawCount, reorder: drawReorder, purch: drawPurch, moves: drawMoves, pos: drawPos, possales: drawPosSales, posday: drawPosDay, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
+  document.body.dataset.tab = tab;
+  ({infra: drawInfra, audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, more: drawMore, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, stock: drawStock, recv: drawRecv, count: drawCount, reorder: drawReorder, purch: drawPurch, moves: drawMoves, pos: drawPos, possales: drawPosSales, posday: drawPosDay, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
 }
 
 
@@ -1080,7 +1093,7 @@ function prodRow(p) {
       ${p.images[0] ? `<img src="${esc(imgUrl(p.images[0], 150))}" alt="" loading="lazy">` : '<div class="ph"></div>'}
       <div class="info"><b class="pn">${esc(p.name)}</b>
         <small class="pm"><span class="pr">${money(p.price)}</span>・庫存 ${p.stock < 0 ? "不限" : p.stock}・已售 ${p.sold || 0}</small>
-        <span class="ptags">${[p.preorder && '<i class="w">缺貨中</i>', p.preorderOpen && `<i class="w">開放預購${p.preorderEta ? "・" + esc(p.preorderEta) : ""}</i>`, p.active && isLow(p) && !p.preorder && '<i class="w">低庫存</i>', p.hot && '<i class="r">熱銷</i>', p.active && !(Number(p.cost) > 0) && '<i class="w">未填成本</i>', p.active && !p.supplier && p.stock < 0 && '<i class="w">合售・庫存不限量</i>', p.supplier ? `<i>代售・${esc(p.supplier)} ${p.commission}%</i>` : "<i>合售</i>", `<i>尺寸 ${sizeName(p)}${p.cvsOk ? "" : "・限黑貓"}</i>`, p.tiers.length && `<i>多件優惠 ${p.tiers.length} 段</i>`, p.brand && `<i>${esc(p.brand)}</i>`].filter(Boolean).join("")}</span></div>
+        <span class="ptags">${[p.preorder && '<i class="w">缺貨中</i>', p.preorderOpen && `<i class="w">開放預購${p.preorderEta ? "・" + esc(p.preorderEta) : ""}</i>`, p.active && isLow(p) && !p.preorder && '<i class="w">低庫存</i>', p.hot && '<i class="r">熱銷</i>', p.active && !(Number(p.cost) > 0) && '<i class="w">未填成本</i>', p.active && !p.supplier && p.stock < 0 && '<i class="w">合售・庫存不限量</i>', p.supplier ? `<i>代售・${esc(p.supplier)} ${p.commission}%</i>` : "<i>合售</i>", (p.cvsOk || !homeOff() ? `<i>尺寸 ${sizeName(p)}${p.cvsOk ? "" : "・限黑貓"}</i>` : '<i class="w">限黑貓・黑貓未開放，無法下單</i>'), p.tiers.length && `<i>多件優惠 ${p.tiers.length} 段</i>`, p.brand && `<i>${esc(p.brand)}</i>`].filter(Boolean).join("")}</span></div>
       <div class="right"><span class="pill ${p.active ? "on" : "off"}">${p.active ? "上架" : "下架"}</span></div></button>`;
 }
 // 批次列：已選 N 項＋全選目前篩選結果＋動作
@@ -1207,7 +1220,7 @@ function editProduct(id, tpl) {
       <section class="psec" id="ps3"><h4><i>3</i><span>庫存與寄送<small>可售數量與 7-11 包裹尺寸</small></span></h4>
       <div class="f"><label for="ps">庫存</label><input id="ps" type="number" inputmode="numeric" placeholder="不限量" value="${p.stock < 0 ? "" : esc(p.stock)}"><span class="note">合售商品請填實際到貨數量；代售商品留空表示不限量；填 0 表示售完。</span></div>
       <div class="f"><label>包裹尺寸<small class="lh">決定 7-11 一個包裹可裝幾件</small></label>
-      <div class="seg" id="pship">${SIZES.map(([k, n, per]) => `<button type="button" data-sz="${k}" aria-pressed="${sizeOf(p) === k}">${n}<small>${per ? `7-11 一包 ${per} 件` : "限黑貓"}</small></button>`).join("")}</div></div></section>
+      <div class="seg" id="pship">${SIZES.map(([k, n, per]) => `<button type="button" data-sz="${k}" aria-pressed="${sizeOf(p) === k}" ${!per && homeOff() && sizeOf(p) !== k ? "disabled" : ""}>${n}<small>${per ? `7-11 一包 ${per} 件` : homeOff() ? "黑貓未開放" : "限黑貓"}</small></button>`).join("")}</div></div></section>
       <section class="psec" id="ps4"><h4><i>4</i><span>帳別與成本<small>老闆的貨選代售；合售資金進貨且已到貨才選合售</small></span></h4>
       
       <div class="f"><div class="seg" id="pacct"><button type="button" data-acct="partner" aria-pressed="${!p.supplier}">合售商品<small>計入合售帳</small></button>
@@ -1280,6 +1293,7 @@ function editProduct(id, tpl) {
   };
   const validate = () => {
     if (!p.name) return "請填寫商品名稱";
+    if (p.active && !p.cvsOk && homeOff()) return "黑貓宅配目前未開放，「特大」商品客人無法下單；請改選 7-11 尺寸，或到設定開放黑貓宅配";
     if (!(p.price > 0)) return "請填寫售價";
     if (p.supplier && !(p.commission > 0 && p.commission < 100)) return "有貨主的商品請填寫我方分潤 %（1–99）";
     if (!p.supplier && !p.storeOnly && p.stock < 0) return "合售商品請依實際到貨數量填寫庫存；貨還沒到請選「代售商品」";
@@ -1483,12 +1497,51 @@ async function drawReviews() {
 }
 
 /* ── LINE 分眾推播（2026-11-30）：免費方案每月 200 則，一位會員一則（附商品卡片算兩則）── */
+// 系統狀態（12-19 使用者：傳輸量、預估費用、伺服器、資料庫）；只有超級管理員
+const USD = 32.5; // 估算匯率
+const TBL_NAME = {traffic: "流量紀錄", products: "商品", orders: "訂單", catalog_snapshot: "賣場快照", audit: "操作紀錄", fbposts: "FB 貼文", members: "會員", invmoves: "庫存異動", reviews: "評價", carts: "購物車", purchases: "採購", logilog: "物流紀錄", linestats: "LINE 數據", fbstats: "FB 數據", shipments: "寄件", expenses: "支出", pushes: "推播紀錄"};
+async function drawInfra() {
+  const main = $("main"); main.innerHTML = '<h2>系統狀態</h2><div class="card">' + cpLoader("讀取系統狀態") + '</div>';
+  let r; try { r = await admin("admin_infra", {}, {tries: 2}); } catch (e) { main.innerHTML = `<h2>系統狀態</h2><div class="card bad">${esc(e.message)}</div>`; return; }
+  if (tab !== "infra") return;
+  const MB = b => b == null ? "—" : b >= 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : (b / 1048576).toFixed(1) + " MB";
+  const bar = (v, max) => `<div class="ibar"><i style="width:${Math.max(1.5, Math.min(100, v / max * 100)).toFixed(1)}%"></i></div>`;
+  const db = r.db || {}, dbB = Number(db.db_bytes) || 0, repoB = r.repoKB != null ? r.repoKB * 1024 : null, t = r.traffic || {views: 0, visitors: 0, byDay: {}};
+  const estGB = t.views * 1.2 / 1024; // 每次瀏覽約 1.2 MB（圖片快取後更少），近 30 天估算
+  const req = r.req || [], reqToday = (req[0] || {}).n || 0, rd = req.filter(x => x.n), reqAvg = rd.length ? Math.round(rd.reduce((a, x) => a + x.n, 0) / rd.length) : 0;
+  const line = r.line || {limit: 0, used: 0};
+  const cost = [["Supabase 資料庫運算（Micro）", 10, "本專案專用，按小時計費"], ["Supabase Pro 方案（分攤）", 25 / 4, "US$25／月，與門市報表、排班表、狗老闆 4 個專案分攤"], ["網域 pianyi.tw", 34 / 12, "約 US$34／年，自動續約"],
+    ["GitHub Pages（網站、圖片）", 0, "免費，每月 100 GB 傳輸"], ["Google Apps Script（後端）", 0, "免費，每日 2 萬次對外請求"], ["LINE 官方帳號", 0, "免費方案，每月 200 則"]];
+  const total = cost.reduce((a, x) => a + x[1], 0);
+  const days = Object.keys(t.byDay).sort().slice(-14), mx = Math.max(1, ...days.map(d => t.byDay[d]));
+  main.innerHTML = `<div class="pdhead"><div><h2>系統狀態</h2><small>更新於 ${esc(String(r.at).slice(5, 16))}・費用為估算，以各平台帳單為準</small></div><button class="btn ghost sm" id="infRe">重新整理</button></div>
+    <div class="pdhero"><div><small>預估每月費用</small><b>NT$${Math.round(total * USD).toLocaleString()}</b><span>約 US$${total.toFixed(1)}（匯率 ${USD}）</span></div></div>
+    <div class="igrid">
+      <div class="card"><h3 class="pdt">資料庫（Supabase・東京）</h3><div class="ibig">${MB(dbB)}<small>／8 GB</small></div>${bar(dbB, 8 * 1073741824)}
+        <div class="note">目前連線 ${db.conns ?? "—"}</div>
+        <table class="otable itab">${(db.tables || []).slice(0, 6).map(x => `<tr><td>${esc(TBL_NAME[x.t] || x.t)}</td><td>${Number(x.rows).toLocaleString()} 筆</td><td>${MB(x.bytes)}</td></tr>`).join("")}</table></div>
+      <div class="card"><h3 class="pdt">網站傳輸量（近 30 天）</h3><div class="ibig">${t.views.toLocaleString()}<small> 次瀏覽・${t.visitors.toLocaleString()} 位訪客</small></div>
+        <div class="note">估算傳輸約 ${estGB.toFixed(2)} GB／每月 100 GB</div>${bar(estGB, 100)}
+        <div class="ispark">${days.map(d => `<i style="height:${Math.max(4, t.byDay[d] / mx * 100)}%" title="${d}：${t.byDay[d]}"></i>`).join("")}</div><div class="note">近 14 天每日瀏覽</div></div>
+      <div class="card"><h3 class="pdt">伺服器（Apps Script）</h3><div class="ibig">${reqToday.toLocaleString()}<small> 次請求（今天）</small></div>${bar(reqToday, 20000)}
+        <div class="note">${reqAvg ? `近 7 天平均每日 ${reqAvg.toLocaleString()} 次・` : ""}每日上限約 2 萬次</div></div>
+      <div class="card"><h3 class="pdt">網站與圖片空間（GitHub）</h3><div class="ibig">${MB(repoB)}<small>／1 GB</small></div>${repoB != null ? bar(repoB, 1073741824) : ""}
+        <div class="note">商品圖片、影片、分享頁</div></div>
+      <div class="card"><h3 class="pdt">LINE 訊息額度（本月）</h3><div class="ibig">${line.used}<small>／${line.limit > 0 ? line.limit : "不限"} 則</small></div>${line.limit > 0 ? bar(line.used, line.limit) : ""}
+        <div class="note">本月網路訂單 ${r.ordersMonth ?? "—"} 筆</div></div>
+    </div>
+    <div class="card" style="margin-top:12px"><h3 class="pdt">費用明細（每月）</h3><table class="otable itab">${cost.map(([n, v, d]) => `<tr><td><b>${n}</b><small>${d}</small></td><td>${v ? "US$" + v.toFixed(2) : "免費"}</td></tr>`).join("")}
+      <tr class="tot"><td>合計</td><td>US$${total.toFixed(2)}・約 NT$${Math.round(total * USD).toLocaleString()}</td></tr></table></div>`;
+  $("infRe").onclick = drawInfra;
+}
+
 function drawPush() {
   const opts = data.products.map(q => `<option value="${esc(q.id)}">${esc(q.name)}</option>`).join("");
   $("main").innerHTML = `<h2>LINE 推播</h2>
     <div class="card" id="pqBox">${cpLoader("讀取額度中", true)}</div>
     <div class="card" id="pgForm">
-      <div class="f"><label for="pgSeg">對象</label><select id="pgSeg"><option value="all">全部會員</option><option value="bought">買過指定商品</option><option value="inactive">一段時間未下單</option><option value="tier">累積消費達指定金額</option><option value="birthday">本月壽星</option><option value="cart">購物車未結帳</option></select></div>
+      <div class="f"><label for="pgSeg">對象</label><select id="pgSeg"><option value="all">全部會員</option><option value="one">指定會員（單獨傳）</option><option value="bought">買過指定商品</option><option value="inactive">一段時間未下單</option><option value="tier">累積消費達指定金額</option><option value="birthday">本月壽星</option><option value="cart">購物車未結帳</option></select></div>
+      <div class="f" id="pgOneF" hidden><label for="pgQ">搜尋會員<small class="lh">LINE 名稱、收件人或手機末三碼</small></label><input id="pgQ" type="search" placeholder="輸入名稱或手機末三碼" autocomplete="off"><div class="mpick" id="pgMem">${cpLoader("讀取會員", true)}</div></div>
       <div class="f" id="pgProdF" hidden><label for="pgProd">商品（含同款其他顏色）</label><select id="pgProd">${opts}</select></div>
       <div class="f" id="pgDaysF" hidden><label for="pgDays">未下單天數</label><input id="pgDays" type="number" inputmode="numeric" value="30"></div>
       <div class="f" id="pgMinF" hidden><label for="pgMin">累積消費（元）</label><input id="pgMin" type="number" inputmode="numeric" value="3000"></div>
@@ -1498,14 +1551,21 @@ function drawPush() {
       <div class="err" id="pgErr"></div>
       <div class="btns"><button class="btn ghost" id="pgTest">傳給自己測試</button><button class="btn" id="pgSend">傳送</button></div></div>
     <h2>推播紀錄</h2><div class="card" id="pgLog">${cpLoader()}</div>`;
-  const seg = () => ({type: $("pgSeg").value, productId: $("pgProd").value, days: Number($("pgDays").value) || 30, min: Number($("pgMin").value) || 0});
+  let mems = null, pick = null;
+  const seg = () => ({type: $("pgSeg").value, productId: $("pgProd").value, days: Number($("pgDays").value) || 30, min: Number($("pgMin").value) || 0, uid: pick ? pick.uid : "", label: pick ? pick.name || pick.recv : ""});
+  const drawMem = () => { if (!mems) return; const q = $("pgQ").value.trim().toLowerCase();
+    const list = mems.filter(m => !q || (m.name + " " + m.recv + " " + m.ph).toLowerCase().includes(q)).slice(0, 40);
+    $("pgMem").innerHTML = list.length ? list.map(m => `<button type="button" data-mu="${esc(m.uid)}" aria-pressed="${!!pick && pick.uid === m.uid}">${/^https:\/\//.test(m.pic) ? `<img src="${esc(m.pic)}" alt="" loading="lazy">` : '<span class="av"></span>'}<span><b>${esc(m.name || "LINE 會員")}</b><small>${[m.recv && "收件人 " + esc(m.recv), m.ph && "手機末三碼 " + esc(m.ph), m.orders ? m.orders + " 筆訂單" : "尚無訂單"].filter(Boolean).join("・")}</small></span></button>`).join("") : '<div class="note">找不到符合的會員</div>'; };
+  const loadMem = () => { if (mems) return drawMem(); admin("admin_pushMembers", {}, {tries: 2}).then(r => { mems = r.members; drawMem(); }).catch(e => $("pgMem").textContent = e.message); };
   let count = 0;
   const showQ = q => { if (!q) return; const left = q.limit < 0 ? Infinity : Math.max(0, q.limit - q.used);
     $("pqBox").innerHTML = `<div class="quota"><div><span class="note">本月 LINE 免費訊息</span><b>${q.limit < 0 ? "不限" : `剩 ${left} 則`}</b></div><span class="note">${q.limit < 0 ? "" : `已用 ${q.used}／${q.limit}`}</span></div>${q.limit > 0 ? `<div class="qbar"><i style="width:${Math.min(100, q.used / q.limit * 100)}%;${left < 30 ? "background:var(--bad)" : ""}"></i></div>` : ""}
       <span class="note" style="display:block;margin-top:6px">訂單通知、到貨通知、購物車提醒、評價邀請、生日禮也會用到額度</span>`; };
   let t = null;
-  const preview = e => { if (e && !/^pg(Seg|Prod|Days|Min)$/.test(e.target.id)) return; clearTimeout(t); const sg = $("pgSeg").value; $("pgProdF").hidden = sg !== "bought"; $("pgDaysF").hidden = sg !== "inactive"; $("pgMinF").hidden = sg !== "tier";
+  const preview = e => { if (e && !/^pg(Seg|Prod|Days|Min)$/.test(e.target.id)) return; clearTimeout(t); const sg = $("pgSeg").value; $("pgProdF").hidden = sg !== "bought"; $("pgOneF").hidden = sg !== "one"; if (sg === "one") loadMem(); $("pgDaysF").hidden = sg !== "inactive"; $("pgMinF").hidden = sg !== "tier";
     $("pgCount").innerHTML = cpLoader("計算中", true); t = setTimeout(() => admin("admin_pushPreview", {segment: seg()}, {tries: 2}).then(r => { count = r.count; $("pgCount").textContent = `符合 ${r.count} 位會員`; showQ(r.quota); }).catch(err => $("pgCount").textContent = err.message), 300); };
+  $("pgForm").addEventListener("input", e => { if (e.target.id === "pgQ") drawMem(); });
+  $("pgForm").addEventListener("click", e => { const b = e.target.closest("[data-mu]"); if (!b) return; pick = mems.find(m => m.uid === b.dataset.mu) || null; drawMem(); preview({target: {id: "pgSeg"}}); });
   $("pgForm").addEventListener("input", preview); $("pgForm").addEventListener("change", preview); preview();
   const body = test => ({segment: seg(), text: $("pgText").value.trim(), productId: $("pgCard").value, test});
   $("pgTest").onclick = e => busy(e.target, async () => { $("pgErr").textContent = ""; await admin("admin_pushSend", body(true)); toast("已傳到你的 LINE"); }).catch(err => $("pgErr").textContent = err.message);
@@ -1958,12 +2018,14 @@ function payoutCard() {
   const net = o => o.total - (o.shipping || 0), day = o => String(o.paidAt || o.createdAt).slice(0, 10);
   const done = thru ? web.filter(o => day(o) <= thru) : [], wait = web.filter(o => !thru || day(o) > thru), S2 = L => L.reduce((a, o) => a + net(o), 0);
   const dates = [...new Set(wait.map(day))].sort().map(d => d.slice(5).replace("-", "/"));
-  return `<div class="card paycard"><div class="payh"><b>賣貨便撥款</b>${has("settings") || has("report") ? `<span>已撥款至 <input type="date" id="payThru" value="${esc(thru)}"><button class="btn ghost sm" id="paySave">儲存</button></span>` : ""}</div>
-    <div class="stats"><div><small>已撥款</small><b>${money(S2(done))}</b><i>${done.length} 筆</i></div><div><small>待撥款</small><b class="${wait.length ? "warnc" : ""}">${money(S2(wait))}</b><i>${wait.length} 筆${dates.length ? "・" + dates.join("、") + " 取件" : ""}</i></div><div><small>合計（商品實收）</small><b>${money(S2(web))}</b><i>不含運費</i></div></div></div>`;
+  return `<div class="card paycard"><div class="payh"><b>賣貨便撥款</b><small>依客人取件付款日判斷，該日（含）以前取件的訂單算已撥款</small></div>
+    ${has("settings") || has("report") ? `<div class="payset"><label for="payThru">已撥款至</label><input type="date" id="payThru" value="${esc(thru)}"><button class="btn ghost sm" id="paySave">儲存</button></div>` : ""}
+    <div class="paygrid"><div><small>已撥款</small><b>${money(S2(done))}</b><i>${done.length} 筆</i></div><div class="${wait.length ? "warn" : ""}"><small>待撥款</small><b>${money(S2(wait))}</b><i>${wait.length} 筆${dates.length ? "・" + dates.join("、") + " 取件" : ""}</i></div><div><small>合計</small><b>${money(S2(web))}</b><i>商品實收，不含運費</i></div></div></div>`;
 }
 async function drawReport() {
   const main = $("main");
-  if (!orders) { main.innerHTML = cpLoader("訂單載入中"); try { await loadOrders(); } catch (e) { main.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; } }
+  if (!orders || !expenses || !purchases) main.innerHTML = '<h2>報表</h2><div class="card">' + cpLoader("報表載入中") + '</div>'; // 12-19：訂單已載入但支出／採購還沒到時原本沒有載入畫面
+  if (!orders) { try { await loadOrders(); } catch (e) { main.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; } }
   if (!document.body.contains(main)) return; // 載入期間切到別的分頁：畫面已換掉，不再畫
   if (!expenses) { try { expenses = (await admin("admin_expenses", {}, {tries: 2})).expenses; } catch (e) { expenses = []; } }
   if (!purchases) { try { purchases = (await admin("admin_purchases", {}, {tries: 2})).purchases; } catch (e) { purchases = []; } }

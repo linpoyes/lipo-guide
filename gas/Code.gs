@@ -185,7 +185,7 @@ function doPost0_(e) {
       if (!fn) return out_({ ok: false, error: "unknown action" });
       if (!can_(me, a)) return out_({ ok: false, error: "此帳號沒有權限" });
       req.me = me;
-      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|posSales|posDay|reorder)$/.test(a);
+      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|pushMembers|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|posSales|posDay|reorder|infra)$/.test(a);
       const before = write ? auditBefore_(a, req) : null;
       let out;
       try { out = Object.assign({ ok: true }, fn(req) || {}); }
@@ -881,7 +881,7 @@ const PERMS = [
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
-                ["reviews", "評價管理", ["admin_reviews", "admin_reviewSet", "admin_reviewDelete"]], ["push", "LINE 推播", ["admin_pushPreview", "admin_pushSend", "admin_pushLog"]]]],
+                ["reviews", "評價管理", ["admin_reviews", "admin_reviewSet", "admin_reviewDelete"]], ["push", "LINE 推播", ["admin_pushPreview", "admin_pushSend", "admin_pushLog", "admin_pushMembers"]]]],
   // 庫存系統（12-06）：點貨與條碼＝查條碼、入庫、產生店內條碼、看異動；盤點＝建立／完成盤點單（完成時依實際數量調整庫存）
   ["庫存", [["inventory", "點貨與條碼", ["admin_invList", "admin_invLookup", "admin_invReceive", "admin_invMoves", "admin_barcodeAssign", "admin_barcodeSet", "admin_reorder", "admin_importPurchases"]],
            ["stocktake", "盤點", ["admin_invList", "admin_invLookup", "admin_invMoves", "admin_stocktakes", "admin_stocktakeGet", "admin_stocktakeSave", "admin_stocktakeFinish", "admin_stocktakeDelete"]]]],
@@ -1144,6 +1144,21 @@ const ADMIN = {
         try { invLog_([{ productId: it.id, name: it.name, delta: back, after: st + back, type: "手動修改", ref: o.orderNo, note: "改由老闆庫存出貨（算代售），合售庫存退回", user: (r.me || {}).user || "" }]); } catch (e) {} }
     }
     dropCatalog_(); return { items: items, back: back };
+  },
+  // 系統儀表板（12-19 使用者：傳輸量、預估費用、伺服器、資料庫）：只有超級管理員（不在 PERMS）
+  admin_infra: () => {
+    const out = { at: ts_(new Date()) }, c = CacheService.getScriptCache();
+    try { out.db = SB_() ? sbRpc_("infra_stats", {}) : null; } catch (e) { out.db = null; }
+    try { const r = UrlFetchApp.fetch("https://api.github.com/repos/linpoyes/lipo-guide", { headers: { Authorization: "Bearer " + PROPS_().getProperty("GH_TOKEN"), "User-Agent": "chipin" }, muteHttpExceptions: true });
+      out.repoKB = r.getResponseCode() === 200 ? Number(JSON.parse(r.getContentText()).size) || 0 : null; } catch (e) { out.repoKB = null; }
+    const days = []; for (let i = 0; i < 7; i++) days.push(Utilities.formatDate(new Date(Date.now() - i * 86400000), "Asia/Taipei", "yyyyMMdd"));
+    try { const g = c.getAll(days.map(d => "rqd:" + d)); out.req = days.map(d => ({ d: d, n: Number(g["rqd:" + d]) || 0 })); } catch (e) { out.req = []; }
+    try { const from = Utilities.formatDate(new Date(Date.now() - 30 * 86400000), "Asia/Taipei", "yyyy-MM-dd HH:mm:ss"), ev = trafficWindow_(from).ev.filter(x => !/^pentest/.test(x.vid));
+      const byDay = {}, vis = {}; ev.forEach(x => { if (x.type !== "view" && x.type !== "product") return; const d = String(x.ts).slice(0, 10); byDay[d] = (byDay[d] || 0) + 1; vis[x.vid] = 1; });
+      out.traffic = { views: Object.values(byDay).reduce((a, b) => a + b, 0), visitors: Object.keys(vis).length, byDay: byDay }; } catch (e) { out.traffic = null; }
+    try { out.line = lineQuota_(); } catch (e) { out.line = null; }
+    try { const m = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM"); out.ordersMonth = rows_("orders").filter(o => String(o.createdAt).slice(0, 7) === m && String(o.channel || "") !== "pos").length; } catch (e) {}
+    return out;
   },
   // 商品排序（12-19 老闆：順序沒辦法調整、同款要讓 9900 那款當封面）：ids 依新順序，sort 依序寫 1、2、3…
   admin_sortProducts: r => {
@@ -1599,6 +1614,14 @@ const ADMIN = {
   admin_reviewDelete: r => { remove_("reviews", "id", r.id); dropCatalog_(); },
   admin_pushPreview: r => ({ count: segment_(r.segment || {}).length, quota: lineQuota_() }),
   admin_pushSend: r => pushSend_(r),
+  // 12-19 使用者：要能單獨傳給某一位會員 → 會員清單（好友才收得到）附最近訂單收件人／手機末三碼方便認人
+  admin_pushMembers: () => {
+    const last = {}; rows_("orders").forEach(o => { if (!o.lineUid) return; const u = String(o.lineUid); if (!last[u] || String(o.createdAt) > last[u].at) last[u] = { at: String(o.createdAt), nm: String(o.name || ""), ph: String(o.phone || "").slice(-3), n: 0 }; });
+    rows_("orders").forEach(o => { if (o.lineUid && last[o.lineUid] && String(o.status) !== "已取消") last[o.lineUid].n++; });
+    return { members: rows_("members").filter(r => bool_(r.friend)).map(r => { const u = String(r.uid), o = last[u] || {};
+      return { uid: u, name: String(r.name || ""), pic: String(r.pic || ""), recv: o.nm || "", ph: o.ph || "", orders: o.n || 0, lastAt: String(r.lastAt || "").slice(0, 10) }; })
+      .sort((a, b) => b.orders - a.orders || (b.lastAt > a.lastAt ? 1 : -1)) };
+  },
   admin_pushLog: () => ({ log: rows_("pushes").map(x => ({ at: String(x.at), by: String(x.by), segment: String(x.segment), count: Number(x.count) || 0, text: String(x.text) })).reverse().slice(0, 50), quota: lineQuota_() }),
   admin_shareAll: () => { let n = 0; rows_("products").forEach(x => { if (bool_(x.active)) try { sharePage_(String(x.id)); n++; } catch (e) {} }); return { pages: n }; },
   // 上傳（安全審查 2026-12-03：所有素材自架在 pianyi.tw）：影片、圖片都直接 commit 到網站 repo 的 media/（GitHub Pages 同網域）。
@@ -3523,10 +3546,11 @@ function segment_(seg) {
     const recent = {}; orders.forEach(o => { if (String(o.createdAt) >= cut) recent[o.lineUid] = 1; }); set = mem.filter(x => !recent[x]); }
   if (t === "tier") { const sp = {}; orders.filter(o => String(o.payStatus) === "paid").forEach(o => sp[o.lineUid] = (sp[o.lineUid] || 0) + goods_(o)); set = mem.filter(x => (sp[x] || 0) >= (Number(seg.min) || 0)); }
   if (t === "birthday") { const mm = today_().slice(5, 7), b = {}; rows_("members").forEach(r => { if (String(r.birthday || "").slice(0, 2) === mm) b[String(r.uid)] = 1; }); set = mem.filter(x => b[x]); }
+  if (t === "one") { const u = String(seg.uid || ""); set = mem.filter(x => x === u); }
   if (t === "cart") { const c = {}; rows_("carts").forEach(r => c[String(r.uid)] = 1); set = mem.filter(x => c[x]); }
   return [...new Set(set)];
 }
-const SEG_NAME_ = seg => ({ all: "全部會員", bought: "買過指定商品", inactive: (Number(seg.days) || 30) + " 天未下單", tier: "累積消費滿 $" + (Number(seg.min) || 0), birthday: "本月壽星", cart: "購物車未結帳" })[String(seg.type || "all")] || "全部會員";
+const SEG_NAME_ = seg => ({ all: "全部會員", bought: "買過指定商品", inactive: (Number(seg.days) || 30) + " 天未下單", tier: "累積消費滿 $" + (Number(seg.min) || 0), birthday: "本月壽星", cart: "購物車未結帳", one: "指定會員" + (seg.label ? "・" + String(seg.label).slice(0, 30) : "") })[String(seg.type || "all")] || "全部會員";
 function pushSend_(r) {
   const text = String(r.text || "").trim().slice(0, 1000), pid = String(r.productId || "");
   const prod = pid ? rows_("products").map(product_).find(p => p.id === pid) : null;

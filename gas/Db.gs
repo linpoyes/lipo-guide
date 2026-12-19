@@ -546,6 +546,7 @@ function reqCount_(e, m) {
     if (!a && m === "P") { const t = String((e.postData && e.postData.contents) || ""), x = t.match(/"action"\s*:\s*"([^"]{1,40})"/); a = x ? x[1] : "?"; const o = t.match(/"op"\s*:\s*"([^"]{1,20})"/); if (o) a += ":" + o[1]; }
     const c = CacheService.getScriptCache(), k = "rq:" + Utilities.formatDate(new Date(), "Asia/Taipei", "HH:mm"), v = JSON.parse(c.get(k) || "{}");
     v[m + " " + a] = (v[m + " " + a] || 0) + 1; c.put(k, JSON.stringify(v), 1200);
+    const dk = "rqd:" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd"); c.put(dk, String((Number(c.get(dk)) || 0) + 1), 90000); // 12-19 系統儀表板：當日請求數
   } catch (err) {}
 }
 function reqStats_() {
