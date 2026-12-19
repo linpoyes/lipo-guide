@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-DsfnQLaOYtj2dxsGLpFe70c6MVrr76jXaWZtTI5Xebg='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-VU3m06ADakz45KKmbqfDujoEYOYblK3/StIow0837Q4='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612200006">
+<meta name="build" content="202612200009">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -434,6 +434,7 @@ details.fold[open] summary i{color:var(--faint)}
 .selbar2{position:sticky;bottom:0;z-index:5}
 /* 進貨（12-11）：帳別標籤；電腦表格、手機卡片（不必縮放；現場勾選＋實取 → 到貨入帳） */
 .bk{display:inline-block;font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;margin-right:6px;vertical-align:1px;border:1px solid}.bk.bkp{color:#2C7A52;border-color:#2C7A52}.bk.bkc{color:#9A5B12;border-color:#9A5B12}
+.bigpk{font-style:normal;margin-left:8px;background:var(--warn);color:#fff;border-radius:6px;padding:1px 8px;font-size:12.5px;font-weight:800}
 .poslist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.posum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}.posum b{font-size:15px}.posum small{display:block;font-size:12.5px;color:var(--dim)}.poright{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13.5px}.posg{margin:0}.posg button{min-height:36px;padding:4px 12px;font-size:13.5px}
 .bksum{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px;font-size:14px;font-weight:700;color:var(--dim)}
 .pmob{display:none}
@@ -509,7 +510,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612200006"></script>
+<script src="shop-core.js?v=202612200009"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -831,6 +832,8 @@ async function drawOrders() {
   };
 }
 const payName = m => /^Credit/.test(m) ? "信用卡" : /^ATM/.test(m) ? "ATM 轉帳" : m === "COD" ? "取貨付款" : m === "Transfer" ? "銀行轉帳" : m ? m : "未線上付款";
+// 12-19：含 7-11 大材積商品的訂單，寄件時要用 120cm 大材積箱（45×40×35）
+const bigOrder = o => String(o.shipMethod || "").startsWith("7-11") && (o.items || []).some(i => ((data.products || []).find(p => p.id === i.id) || {}).cvsBig);
 /* 寄件資料：每一欄點一下就複製，貼進黑貓宅急便／7-11 交貨便的對應欄位 */
 function shipFields(o) {
   const goods = o.items.map(i => (i.name.replace(/\s*[｜|]\s*/g, " ") || i.name) + (i.qty > 1 ? "×" + i.qty : "")).join("、");
@@ -872,9 +875,9 @@ function shipBlock(o) {
   const f = shipFields(o).filter(([, v]) => v);
   // 已自動取號：寄件資料只在手動建單時才用得到 → 收合（12-02 使用者：訂單視窗 UI 再調整）
   if ((o.shipments || []).some(x => x.auto)) return `<details class="fold shipfold"><summary><span><b>寄件資料</b><small>收件人、門市、品名、代收金額（手動建單時複製用）</small></span></summary><div class="ship" style="margin:8px 0 0">
-    <div class="hd"><span>${o.shipMethod.startsWith("7-11") ? "7-11 賣貨便" : "黑貓寄件"}資料</span><button data-cpall>全部複製</button></div>
+    <div class="hd"><span>${o.shipMethod.startsWith("7-11") ? "7-11 賣貨便" : "黑貓寄件"}資料${bigOrder(o) ? '<em class="bigpk">大材積箱寄件</em>' : ""}</span><button data-cpall>全部複製</button></div>
     ${f.map(([k, v]) => `<button class="cp" data-cp="${esc(v)}"><span>${k}</span><b>${esc(v)}</b><i>複製</i></button>`).join("")}</div></details>`;
-  return `<div class="ship"><div class="hd"><span>${o.shipMethod.startsWith("7-11") ? "7-11 賣貨便" : "黑貓寄件"}資料</span><button data-cpall>全部複製</button></div>
+  return `<div class="ship"><div class="hd"><span>${o.shipMethod.startsWith("7-11") ? "7-11 賣貨便" : "黑貓寄件"}資料${bigOrder(o) ? '<em class="bigpk">大材積箱寄件</em>' : ""}</span><button data-cpall>全部複製</button></div>
     ${f.map(([k, v]) => `<button class="cp" data-cp="${esc(v)}"><span>${k}</span><b>${esc(v)}</b><i>複製</i></button>`).join("")}</div>`;
 }
 async function copyText(t) {
@@ -1221,7 +1224,7 @@ function editProduct(id, tpl) {
       <section class="psec" id="ps3"><h4><i>3</i><span>庫存與寄送<small>可售數量與 7-11 包裹尺寸</small></span></h4>
       <div class="f"><label for="ps">庫存</label><input id="ps" type="number" inputmode="numeric" placeholder="不限量" value="${p.stock < 0 ? "" : esc(p.stock)}"><span class="note">合售商品請填實際到貨數量；代售商品留空表示不限量；填 0 表示售完。</span></div>
       <div class="f"><label>包裹尺寸<small class="lh">決定 7-11 一個包裹可裝幾件</small></label>
-      <div class="seg" id="pship">${SIZES.map(([k, n, per]) => `<button type="button" data-sz="${k}" aria-pressed="${sizeOf(p) === k}" ${!per && homeOff() && sizeOf(p) !== k ? "disabled" : ""}>${n}<small>${per ? `7-11 一包 ${per} 件` : homeOff() ? "黑貓未開放" : "限黑貓"}</small></button>`).join("")}</div></div></section>
+      <div class="seg" id="pship">${SIZES.map(([k, n, per]) => `<button type="button" data-sz="${k}" aria-pressed="${sizeOf(p) === k}" ${!per && homeOff() && sizeOf(p) !== k ? "disabled" : ""}>${n}<small>${k === "B" ? "7-11 大材積箱" : per ? `7-11 一包 ${per} 件` : homeOff() ? "黑貓未開放" : "限黑貓"}</small></button>`).join("")}</div></div></section>
       <section class="psec" id="ps4"><h4><i>4</i><span>帳別與成本<small>老闆的貨選代售；合售資金進貨且已到貨才選合售</small></span></h4>
       
       <div class="f"><div class="seg" id="pacct"><button type="button" data-acct="partner" aria-pressed="${!p.supplier}">合售商品<small>計入合售帳</small></button>
@@ -1282,7 +1285,7 @@ function editProduct(id, tpl) {
   };
   const read = () => {
     p.name = $("pn").value.trim(); p.category = $("pc").value; p.price = Number($("pp").value) || 0; p.listPrice = Number($("pl").value) || 0;
-    p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; { const sz = SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz); p.cvsOk = sz[2] > 0; p.cvsPer = sz[2]; } p.homePer = 0; p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked; p.preorderOpen = $("ppoo").checked; p.preorderEta = $("ppoe").value.trim(); p.scale = $("psc").value.trim();
+    p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; { const sz = SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz); p.cvsOk = sz[2] > 0; p.cvsPer = sz[2]; p.cvsBig = sz[0] === "B"; } p.homePer = 0; p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked; p.preorderOpen = $("ppoo").checked; p.preorderEta = $("ppoe").value.trim(); p.scale = $("psc").value.trim();
     p.barcode = $("pbc").value.normalize("NFKC").replace(/[^0-9A-Za-z-]/g, ""); p.storeOnly = $("pso").checked;
     p.cost = Number($("pco").value) || 0; p.splitMode = ($("psm").querySelector('[aria-pressed="true"]') || {dataset: {sm: "profit"}}).dataset.sm; p.costBy = $("pcb").value;
     p.dims = ""; p.weight = 0;
@@ -2306,7 +2309,7 @@ function drawSettings() {
       <span class="note" style="display:block;margin:-2px 0 10px">一律貨到付款：7-11 於門市取貨時付款，黑貓由司機代收</span>
       <label class="check" style="margin-top:0"><input type="checkbox" id="shOn" ${s.homeOn !== "FALSE" ? "checked" : ""}>開放黑貓宅配</label>
       <span class="note" style="display:block;margin:-6px 0 8px 28px">未勾選＝客人只能選 7-11 取貨</span>
-      <div class="f2"><div class="f"><label for="sc">7-11 取貨運費</label><input id="sc" type="number" inputmode="numeric" value="${s.shipFeeCvs}"><span class="note">0＝免運</span></div>
+      <div class="f2"><div class="f"><label for="sc">7-11 取貨運費</label><input id="sc" type="number" inputmode="numeric" value="${s.shipFeeCvs}"><span class="note">0＝免運</span></div><div class="f"><label for="scb">7-11 大材積運費</label><input id="scb" type="number" inputmode="numeric" value="${s.shipFeeCvsBig ?? 125}"><span class="note">120cm 大材積箱（45×40×35）</span></div>
         <div class="f"><label for="sf">黑貓宅配運費</label><input id="sf" type="number" inputmode="numeric" value="${s.shipFee}"><span class="note">每張訂單收一次</span></div></div>
       ${has("integrations") ? `<div class="f"><label for="shf">黑貓實際運費（含稅）</label><input id="shf" type="number" inputmode="numeric" value="${Math.round((Number(String(s.logiFeeHome || "130").split(",")[0]) || 130) * 1.05)}"><span class="note">黑貓合約價；報表計算物流成本用</span></div>` : ""}
       <div class="f"><label for="so">免運門檻</label><input id="so" type="number" inputmode="numeric" value="${s.freeShipOver || ""}" placeholder="不設"><span class="note">折扣後金額達門檻，兩種寄送都免運</span></div>
@@ -2440,7 +2443,7 @@ function drawSettings() {
     const hadNotice = !!(s.notice || s.noticeTitle || s.noticeImg), emptyNow = !$("snt").value.trim() && !$("sn").value.trim() && !$("sni").value.trim();
     if (hadNotice && emptyNow && e.target.dataset.confirm !== "1") { e.target.dataset.confirm = "1"; e.target.textContent = "確認清除公告並儲存"; setTimeout(() => { e.target.dataset.confirm = ""; e.target.textContent = "儲存設定"; }, 5000); return; }
     e.target.dataset.confirm = "";
-    await admin("admin_saveSettings", {settings: {homeOn: $("shOn").checked ? "TRUE" : "FALSE", shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", requireLine: $("sreqL").checked ? "TRUE" : "FALSE", lowStock: $("slow").value.trim() === "" ? "" : String(Math.max(0, Math.floor(Number($("slow").value) || 0))), shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
+    await admin("admin_saveSettings", {settings: {homeOn: $("shOn").checked ? "TRUE" : "FALSE", shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", requireLine: $("sreqL").checked ? "TRUE" : "FALSE", lowStock: $("slow").value.trim() === "" ? "" : String(Math.max(0, Math.floor(Number($("slow").value) || 0))), shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, shipFeeCvsBig: Number($("scb").value) || 0, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
       bundles: JSON.stringify(bundlesEd), giftOn: $("sgOn").checked ? "TRUE" : "FALSE", giftMin: String(Math.max(0, Math.floor(Number($("sgMin").value) || 0))), giftText: $("sgText").value.trim(), giftPid: $("sgPid").value,
       giftStart: $("sgS").value.replace("T", " "), giftEnd: $("sgE").value.replace("T", " "), refOn: $("srOn").checked ? "TRUE" : "FALSE", refPts: String(Math.max(0, Math.floor(Number($("srP").value) || 0))), refNewPts: String(Math.max(0, Math.floor(Number($("srN").value) || 0))), refCap: String(Math.max(0, Math.floor(Number($("srC").value) || 0))), invoiceOn: $("siOn").checked ? "TRUE" : "FALSE",
       birthdayCode: $("sbc").value, cartRemindOn: $("sarC").checked ? "TRUE" : "FALSE", reviewShow: $("sarV").checked ? "TRUE" : "FALSE", joinRemindOn: $("sarJ").checked ? "TRUE" : "FALSE", orderNoticeOn: $("sarO").checked ? "TRUE" : "FALSE", shipNoticeOn: $("sarP").checked ? "TRUE" : "FALSE", reviewOn: $("sarR").checked ? "TRUE" : "FALSE", restockOn: $("sarS").checked ? "TRUE" : "FALSE"}});

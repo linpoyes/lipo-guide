@@ -12,7 +12,7 @@
  */
 
 const SHEETS = {
-  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly", "i18n"],
+  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly", "i18n", "cvsBig"],
   videos:   ["id", "title", "src", "poster", "productId", "active", "sort", "updatedAt", "kind"],
   codes:    ["code", "type", "value", "minSpend", "startAt", "endAt", "limit", "used", "active", "note", "member"],
   orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState", "channel", "staff", "cashIn", "refOrder"],
@@ -51,7 +51,7 @@ const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: 
 // 寄送只有兩種（使用者 2026-10-31 定）：黑貓宅配（大件、遙控車）／7-11 店到店（商品勾「可超商寄送」的小件才可選）
 const SHIP_HOME = "黑貓宅配", SHIP_CVS = "7-11 店到店";
 // ordersOpen：全站是否開放下單（2026-11-07 使用者：商品先上架、先不開放下單）
-const DEFAULT_SETTINGS = { lowStock: 2, refOn: "FALSE", refPts: 100, refNewPts: 50, refCap: 10, invoiceOn: "FALSE", giftOn: "FALSE", homeOn: "TRUE", shipFee: 150, shipFeeCvs: 60, freeShipOver: 0, lineUrl: "", notice: "", ordersOpen: "FALSE", requireLine: "TRUE", shipBarOn: "TRUE", shipBar: "",
+const DEFAULT_SETTINGS = { lowStock: 2, refOn: "FALSE", refPts: 100, refNewPts: 50, refCap: 10, invoiceOn: "FALSE", giftOn: "FALSE", homeOn: "TRUE", shipFee: 150, shipFeeCvs: 60, shipFeeCvsBig: 125, freeShipOver: 0, lineUrl: "", notice: "", ordersOpen: "FALSE", requireLine: "TRUE", shipBarOn: "TRUE", shipBar: "",
   // LINE 入會禮（2026-11-08）：指定一組折扣碼；LINE 登入＋加好友的會員才能用、每人限一次，加好友時用 LINE 送到對方手機。空白＝不送
   welcomeCode: "",
   // 賣場熱門搜尋關鍵字（逗號分隔）；空白＝前台依品牌與分類自動產生
@@ -221,7 +221,7 @@ function getSettings_() {
   const s = Object.assign({}, DEFAULT_SETTINGS);
   rows_("settings").forEach(r => s[r.key] = r.value);
   s.shipFee = Number(s.shipFee) || 0;
-  s.shipFeeCvs = Number(s.shipFeeCvs) || 0;
+  s.shipFeeCvs = Number(s.shipFeeCvs) || 0; s.shipFeeCvsBig = Number(s.shipFeeCvsBig) || 0;
   s.ordersOpen = bool_(s.ordersOpen);
   s.freeShipOver = Number(s.freeShipOver) || 0;
   return s;
@@ -321,6 +321,8 @@ function product_(r) {
     cost: Number(r.cost) || 0, splitMode: String(r.splitMode || "profit") === "commission" ? "commission" : "profit", costBy: String(r.costBy || "us") === "owner" ? "owner" : "us",
     // 包裝：一個 7-11 交貨便／一箱黑貓宅急便各可裝幾件（0＝不限，整單一個包裹）
     cvsPer: Number(r.cvsPer) || 0, homePer: Number(r.homePer) || 0,
+    // 12-19 使用者：大件走 7-11「120cm 大材積」（45×40×35 專用箱、每件一包、運費 shipFeeCvsBig）
+    cvsBig: bool_(r.cvsBig),
     dims: String(r.dims || ""), weight: Number(r.weight) || 0,
     // 同款多色（2026-11-30）：group 相同的商品在賣場合成一張卡，商品頁切換 groupLabel（例：飆速黃）
     group: String(r.group || "").trim(), groupLabel: String(r.groupLabel || "").trim(),
@@ -538,7 +540,7 @@ function catalog_() {
     ok: true,
     products: withExtras_(withViews_(withSold_(rows_("products").map(product_).filter(p => p.active && !p.storeOnly))).sort(bySort)).map(p => { delete p.cost; delete p.splitMode; delete p.costBy; delete p.supplier; delete p.commission; delete p.dims; delete p.weight; delete p.barcode; delete p.storeOnly; return p; }),
     videos: rows_("videos").map(video_).filter(v => v.active && v.src).sort(bySort),
-    settings: { ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, shipFeeCvs: s.shipFeeCvs, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
+    settings: { ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, shipFeeCvs: s.shipFeeCvs, shipFeeCvsBig: s.shipFeeCvsBig, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
       bundles: bundlesOn_(), gift: (g => g && { min: g.min, text: g.text, pid: g.pid, end: g.end })(giftCfg_()), fbPixelId: String(s.fbPixelId || "").replace(/\D/g, "").slice(0, 20), invoiceOn: bool_(s.invoiceOn), refOn: bool_(s.refOn) },
   };
 }
@@ -677,10 +679,11 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
   let share = 0;
   lines.forEach(l => { const per = cvs ? prods[l.id].cvsPer : prods[l.id].homePer; if (per > 0) share += l.qty / per; });
   const packages = lines.length ? Math.max(1, Math.ceil(share - 1e-9)) : 0;
+  const big = cvs && lines.some(l => prods[l.id].cvsBig); // 大材積：整單（一個包裹）用大材積運費
   // 2026-11-19 使用者：7-11 改賣貨便取貨付款，一張訂單只寄一個包裹（拆包客人要分次付款）→ 裝不進一個交貨便就只能黑貓
   if (cvs && share > 1 + 1e-9) errors.push("數量超過一個 7-11 包裹（最長邊 45 公分、三邊合計 105 公分、10 公斤），請改選黑貓宅配");
   // 運費＝每包運費 × 包裹數（達免運門檻全免）
-  const shipping = !lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver) ? 0 : (cvs ? s.shipFeeCvs : s.shipFee) * packages;
+  const shipping = !lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver) ? 0 : (cvs ? (big ? s.shipFeeCvsBig : s.shipFeeCvs) : s.shipFee) * packages;
   // 積分折抵：在運費之後扣，最多折到商品金額（折扣後）的 pointMaxPct %
   let pointsDiscount = 0, pointsBalance = 0;
   const pc = pointCfg_();
@@ -1107,7 +1110,7 @@ const ADMIN = {
       updatedAt: new Date().toISOString(), cvsOk: p.cvsOk ? "TRUE" : "FALSE", brand: String(p.brand || "").normalize("NFKC").trim(),
       supplier: String(p.supplier || "").normalize("NFKC").trim(), commission: String(Math.max(0, Math.min(100, Number(p.commission) || 0))),
       cost: String(Math.max(0, Number(p.cost) || 0)), splitMode: p.splitMode === "commission" ? "commission" : "profit", costBy: p.costBy === "owner" ? "owner" : "us",
-      preorder: p.preorder ? "TRUE" : "FALSE", dims: dims_(p.dims).join(","), weight: String(Math.max(0, Number(p.weight) || 0)), cvsPer: String(Math.max(0, Math.floor(Number(p.cvsPer) || 0))), homePer: String(Math.max(0, Math.floor(Number(p.homePer) || 0))),
+      preorder: p.preorder ? "TRUE" : "FALSE", dims: dims_(p.dims).join(","), weight: String(Math.max(0, Number(p.weight) || 0)), cvsBig: p.cvsBig ? "TRUE" : "FALSE", cvsPer: String(Math.max(0, Math.floor(Number(p.cvsPer) || 0))), homePer: String(Math.max(0, Math.floor(Number(p.homePer) || 0))),
       group: String(p.group || "").normalize("NFKC").trim().slice(0, 40), groupLabel: String(p.groupLabel || "").normalize("NFKC").trim().slice(0, 20),
       salePrice: String(Math.max(0, Number(p.salePrice) || 0)), saleStart: tpeStr_(p.saleStart), saleEnd: tpeStr_(p.saleEnd),
       related: (Array.isArray(p.related) ? p.related : []).map(String).filter(x => /^p[0-9a-z]+$/.test(x) && x !== id).slice(0, 8).join(","),
@@ -1593,7 +1596,7 @@ const ADMIN = {
     // 安全審查 2026-12-03：連結只收 https；公告圖只收網站上的檔案；費率等數字欄存成數字（避免後台屬性注入）
     if (s.lineUrl !== undefined) { s.lineUrl = String(s.lineUrl).trim(); if (s.lineUrl && !/^https:\/\/[^\s"'<>]+$/.test(s.lineUrl)) throw new Error("LINE 聯絡網址需以 https:// 開頭"); }
     if (s.noticeImg !== undefined) { s.noticeImg = String(s.noticeImg).trim(); if (s.noticeImg && !MEDIA_IMG_RE_.test(s.noticeImg)) throw new Error("公告圖片請用上傳（不接受外部網址）"); }
-    ["feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "shipFee", "shipFeeCvs", "freeShipOver", "capital", "pointRate", "pointMaxPct", "welcomeDays", "welcomeRemind", "transferDays", "lowStock", "giftMin", "refPts", "refNewPts", "refCap"]
+    ["feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "shipFee", "shipFeeCvs", "shipFeeCvsBig", "freeShipOver", "capital", "pointRate", "pointMaxPct", "welcomeDays", "welcomeRemind", "transferDays", "lowStock", "giftMin", "refPts", "refNewPts", "refCap"]
       .forEach(k => { if (s[k] !== undefined && s[k] !== "") { const n = Number(s[k]); if (!isFinite(n) || n < 0) throw new Error("數字欄位格式錯誤"); s[k] = String(n); } });
     if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
@@ -2990,7 +2993,7 @@ const AUDIT_NAME = {
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
-const SET_NAME = { homeOn: "黑貓宅配", homeCod: "黑貓貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "黑貓運費", shipFeeCvs: "7-11 運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
+const SET_NAME = { homeOn: "黑貓宅配", homeCod: "黑貓貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "黑貓運費", shipFeeCvs: "7-11 運費", shipFeeCvsBig: "7-11 大材積運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
   shipBarOn: "免運公告條", shipBar: "免運公告文字", feeCardPct: "信用卡費率", feeCardMin: "信用卡最低", feeCardOrder: "信用卡處理費", feeAtmPct: "ATM 費率", feeAtmMin: "ATM 最低", feeSplit: "手續費分攤",
   welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", reviewShow: "賣場顯示評價", joinRemindOn: "入會提醒", orderNoticeOn: "訂單成立通知", shipNoticeOn: "出貨通知", noPickLimit: "未取貨停權次數", payoutThru: "賣貨便已撥款至", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
   logiOn: "綠界物流", logiStage: "物流測試模式", logiAuto: "自動建單", senderName: "寄件人", senderPhone: "寄件手機", senderZip: "寄件郵遞區號", senderAddr: "寄件地址", logiSize: "黑貓材積",
