@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-vNFSvXOrDjNEFtqxopUIDubXdQ0NYCYkVJ0CX9ox/Tk='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-HDQoNR3a9cufDmqhQPLDu0sOkqYvPPq2idHl9F3j4Ow='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190158">
+<meta name="build" content="202612190909">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -83,6 +83,7 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .padv>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px}.padv>summary::-webkit-details-marker{display:none}.padv>summary b{font-size:16px}.padv>summary b::after{content:" ▾";color:var(--dim)}.padv[open]>summary b::after{content:" ▴"}.padv>summary small{font-size:12px;color:var(--dim)}
 .pfoot{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:4px -2px 0;padding:8px 2px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.pfoot .err:empty{display:none}.pfoot .btns{margin:0}
 .upprog{display:flex;flex-direction:column;gap:4px;margin-top:6px}.upbar{height:10px;border-radius:999px;background:var(--wash);overflow:hidden}.upbar i{display:block;height:100%;width:0;background:var(--red);border-radius:999px;transition:width .25s}.upprog span{font-size:14px;font-weight:700;color:var(--text)}
+.icons{display:block;margin-top:6px;padding:6px 10px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--dim);font:inherit;font-size:13px;cursor:pointer}.icons[data-confirm="1"]{border-color:var(--red);color:var(--red);font-weight:700}
 .draftnote{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#FFF4E5;color:#8A4B00;font-size:14px;font-weight:700}.draftnote button{border:0;background:none;color:var(--red);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 .sibs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}.sibs span{font-size:13px;padding:3px 9px;border-radius:999px;background:var(--wash)}.sibs small{flex-basis:100%;font-size:12px;color:var(--dim)}.sibs small:first-child{flex-basis:auto}
 .npbadge{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;border-radius:6px;padding:0 7px;background:var(--red,#C9362C);color:#fff;white-space:nowrap;vertical-align:middle}
@@ -450,7 +451,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190158"></script>
+<script src="shop-core.js?v=202612190909"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -933,7 +934,7 @@ function openOrder(no) {
     ${o.preHold === "1" && o.status !== "已取消" ? `<div class="prebox"><div><b>預購・待到貨</b><small>商品全部到貨後自動配貨並通知客人；7-11 自動取號會等到貨才進行</small></div>${has("ship") ? '<button type="button" class="btn ink" data-prerel style="flex:none">預購到貨・開始出貨</button>' : ""}</div>` : o.preAt ? `<div class="prebox done"><div><b>預購已到貨</b><small>${esc(o.preAt.slice(0, 16))} 配貨</small></div></div>` : ""}
     ${o.invInfo ? `<div class="invbox"><div><b>電子發票${o.invNo ? "　" + esc(o.invNo) : ""}</b><small>${esc(INV_NAME[o.invInfo.type] || "")}${o.invInfo.carrier ? "・" + esc(o.invInfo.carrier) : ""}${o.invInfo.love ? "・愛心碼 " + esc(o.invInfo.love) : ""}${o.invInfo.taxId ? "・" + esc(o.invInfo.taxId) + " " + esc(o.invInfo.title || "") : ""}${o.invDate ? "・" + esc(o.invDate.slice(0, 16)) : ""}${o.invState === "void" ? "・已作廢" : o.invState === "error" ? "・開立失敗" : ""}</small></div>
       ${has("ship") ? (o.invState === "issued" ? '<input id="invReason" maxlength="20" placeholder="作廢原因"><button type="button" class="btn danger" data-invvoid style="flex:none">作廢</button>' : o.status !== "已取消" ? '<button type="button" class="btn ink" data-invissue style="flex:none">開立發票</button>' : "") : ""}</div>` : ""}
-    <table class="otable">${o.items.map(i => `<tr><td>${esc(i.name.replace(/\s*[｜|]\s*/g, " ") || i.name)}${i.pre ? ` <span class="prebadge">${i.alloc ? "預購・已到貨" : "預購" + (i.eta ? "・" + esc(i.eta) : "")}</span>` : ""}<br><small style="color:var(--dim)">${money(i.unit)} × ${i.qty}</small></td><td>${money(i.total)}</td></tr>`).join("")}
+    <table class="otable">${o.items.map(i => `<tr><td>${esc(i.name.replace(/\s*[｜|]\s*/g, " ") || i.name)}${i.pre ? ` <span class="prebadge">${i.alloc ? "預購・已到貨" : "預購" + (i.eta ? "・" + esc(i.eta) : "")}</span>` : ""}<br><small style="color:var(--dim)">${money(i.unit)} × ${i.qty}・${String(i.supplier || "").trim() ? "代售" : "合售"}</small>${!String(i.supplier || "").trim() && o.channel !== "pos" && has("ship") ? `<button type="button" class="icons" data-icons="${esc(i.id)}">改由老闆庫存出貨（算代售）</button>` : ""}</td><td>${money(i.total)}</td></tr>`).join("")}
       ${o.tierSaving ? `<tr><td>多件優惠（已含於單價）</td><td>−${money(o.tierSaving)}</td></tr>` : ""}
       ${o.bundleDiscount ? `<tr><td>套組優惠</td><td>−${money(o.bundleDiscount)}</td></tr>` : ""}
       ${o.codeDiscount ? `<tr><td>折扣碼 ${esc(o.code)}</td><td>−${money(o.codeDiscount)}</td></tr>` : ""}
@@ -977,6 +978,10 @@ function openOrder(no) {
     const cp = e.target.closest("[data-cp]");
     if (cp) { copyText(cp.dataset.cp).then(() => { cp.classList.add("done"); cp.querySelector("i").textContent = "已複製"; }); return; }
     if (e.target.closest("[data-cpall]")) { copyText(shipFields(o).filter(([, v]) => v).map(([k, v]) => `${k}：${v}`).join("\n")).then(() => toast("已複製寄件資料")); return; }
+    const ic = e.target.closest("[data-icons]");
+    if (ic) { if (ic.dataset.confirm !== "1") { ic.dataset.confirm = "1"; ic.textContent = "確定改成代售？再按一次"; return; }
+      return busy(ic, async () => { const r = await admin("admin_itemConsign", {orderNo: o.orderNo, itemId: ic.dataset.icons}, {tries: 1}); o.items = r.items;
+        toast(r.back ? `已改代售，合售庫存加回 ${r.back} 件` : "已改代售"); await loadAll(); openOrder(no); }).catch(err => toast(err.message)); }
     const rt = e.target.closest("[data-ret]");
     if (rt) return busy(rt, async () => {
       const r = await admin("admin_returnCollected", {orderNo: o.orderNo, date: $("retD").value}, {tries: 2});
