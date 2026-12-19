@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-c1MpLGP2Ce1HhDqXTtF0VSrrmDRlVlh7wwR3vJy7Etk='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190932">
+<meta name="build" content="202612190935">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -476,6 +476,20 @@ select:not([multiple]){-webkit-appearance:none;appearance:none;background-image:
 input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .f,.f2>*,.field{min-width:0}
+
+/* ── 按鈕系統（12-19 使用者：整個專案的按鍵要專業）：統一高度、圓角、字重，加 hover／按下／鍵盤焦點／停用狀態 ── */
+.btn{min-height:44px;padding:0 18px;border-radius:12px;font-size:15px;font-weight:800;letter-spacing:.02em;cursor:pointer;transition:background-color .15s,border-color .15s,box-shadow .15s,transform .08s,filter .15s;-webkit-tap-highlight-color:transparent}
+.btn:not(.ghost):not(.danger){box-shadow:0 1px 0 rgba(0,0,0,.10),0 4px 12px rgba(201,54,44,.18)}
+.btn.ink:not(.ghost){box-shadow:0 1px 0 rgba(0,0,0,.12),0 4px 12px rgba(23,24,29,.16)}
+.btn:hover:not(:disabled){filter:brightness(.94)}
+.btn:active:not(:disabled){transform:translateY(1px) scale(.985);filter:brightness(.88)}
+.btn:focus-visible{outline:none;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent)!important}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed;box-shadow:none!important;transform:none}
+.btn.ghost{background:var(--card);border:1.5px solid var(--line);color:var(--text)}.btn.ghost:hover:not(:disabled){filter:none;background:var(--wash);border-color:var(--faint)}
+.btn.danger{background:var(--card);border:1.5px solid var(--bad);color:var(--bad)}.btn.danger:hover:not(:disabled){filter:none;background:rgba(179,38,30,.07)}
+.btn.sm{min-height:34px;height:auto;padding:0 12px;border-radius:9px;font-size:13px}
+.x{display:inline-grid;place-items:center;width:38px;height:38px;cursor:pointer;transition:filter .15s,transform .08s}.x:hover{filter:brightness(1.15)}.x:active{transform:scale(.94)}.x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (min-width:900px){.btn{font-size:16px;padding:0 22px}}
 </style>
 </head>
 <body>
@@ -484,7 +498,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190932"></script>
+<script src="shop-core.js?v=202612190935"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
