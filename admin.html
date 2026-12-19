@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-oayPkiQvBUAajQlBmghiiB7XJBBL44od8t9j4cUwtSs='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-c1ESI2zhOKtigm303SGNbdA1cDaGqAnz4AUqYUx8S6c='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612190928">
+<meta name="build" content="202612190930">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -88,7 +88,8 @@ h2{font-size:18px;margin:18px 0 10px;display:flex;align-items:center;justify-con
 .psec>h4 span{display:flex;flex-direction:column;gap:2px}.psec>h4 small{font-size:12.5px;font-weight:400;color:var(--dim)}.padv>summary b{display:flex;align-items:center;gap:8px}
 .addimg.big{width:100%;height:auto;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px;background:var(--bg)}
 .addimg.big b{font-size:30px;line-height:1;color:var(--red)}.addimg.big span{font-size:15px;color:var(--text)}.addimg.big small{font-size:12px;font-weight:400}
-.pfx{display:flex;align-items:stretch}.pfx span{display:flex;align-items:center;padding:0 10px;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:var(--wash);font-weight:800;color:var(--dim)}.pfx input{flex:1;min-width:0;border-radius:0 10px 10px 0}
+.pfx{display:flex;align-items:center;border:1.5px solid var(--faint);border-radius:10px;background:var(--bg);overflow:hidden}.pfx:focus-within{border-color:var(--accent)}
+.pfx span{flex:none;padding:0 4px 0 12px;font-weight:800;font-size:15px;color:var(--dim)}.f .pfx input{flex:1;min-width:0;border:0;border-radius:0;background:transparent;padding-left:4px}.f .pfx input:focus{border:0}
 .wmck{margin-top:8px;flex-wrap:wrap}.wmck small{flex-basis:100%;padding-left:32px;font-size:12px;font-weight:400;color:var(--dim)}
 @media (max-width:699px){.modal.pedit .psec .f2{grid-template-columns:1fr}}
 .pfoot .btns{display:flex;gap:10px}.pfoot .pcancel{flex:0 0 auto;min-width:88px}
@@ -396,6 +397,14 @@ details.fold[open] summary i{color:var(--faint)}
 .quick{display:flex;flex-wrap:wrap;gap:6px}.quick button{flex:1;min-width:64px;height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font-weight:800;font-size:16px}
 .chg{margin:12px 0 4px;font-size:18px;text-align:right;min-height:30px}.chg b{font-size:30px;color:var(--ok)}.chg .short{color:var(--bad);font-weight:800}
 .posgo{height:56px;font-size:19px}.posok .ps.big b{color:var(--ok)}
+.pdhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin:4px 0 12px}.pdhead h2{margin:0}.pdhead small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
+.pddate{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--dim)}.pddate input{width:auto!important;height:42px;border:1.5px solid var(--faint);border-radius:10px;padding:0 12px;background:var(--card);color:var(--text);font:inherit;font-size:16px}
+.pdhero{background:var(--ink);color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:10px;box-shadow:inset 0 -4px 0 var(--red)}.pdhero small{display:block;color:#C9CBD2;font-size:13px;font-weight:700}.pdhero b{display:block;font-size:34px;font-weight:900;line-height:1.2}.pdhero span{font-size:13px;color:#C9CBD2}
+.pdgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.pdgrid div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.pdgrid small{display:block;font-size:12px;color:var(--dim);font-weight:700}.pdgrid b{font-size:19px;font-weight:900}
+.pdcash{display:flex;flex-direction:column;gap:12px}.pdt{margin:0;font-size:17px}.pdcash .bigin{height:48px}
+.pdres{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pdres>div{border-radius:12px;padding:10px 12px;background:var(--wash)}.pdres small{display:block;font-size:12px;font-weight:700;color:var(--dim)}.pdres b{display:block;font-size:24px;font-weight:900}.pdres i{font-style:normal;font-size:12px;color:var(--dim)}
+.pdd.ok{background:rgba(44,122,82,.12)}.pdd.ok b{color:var(--ok)}.pdd.up{background:rgba(168,90,0,.12)}.pdd.up b{color:var(--warn)}.pdd.down{background:rgba(201,54,44,.12)}.pdd.down b{color:var(--red)}
+@media (max-width:560px){.pdgrid{grid-template-columns:1fr 1fr}.pdgrid div:last-child{grid-column:1/-1}.pdhero b{font-size:30px}}
 .dpick{font-size:16px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--card);color:var(--text)}
 #pdDiff .up{color:var(--ok)}#pdDiff .down{color:var(--bad)}
 /* iOS App（12-06）：避開狀態列與底部橫條 */
@@ -462,6 +471,8 @@ details.fold[open] summary i{color:var(--faint)}
 .plog{border-top:1px solid var(--line);padding:8px 0;font-size:14px;overflow-wrap:anywhere}.plog:first-child{border-top:0}.plog small{display:block;color:var(--faint);font-weight:700}
 /* 12-03：iOS Safari 的 date／time／select 有內建最小寬度，會撐出欄位（採購單日期跑版）→ 一律限制在欄寬內 */
 input,select,textarea{max-width:100%;min-width:0;box-sizing:border-box}
+/* 下拉選單箭頭放大（12-19 老闆：按鈕好小） */
+select:not([multiple]){-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2F3A' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:20px 20px!important;padding-right:42px!important;cursor:pointer}
 input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .f,.f2>*,.field{min-width:0}
@@ -473,7 +484,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612190928"></script>
+<script src="shop-core.js?v=202612190930"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2881,17 +2892,20 @@ async function drawPosDay() {
   const main = $("main"), d = posDate || todayTpe(); main.innerHTML = '<h2>日結</h2><div class="card">' + cpLoader("載入中") + '</div>';
   let r; try { r = await admin("admin_posDay", {date: d}); } catch (e) { main.innerHTML = `<h2>日結</h2><div class="card bad">${esc(e.message)}</div>`; return; }
   const s = r.sum, c = r.close, fl = c ? Number(c.float) : Number(lsGet("cp-pos-float", "") || 0);
-  main.innerHTML = `<h2>日結<input type="date" id="pdDate" value="${esc(d)}" class="dpick"></h2>
-    <div class="stats"><div><small>銷售</small><b>${s.count} 筆</b></div><div><small>現金淨額</small><b>${money(s.cashNet)}</b></div><div><small>行動支付／轉帳</small><b>${money(s.mobileNet)}</b></div></div>
-    <div class="stats"><div><small>退貨</small><b>${s.returns} 筆</b></div><div><small>退款</small><b>${money(s.refund)}</b></div><div><small>營業額</small><b>${money(s.total)}</b></div></div>
-    <div class="card"><div class="f2"><div class="f"><label for="pdFloat">零用金（開店時抽屜的錢）</label><input id="pdFloat" type="number" inputmode="numeric" min="0" value="${fl || ""}" placeholder="0"></div>
-      <div class="f"><label for="pdCount">實點現金</label><input id="pdCount" class="bigin" type="number" inputmode="numeric" min="0" value="${c ? esc(c.counted) : ""}" placeholder="點完抽屜填這裡"></div></div>
-      <div class="ps"><span>應有現金</span><b id="pdExp"></b></div><div class="ps big"><span>短溢</span><b id="pdDiff"></b></div>
-      <div class="f"><label for="pdNote">備註（選填）</label><input id="pdNote" maxlength="100" value="${c ? esc(c.note) : ""}"></div>
-      <button type="button" class="btn wbtn" id="pdSave">${c ? "更新日結" : "儲存日結"}</button>${c ? `<div class="note">已於 ${esc(String(c.at).slice(5, 16))} 由 ${esc(c.user)} 日結</div>` : ""}</div>
+  main.innerHTML = `<div class="pdhead"><div><h2>門市日結</h2><small>核對當日營業額與收銀抽屜現金</small></div><label class="pddate"><span>日期</span><input type="date" id="pdDate" value="${esc(d)}"></label></div>
+    <div class="pdhero"><div><small>當日營業額</small><b>${money(s.total)}</b><span>銷售 ${s.count} 筆${s.returns ? `・退貨 ${s.returns} 筆` : ""}</span></div></div>
+    <div class="pdgrid"><div><small>現金淨額</small><b>${money(s.cashNet)}</b></div><div><small>行動支付／轉帳</small><b>${money(s.mobileNet)}</b></div><div><small>退款</small><b>${s.refund ? "−" + money(s.refund) : money(0)}</b></div></div>
+    <div class="card pdcash"><h3 class="pdt">現金核對</h3>
+      <div class="f2"><div class="f"><label for="pdFloat">① 開店零用金<small class="lh">開店時收銀抽屜內的金額</small></label><div class="pfx"><span>NT$</span><input id="pdFloat" type="number" inputmode="numeric" min="0" value="${fl || ""}" placeholder="請輸入零用金"></div></div>
+        <div class="f"><label for="pdCount">② 實點現金<small class="lh">打烊後清點抽屜內的現金</small></label><div class="pfx"><span>NT$</span><input id="pdCount" class="bigin" type="number" inputmode="numeric" min="0" value="${c ? esc(c.counted) : ""}" placeholder="請輸入實際金額"></div></div></div>
+      <div class="pdres"><div><small>應有現金</small><b id="pdExp"></b><i>零用金＋現金淨額</i></div><div class="pdd"><small>短溢</small><b id="pdDiff"></b><i id="pdHint">輸入實點現金後自動計算</i></div></div>
+      <div class="f"><label for="pdNote">備註（選填）</label><input id="pdNote" maxlength="100" value="${c ? esc(c.note) : ""}" placeholder="例如：找零錯誤、代收款項"></div>
+      <button type="button" class="btn wbtn" id="pdSave">${c ? "更新日結" : "完成日結"}</button>${c ? `<div class="note" style="text-align:center;margin-top:6px">已於 ${esc(String(c.at).slice(5, 16))} 由 ${esc(c.user)} 日結</div>` : ""}</div>
     <h2>近期日結</h2><div class="list">${(r.recent || []).map(x => `<div class="row inrow"><span class="nm"><b>${esc(x.date)}</b><small>現金淨額 ${money(Number(x.cashNet))}・行動支付 ${money(Number(x.mobileNet))}・${esc(x.user)}</small></span><span class="dif ${Number(x.diff) > 0 ? "up" : Number(x.diff) < 0 ? "down" : ""}">${Number(x.diff) ? (Number(x.diff) > 0 ? "+" : "") + Number(x.diff) : "✓"}</span></div>`).join("") || '<div class="note">還沒有日結紀錄</div>'}</div>`;
   const calc = () => { const f = Math.round(Number($("pdFloat").value) || 0), exp = f + s.cashNet, cnt = $("pdCount").value; $("pdExp").textContent = money(exp);
-    const df = cnt === "" ? null : Math.round(Number(cnt)) - exp; $("pdDiff").innerHTML = df === null ? "—" : df === 0 ? "剛好" : `<span class="${df > 0 ? "up" : "down"}">${df > 0 ? "多 " : "短 "}${money(Math.abs(df))}</span>`; };
+    const df = cnt === "" ? null : Math.round(Number(cnt)) - exp, box = $("pdDiff").parentNode; box.className = "pdd" + (df === null ? "" : df === 0 ? " ok" : df > 0 ? " up" : " down");
+    $("pdDiff").textContent = df === null ? "—" : df === 0 ? "帳實相符" : (df > 0 ? "溢 " : "短 ") + money(Math.abs(df));
+    $("pdHint").textContent = df === null ? "輸入實點現金後自動計算" : df === 0 ? "現金與帳面一致" : df > 0 ? "實點比應有多" : "實點比應有少"; };
   calc(); $("pdFloat").oninput = calc; $("pdCount").oninput = calc;
   $("pdDate").onchange = e => { posDate = e.target.value; drawPosDay(); };
   $("pdSave").onclick = async () => { const b = $("pdSave"); if ($("pdCount").value === "") return toast("請填實點現金"); b.disabled = true;
