@@ -49,7 +49,7 @@ const SHEETS = {
 // 試算表分頁的中文名稱（給使用者自己打開試算表時看得懂）
 const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", purchases: "採購", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", invmoves: "庫存異動", stocktakes: "盤點", posdays: "收銀日結", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
 // 寄送只有兩種（使用者 2026-10-31 定）：黑貓宅配（大件、遙控車）／7-11 店到店（商品勾「可超商寄送」的小件才可選）
-const SHIP_HOME = "黑貓宅配", SHIP_CVS = "7-11 店到店";
+const SHIP_HOME = "郵局寄送", SHIP_CVS = "7-11 店到店"; // 12-20 使用者：大件改郵局寄送（運費 80、先匯款後出貨）；舊訂單的 shipMethod 仍可能是「黑貓宅配」
 // ordersOpen：全站是否開放下單（2026-11-07 使用者：商品先上架、先不開放下單）
 const DEFAULT_SETTINGS = { lowStock: 2, refOn: "FALSE", refPts: 100, refNewPts: 50, refCap: 10, invoiceOn: "FALSE", giftOn: "FALSE", homeOn: "TRUE", shipFee: 150, shipFeeCvs: 60, shipFeeCvsBig: 125, freeShipOver: 0, lineUrl: "", notice: "", ordersOpen: "FALSE", requireLine: "TRUE", shipBarOn: "TRUE", shipBar: "",
   // LINE 入會禮（2026-11-08）：指定一組折扣碼；LINE 登入＋加好友的會員才能用、每人限一次，加好友時用 LINE 送到對方手機。空白＝不送
@@ -671,7 +671,7 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
   }
   const s = getSettings_();
   const cvs = shipMethod === SHIP_CVS;
-  if (cvs) lines.forEach(l => { if (!prods[l.id].cvsOk) errors.push(l.name + " 僅限黑貓宅配"); });
+  if (cvs) lines.forEach(l => { if (!prods[l.id].cvsOk) errors.push(l.name + " 無法寄 7-11，請改選郵局寄送"); });
   const after = base - codeDiscount;
   // 滿額贈（12-03，預設關閉）：折扣後商品金額（扣套組、折扣碼，不扣積分）達門檻就送；贈品是商品時下單扣它的庫存
   const gc = giftCfg_(), giftOk = gc && after >= gc.min && lines.length;
@@ -681,7 +681,7 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
   const packages = lines.length ? Math.max(1, Math.ceil(share - 1e-9)) : 0;
   const big = cvs && lines.some(l => prods[l.id].cvsBig); // 大材積：整單（一個包裹）用大材積運費
   // 2026-11-19 使用者：7-11 改賣貨便取貨付款，一張訂單只寄一個包裹（拆包客人要分次付款）→ 裝不進一個交貨便就只能黑貓
-  if (cvs && share > 1 + 1e-9) errors.push("數量超過一個 7-11 包裹（最長邊 45 公分、三邊合計 105 公分、10 公斤），請改選黑貓宅配");
+  if (cvs && share > 1 + 1e-9) errors.push("數量超過一個 7-11 包裹（最長邊 45 公分、三邊合計 105 公分、10 公斤），請改選郵局寄送");
   // 運費＝每包運費 × 包裹數（達免運門檻全免）
   const shipping = !lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver) ? 0 : (cvs ? (big ? s.shipFeeCvsBig : s.shipFeeCvs) : s.shipFee) * packages;
   // 積分折抵：在運費之後扣，最多折到商品金額（折扣後）的 pointMaxPct %
@@ -742,11 +742,12 @@ function placeOrder_(req) {
     const n = mine.filter(o => !seen[o.orderNo] && (seen[o.orderNo] = 1) && noPickOf_(o)).length;
     if (n >= lim) return { ok: false, error: "您有 " + n + " 次未取貨紀錄，已暫停網路下單。如有疑問請聯絡客服。" }; } }
   if (c.shipMethod !== SHIP_HOME && c.shipMethod !== SHIP_CVS) return { ok: false, error: "請選擇寄送方式" };
-  if (c.shipMethod === SHIP_HOME && getSettings_().homeOn === "FALSE") return { ok: false, error: "目前暫停黑貓宅配，請選擇 7-11 取貨；超過一個包裹請分開下單" };
+  if (c.shipMethod === SHIP_HOME && getSettings_().homeOn === "FALSE") return { ok: false, error: "目前暫停郵局寄送，請選擇 7-11 取貨" };
   // 線上付款（綠界）關閉時：7-11 賣貨便＝取貨付款（COD）、黑貓＝銀行轉帳（Transfer）
   const online = ecpayCfg_().ready;
   // 2026-11-30 使用者：不提供銀行帳號（有風險），一律貨到付款：7-11 取貨付款、黑貓司機代收
-  const pay = online ? String(req.payMethod || "") : "COD";
+  // 12-20 使用者：郵局寄送＝先匯款（銀行轉帳）再出貨；7-11 照舊取貨付款
+  const pay = online ? String(req.payMethod || "") : c.shipMethod === SHIP_HOME ? "Transfer" : "COD";
   if (online && pay !== "Credit" && pay !== "ATM") return { ok: false, error: "請選擇付款方式" };
   if (!c.address) return { ok: false, error: c.shipMethod === SHIP_CVS ? "請選擇 7-11 門市" : "請填寫收件地址" };
   let invInfo = ""; // 電子發票（12-03，預設關閉）：開啟時才收發票資料
@@ -837,13 +838,13 @@ function offlinePay_(o) {
 // 下單後通知客人（有 LINE 會員才送）：轉帳單附匯款資訊，取貨付款單提醒取件時付款
 function customerOrderNotice_(orderNo) {
   try {
-    if (getSettings_().orderNoticeOn !== "TRUE") return; // 12-16：預設不發（下單完成頁與會員中心都看得到）
     const o = rows_("orders").find(x => String(x.orderNo) === orderNo); if (!o || !o.lineUid) return;
+    if (getSettings_().orderNoticeOn !== "TRUE" && String(o.payMethod) !== "Transfer") return; // 12-16：預設不發；12-20：匯款單一律發（客人要看到匯款資訊）
     const items = json_(o.items, []).map(i => "・" + String(i.name).replace(/\s*[｜|]\s*/g, " ") + " ×" + i.qty).join("\n");
     const tr = String(o.payMethod) === "Transfer";
-    const text = ["【赤貧軍團】訂單成立通知", "訂單編號：" + o.orderNo, items, "應付金額：$" + Number(o.total).toLocaleString(),
-      tr ? "付款方式：銀行轉帳\n" + String(getSettings_().bankInfo || "").trim() + "\n請於 " + transferDue_(o) + " 前完成轉帳，逾期訂單將自動取消。\n轉帳後請至會員中心「我的訂單」回報帳號後五碼：" + SHOP_PAGE + "#orders"
-         : String(o.shipMethod) === SHIP_CVS ? "付款方式：7-11 取貨付款\n商品到店後 7-11 會以簡訊通知您，請於取件時付款並出示證件。" : "付款方式：黑貓貨到付款\n商品送達時請將金額交給黑貓司機。",
+    const text = ["【赤貧軍團】訂單成立通知", "訂單編號：" + o.orderNo, items, "應付金額：NT$" + Number(o.total).toLocaleString(),
+      tr ? "付款方式：銀行匯款（款項確認後出貨）\n\n" + String(getSettings_().bankInfo || "").trim() + "\n\n請於 " + transferDue_(o) + " 前完成匯款，逾期訂單將自動取消。\n匯款完成後，請直接回覆此訊息提供「帳號後五碼」，或至會員中心「我的訂單」回報：" + SHOP_PAGE + "#orders\n我們確認入帳後將儘速以郵局寄出並通知您。"
+         : String(o.shipMethod) === SHIP_CVS ? "付款方式：7-11 取貨付款\n商品到店後 7-11 會以簡訊通知您，請於取件時付款並出示證件。" : "付款方式：貨到付款",
       String(o.preHold) === "1" ? "本訂單含預購商品，全部到貨後一起出貨，到貨時將另行通知。" : ""].filter(Boolean).join("\n");
     lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: text.slice(0, 4900) }] });
   } catch (e) {}
@@ -1485,8 +1486,8 @@ const ADMIN = {
     const list = nos.map(no => ({ id: "", no: no, sub: sub, at: at, st: "已寄出", manual: true, cost: logiFee_(cvs) }));
     const first = !json_(o.shipments, []).length && list.length;
     setOrderField_(String(o.orderNo), Object.assign({ shipments: JSON.stringify(list) }, list.length && ["新訂單", "已確認"].indexOf(String(o.status)) >= 0 ? { status: "已出貨" } : {}));
-    if (first && o.lineUid && getSettings_().shipNoticeOn === "TRUE") try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n" +
-      (cvs ? "7-11 賣貨便寄件代碼：" : "黑貓託運單號：") + nos.join("、") + "\n" + (cvs ? "商品寄達門市後將再通知您，取件時請付款並出示證件。" : "可至黑貓宅急便官網以單號查詢配送進度。" + (String(o.payMethod) === "COD" ? "送達時請將 $" + Number(o.total).toLocaleString() + " 交給司機。" : "")) }] }); } catch (e) {}
+    if (first && o.lineUid && (getSettings_().shipNoticeOn === "TRUE" || !cvs)) try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n" +
+      (cvs ? "7-11 賣貨便寄件代碼：" : "郵件號碼：") + nos.join("、") + "\n" + (cvs ? "商品寄達門市後將再通知您，取件時請付款並出示證件。" : "可至中華郵政郵件查詢網站以號碼查詢配送進度：https://postserv.post.gov.tw/pstmail/main_mail.html") }] }); } catch (e) {}
     return { shipments: list, status: list.length && ["新訂單", "已確認"].indexOf(String(o.status)) >= 0 ? "已出貨" : String(o.status) };
   },
   admin_expenses: () => ({ expenses: rows_("expenses").map(x => ({ id: String(x.id), date: String(x.date), item: String(x.item), amount: Number(x.amount) || 0, note: String(x.note || ""), scope: String(x.scope || "all") })) }),
@@ -1894,7 +1895,7 @@ function shipFlex_(o, title) {
     header: { type: "box", layout: "vertical", backgroundColor: "#2B2F38", paddingAll: "16px", contents: [
       { type: "text", text: "【赤貧軍團】" + title, color: "#FFFFFF", weight: "bold", size: "lg" },
       ...(w => w ? [{ type: "text", text: w, color: "#FFB4A8", weight: "bold", size: "sm", margin: "sm" }] : [])(noPickLine_(o)),
-      { type: "text", text: (cvs ? "7-11 賣貨便" : "黑貓宅急便") + "・" + (Number(o.packages) || 1) + (cvs ? " 件" : " 箱") + "・" + payTxt, color: "#E6E1D8", size: "sm", margin: "sm", wrap: true }] },
+      { type: "text", text: (cvs ? "7-11 賣貨便" : String(o.shipMethod)) + "・" + (Number(o.packages) || 1) + (cvs ? " 件" : " 箱") + "・" + payTxt, color: "#E6E1D8", size: "sm", margin: "sm", wrap: true }] },
     body: { type: "box", layout: "vertical", paddingAll: "12px", contents: f.map(x => row(x[0], x[1])).reduce((a, r, i) => a.concat(i ? [{ type: "separator", color: "#EEEAE2" }, r] : [r]), []).concat(
       String(o.payMethod) === "Transfer" ? [{ type: "text", text: "確認入帳後再寄出；客人回報後五碼時會另外通知。", size: "xs", color: "#B4691F", wrap: true, margin: "md" }] : []) },
     footer: { type: "box", layout: "horizontal", spacing: "sm", contents: [
@@ -2754,6 +2755,23 @@ function lineEvent_(ev) {
     if (rr && rr.getResponseCode() === 200) try { PROPS_().setProperty("FOL_" + hash_(uid).replace(/[^A-Za-z0-9]/g, "").slice(0, 16), JSON.stringify({ uid: uid, t: Date.now() })); } catch (e) {}
     return;
   }
+  // 12-20：客人在官方帳號直接回覆匯款帳號後五碼（郵局寄送＝先匯款）→ 記到他最近一張待付款的匯款單，回覆確認（reply 不吃額度）並通知管理者
+  if (ev.type === "message" && ev.message && ev.message.type === "text") {
+    const m5 = String(ev.message.text).normalize("NFKC").replace(/[\s-]/g, "").match(/^(?:後五碼|末五碼|帳號後五碼|後5碼)?[:：]?(\d{5})$/);
+    if (m5) {
+      const o = rows_("orders").filter(x => String(x.lineUid) === uid && String(x.payMethod) === "Transfer" && String(x.payStatus) !== "paid" && String(x.status) !== "已取消")
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
+      if (o) {
+        const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "【赤貧軍團】已收到您的匯款資訊\n訂單編號：" + o.orderNo + "\n帳號後五碼：" + m5[1] + "\n金額：NT$" + Number(o.total).toLocaleString() + "\n\n我們確認入帳後將儘速以郵局寄出，寄出時會再通知您郵件號碼，謝謝。" }] });
+        if (rr && rr.getResponseCode() === 200) {
+          setOrderField_(String(o.orderNo), { payRef: m5[1] });
+          sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・後五碼 " + m5[1] + "・$" + o.total + "（LINE 回覆）", String(o.orderNo));
+          linePush_(["【赤貧軍團】匯款回報", "訂單編號：" + o.orderNo, "收件人：" + o.name, "金額：NT$" + Number(o.total).toLocaleString(), "帳號後五碼：" + m5[1], "確認入帳後請到後台標記已付款：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].join("\n"));
+        }
+        return;
+      }
+    }
+  }
   // 非會員在聊天室傳訊息（不是客服）：用 reply 回一張入會卡（reply 不吃每月額度），每人每天一次；客服照常在聊天室回覆
   if (ev.type === "message" && ev.message && !(ev.message.type === "text" && (String(ev.message.text).trim() === CS_TEXT || CS_OLD.indexOf(String(ev.message.text).trim()) >= 0)) && !isMember_(uid)) {
     const c = CACHE_(), k = "jn:" + hash_(uid).slice(0, 16);
@@ -3032,7 +3050,7 @@ const AUDIT_NAME = {
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
-const SET_NAME = { homeOn: "黑貓宅配", homeCod: "黑貓貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "黑貓運費", shipFeeCvs: "7-11 運費", shipFeeCvsBig: "7-11 大材積運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
+const SET_NAME = { homeOn: "郵局寄送", homeCod: "黑貓貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "郵局運費", shipFeeCvs: "7-11 運費", shipFeeCvsBig: "7-11 大材積運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
   shipBarOn: "免運公告條", shipBar: "免運公告文字", feeCardPct: "信用卡費率", feeCardMin: "信用卡最低", feeCardOrder: "信用卡處理費", feeAtmPct: "ATM 費率", feeAtmMin: "ATM 最低", feeSplit: "手續費分攤",
   welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", reviewShow: "賣場顯示評價", joinRemindOn: "入會提醒", orderNoticeOn: "訂單成立通知", shipNoticeOn: "出貨通知", noPickLimit: "未取貨停權次數", payoutThru: "賣貨便已撥款至", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
   logiOn: "綠界物流", logiStage: "物流測試模式", logiAuto: "自動建單", senderName: "寄件人", senderPhone: "寄件手機", senderZip: "寄件郵遞區號", senderAddr: "寄件地址", logiSize: "黑貓材積",
@@ -3655,7 +3673,7 @@ function sharePageHtml_(p, s, now) {
   const desc1 = String(p.desc || "").replace(/\s+/g, " ").trim();
   const title = p.name + "｜赤貧軍團";
   const mdesc = nt(eff) + (was ? "（原價 " + nt(was) + "）" : "") + "・" + (desc1 ? desc1.slice(0, 90) : (p.brand ? p.brand + " " : "") + p.name) + "｜7-11 取貨付款・便宜治百病";
-  const ship = p.cvsOk ? "7-11 取貨付款" + (cvsFee ? "・運費 " + nt(cvsFee) : "・免運") : (homeOn ? "黑貓宅配・貨到付款・運費 " + nt(homeFee) : "目前暫停宅配，請聯絡客服");
+  const ship = p.cvsOk ? "7-11 取貨付款" + (cvsFee ? "・運費 " + nt(cvsFee) : "・免運") : (homeOn ? "郵局寄送・先匯款後出貨・運費 " + nt(homeFee) : "目前暫停宅配，請聯絡客服");
   const shipLd = rate => ({ "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: rate, currency: "TWD" },
     shippingDestination: { "@type": "DefinedRegion", addressCountry: "TW" },
     deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 4, unitCode: "DAY" } } });
