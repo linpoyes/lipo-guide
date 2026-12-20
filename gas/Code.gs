@@ -1442,6 +1442,9 @@ const ADMIN = {
     const nos = r.orderNos || [r.orderNo];
     const col = r.field === "payStatus" ? "payStatus" : "status";
     if (col === "status" ? ["新訂單", "已確認", "已出貨", "已完成", "已取消"].indexOf(String(r.value)) < 0 : ["unpaid", "paid", "awaiting", "failed"].indexOf(String(r.value)) < 0) throw new Error("狀態值錯誤");
+    // 12-20 使用者：等待自動取號的 7-11 取貨付款新訂單不可改「已確認」（改了取號程式會跳過）
+    if (col === "status" && String(r.value) === "已確認" && rows_("orders").some(o => nos.indexOf(String(o.orderNo)) >= 0 && String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.status) === "新訂單" && !json_(o.shipments, []).length && String(o.preHold) !== "1"))
+      throw new Error("這張訂單正在等待自動取號，系統會自動建立寄件單，請勿改為已確認");
     rows_("orders").forEach(o => {
       if (nos.indexOf(String(o.orderNo)) < 0) return;
       setCell_("orders", o, col, String(r.value));
