@@ -828,6 +828,17 @@ function placeOrder_(req) {
 
 const PAY_NAME_ = m => /^Credit/.test(m) ? "信用卡" : /^ATM/.test(m) ? "ATM 轉帳" : m === "COD" ? "取貨付款" : m === "Transfer" ? "銀行轉帳" : m === "Cash" ? "現金" : m === "Mobile" ? "行動支付／轉帳" : "未線上付款";
 // 轉帳單：回給客人的匯款資訊與期限（下單完成頁、會員中心、LINE 都用這份）
+/* 12-20 使用者：匯款提醒 — 郵局寄送（匯款）的未付款訂單，期限前 24 小時內還沒回報後五碼 → LINE 提醒客人一次（附匯款資訊）。cron 每小時跑 */
+function remindTransfers_() {
+  const p = PROPS_(), now = Date.now(); let n = 0;
+  rows_("orders").filter(o => String(o.payMethod) === "Transfer" && String(o.payStatus) !== "paid" && String(o.status) === "新訂單" && o.lineUid && !String(o.payRef || "")).forEach(o => {
+    const due = Date.parse(transferDue_(o).replace(" ", "T") + ":00+08:00"), k = "TRREM_" + o.orderNo;
+    if (!(due > now && due - now <= 86400000) || p.getProperty(k)) return;
+    p.setProperty(k, String(now));
+    try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: ["【赤貧軍團】匯款提醒", "訂單編號：" + o.orderNo, "應付金額：NT$" + Number(o.total).toLocaleString(), "", "您的訂單將於 " + transferDue_(o) + " 到期，逾期將自動取消。", "", String(getSettings_().bankInfo || "").trim(), "", "匯款完成後，請直接回覆此訊息提供「帳號後五碼」，我們確認入帳後即以郵局寄出。若已匯款，請忽略此訊息並回覆後五碼，謝謝。"].join("\n") }] }); n++; } catch (e) {}
+  });
+  return n;
+}
 function transferDue_(o) {
   const t = Date.parse(String(o.createdAt).replace(" ", "T") + ":00+08:00") || Date.now();
   return Utilities.formatDate(new Date(t + (Number(getSettings_().transferDays) || 3) * 86400000), "Asia/Taipei", "yyyy-MM-dd HH:mm");
@@ -1454,7 +1465,7 @@ const ADMIN = {
       if (r.field !== "payStatus" && String(r.value) === "已完成" && String(o.status) !== "已完成") reviewInvite_(o);
       // 轉帳單確認入帳：通知客人（只在由未付款改成已付款時送一次）
       if (r.field === "payStatus" && String(r.value) === "paid" && String(o.payStatus) !== "paid" && String(o.payMethod) === "Transfer" && o.lineUid)
-        try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】已確認收款\n訂單編號：" + o.orderNo + "\n金額：$" + Number(o.total).toLocaleString() + "\n我們將盡快為您寄出。" }] }); } catch (e) {}
+        try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】已確認收款\n訂單編號：" + o.orderNo + "\n金額：NT$" + Number(o.total).toLocaleString() + "\n感謝您的付款，我們將儘速以郵局寄出，寄出後會再通知您郵件號碼。" }] }); } catch (e) {}
     });
   },
   // 手動寄件（賣貨便／黑貓，2026-11-19）：填入寄件代碼或託運單號 → 存進 shipments、訂單改已出貨、LINE 通知客人
@@ -3017,6 +3028,7 @@ function cron_() {
   try { if (!c.get("clean")) { c.put("clean", "1", 21600); res.props = cleanProps_(); } } catch (e) {}
   try { const l = logiCfg_().public; res.logi = (l.enabled ? "on" : "off") + "/" + (l.stage ? "stage" : "live") + "/" + (l.auto ? "auto" : "manual") + "/" + (l.senderOk ? "senderOk" : "senderMissing"); } catch (e) {} // 只回狀態，不含寄件人資料
   try { res.fbv = syncFbVideos_(); } catch (e) { res.fbv = String(e.message || e).slice(0, 100); }
+  try { res.trRemind = remindTransfers_(); } catch (e) { res.trRemind = String(e.message || e).slice(0, 80); }
   try { res.paid = syncPaid_(); } catch (e) { res.paid = String(e.message || e).slice(0, 100); }
   try { res.fees = syncFees_(); } catch (e) { res.fees = String(e.message || e).slice(0, 100); }
   // 2026-11-30 新功能的排程：購物車提醒、生日禮（每天一次）、到貨通知補送、商品分享頁初次建立
