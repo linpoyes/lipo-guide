@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-nGkTwSmhY0HxOlhRWUsi8Isu4SMoJu0+Cs2iCkGgX4Y='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-pQjuNA783bovYyNKcAWBOgmMVURy8fcX7kPNv2Dn5O8='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612202343">
+<meta name="build" content="202612211045">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -440,11 +440,17 @@ details.fold[open] summary i{color:var(--faint)}
 .autowait{margin-top:12px;border:1.5px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}.autowait b{color:var(--warn);font-size:15.5px}.autowait span{font-size:13.5px;color:var(--text);line-height:1.6}
 .poslist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.posum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}.posum b{font-size:15px}.posum small{display:block;font-size:12.5px;color:var(--dim)}.poright{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13.5px}.posg{margin:0}.posg button{min-height:36px;padding:4px 12px;font-size:13.5px}
 .bksum{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px;font-size:14px;font-weight:700;color:var(--dim)}
+.pfbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;position:sticky;top:0;z-index:5;background:var(--card);padding:6px 0}
+.pfbar input[type=search]{flex:1 1 220px;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-size:16px;background:var(--bg);color:var(--text)}
+.pfbar select{height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 34px 0 12px;font:inherit;font-size:15px;max-width:100%}
+.pfst{display:flex;gap:6px;flex-wrap:wrap;width:100%}.pfst button{min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}.pfst button i{font-style:normal;margin-left:6px;color:var(--dim);font-weight:700}.pfst button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.pfst button[aria-pressed=true] i{color:#C9CBD2}
+.pfnone{width:100%;text-align:center;color:var(--dim);padding:18px 0}.posum{cursor:pointer}.posum.pon2{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+[data-pk][hidden]{display:none!important}
 .pmob{display:none}
 @media (max-width:760px){.pdesk{display:none}.pmob{display:grid;gap:8px}}
-.pcard{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.pcard.pdone{opacity:.55}.pcard.pon{border-color:#2C7A52;background:rgba(44,122,82,.07)}
+.pcard{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.pcard.pdone{opacity:.55}.pcard.pon{border-color:#2C7A52;background:rgba(44,122,82,.07)}
 .pck{flex:none;width:36px;height:36px;border:2px solid var(--line);border-radius:9px;background:var(--card);font-size:20px;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center}.pcard.pon .pck,.pck.pok{background:#2C7A52;border-color:#2C7A52;color:#fff}
-.pbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.pbody>b{font-size:16px;line-height:1.35;word-break:break-word}
+.pbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.pbody>b{font-size:15px;line-height:1.35;word-break:break-word}.pbody{gap:4px!important}
 .pnum{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--dim);font-weight:700;align-items:baseline}.pnum em{font-style:normal;font-size:22px;font-weight:900;color:var(--text);margin-left:4px}
 .pqty{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}.pqty input{width:90px;height:40px;font-size:18px;font-weight:800;text-align:center;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)}
 .pbody .btn{align-self:flex-start}.pmtot{font-weight:900;font-size:15px;padding:6px 2px}.pgo{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));width:100%;height:50px;font-size:17px}
@@ -513,7 +519,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612202343"></script>
+<script src="shop-core.js?v=202612211045"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1716,7 +1722,7 @@ async function drawPurch() {
   if (tab !== "purch") return;
   main.innerHTML = `<h2>進貨單 <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" id="poPrint">輸出採購單</button><button class="btn ink" id="puPrint">列印取貨清單</button></span></h2>${purchaseCard()}`;
   $("puPrint").onclick = () => printPickup(false); $("poPrint").onclick = () => printPickup(true);
-  bindPick(main);
+  bindPick(main); purApply(main);
   main.querySelectorAll("[data-pur]").forEach(b => b.onclick = () => purchaseForm((purchases || []).find(x => x.id === b.dataset.pur)));
   if ($("poPaste")) $("poPaste").onclick = poImportForm;
 }
@@ -1755,17 +1761,22 @@ function purchaseCard(book) {
   const tag = x => (book ? "" : `<i class="bk ${x.book === "consign" ? "bkc" : "bkp"}">${BOOK_NAME[x.book] || "合售"}</i>`) + (x.pay === "cod" ? '<i class="bk bkc">貨到付款</i>' : "") + (stillC(x) ? '<i class="bk bkc">商品仍為代售，請改合售</i>' : "");
   // 12-19：每張採購單一列：付款方式（已付清／貨到付款，可切換）、金額、已付、待付
   const pos = [...new Set(list.map(x => x.poNo).filter(Boolean))].map(po => { const L = list.filter(x => x.poNo === po), amt = L.reduce((a, x) => a + x.qty * x.unitCost, 0), paid = L.reduce((a, x) => a + paidOf(x), 0), cod = L.some(x => x.pay === "cod");
-    return `<div class="posum"><div><b>${esc(po)}</b><small>${esc(L[0].date)}・${L.length} 項・${money(amt)}</small></div><div class="poright"><span>已付 <b>${money(paid)}</b>${amt - paid ? `・待付 <b class="warnc">${money(amt - paid)}</b>` : ""}</span>
+    return `<div class="posum" data-po="${esc(po)}" role="button" tabindex="0"><div><b>${esc(po)}</b><small>${esc(L[0].date)}・${L.length} 項・${money(amt)}</small></div><div class="poright"><span>已付 <b>${money(paid)}</b>${amt - paid ? `・待付 <b class="warnc">${money(amt - paid)}</b>` : ""}</span>
       ${can ? `<div class="seg posg"><button type="button" data-popay="${esc(po)}" data-v="paid" aria-pressed="${!cod}">已付清</button><button type="button" data-popay="${esc(po)}" data-v="cod" aria-pressed="${cod}">貨到付款</button></div>` : `<i class="bk">${cod ? "貨到付款" : "已付清"}</i>`}</div></div>`; }).join("");
   const bySub = !book && list.length ? ["partner", "consign"].map(b => { const L = list.filter(x => x.book === b); return L.length ? `<span>${BOOK_NAME[b]} ${L.length} 項・${money(L.reduce((a, x) => a + x.qty * x.unitCost, 0))}（未到 ${money(L.reduce((a, x) => a + (x.qty - arrived(x)) * x.unitCost, 0))}）</span>` : ""; }).join("") : "";
   const nPick = list.filter(x => pk[x.id] && x.qty - arrived(x) > 0).length;
-  return `<div class="card">${bySub ? `<div class="bksum">${bySub}</div>` : ""}${pos ? `<div class="poslist">${pos}</div>` : ""}
+  const POs = [...new Set(list.map(x => x.poNo).filter(Boolean))], cnt = st => list.filter(x => purSt(x) === st).length;
+  const bar = list.length ? `<div class="pfbar"><input type="search" id="pfQ" placeholder="搜尋品名、型號、顏色" value="${esc(purF.q)}" autocomplete="off">
+    ${POs.length > 1 ? `<select id="pfPo"><option value="">全部採購單</option>${POs.map(p => `<option value="${esc(p)}" ${purF.po === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select>` : ""}
+    <div class="pfst">${[["left", "未到貨", cnt("none") + cnt("part")], ["part", "部分到貨", cnt("part")], ["done", "已到貨", cnt("done")], ["all", "全部", list.length]].map(([k, n, c]) => `<button type="button" data-pfst="${k}" aria-pressed="${purF.st === k}">${n}<i>${c}</i></button>`).join("")}</div>
+    <div class="pfnone" hidden>沒有符合的品項</div></div>` : "";
+  return `<div class="card">${bySub ? `<div class="bksum">${bySub}</div>` : ""}${pos ? `<div class="poslist">${pos}</div>` : ""}${bar}
     <div class="tscroll pdesk"><table class="otable rt pur"><tr><th>採購日期</th><th>品項</th><th>採購數量</th><th>進貨單價</th><th>採購金額</th><th>已到貨</th><th>未到貨</th><th>未到貨金額</th>${can ? "<th></th>" : ""}</tr>
-    ${list.map(x => { const g = arrived(x), left = x.qty - g; return `<tr><td>${esc(x.date.slice(5))}</td><td>${tag(x)}${esc(x.item)}${x.vendor ? `<small>${esc(x.vendor)}</small>` : ""}${x.arrivals.length ? `<small>${x.arrivals.map(a => esc(a.date.slice(5)) + " 到 " + a.qty).join("、")}</small>` : ""}</td>
+    ${list.map(x => { const g = arrived(x), left = x.qty - g; return `<tr ${purAttr(x)}><td>${esc(x.date.slice(5))}</td><td>${tag(x)}${esc(x.item)}${x.vendor ? `<small>${esc(x.vendor)}</small>` : ""}${x.arrivals.length ? `<small>${x.arrivals.map(a => esc(a.date.slice(5)) + " 到 " + a.qty).join("、")}</small>` : ""}</td>
       <td>${x.qty}</td><td>${money(x.unitCost)}</td><td>${money(x.qty * x.unitCost)}</td><td>${g}</td><td class="${left ? "warnc" : ""}">${left}</td><td>${money(left * x.unitCost)}</td>
       ${can ? `<td><button class="btn ghost sm" data-pur="${esc(x.id)}">${left ? "登錄到貨" : "編輯"}</button></td>` : ""}</tr>`; }).join("") || `<tr><td colspan="${can ? 9 : 8}">尚無採購紀錄</td></tr>`}
     ${list.length ? `<tr class="tot"><td>合計</td><td></td><td>${tot.q}</td><td></td><td>${money(tot.amt)}</td><td>${tot.got}</td><td>${tot.q - tot.got}</td><td>${money(tot.short)}</td>${can ? "<td></td>" : ""}</tr>` : ""}</table></div>
-    <div class="pmob">${list.map(x => { const g = arrived(x), left = x.qty - g, on = !!pk[x.id], n = on ? Math.min(left, Number(pk[x.id]) || left) : left; return `<div class="pcard${left ? "" : " pdone"}${on ? " pon" : ""}" data-pc="${esc(x.id)}">
+    <div class="pmob">${list.map(x => { const g = arrived(x), left = x.qty - g, on = !!pk[x.id], n = on ? Math.min(left, Number(pk[x.id]) || left) : left; return `<div class="pcard${left ? "" : " pdone"}${on ? " pon" : ""}" data-pc="${esc(x.id)}" ${purAttr(x)}>
       ${left && can ? `<button type="button" class="pck" data-pick="${esc(x.id)}" aria-pressed="${on}" aria-label="勾選到貨">${on ? "✓" : ""}</button>` : left ? "" : '<span class="pck pok">✓</span>'}
       <div class="pbody"><b>${tag(x)}${esc(x.item)}</b><div class="pnum"><span>應取<em>${left}</em></span><span>已到 ${g}／${x.qty}</span><span>${money(x.unitCost)}</span></div>
       ${left && can ? `<label class="pqty">實取<input type="number" inputmode="numeric" min="1" max="${left}" value="${n}" data-pq="${esc(x.id)}"></label>` : ""}
@@ -1777,6 +1788,24 @@ function purchaseCard(book) {
 // 採購單付款方式切換（已付清／貨到付款）：整張一起改
 document.addEventListener("click", e => { const b = e.target.closest("[data-popay]"); if (!b || b.getAttribute("aria-pressed") === "true") return;
   busy(b, async () => { await admin("admin_purchasePay", {poNo: b.dataset.popay, pay: b.dataset.v}); purchases = null; toast(b.dataset.v === "cod" ? "已改為貨到付款" : "已改為已付清"); purRedraw(); }).catch(err => toast(err.message)); });
+// 12-21 使用者：進貨要更直觀、不用一個一個找 → 搜尋＋到貨狀態＋採購單篩選（只切換顯示，不重畫，打字不會掉焦點）；條件記在這台裝置
+let purF = Object.assign({q: "", po: "", st: "left"}, (() => { try { return JSON.parse(sessionStorage.getItem("cp-purf") || "{}"); } catch (e) { return {}; } })());
+const purSt = x => { const g = x.arrivals.reduce((t, v) => t + v.qty, 0); return g <= 0 ? "none" : g >= x.qty ? "done" : "part"; };
+const purAttr = x => `data-pk="${esc((x.item + " " + (x.vendor || "") + " " + (x.poNo || "")).normalize("NFKC").toLowerCase())}" data-pst="${purSt(x)}" data-ppo="${esc(x.poNo || "")}"`;
+function purApply(root) {
+  root = root || document; const q = purF.q.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean); let shown = 0;
+  root.querySelectorAll("[data-pk]").forEach(el => { const st = el.dataset.pst;
+    const ok = (purF.st === "all" || (purF.st === "left" ? st !== "done" : st === purF.st)) && (!purF.po || el.dataset.ppo === purF.po) && q.every(w => el.dataset.pk.includes(w));
+    el.hidden = !ok; if (ok && el.classList.contains("pcard")) shown++; });
+  root.querySelectorAll(".posum").forEach(el => el.classList.toggle("pon2", !!purF.po && el.dataset.po === purF.po));
+  root.querySelectorAll("[data-pfst]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pfst === purF.st));
+  const none = root.querySelector(".pfnone"); if (none) none.hidden = !!shown || !root.querySelector(".pcard");
+  try { sessionStorage.setItem("cp-purf", JSON.stringify(purF)); } catch (e) {}
+}
+document.addEventListener("input", e => { if (e.target.id === "pfQ") { purF.q = e.target.value; purApply(); } });
+document.addEventListener("change", e => { if (e.target.id === "pfPo") { purF.po = e.target.value; purApply(); } });
+document.addEventListener("click", e => { const b = e.target.closest("[data-pfst]"); if (b) { purF.st = b.dataset.pfst; purApply(); return; }
+  const ps = e.target.closest(".posum"); if (ps && !e.target.closest("button")) { purF.po = purF.po === ps.dataset.po ? "" : ps.dataset.po; const sel = $("pfPo"); if (sel) sel.value = purF.po; purApply(); } });
 // 勾選的品項一次登錄到貨（日期＝今天、數量＝實取）；寫入後重畫
 async function pickPost(btn) {
   const pk = pickGet(), today = ymd(new Date()), L = (purchases || []).filter(x => pk[x.id]);
@@ -2129,6 +2158,7 @@ async function drawReport() {
   if ($("paySave")) $("paySave").onclick = e => busy(e.target, async () => { await admin("admin_saveSettings", {settings: {payoutThru: $("payThru").value}}); data.settings.payoutThru = $("payThru").value; toast("已儲存撥款日期"); drawReport(); }).catch(err => toast(err.message));
   $("bookSeg").onclick = e => { const b = e.target.closest("[data-book]"); if (!b) return; rpt.book = b.dataset.book; sessionStorage.setItem("cp-book", rpt.book); drawReport(); };
   main.querySelectorAll("[data-pur]").forEach(b => b.onclick = () => purchaseForm((purchases || []).find(x => x.id === b.dataset.pur)));
+  purApply(main);
   if ($("poPaste")) $("poPaste").onclick = poImportForm;
   bindPick(main);
   const ce = $("capEdit");
