@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-TwHpOaQ08sfmJg4Xgy98nYmYedf/714l7XgQsoyMTtE='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-vp5EKcMu+UvLMFi2F7c5ld+zeiMd6b84x6p2RS04KUA='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612212038">
+<meta name="build" content="202612212128">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -520,11 +520,12 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612212038"></script>
+<script src="shop-core.js?v=202612212128"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
 // 登入存在 localStorage，10 天內同一台裝置不用重新登入（到期由後端判斷）
+try { if (JSON.stringify(localStorage).length > 3500000) lsFree("cp-admin"); } catch (e) {} // 12-21：空間快滿就先清可重建的快取，確保登入權杖存得進去
 let token = lsGet("cp-admin", "") || "";
 // 分級權限：分頁依角色顯示（後端也會擋，這裡只是不顯示用不到的）
 const TABS = [["dash", "首頁"], ["orders", "網路訂單"], ["possales", "門市銷售"], ["products", "商品"], ["stock", "庫存"], ["recv", "點貨"], ["count", "盤點"], ["reorder", "補貨"], ["purch", "進貨"], ["pos", "結帳"], ["posday", "日結"], ["more", "更多"], ["report", "報表"], ["codes", "折扣碼"], ["push", "LINE 推播"], ["videos", "影片"], ["moves", "庫存異動"], ["audit", "紀錄"], ["infra", "系統狀態"], ["settings", "設定"]];
