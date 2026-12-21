@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-PrKiea1qEWOCWNnSZETx6RbzBD78M2+19XxEtLFPPAk='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-FaGpS7g3xC9aL8JHHxryNxK5ElXnPy4cXG0LXDwskmA='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612212242">
+<meta name="build" content="202612220738">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -520,7 +520,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612212242"></script>
+<script src="shop-core.js?v=202612220738"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -635,14 +635,13 @@ function drawApp() {
   if (!myTabs().includes(tab)) tab = myTabs()[0];
   const gs = GROUPS.map(g => [g[0], g[1], g[2].filter(t => myTabs().includes(t))]).filter(g => g[2].length), cg = gs.find(g => g[2].includes(tab)) || gs[0];
   $("app").innerHTML = `<header class="top"><div class="wrap"><img src="badge.png?v=1" alt=""><b>赤貧軍團</b><span>${esc(data.me ? data.me.user : "")}・${ROLE_NAME[role()]}</span>
-      <a href="shop.html" ${APP_SHELL ? "" : 'target="_blank" rel="noopener"'}>賣場</a><button id="outBtn">登出</button></div></header>
+      <a href="shop.html" ${APP_SHELL ? "" : 'target="_blank" rel="noopener"'}>賣場</a></div></header>
     <nav class="gnav"><div class="wrap">
       ${gs.map(([k, n, ts]) => `<button data-tab="${k === "more" ? "more" : ts.includes(tab) ? tab : ts[0]}" aria-pressed="${cg[0] === k}">${gIcon(k)}<span>${n}</span></button>`).join("")}</div></nav>
     ${cg[0] === "more" ? (tab === "more" ? "" : `<nav class="tabs"><div class="wrap subnav moreback"><button data-tab="more">‹ 更多</button><b>${TABS.find(x => x[0] === tab)[1]}</b></div></nav>`)
       : cg[2].length > 1 ? `<nav class="tabs"><div class="wrap subnav">${cg[2].map(t => `<button data-tab="${t}" aria-pressed="${tab === t}">${TABS.find(x => x[0] === t)[1]}</button>`).join("")}</div></nav>` : ""}
     ${lsGet("cp-default-pw", "") === "1" && role() === "owner" ? '<div class="wrap"><button class="pwwarn" data-gopw>目前為初始密碼，任何人都可能登入，請立即變更 ›</button></div>' : ""}
     <main class="wrap" id="main"></main>`;
-  $("outBtn").onclick = logout;
   const gp = document.querySelector("[data-gopw]"); if (gp) gp.onclick = () => { tab = "settings"; sessionStorage.setItem("cp-tab", tab); drawApp(); };
   document.documentElement.classList.add("hasnav");
   document.querySelectorAll(".gnav,.tabs").forEach(n => n.onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; sessionStorage.setItem("cp-tab", tab); drawApp(); scrollTo(0, 0); } });
@@ -2196,9 +2195,14 @@ function accountCard(isDefault) {
       <div class="f"><label for="ou">帳號</label><input id="ou" value="${esc(data.me ? data.me.user : "")}" autocomplete="username"></div>
       <div class="f"><label for="op">目前密碼</label><input id="op" type="password" autocomplete="current-password"></div>
       <div class="f"><label for="np">新密碼</label><input id="np" type="password" autocomplete="new-password"><span class="note">至少 2 碼</span></div>
-      <div class="err" id="aerr"></div><div class="btns"><button class="btn ink" id="aSave">變更帳號密碼</button></div></details>`;
+      <div class="err" id="aerr"></div><div class="btns"><button class="btn ink" id="aSave">變更帳號密碼</button></div></details>
+    <div class="btns" style="margin-top:12px"><button type="button" class="btn danger" id="outBtn">登出</button></div>`;
 }
 function bindAccount() {
+  // 登出：12-22 使用者常誤觸頁首的登出 → 移到 設定 → 帳號，且要按兩次
+  const ob = $("outBtn");
+  if (ob) ob.onclick = () => { if (ob.dataset.ok) return logout(); ob.dataset.ok = "1"; ob.textContent = "確認登出";
+    setTimeout(() => { if (ob.isConnected) { delete ob.dataset.ok; ob.textContent = "登出"; } }, 4000); };
   // 綁定自己的 LINE：替自己產生一次性邀請後直接走 LINE 登入（不必複製連結）
   const bm = $("bindMe");
   if (bm) bm.onclick = e => busy(e.target, async () => {
