@@ -121,7 +121,16 @@ const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d;
 // 寫入失敗時先清掉可重建的大快取（型錄、後台資料、儀表板、商品草稿）再重試一次；後台載入時也會先清。
 const LS_BIG = k => /^cp-(catalog\d*|adm-all|dash-\d+|pdraft-.*|alstate)$/.test(k);
 const lsFree = keep => { try { Object.keys(localStorage).forEach(x => { if (x !== keep && LS_BIG(x)) localStorage.removeItem(x); }); } catch (e) {} };
-const lsSet = (k, v) => { const s = JSON.stringify(v); try { localStorage.setItem(k, s); } catch (e) { lsFree(k); try { localStorage.setItem(k, s); } catch (e2) {} } };
+const lsSet = (k, v) => { const s = JSON.stringify(v); try { localStorage.setItem(k, s); } catch (e) { lsFree(k); try { localStorage.setItem(k, s); } catch (e2) {} }
+  if (LS_NATIVE.includes(k)) try { const kv = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KV; if (kv) kv.set({key: k, value: v ? s : ""}).catch(() => {}); } catch (e) {} };
+// 12-21 使用者：App 重開後一直要重新登入 → iOS App 內的 localStorage 重開後會不見；登入權杖另存一份在原生 UserDefaults（App 的 KVPlugin），開啟時若網頁那份不見就還原
+const LS_NATIVE = ["cp-admin", "cp-mem"];
+async function lsRestore() {
+  const kv = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KV; if (!kv) return false; let got = false;
+  for (const k of LS_NATIVE) { try { const cur = localStorage.getItem(k); if (cur && cur !== '""' && cur !== "null") continue;
+    const r = await Promise.race([kv.get({key: k}), new Promise(res => setTimeout(() => res(null), 1500))]); if (r && r.value) { localStorage.setItem(k, r.value); got = true; } } catch (e) {} }
+  return got;
+}
 
 // 按鈕在等待時變灰、擋連點（使用者的固定要求）
 async function busy(btn, fn) {
