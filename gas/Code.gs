@@ -3001,7 +3001,7 @@ function syncFbVideos_() {
   const put = (path, b64) => { const r = UF_.fetch("https://api.github.com/repos/" + GH_REPO + "/contents/" + path, { method: "put", contentType: "application/json", muteHttpExceptions: true,
     headers: { Authorization: "Bearer " + gh, Accept: "application/vnd.github+json" }, payload: JSON.stringify({ message: "粉專影片同步 " + path, content: b64, branch: "main" }) });
     if (r.getResponseCode() >= 300 && r.getResponseCode() !== 422) throw new Error("GitHub " + r.getResponseCode()); };
-  list.filter(v => String(v.created_time) > since && done.indexOf(String(v.id)) < 0 && v.source && Number(v.length) >= 5 && Number(v.length) <= 90 && !vids.some(x => String(x.id) === "fb" + v.id))
+  list.filter(v => /^\d{5,25}$/.test(String(v.id)) && String(v.created_time) > since && done.indexOf(String(v.id)) < 0 && v.source && Number(v.length) >= 5 && Number(v.length) <= 90 && !vids.some(x => String(x.id) === "fb" + v.id))
     .sort((a, b) => String(a.created_time).localeCompare(String(b.created_time))).slice(0, 2).forEach(v => {
       const blob = UF_.fetch(String(v.source), { muteHttpExceptions: true }).getBlob(); if (blob.getBytes().length > 30 * 1024 * 1024) { done.push(String(v.id)); return; }
       put("media/fb/" + v.id + ".mp4", Utilities.base64Encode(blob.getBytes()));
