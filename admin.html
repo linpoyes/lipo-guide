@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-pQjuNA783bovYyNKcAWBOgmMVURy8fcX7kPNv2Dn5O8='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-ZowgS2ziJYKLV1g8AAfTBfrOZ5rLml7Ogk01IKFZMD8='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612211045">
+<meta name="build" content="202612211047">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -444,6 +444,7 @@ details.fold[open] summary i{color:var(--faint)}
 .pfbar input[type=search]{flex:1 1 220px;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-size:16px;background:var(--bg);color:var(--text)}
 .pfbar select{height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 34px 0 12px;font:inherit;font-size:15px;max-width:100%}
 .pfst{display:flex;gap:6px;flex-wrap:wrap;width:100%}.pfst button{min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}.pfst button i{font-style:normal;margin-left:6px;color:var(--dim);font-weight:700}.pfst button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.pfst button[aria-pressed=true] i{color:#C9CBD2}
+.prow2{display:flex;align-items:center;justify-content:space-between;gap:8px}.prow2 .btn{margin-left:auto}.pqty input{height:36px!important}
 .pfnone{width:100%;text-align:center;color:var(--dim);padding:18px 0}.posum{cursor:pointer}.posum.pon2{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 [data-pk][hidden]{display:none!important}
 .pmob{display:none}
@@ -519,7 +520,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612211045"></script>
+<script src="shop-core.js?v=202612211047"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1779,8 +1780,8 @@ function purchaseCard(book) {
     <div class="pmob">${list.map(x => { const g = arrived(x), left = x.qty - g, on = !!pk[x.id], n = on ? Math.min(left, Number(pk[x.id]) || left) : left; return `<div class="pcard${left ? "" : " pdone"}${on ? " pon" : ""}" data-pc="${esc(x.id)}" ${purAttr(x)}>
       ${left && can ? `<button type="button" class="pck" data-pick="${esc(x.id)}" aria-pressed="${on}" aria-label="勾選到貨">${on ? "✓" : ""}</button>` : left ? "" : '<span class="pck pok">✓</span>'}
       <div class="pbody"><b>${tag(x)}${esc(x.item)}</b><div class="pnum"><span>應取<em>${left}</em></span><span>已到 ${g}／${x.qty}</span><span>${money(x.unitCost)}</span></div>
-      ${left && can ? `<label class="pqty">實取<input type="number" inputmode="numeric" min="1" max="${left}" value="${n}" data-pq="${esc(x.id)}"></label>` : ""}
-      ${can ? `<button class="btn ghost sm" data-pur="${esc(x.id)}">${left ? "詳細" : "編輯"}</button>` : ""}</div></div>`; }).join("") || '<div class="note">尚無採購紀錄</div>'}
+      <div class="prow2">${left && can ? `<label class="pqty">實取<input type="number" inputmode="numeric" min="1" max="${left}" value="${n}" data-pq="${esc(x.id)}"></label>` : ""}
+      ${can ? `<button class="btn ghost sm" data-pur="${esc(x.id)}">${left ? "詳細" : "編輯"}</button>` : ""}</div></div></div>`; }).join("") || '<div class="note">尚無採購紀錄</div>'}
       ${list.length ? `<div class="pmtot">共 ${list.length} 項・未到 ${tot.q - tot.got} 件・${money(tot.short)}</div>` : ""}
       ${can && list.some(x => x.qty - arrived(x) > 0) ? `<button type="button" class="btn ink pgo" data-pgo ${nPick ? "" : "disabled"}>${nPick ? `勾選的 ${nPick} 項到貨入帳` : "勾選取到的品項"}</button>` : ""}</div>
     ${can ? '<div class="btns" style="margin-top:10px"><button class="btn ghost" id="poPaste">貼上採購單匯入</button><button class="btn ink" data-pur="">＋ 新增採購單</button></div>' : ""}</div>`;
