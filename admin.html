@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-06KQ2eAAXhkejUoDYkHTIC8haNvpt1r2YCi3uocZ36E='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-WqRzj38KSy8SiYL2bI0NNWl2i6bN7Y8FTLABZI8HowA='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612221806">
+<meta name="build" content="202612221949">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -496,8 +496,11 @@ details.fold[open] summary i{color:var(--faint)}
 input,select,textarea{max-width:100%;min-width:0;box-sizing:border-box}
 /* 下拉選單箭頭放大（12-19 老闆：按鈕好小） */
 select:not([multiple]){-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2F3A' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:20px 20px!important;padding-right:42px!important;cursor:pointer}
-input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;text-align:left}
-input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+/* iOS 日期欄（12-22 使用者截圖：文字貼在框上緣）：appearance:none 後要 flex 置中，值的行高也要給；模擬器 iPhone 17 驗過 */
+input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;display:flex;align-items:center;width:100%;min-width:0;text-align:left;line-height:normal;color:inherit}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value,input[type=datetime-local]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.3em;line-height:1.3}
+@media (max-width:600px){.f2:has(input[type=datetime-local]){grid-template-columns:minmax(0,1fr)}}
+h2:has(> #psDate){white-space:nowrap}#psDate{flex:0 1 190px;max-width:190px;width:auto}
 .f,.f2>*,.field{min-width:0}
 
 /* ── 按鈕系統（12-19 使用者：整個專案的按鍵要專業）：統一高度、圓角、字重，加 hover／按下／鍵盤焦點／停用狀態 ── */
@@ -524,7 +527,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612221806"></script>
+<script src="shop-core.js?v=202612221949"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -3277,8 +3280,8 @@ async function drawPosDay() {
     <div class="pdhero"><div><small>當日營業額</small><b>${money(s.total)}</b><span>銷售 ${s.count} 筆${s.returns ? `・退貨 ${s.returns} 筆` : ""}</span></div></div>
     <div class="pdgrid"><div><small>現金淨額</small><b>${money(s.cashNet)}</b></div><div><small>行動支付／轉帳</small><b>${money(s.mobileNet)}</b></div><div><small>退款</small><b>${s.refund ? "−" + money(s.refund) : money(0)}</b></div></div>
     <div class="card pdcash"><h3 class="pdt">現金核對</h3>
-      <div class="f2"><div class="f"><label for="pdFloat">① 開店零用金<small class="lh">開店時收銀抽屜內的金額</small></label><div class="pfx"><span>NT$</span><input id="pdFloat" type="number" inputmode="numeric" min="0" value="${fl || ""}" placeholder="請輸入零用金"></div></div>
-        <div class="f"><label for="pdCount">② 實點現金<small class="lh">打烊後清點抽屜內的現金</small></label><div class="pfx"><span>NT$</span><input id="pdCount" class="bigin" type="number" inputmode="numeric" min="0" value="${c ? esc(c.counted) : ""}" placeholder="請輸入實際金額"></div></div></div>
+      <div class="f2"><div class="f"><label for="pdFloat">① 開店零用金<small class="lh">開店時收銀抽屜內的金額</small></label><div class="pfx"><span>NT$</span><input id="pdFloat" type="number" inputmode="numeric" min="0" value="${fl || ""}" placeholder="0"></div></div>
+        <div class="f"><label for="pdCount">② 實點現金<small class="lh">打烊後清點抽屜內的現金</small></label><div class="pfx"><span>NT$</span><input id="pdCount" class="bigin" type="number" inputmode="numeric" min="0" value="${c ? esc(c.counted) : ""}" placeholder="0"></div></div></div>
       <div class="pdres"><div><small>應有現金</small><b id="pdExp"></b><i>零用金＋現金淨額</i></div><div class="pdd"><small>短溢</small><b id="pdDiff"></b><i id="pdHint">輸入實點現金後自動計算</i></div></div>
       <div class="f"><label for="pdNote">備註（選填）</label><input id="pdNote" maxlength="100" value="${c ? esc(c.note) : ""}" placeholder="例如：找零錯誤、代收款項"></div>
       <button type="button" class="btn wbtn" id="pdSave">${c ? "更新日結" : "完成日結"}</button>${c ? `<div class="note" style="text-align:center;margin-top:6px">已於 ${esc(String(c.at).slice(5, 16))} 由 ${esc(c.user)} 日結</div>` : ""}</div>
