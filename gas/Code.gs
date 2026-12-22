@@ -1129,7 +1129,7 @@ const ADMIN = {
       active: p.active ? "TRUE" : "FALSE", hot: p.hot ? "TRUE" : "FALSE", sort: String(Number(p.sort) || 0),
       updatedAt: new Date().toISOString(), cvsOk: p.cvsOk ? "TRUE" : "FALSE", brand: String(p.brand || "").normalize("NFKC").trim(),
       supplier: String(p.supplier || "").normalize("NFKC").trim(), commission: String(Math.max(0, Math.min(100, Number(p.commission) || 0))),
-      cost: String(Math.max(0, Number(p.cost) || 0)), splitMode: p.splitMode === "commission" ? "commission" : "profit", costBy: p.costBy === "owner" ? "owner" : "us",
+      cost: String(Math.max(0, Number(p.cost) || 0)), splitMode: p.splitMode === "commission" || String(p.supplier || "").trim() ? "commission" : "profit", costBy: p.costBy === "owner" ? "owner" : "us", // 12-22：有貨主＝代售，一律銷售抽成（雷拉洛曾被設成淨利分成、不進代售帳）
       preorder: p.preorder ? "TRUE" : "FALSE", dims: dims_(p.dims).join(","), weight: String(Math.max(0, Number(p.weight) || 0)), cvsBig: p.cvsBig ? "TRUE" : "FALSE", cvsPer: String(Math.max(0, Math.floor(Number(p.cvsPer) || 0))), homePer: String(Math.max(0, Math.floor(Number(p.homePer) || 0))),
       group: String(p.group || "").normalize("NFKC").trim().slice(0, 40), groupLabel: String(p.groupLabel || "").normalize("NFKC").trim().slice(0, 20),
       salePrice: String(Math.max(0, Number(p.salePrice) || 0)), saleStart: tpeStr_(p.saleStart), saleEnd: tpeStr_(p.saleEnd),
