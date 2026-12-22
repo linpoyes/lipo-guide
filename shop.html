@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-LlRlmtSiHvJfIjnaeXSlXkbG4hh6PwD1Bm3R2uZN0Y8=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-tSqmzJGUr/aJVu26cqgFGeU1JfQclESDWPll3ZZwmNw='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-LlRlmtSiHvJfIjnaeXSlXkbG4hh6PwD1Bm3R2uZN0Y8=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-gEJxiVVLUHqeuiJ3gOW/0Q2eLQACNzZSHv2HyQhZsEU='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612221705">
+<meta name="build" content="202612221806">
 <link rel="preconnect" href="https://flbeejzexavjescmonlr.supabase.co" crossorigin>
 <script>
 // 型錄快照一開頁就先抓（2026-12-03），跟圖片、程式並行；shop-core.js 的 loadCatalog() 會接著用這個結果（SB_SNAP 與 shop-core.js 一致）
@@ -31,7 +31,7 @@ if(/ChipinApp\//.test(navigator.userAgent)){document.documentElement.classList.a
   history.replaceState(null,"","./"+location.search+location.hash);
 }catch(e){}})();
 </script>
-<script src="i18n.js?v=202612221705"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
+<script src="i18n.js?v=202612221806"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>赤貧軍團｜RC 遙控車玩車商城</title>
 <meta name="description" content="桃園 RC 遙控車店「赤貧軍團」網路賣場：遙控車、甩尾車、拖車、工程車與 RC 鋰電池。7-11 取貨付款，便宜治百病。">
@@ -840,9 +840,9 @@ html:not([lang^=zh]) .slogan b{letter-spacing:.02em;text-indent:0;font-size:clam
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612221705"></script>
-<script src="shop-core.js?v=202612221705"></script>
-<script src="tw-zip.js?v=202612221705"></script>
+<script src="track.js?v=202612221806"></script>
+<script src="shop-core.js?v=202612221806"></script>
+<script src="tw-zip.js?v=202612221806"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1632,8 +1632,9 @@ function totals() {
   const after = lq.subtotal - bundleDiscount - codeDiscount;
   const g = s.gift, giftOk = !!(g && lq.lines.length && after >= g.min), giftGap = g && lq.lines.length && !giftOk ? g.min - after : 0;
   // 包裹數與後端 quote_ 同一算法：每項依「每個包裹可裝幾件」換算占比、加總後無條件進位
-  const cvs = shipNow() === SHIP_CVS; let share = 0;
-  lq.lines.forEach(({p, qty}) => { const per = cvs ? p.cvsPer : p.homePer; if (per > 0) share += qty / per; });
+  const cvs = shipNow() === SHIP_CVS; let share = 0, shareP = 0; // 配件（cvsPer≥30）另外算，與 cvsShare、後端 quote_ 同算法（12-22 曾漏改這裡：畫面顯示 2 個包裹）
+  lq.lines.forEach(({p, qty}) => { const per = cvs ? p.cvsPer : p.homePer; if (per >= 30 && cvs) shareP += qty / per; else if (per > 0) share += qty / per; });
+  share = Math.max(share, shareP);
   const packages = lq.lines.length ? Math.max(1, Math.ceil(share - 1e-9)) : 0, big = cvs && lq.lines.some(({p}) => p.cvsBig);
   const shipping = !lq.lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver) ? 0 : (cvs ? (big ? s.shipFeeCvsBig : s.shipFeeCvs) : s.shipFee) * packages;
   const pointsDiscount = sq && usePts ? sq.pointsDiscount || 0 : 0;
