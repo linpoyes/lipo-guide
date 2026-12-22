@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-LlRlmtSiHvJfIjnaeXSlXkbG4hh6PwD1Bm3R2uZN0Y8=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-RZE8pcUM6PA0PvO1mERmjp7Th1+pwziMXADvl98Dj6Q='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-LlRlmtSiHvJfIjnaeXSlXkbG4hh6PwD1Bm3R2uZN0Y8=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-tSqmzJGUr/aJVu26cqgFGeU1JfQclESDWPll3ZZwmNw='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612221643">
+<meta name="build" content="202612221705">
 <link rel="preconnect" href="https://flbeejzexavjescmonlr.supabase.co" crossorigin>
 <script>
 // 型錄快照一開頁就先抓（2026-12-03），跟圖片、程式並行；shop-core.js 的 loadCatalog() 會接著用這個結果（SB_SNAP 與 shop-core.js 一致）
@@ -31,7 +31,7 @@ if(/ChipinApp\//.test(navigator.userAgent)){document.documentElement.classList.a
   history.replaceState(null,"","./"+location.search+location.hash);
 }catch(e){}})();
 </script>
-<script src="i18n.js?v=202612221643"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
+<script src="i18n.js?v=202612221705"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>赤貧軍團｜RC 遙控車玩車商城</title>
 <meta name="description" content="桃園 RC 遙控車店「赤貧軍團」網路賣場：遙控車、甩尾車、拖車、工程車與 RC 鋰電池。7-11 取貨付款，便宜治百病。">
@@ -277,7 +277,7 @@ h2::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;backgro
 .sheet{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.55)}
 .sheet.open{display:flex;align-items:flex-end;justify-content:center}
 @media (min-width:700px){.sheet.open{align-items:center}}
-.panel{position:relative;width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.panel{position:relative;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 @media (min-width:700px){.panel{border-radius:18px}}
 .close{position:sticky;top:0;float:right;margin-left:-36px;z-index:3;box-shadow:0 0 0 2px rgba(255,255,255,.25);width:36px;height:36px;border:0;border-radius:50%;background:var(--ink);color:#fff;font-size:20px;line-height:1}
 .gallery{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:14px}
@@ -561,6 +561,9 @@ input,select,textarea{font-size:max(16px,1em)}
 .fstore svg{width:16px;height:16px;color:var(--red)}
 .igplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:1}.igplay svg{width:20px;height:20px;margin-left:3px}
 body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+/* LINE／FB 內建瀏覽器（12-22）：頁面頂底不回彈（避免拉過頭重新整理或關閉）、橫向列表滑到底不帶動外層 */
+html,body{overscroll-behavior-y:none}
+.hotq,.cats,.reels,.nbr,.promos,.gallery,.sorts,.latest .lr,.igrow,.pvids,.sugg .row,.panel{overscroll-behavior-x:contain}
 .sheet{overscroll-behavior:contain;touch-action:none}.sheet .panel{overscroll-behavior:contain;touch-action:pan-y}
 #vPanel{touch-action:pan-y pinch-zoom}#vPanel .vstage{touch-action:none}
 /* 入會引導視窗 */
@@ -837,9 +840,9 @@ html:not([lang^=zh]) .slogan b{letter-spacing:.02em;text-indent:0;font-size:clam
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612221643"></script>
-<script src="shop-core.js?v=202612221643"></script>
-<script src="tw-zip.js?v=202612221643"></script>
+<script src="track.js?v=202612221705"></script>
+<script src="shop-core.js?v=202612221705"></script>
+<script src="tw-zip.js?v=202612221705"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1281,12 +1284,31 @@ function lockBody(on) {
   if (!on && b.classList.contains("locked")) { b.classList.remove("locked"); b.style.top = ""; scrollTo(0, lockY); }
 }
 // 不可命名為 open：會蓋掉 window.open（2026-11-10 選 7-11 門市因此打不開）
-function openSheet(id) { $(id).classList.add("open"); lockBody(true); }
-function close(id) {
+// 12-22 使用者：客人多用 LINE 內建瀏覽器，左滑返回／返回鍵會直接離開賣場 → 有彈窗開著時先記一筆瀏覽紀錄，返回＝關掉最上層彈窗
+let sheetStack = [], sheetPopping = false;
+if (history.state && history.state.sh) history.replaceState(null, ""); // 重新整理時彈窗已不在，舊紀錄清掉
+function openSheet(id) {
+  if (!$(id).classList.contains("open")) sheetStack.push(id);
+  $(id).classList.add("open"); lockBody(true);
+  if (!(history.state && history.state.sh)) history.pushState({sh: 1}, "");
+}
+function closeRaw(id) {
+  sheetStack = sheetStack.filter(x => x !== id);
   $(id).classList.remove("open");
   if (id === "vSheet") $("vPanel").innerHTML = ""; // 停止播放
   if (!document.querySelector(".sheet.open")) lockBody(false);
 }
+function close(id) {
+  closeRaw(id);
+  // 全部關掉才退回那筆紀錄；延到下一輪，讓「關 A 開 B」（購物車→結帳、商品→配件）共用同一筆
+  if (!sheetStack.length) setTimeout(() => { if (!sheetStack.length && history.state && history.state.sh) { sheetPopping = true; history.back(); } }, 0);
+}
+addEventListener("popstate", () => {
+  if (sheetPopping) { sheetPopping = false; return; }
+  const top = sheetStack[sheetStack.length - 1]; if (!top) return;
+  closeRaw(top);
+  if (sheetStack.length) history.pushState({sh: 1}, ""); // 下面還有彈窗：再記一筆，下次返回關下一層
+});
 document.querySelectorAll(".sheet").forEach(s => s.addEventListener("click", e => {
   if (e.target === s || e.target.closest("[data-close]")) close(s.id);
 }));
@@ -1446,7 +1468,7 @@ function openProduct(id) {
 /* ── 購物車 ── */
 let cartSyncT = null, cartSynced = null;
 function saveCart() {
-  lsSet("cp-cart", cart); $("cartCount").textContent = $("cartCount2").textContent = cart.reduce((s, l) => s + l.qty, 0) || "";
+  lsSet("cp-cart", cart); lsSet("cp-cart-t", Date.now()); // 最後一次本機修改時間：雲端購物車比它新才還原 $("cartCount").textContent = $("cartCount2").textContent = cart.reduce((s, l) => s + l.qty, 0) || "";
   // 會員的購物車同步到後端：放著沒結帳隔天以 LINE 提醒一次（後台可關）
   clearTimeout(cartSyncT);
   cartSyncT = setTimeout(() => { const j = JSON.stringify(cart); if (!memTok || !member || j === cartSynced) return; cartSynced = j; api({action: "cartSync", memberToken: memTok, items: cart}).catch(() => { cartSynced = null; }); }, 2500);
@@ -1742,9 +1764,17 @@ let payM = lsGet("cp-pay", "Credit");
 let memTok = lsGet("cp-mem", ""), member = null;
 if (!memTok) lsRestore().then(ok => { if (ok && (memTok = lsGet("cp-mem", ""))) loadMember().then(() => { try { drawMemBtn(); } catch (e) {} }); }); // App 重開：從原生儲存還原會員登入
 const needLine = () => catalog && catalog.settings.requireLine && !(member && member.friend);
+// 本機購物車是空的、雲端那份比本機最後一次修改還新 → 還原（12-22 使用者：會員關掉視窗再進來購物車會不會被清空）
+function cartRestore() {
+  const c = member && member.cart; if (!c || !c.items || !c.items.length || cart.length) return;
+  if (Number(lsGet("cp-cart-t", 0)) >= c.at) return; // 客人自己清空過（本機比較新）就不還原
+  const ok = l => !catalog || catalog.products.some(p => p.id === l.id);
+  cart = c.items.filter(ok).map(l => ({id: String(l.id), qty: Math.max(1, Math.min(99, Number(l.qty) || 1))})); if (!cart.length) return;
+  cartSynced = JSON.stringify(cart); saveCart(); try { toast("已還原上次的購物車"); } catch (e) {}
+}
 async function loadMember() {
   if (!memTok) { member = null; return; }
-  try { const r = await (await fetch(API + "?action=member&mt=" + encodeURIComponent(memTok) + "&_=" + Date.now())).json(); member = r.member; if (!member) { memTok = ""; lsSet("cp-mem", ""); if (await lineRelogin()) toast("登入成功，歡迎 " + ((member && member.name) || "會員")); } } catch (e) {}
+  try { const r = await (await fetch(API + "?action=member&mt=" + encodeURIComponent(memTok) + "&_=" + Date.now())).json(); member = r.member; cartRestore(); if (!member) { memTok = ""; lsSet("cp-mem", ""); if (await lineRelogin()) toast("登入成功，歡迎 " + ((member && member.name) || "會員")); } } catch (e) {}
 }
 // 入會禮（後台指定一組折扣碼）：未入會顯示「送什麼」，入會後顯示折扣碼與「套用」
 const giftInfo = () => catalog && catalog.settings.welcome;

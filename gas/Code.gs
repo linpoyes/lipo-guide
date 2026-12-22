@@ -2076,7 +2076,9 @@ function memberCheck_(mt) {
   const m = memberOf_(mt);
   if (!m) return { ok: true, member: null };
   const w = m.friend ? welcomeInfo_() : null;
-  return { ok: true, member: { name: m.name, pic: m.pic, friend: m.friend, tester: isTester_(m.uid),
+  // 12-22：帶回自己的雲端購物車（30 天內），手機本機購物車不見時（清快取、換手機、換瀏覽器）可還原
+  const cc = rows_("carts").find(x => String(x.uid) === m.uid), cart = cc && Date.now() - Number(cc.at) < 30 * 864e5 ? { at: Number(cc.at), items: json_(cc.items, []) } : null;
+  return { ok: true, member: { name: m.name, pic: m.pic, friend: m.friend, tester: isTester_(m.uid), cart: cart,
     welcome: w ? (g => ({ code: w.code, used: welcomeUsed_(m.uid), label: w.label, minSpend: w.minSpend, expires: g.date, daysLeft: g.left, expired: g.expired }))(welcomeGrant_(m.uid, true)) : null } };
 }
 /* 入會禮期限：每位會員從「領取」起算 welcomeDays 天。領取時間存 WELCOMED_<uid 雜湊>＝JSON {t: 毫秒, uid, r: 已提醒}；
