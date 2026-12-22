@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-LPlogfian13OY3gfdJmiiP+MUH3L4eMfd/vRiXGavPI='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-ogpBjcbr0em2FbetL7FKDt3wSJeDOirqWFNC3k21WMU='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612221350">
+<meta name="build" content="202612221442">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -512,6 +512,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .btn.sm{min-height:34px;height:auto;padding:0 12px;border-radius:9px;font-size:13px}
 .x{display:inline-grid;place-items:center;width:38px;height:38px;cursor:pointer;transition:filter .15s,transform .08s}.x:hover{filter:brightness(1.15)}.x:active{transform:scale(.94)}.x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (min-width:900px){.btn{font-size:16px;padding:0 22px}}
+.numode{display:flex;gap:8px;margin:4px 0 12px}.numode button{flex:1;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:700}.numode button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.nudone{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(44,122,82,.08);border:1px solid rgba(44,122,82,.3)}.nudone b{color:var(--ok,#2C7A52)}
 .wdsum{padding:0 0 10px;margin-bottom:10px;border-bottom:1px solid var(--line)}.wdsum>b{display:block;margin-bottom:6px}
 </style>
 </head>
@@ -521,7 +523,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612221350"></script>
+<script src="shop-core.js?v=202612221442"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2408,14 +2410,17 @@ async function drawUsers() {
       <div class="f"><label>帳號名稱</label><input data-nm value="${esc(u.name)}" autocomplete="off" placeholder="中英數字 2–20 字"></div>
       <div class="f"><label>角色</label>${roleOpts(u.role)}</div>
       <details class="pdet" ${u.role === "custom" ? "open" : ""}><summary>調整權限</summary><div class="pgs">${grid(u)}</div></details>
-      <details class="pdet"><summary>重設密碼（備用登入）</summary><div class="f"><input type="password" data-pw autocomplete="new-password" placeholder="至少 4 碼"><span class="note">重設後該帳號所有裝置需重新登入</span></div></details>
+      <div class="f"><label>密碼</label><input type="text" data-pw autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="輸入新密碼即可設定或重設（至少 4 碼）"><span class="note">留空＝不變更</span></div>
       <div class="err" data-err></div>
       <div class="btns"><button class="btn danger" data-udel style="flex:none">刪除帳號</button><button class="btn ink" data-usave>儲存</button></div>`}
-    </details>`).join("") + `<details class="card ucard"><summary><span><b>＋ 新增帳號</b><small>選好權限、產生邀請網址傳給對方，用 LINE 一鍵加入</small></span></summary>
+    </details>`).join("") + `<details class="card ucard"><summary><span><b>＋ 新增帳號</b><small>設定帳號密碼，或產生 LINE 邀請網址</small></span></summary>
+      <div class="numode" id="nuMode"><button type="button" data-num="pw" aria-pressed="true">帳號密碼</button><button type="button" data-num="line" aria-pressed="false">LINE 邀請</button></div>
+      <div data-nusec="pw"><div class="f2"><div class="f"><label for="nuUser">帳號</label><input id="nuUser" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="中英數字 2–20 字"></div>
+        <div class="f"><label for="nuPass">密碼</label><input id="nuPass" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="至少 4 碼"></div></div></div>
+      <div data-nusec="line" hidden><div class="f"><label for="nuName">帳號名稱（選填）</label><input id="nuName" autocomplete="off" placeholder="空白＝使用對方的 LINE 名稱"></div></div>
       <div class="f"><label>角色</label>${roleOpts("shipper")}</div>
       <details class="pdet"><summary>調整權限</summary><div class="pgs">${grid({role: "shipper", perms: r.rolePerms.shipper})}</div></details>
-      <details class="pdet"><summary>自訂帳號名稱</summary><div class="f"><input id="nuName" autocomplete="off" placeholder="空白＝使用對方的 LINE 名稱"></div></details>
-      <div class="err" id="uerr"></div><div class="btns"><button class="btn ink" id="nuSave">產生邀請網址</button></div><div class="invout" id="nuOut"></div></details>`;
+      <div class="err" id="uerr"></div><div class="btns"><button class="btn ink" id="nuSave">建立帳號</button></div><div class="invout" id="nuOut"></div></details>`;
   const card = el => el.closest(".ucard");
   const permsIn = c => [...c.querySelectorAll("[data-pk]:checked")].map(i => i.dataset.pk);
   box.onchange = e => {
@@ -2439,7 +2444,7 @@ async function drawUsers() {
       out.innerHTML = `<input readonly value="${esc(r2.url)}"><div class="btns" style="margin-top:6px"><button type="button" class="btn ink" data-copy="${esc(r2.url)}">複製連結</button>
         <a class="btn lineb" style="text-decoration:none" href="https://line.me/R/msg/text/?${encodeURIComponent("赤貧軍團管理後台授權邀請，請用 LINE 開啟並完成綁定：" + r2.url)}" target="_blank" rel="noopener">用 LINE 傳送</a></div><span class="note">${esc(r2.exp)} 前有效・使用一次即失效</span>`;
     }).catch(err => toast(err.message));
-    const cp = e.target.closest("[data-copy]"); if (cp) { copyText(cp.dataset.copy).then(() => toast("已複製邀請連結")); return; }
+    const cp = e.target.closest("[data-copy]"); if (cp) { copyText(cp.dataset.copy).then(() => toast("已複製")); return; }
     const ub = e.target.closest("[data-lunb]");
     if (ub) { if (ub.dataset.confirm !== "1") { ub.dataset.confirm = "1"; ub.textContent = "確認解除"; return; }
       return busy(ub, async () => { await admin("admin_lineUnbindUser", {name: c.dataset.u}); toast("已解除 LINE 綁定"); drawUsers(); }).catch(err => toast(err.message)); }
@@ -2454,14 +2459,39 @@ async function drawUsers() {
       await admin("admin_saveUser", {name: c.dataset.u, role: c.querySelector("[data-role]").value, perms: permsIn(c), pass: pw});
       const nm = c.querySelector("[data-nm]").value.normalize("NFKC").trim();
       if (nm && nm !== c.dataset.u) { await admin("admin_renameUser", {name: c.dataset.u, newName: nm}); toast("已儲存，帳號改名為「" + nm + "」"); }
-      else toast(pw ? "已儲存並重設密碼" : "已儲存權限");
-      drawUsers();
+      else toast(pw ? "已儲存並設定密碼" : "已儲存權限");
+      await drawUsers();
+      if (pw) { // 12-22：設好密碼直接給「複製帳號密碼」，傳給對方（例：老闆原本只有 LINE 登入）
+        const who = nm || c.dataset.u, nc = [...$("usersBox").querySelectorAll(".ucard")].find(x => x.dataset.u === who), out = nc && nc.querySelector("[data-invout]");
+        const msg = `赤貧軍團管理後台\n網址：https://pianyi.tw/admin.html\n帳號：${who}\n密碼：${pw}`;
+        if (out) { nc.open = true; out.innerHTML = `<div class="nudone"><b>已設定密碼</b><span>帳號：${esc(who)}</span><span>密碼：${esc(pw)}</span></div><div class="btns" style="margin-top:6px"><button type="button" class="btn ink" data-copy="${esc(msg)}">複製帳號密碼</button>
+          <a class="btn lineb" style="text-decoration:none" href="https://line.me/R/msg/text/?${encodeURIComponent(msg)}" target="_blank" rel="noopener">用 LINE 傳送</a></div><span class="note">密碼只在這裡顯示一次</span>`; nc.scrollIntoView({behavior: "smooth", block: "start"}); }
+      }
     }).catch(err => c.querySelector("[data-err]").textContent = err.message);
   };
   const invBox = r2 => `<input readonly value="${esc(r2.url)}"><div class="btns" style="margin-top:6px"><button type="button" class="btn ink" data-copy="${esc(r2.url)}">複製網址</button>
         <a class="btn lineb" style="text-decoration:none" href="https://line.me/R/msg/text/?${encodeURIComponent("赤貧軍團管理後台邀請，請用 LINE 開啟並完成綁定：" + r2.url)}" target="_blank" rel="noopener">用 LINE 傳送</a></div><span class="note">${esc(r2.exp)} 前有效・使用一次即失效</span>`;
+  // 12-22 使用者：新增帳號要有帳號跟密碼 → 預設「帳號密碼」，LINE 邀請改成第二個選項
+  let nuMode = "pw";
+  $("nuMode").onclick = e => { const b = e.target.closest("[data-num]"); if (!b) return; nuMode = b.dataset.num;
+    $("nuMode").querySelectorAll("[data-num]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    box.querySelectorAll("[data-nusec]").forEach(x => x.hidden = x.dataset.nusec !== nuMode);
+    $("nuSave").textContent = nuMode === "pw" ? "建立帳號" : "產生邀請網址"; $("nuOut").innerHTML = ""; $("uerr").textContent = ""; };
   $("nuSave").onclick = e => busy(e.target, async () => {
     const c = card(e.target); $("uerr").textContent = "";
+    if (nuMode === "pw") {
+      const user = $("nuUser").value.normalize("NFKC").trim(), pass = $("nuPass").value.normalize("NFKC").trim();
+      if (!/^[\w.@\-\u3400-\u9fff]{2,20}$/.test(user)) { $("uerr").textContent = "帳號限中英數字 2–20 字"; return; }
+      if (pass.length < 4) { $("uerr").textContent = "密碼至少 4 碼"; return; }
+      if (r.users.some(u => u.name === user)) { $("uerr").textContent = "此帳號已存在"; return; }
+      await admin("admin_saveUser", {name: user, pass, role: c.querySelector("[data-role]").value, perms: permsIn(c)});
+      const msg = `赤貧軍團管理後台\n網址：https://pianyi.tw/admin.html\n帳號：${user}\n密碼：${pass}`;
+      toast("已建立帳號"); await drawUsers();
+      const nc = [...$("usersBox").querySelectorAll(".ucard")].pop(); nc.open = true;
+      $("nuOut").innerHTML = `<div class="nudone"><b>已建立帳號</b><span>帳號：${esc(user)}</span><span>密碼：${esc(pass)}</span></div><div class="btns" style="margin-top:6px"><button type="button" class="btn ink" data-copy="${esc(msg)}">複製帳號密碼</button>
+        <a class="btn lineb" style="text-decoration:none" href="https://line.me/R/msg/text/?${encodeURIComponent(msg)}" target="_blank" rel="noopener">用 LINE 傳送</a></div><span class="note">密碼只在這裡顯示一次；之後對方也可在帳號卡片綁定 LINE 登入</span>`;
+      nc.scrollIntoView({behavior: "smooth", block: "start"}); return;
+    }
     const nm = $("nuName").value.trim();
     const res = await admin("admin_saveUser", {name: nm, pass: "", role: c.querySelector("[data-role]").value, perms: permsIn(c)});
     if (res && res.url) { // 邀請制：網址直接顯示在這張卡，帳號清單裡也多一筆「待綁定」
