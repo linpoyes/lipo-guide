@@ -3080,6 +3080,34 @@ function myshipWatch_() {
     if (age < 1200000 || age > 10800000 || p.getProperty("MSW_" + o.orderNo) || Number(p.getProperty("MSF_" + o.orderNo) || 0) >= 3) return;
     p.setProperty("MSW_" + o.orderNo, "1"); lineNotifyOrder_(String(o.orderNo), "新訂單・自動取號未完成，請手動建立寄件單", "alert"); pushOrder_(String(o.orderNo), "alert", "自動取號未完成"); n++;
   });
+  try { n += splitWatch_(rows_("orders"), now); } catch (e) { console.error("拆單監看 " + e); }
+  return n;
+}
+/* 拆單監看（12-23 使用者：「拆單監控放進自動取號裡」）：同批（splitOf）要寄的每張（7-11、取貨付款、非預購、未取消）都要取到號。
+   下單 30 分鐘後：全部取到＝記操作紀錄（第一次另推 App 通知「首例驗證通過」）；只取到一部分＝推 App＋LINE 警示，請手動補建；
+   同批品項空白或包裹數不是 1＝資料異常也警示。每批只判定一次（MSSPLIT_<第一張編號>），3 天前的不再看。 */
+function splitWatch_(all, now) {
+  const p = PROPS_(), g = {}; let n = 0;
+  all.forEach(o => { const k = String(o.splitOf || ""); if (k) (g[k] = g[k] || []).push(o); });
+  Object.keys(g).forEach(k => {
+    if (p.getProperty("MSSPLIT_" + k)) return;
+    const sib = g[k], t0 = Date.parse(String(sib[0].createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0, age = now - t0;
+    if (age < 1800000 || age > 3 * 86400000) return;
+    const ship = sib.filter(o => String(o.status) !== "已取消" && String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.preHold) !== "1");
+    const got = ship.filter(o => json_(o.shipments, []).length), bad = sib.filter(o => !json_(o.items, []).length || String(o.packages) !== "1");
+    const who = String(sib[0].name) + "・" + sib.length + " 張（" + sib.map(o => String(o.orderNo).slice(-6)).join("、") + "）";
+    if (bad.length || (got.length && got.length < ship.length)) {
+      p.setProperty("MSSPLIT_" + k, "bad");
+      const msg = bad.length ? "拆單資料異常：" + bad.map(o => o.orderNo).join("、") : "已取號 " + got.length + "／" + ship.length + " 張，未取號：" + ship.filter(o => !json_(o.shipments, []).length).map(o => o.orderNo).join("、") + "，請手動建立寄件單";
+      appPush_("alert", "拆單取號不完整", who + "・" + msg, "admin.html#order=" + k);
+      linePush_("【赤貧軍團】拆單取號不完整\n客人：" + who + "\n" + msg + "\n訂單：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + k, "alert");
+      sysLog_("系統", "system", "拆單監看", who + "・" + msg, k); n++;
+    } else if (ship.length && got.length === ship.length) {
+      p.setProperty("MSSPLIT_" + k, "ok");
+      sysLog_("系統", "system", "拆單監看", who + "・全部已取號", k);
+      if (!p.getProperty("MSSPLIT_FIRST")) { p.setProperty("MSSPLIT_FIRST", k); appPush_("logi", "拆單首例驗證通過", who + "・每張都已取到寄件代碼", "admin.html#order=" + k); }
+    } // 全部都還沒取號：由上面單張的 20 分鐘警示處理（Mac 離線另有警報），這裡等下一輪
+  });
   return n;
 }
 /* ── 粉專影片同步到賣場短影音（12-20 使用者：賣場的短影片也要跟粉專同步）──

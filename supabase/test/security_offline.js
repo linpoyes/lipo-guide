@@ -361,6 +361,15 @@ console.log("== 7-11 自動拆單（12-23）");
   check("庫存整車扣一次", g.run(`rows_("products").find(p => p.id === "pm1").stock`) === "3" && g.run(`rows_("products").find(p => p.id === "pl1").stock`) === "4", 0);
   r = order(g, "0966000001", items, { clientId: cid, code: "OFF100" });
   check("同 clientId 重送不重複下單、回同一批", r.ok && r.orders && r.orders.length === 2 && g.run(`rows_("orders").filter(o => o.phone === "0966000001").length`) === 2, r);
+  // 拆單監看：一張有號、一張沒號，下單 31 分鐘後 → 警示一次；補上號的新一批 → 全部已取號
+  const old = g.run(`Utilities.formatDate(new Date(Date.now() - 31 * 60000), "Asia/Taipei", "yyyy-MM-dd HH:mm")`);
+  g.run(`rows_("orders").filter(o => o.phone === "0966000001").forEach((o, k) => upsert_("orders", "orderNo", { orderNo: o.orderNo, createdAt: "${old}", shipments: k ? "[]" : '[{"code":"X1"}]' }))`);
+  let w = g.run(`splitWatch_(rows_("orders"), Date.now())`);
+  check("拆單監看：部分未取號 → 警示", w === 1 && g.run(`PropertiesService.getScriptProperties().getProperty("MSSPLIT_${r.orderNo}")`) === "bad", w);
+  check("拆單監看：同一批只警示一次", g.run(`splitWatch_(rows_("orders"), Date.now())`) === 0, 0);
+  g.run(`PropertiesService.getScriptProperties().deleteProperty("MSSPLIT_${r.orderNo}"); rows_("orders").filter(o => o.phone === "0966000001").forEach(o => upsert_("orders", "orderNo", { orderNo: o.orderNo, shipments: '[{"code":"X2"}]' }))`);
+  g.run(`splitWatch_(rows_("orders"), Date.now())`);
+  check("拆單監看：全部取號 → ok＋首例記錄", g.run(`PropertiesService.getScriptProperties().getProperty("MSSPLIT_${r.orderNo}")`) === "ok" && g.run(`PropertiesService.getScriptProperties().getProperty("MSSPLIT_FIRST")`) === r.orderNo, 0);
 }
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);
