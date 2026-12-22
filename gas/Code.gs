@@ -1031,6 +1031,7 @@ const ADMIN = {
   // 賣貨便官方寄件單（10×14cm，含寄件 QR）：Mac 取號後自動產生 PDF 存雲端硬碟，這裡回傳給後台列印，貼包裹直接到 7-11 櫃台寄
   admin_myshipLabel: r => {
     const o = rows_("orders").find(x => String(x.orderNo) === String(r.orderNo)); if (!o) throw new Error("查無訂單");
+    if (String(o.status) === "已取消") throw new Error("此訂單已取消，請勿寄出"); // 12-22：已取號的取消單賣貨便不能取消，擋列印避免誤寄
     const sh = json_(o.shipments, []).filter(x => x.auto && x.label);
     if (!sh.length) throw new Error("寄件單產生中，請 5 分鐘後再試");
     return { files: sh.map(x => ({ no: x.no, b64: Utilities.base64Encode(DriveApp.getFileById(x.label).getBlob().getBytes()) })) };
