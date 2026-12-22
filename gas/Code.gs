@@ -28,6 +28,8 @@ const SHEETS = {
   members:  ["uid", "name", "pic", "friend", "firstAt", "lastAt", "logins", "birthday"],
   // 其他支出（報表拆帳用；scope＝all 全部商品分攤，或貨主名稱只攤該貨主）
   expenses: ["id", "date", "item", "amount", "note", "scope"],
+  // 提領紀錄（12-22 使用者：老闆代售貨款、合售合夥人提領，記帳用）：book＝consign 代售（who＝貨主）｜partner 合售（who＝合夥人）
+  withdrawals: ["id", "date", "book", "who", "amount", "method", "note", "user", "at"],
   // 合夥帳採購單（2026-12-01 使用者：初始資金、叫貨成本、餘額；幾號到貨、到幾個、還缺多少、多少錢）
   // arrivals＝到貨紀錄 JSON [{date, qty}]；已到貨＝合計、未到貨＝qty − 已到貨
   purchases: ["id", "date", "vendor", "item", "productId", "qty", "unitCost", "arrivals", "note", "updatedAt", "poNo", "book", "pay"],
@@ -47,7 +49,7 @@ const SHEETS = {
   pushes:   ["id", "at", "by", "segment", "count", "text"],
 };
 // 試算表分頁的中文名稱（給使用者自己打開試算表時看得懂）
-const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", purchases: "採購", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", invmoves: "庫存異動", stocktakes: "盤點", posdays: "收銀日結", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
+const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", withdrawals: "提領", purchases: "採購", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", invmoves: "庫存異動", stocktakes: "盤點", posdays: "收銀日結", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
 // 寄送只有兩種（使用者 2026-10-31 定）：黑貓宅配（大件、遙控車）／7-11 店到店（商品勾「可超商寄送」的小件才可選）
 const SHIP_HOME = "郵局寄送", SHIP_CVS = "7-11 店到店"; // 12-20 使用者：大件改郵局寄送（運費 80、先匯款後出貨）；舊訂單的 shipMethod 仍可能是「黑貓宅配」
 // ordersOpen：全站是否開放下單（2026-11-07 使用者：商品先上架、先不開放下單）
@@ -185,7 +187,7 @@ function doPost0_(e) {
       if (!fn) return out_({ ok: false, error: "unknown action" });
       if (!can_(me, a)) return out_({ ok: false, error: "此帳號沒有權限" });
       req.me = me;
-      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|pushMembers|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|posSales|posDay|reorder|infra)$/.test(a);
+      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|pushMembers|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|withdrawals|posSales|posDay|reorder|infra)$/.test(a);
       const before = write ? auditBefore_(a, req) : null;
       let out;
       try { out = Object.assign({ ok: true }, fn(req) || {}); }
@@ -891,7 +893,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    超級管理員（owner）永遠全部權限，另外獨有：帳號管理、重設他人密碼。
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
-  ["營運總覽", [["dash", "儀表板", ["admin_dashboard"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay"]]]],
+  ["營運總覽", [["dash", "儀表板", ["admin_dashboard"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
   ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_returnCollected", "admin_itemConsign", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
@@ -1515,6 +1517,19 @@ const ADMIN = {
     return { id: id };
   },
   admin_deleteExpense: r => { remove_("expenses", "id", r.id); },
+  admin_withdrawals: () => ({ withdrawals: rows_("withdrawals").map(x => ({ id: String(x.id), date: String(x.date), book: String(x.book) === "partner" ? "partner" : "consign", who: String(x.who || ""), amount: Number(x.amount) || 0, method: String(x.method || ""), note: String(x.note || ""), user: String(x.user || ""), at: String(x.at || "") })) }),
+  admin_saveWithdrawal: r => {
+    const x = r.withdrawal || {}, amt = Math.round(Number(x.amount) || 0), who = String(x.who || "").normalize("NFKC").trim().slice(0, 40);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || ""))) throw new Error("請選擇日期");
+    if (["consign", "partner"].indexOf(String(x.book)) < 0) throw new Error("請選擇帳別");
+    if (!who) throw new Error(x.book === "consign" ? "請選擇貨主" : "請填寫提領人");
+    if (!(amt > 0) || amt > 10000000) throw new Error("金額需大於 0");
+    const id = /^w[0-9a-z]{4,20}$/.test(String(x.id || "")) ? String(x.id) : "w" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    upsert_("withdrawals", "id", { id: id, date: x.date, book: x.book, who: who, amount: String(amt), method: ["現金", "匯款"].indexOf(String(x.method)) >= 0 ? String(x.method) : "現金",
+      note: String(x.note || "").slice(0, 100), user: String((r.me || {}).user || "").slice(0, 40), at: new Date().toISOString() });
+    return { id: id };
+  },
+  admin_deleteWithdrawal: r => { remove_("withdrawals", "id", String(r.id || "")); },
   // 帳別 book（12-11 使用者：合夥帳與代售帳的貨款要分開）：partner＝合夥資金進貨、consign＝代售（貨主的貨）。舊資料空白 → 依對應商品判斷，沒對應商品算合夥
   admin_purchases: () => { const pm = {}; rows_("products").forEach(p => pm[String(p.id)] = isConsign_(product_(p)));
     return { purchases: rows_("purchases").map(x => ({ book: /^(partner|consign)$/.test(String(x.book)) ? String(x.book) : (pm[String(x.productId)] ? "consign" : "partner"), id: String(x.id), date: String(x.date), vendor: String(x.vendor || ""), item: String(x.item), productId: String(x.productId || ""),
@@ -3061,7 +3076,7 @@ const AUDIT_NAME = {
   login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_bulkProducts: "批次編輯商品", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
-  admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_sortProducts: "調整商品順序", admin_returnCollected: "退件已取回", admin_itemConsign: "品項改由老闆出貨（代售）", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出",
+  admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_sortProducts: "調整商品順序", admin_returnCollected: "退件已取回", admin_itemConsign: "品項改由老闆出貨（代售）", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄支出", admin_saveWithdrawal: "登錄提領", admin_deleteWithdrawal: "刪除提領",
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
@@ -3118,6 +3133,7 @@ function auditDetail_(a, r, b, out) {
     case "admin_logiPrintBatch": return [(r.orderNos || []).length + " 筆訂單", (r.orderNos || []).join(",")];
     case "admin_importPurchases": return ["採購單 " + (r.poNo || "") + "・" + (r.items || []).length + " 項・$" + (r.items || []).reduce((t, x) => t + (Number(x.qty) || 0) * (Number(x.unitCost) || 0), 0), String(r.poNo || "")];
     case "admin_savePurchase": { const x = r.purchase || {}; return [(x.item || "") + " ×" + (x.qty || "") + " @" + (x.unitCost || "") + "・到貨 " + (x.arrivals || []).reduce((t, v) => t + (Number(v.qty) || 0), 0), String(x.id || "")]; }
+    case "admin_saveWithdrawal": { const x = r.withdrawal || {}; return [(x.book === "partner" ? "合售・" : "代售・") + (x.who || "") + " $" + (x.amount || "") + (x.method ? "・" + x.method : ""), String(x.id || "")]; }
     case "admin_saveExpense": return [((r.expense || {}).item || "") + " $" + ((r.expense || {}).amount || ""), String((r.expense || {}).id || "")];
     case "admin_saveVideo": return ["「" + ((r.video || {}).title || "") + "」", String((r.video || {}).id || "")];
     case "admin_upload": return [String(r.name || "") + "（" + String(r.mime || "") + "）", ""];

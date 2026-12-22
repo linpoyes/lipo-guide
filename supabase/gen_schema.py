@@ -19,6 +19,7 @@ T = {
   "fbposts":  ("id", "id at msg pic url reach:n views:n clicks:n reacts:n upd"),
   "members":  ("uid", "uid name pic friend firstAt lastAt logins:n birthday"),
   "expenses": ("id", "id date item amount:n note scope"),
+  "withdrawals": ("id", "id date book who amount:n method note user at"),
   "purchases": ("id", "id date vendor item productId qty:n unitCost:n arrivals:j note updatedAt poNo book pay"),
   "logilog":  (None, "ts orderNo id code msg"),
   "audit":    (None, "ts user role action detail target"),

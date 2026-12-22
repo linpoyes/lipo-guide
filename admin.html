@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-FaGpS7g3xC9aL8JHHxryNxK5ElXnPy4cXG0LXDwskmA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-1UvY22qpdAsL+aYrI/0d8ko9tKLvKcrE1TgYSlkz4Bs='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612220738">
+<meta name="build" content="202612221035">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -512,6 +512,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .btn.sm{min-height:34px;height:auto;padding:0 12px;border-radius:9px;font-size:13px}
 .x{display:inline-grid;place-items:center;width:38px;height:38px;cursor:pointer;transition:filter .15s,transform .08s}.x:hover{filter:brightness(1.15)}.x:active{transform:scale(.94)}.x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (min-width:900px){.btn{font-size:16px;padding:0 22px}}
+.wdsum{padding:0 0 10px;margin-bottom:10px;border-bottom:1px solid var(--line)}.wdsum>b{display:block;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -520,7 +521,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612220738"></script>
+<script src="shop-core.js?v=202612221035"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1673,7 +1674,7 @@ function rptRange() {
 /* 拆帳（使用者 2026-11-08 定）：淨利＝成交金額 − 金流手續費 − 所有支出，再依各商品的「我方分潤 %」拆分，其餘歸貨主。
    成交金額＝商品（扣折扣碼與積分折抵）＋向客人收的運費；支出＝金流手續費＋物流費＋其他支出（報表下方登錄）。
    每張訂單的運費、手續費、物流費依品項金額比例攤到品項；其他支出依期間內各品項成交金額比例攤（指定貨主的只攤該貨主）。 */
-let expenses = null, purchases = null;
+let expenses = null, purchases = null, withdrawals = null;
 function feeSection(r) {
   const F = feeData(r), m = money;
   const card = (k, v, sub) => `<div><small>${k}</small><b>${v}</b>${sub ? `<i>${sub}</i>` : ""}</div>`;
@@ -1706,15 +1707,59 @@ function fundData() {
   const pre = Math.max(0, buy - P.filter(x => x.pay !== "cod").reduce((a, x) => a + Math.min(x.qty, got(x)) * x.unitCost, 0)), due = P.reduce((a, x) => a + (x.qty * x.unitCost - paidOf(x)), 0), owed = pre + due;
   const dueGot = P.filter(x => x.pay === "cod").reduce((a, x) => a + Math.min(x.qty, got(x)) * x.unitCost, 0);
   const income = all.sum(pl, "sale"), cost = all.sum(pl, "cost");
-  return {cap, buy, got: got$, pre, due, dueGot, owed, income, cost, bal: cap - buy + income - cost};
+  const wd = (withdrawals || []).filter(x => x.book === "partner").reduce((a, x) => a + x.amount, 0); // 12-22：合夥人提領自資金餘額扣除
+  return {cap, buy, got: got$, pre, due, dueGot, owed, income, cost, wd, bal: cap - buy + income - cost - wd};
 }
 function fundCard() {
   const edit = has("settings") ? '<button class="btn ghost" id="capEdit" style="flex:none;height:34px;padding:0 12px">修改</button>' : "";
-  const {cap, buy, got, pre, due, dueGot, income, cost, bal} = fundData();
+  const {cap, buy, got, pre, due, dueGot, income, cost, wd, bal} = fundData();
   return `<div class="card capcard" id="capBox"><div class="caphd"><b>資金概況（全部期間）</b>${edit}</div>
     <div class="rgrid"><div><small>初始資金</small><b>${money(cap)}</b></div><div><small>已付貨款</small><b>−${money(buy)}</b><i>已到貨 ${money(got)}${pre ? `・預付未到 ${money(pre)}` : ""}</i></div><div><small>合售商品實收</small><b>${money(income)}</b></div>
-      <div><small>營運費用</small><b>−${money(cost)}</b><i>金流・物流・其他支出</i></div><div><small>資金餘額</small><b class="${bal >= 0 ? "ok" : "bad"}">${bal < 0 ? "−" : ""}${money(Math.abs(bal))}</b></div><div><small>貨到付款待付</small><b class="${due ? "warnc" : ""}">${money(due)}</b><i>${dueGot ? `其中已到貨未付 ${money(dueGot)}・` : ""}付清後才扣資金</i></div></div>
-    <div class="note">資金餘額＝初始資金 − 已付貨款 ＋ 合售商品實收 − 營運費用；已付清的採購單整張計入，貨到付款的付清後才計入；代售商品的進貨不計入合售帳</div></div>`;
+      <div><small>營運費用</small><b>−${money(cost)}</b><i>金流・物流・其他支出</i></div>${wd ? `<div><small>合夥人提領</small><b>−${money(wd)}</b></div>` : ""}<div><small>資金餘額</small><b class="${bal >= 0 ? "ok" : "bad"}">${bal < 0 ? "−" : ""}${money(Math.abs(bal))}</b></div><div><small>貨到付款待付</small><b class="${due ? "warnc" : ""}">${money(due)}</b><i>${dueGot ? `其中已到貨未付 ${money(dueGot)}・` : ""}付清後才扣資金</i></div></div>
+    <div class="note">資金餘額＝初始資金 − 已付貨款 ＋ 合售商品實收 − 營運費用 − 合夥人提領；已付清的採購單整張計入，貨到付款的付清後才計入；代售商品的進貨不計入合售帳</div></div>`;
+}
+/* ── 提領（12-22 使用者：老闆代售貨款、合售合夥人提領，記帳用）──
+   代售：每位貨主 累計應付（全部期間、只算已付款訂單）− 已提領 ＝ 未提領餘額
+   合售：提領紀錄＋每人合計，金額自資金概況的資金餘額扣除 */
+function allPaidLines() {
+  const keep = {...rpt}; Object.assign(rpt, {range: "custom", from: "2000-01-01", to: "2100-12-31", withUnpaid: false});
+  const r = rptCompute(); Object.assign(rpt, keep); return r.lines;
+}
+function wdCard(book) {
+  const W = (withdrawals || []).filter(x => x.book === book).sort((a, b) => (b.date + b.at).localeCompare(a.date + a.at)), canW = has("expense");
+  const sumW = who => W.filter(x => x.who === who).reduce((a, x) => a + x.amount, 0);
+  let head = "", whoField;
+  if (book === "consign") {
+    const cl = allPaidLines().filter(l => l.supplier && l.mode === "commission"), sups = [...new Set(cl.map(l => l.supplier).concat((data.products || []).filter(p => p.supplier && p.splitMode === "commission").map(p => p.supplier)).concat(W.map(x => x.who)))];
+    head = sups.map(sp => { const L = cl.filter(l => l.supplier === sp), pay = L.reduce((a, l) => a + l.net - l.fee, 0), w = sumW(sp), left = pay - w;
+      return `<div class="wdsum"><b>${esc(sp)}</b><div class="rgrid"><div><small>累計應付貨主</small><b>${money(pay)}</b><i>全部期間・已付款訂單</i></div><div><small>已提領</small><b>−${money(w)}</b></div>
+        <div><small>未提領餘額</small><b class="${left >= 0 ? "ok" : "bad"}">${left < 0 ? "−" : ""}${money(Math.abs(left))}</b>${left < 0 ? "<i>提領超過應付金額</i>" : ""}</div></div></div>`; }).join("");
+    whoField = `<select id="wwho">${sups.map(n => `<option>${esc(n)}</option>`).join("")}</select>`;
+  } else {
+    const who = [...new Set(W.map(x => x.who))];
+    head = who.length ? `<div class="wdsum"><div class="rgrid">${who.map(n => `<div><small>${esc(n)}</small><b>${money(sumW(n))}</b></div>`).join("")}<div><small>提領合計</small><b>${money(W.reduce((a, x) => a + x.amount, 0))}</b></div></div></div>` : "";
+    whoField = `<input id="wwho" list="wwhoL" placeholder="例：合夥人姓名" autocomplete="off"><datalist id="wwhoL">${who.map(n => `<option value="${esc(n)}">`).join("")}</datalist>`;
+  }
+  return `<div class="card">${head}
+    <div class="list">${W.length ? W.map(x => `<div class="row" style="cursor:default"><div class="info"><b>${esc(x.who)}　${money(x.amount)}</b><small>${esc(x.date)}・${esc(x.method || "現金")}${x.note ? "・" + esc(x.note) : ""}${x.user ? "・登錄 " + esc(x.user) : ""}</small></div>
+      ${canW ? `<button class="btn danger" data-wdel="${esc(x.id)}" style="padding:6px 10px;flex:none">刪除</button>` : ""}</div>`).join("") : '<div class="note">尚無提領紀錄</div>'}</div>
+    ${canW ? `<details class="fold" style="margin-top:10px"><summary><span><b>＋ 登錄提領</b><small>${book === "consign" ? "貨主領取代售貨款" : "合夥人自合售資金提領"}</small></span></summary>
+      <div class="f2"><div class="f"><label for="wd">日期</label><input id="wd" type="date" value="${ymd(new Date())}"></div><div class="f"><label for="wa">金額</label><input id="wa" type="number" inputmode="numeric" min="1"></div></div>
+      <div class="f"><label for="wwho">${book === "consign" ? "貨主" : "提領人"}</label>${whoField}</div>
+      <div class="f2"><div class="f"><label for="wm">方式</label><select id="wm"><option>現金</option><option>匯款</option></select></div><div class="f"><label for="wn">備註（選填）</label><input id="wn" maxlength="100"></div></div><div class="err" id="werr"></div><div class="btns"><button class="btn ink" id="wSave" data-book="${book}">登錄提領</button></div></details>` : ""}</div>`;
+}
+function bindWd(main) {
+  main.querySelectorAll("[data-wdel]").forEach(b => b.onclick = () => {
+    if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "確認刪除"; return; }
+    busy(b, async () => { await admin("admin_deleteWithdrawal", {id: b.dataset.wdel}); withdrawals = null; toast("已刪除提領紀錄"); drawReport(); }).catch(err => toast(err.message));
+  });
+  const sv = $("wSave"); if (!sv) return;
+  sv.onclick = e => busy(e.target, async () => {
+    $("werr").textContent = "";
+    try { await admin("admin_saveWithdrawal", {withdrawal: {book: sv.dataset.book, date: $("wd").value, amount: $("wa").value, who: $("wwho").value, method: $("wm").value, note: $("wn").value.trim()}}); }
+    catch (err) { $("werr").textContent = err.message; return; }
+    withdrawals = null; toast("已登錄提領"); drawReport();
+  });
 }
 // 商品 → 進貨（12-11 使用者：匯入的進貨單找不到——原本只在「報表 → 合夥帳」最下面）：同一張採購明細卡，存檔後留在本頁
 const purRedraw = () => tab === "purch" ? drawPurch() : drawReport();
@@ -2035,6 +2080,8 @@ function printReport(r) {
           ["合計", T("qty"), m(T("retailAmt")), T("promo") ? "−" + money(T("promo")) : "—", m(T("net")), m(T("fee")), m(T("net") - T("fee"))])}</section>
         ${`<section><h2>活動折扣明細</h2>${(rows => rows.length ? tbl(["項目", "使用筆數", "折扣金額"], rows.map(x => `<tr><td>${esc(x[0])}</td><td>${x[1]} 筆</td><td>${x[2] < 0 ? "+" + money(-x[2]) : "−" + money(x[2])}</td></tr>`), ["合計", "", "−" + money(rows.reduce((a, x) => a + x[2], 0))]) : '<p class="memo">本期間沒有活動折扣</p>')(discRows(L))}</section>`}
         <section><h2>銷售明細</h2>${tbl(["日期", "訂單編號", "商品", "件數", "零售價", "活動折扣", "實收", "分潤"], L.map(l => `<tr><td>${esc(l.date.slice(5))}</td><td>${esc(l.orderNo)}</td><td>${esc(short(l.name))}</td><td>${l.qty}</td><td>${m(l.retailAmt)}</td><td>${l.promo ? "−" + money(l.promo) : "—"}</td><td>${m(l.net)}</td><td>${m(l.fee)}</td></tr>`))}</section>
+        ${(() => { const W = (withdrawals || []).filter(x => x.book === "consign" && x.who === sp).sort((a, b) => a.date.localeCompare(b.date)), pay = allPaidLines().filter(l => l.supplier === sp && l.mode === "commission").reduce((a, l) => a + l.net - l.fee, 0), w = W.reduce((a, x) => a + x.amount, 0);
+          return `<section><h2>提領紀錄<span>全部期間</span></h2>${kpis([["累計應付貨主", m(pay)], ["已提領", neg(w)], ["未提領餘額", m(pay - w), 1]])}${tbl(["日期", "方式", "備註", "金額"], W.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.method || "現金")}</td><td>${esc(x.note || "")}</td><td>${m(x.amount)}</td></tr>`), W.length ? ["合計", "", "", m(w)] : null)}</section>`; })()}
         <p class="memo">說明：實收金額＝零售價扣除活動折扣（特價、多件優惠、折扣碼、會員積分）後實際收取的商品金額；運費由顧客支付並抵付物流費，不列入結算。分潤＝（實收金額 − 成本）× 分潤 %；應付貨主＝實收金額 − 分潤。</p>
         <div class="sign"><div>赤貧軍團（代營運）</div><div>貨主確認</div><div>結算日期</div></div>`;
     }).join('<div class="pb"></div>') || `<section><p class="emptybox">本期間沒有代售商品的${rpt.withUnpaid ? "" : "已收款"}訂單</p></section>`;
@@ -2045,8 +2092,8 @@ function printReport(r) {
     const pos = r.os.filter(o => o.items.some(i => !(i.supplier && i.splitMode === "commission")));
     const exp = r.exp;
     body = `${kpis([["成交金額（含運）", m(S(pl, "sale"))], ["件數", S(pl, "qty") + " 件"], ["進貨成本", m(S(pl, "cogs"))], ["營運費用", m(S(pl, "cost"))], ["毛利率", gm(S(pl, "sale"), S(pl, "cogs"))], ["淨利", m(S(pl, "profit")), 1]])}
-      <section><h2>資金概況<span>全部期間</span></h2>${kpis([["初始資金", m(F.cap)], ["進貨金額（已到貨）", neg(F.buy)], ["合售商品實收", m(F.income)], ["營運費用", neg(F.cost)], ["資金餘額", m(F.bal), 1]])}
-        <p class="memo">資金餘額＝初始資金 − 已付貨款 ＋ 合售商品實收 − 營運費用。已付貨款 ${m(F.buy)}（已到貨 ${m(F.got)}、預付未到貨 ${m(F.pre)}）；貨到付款待付 ${m(F.due)}（其中已到貨未付 ${m(F.dueGot)}，付清後才扣資金）。代售商品的進貨不計入合售帳。</p></section>
+      <section><h2>資金概況<span>全部期間</span></h2>${kpis([["初始資金", m(F.cap)], ["進貨金額（已到貨）", neg(F.buy)], ["合售商品實收", m(F.income)], ["營運費用", neg(F.cost)], ...(F.wd ? [["合夥人提領", neg(F.wd)]] : []), ["資金餘額", m(F.bal), 1]])}
+        <p class="memo">資金餘額＝初始資金 − 已付貨款 ＋ 合售商品實收 − 營運費用 − 合夥人提領。已付貨款 ${m(F.buy)}（已到貨 ${m(F.got)}、預付未到貨 ${m(F.pre)}）；貨到付款待付 ${m(F.due)}（其中已到貨未付 ${m(F.dueGot)}，付清後才扣資金）。代售商品的進貨不計入合售帳。</p></section>
       <section><h2>商品銷售</h2>${tbl(["商品", "件數", "成交金額", "進貨成本", "毛利率", "營運費用", "淨利"], prods.map(p => `<tr><td>${esc(short(p.name))}</td><td>${p.qty}</td><td>${m(p.sale)}</td><td>${m(p.cogs)}</td><td>${gm(p.sale, p.cogs)}</td><td>${m(p.cost)}</td><td>${m(p.profit)}</td></tr>`),
         prods.length ? ["合計", S(pl, "qty"), m(S(pl, "sale")), m(S(pl, "cogs")), gm(S(pl, "sale"), S(pl, "cogs")), m(S(pl, "cost")), m(S(pl, "profit"))] : null)}</section>
       ${`<section><h2>活動折扣明細</h2>${(rows => rows.length ? tbl(["項目", "使用筆數", "折扣金額"], rows.map(x => `<tr><td>${esc(x[0])}</td><td>${x[1]} 筆</td><td>${x[2] < 0 ? "+" + money(-x[2]) : "−" + money(x[2])}</td></tr>`), ["合計", "", "−" + money(rows.reduce((a, x) => a + x[2], 0))]) : '<p class="memo">本期間沒有活動折扣</p>')(discRows(pl))}</section>`}
@@ -2092,11 +2139,12 @@ function payoutCard() {
 }
 async function drawReport() {
   const main = $("main");
-  if (!orders || !expenses || !purchases) main.innerHTML = '<h2>報表</h2><div class="card">' + cpLoader("報表載入中") + '</div>'; // 12-19：訂單已載入但支出／採購還沒到時原本沒有載入畫面
+  if (!orders || !expenses || !purchases || !withdrawals) main.innerHTML = '<h2>報表</h2><div class="card">' + cpLoader("報表載入中") + '</div>'; // 12-19：訂單已載入但支出／採購還沒到時原本沒有載入畫面
   if (!orders) { try { await loadOrders(); } catch (e) { main.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; } }
   if (!document.body.contains(main)) return; // 載入期間切到別的分頁：畫面已換掉，不再畫
   if (!expenses) { try { expenses = (await admin("admin_expenses", {}, {tries: 2})).expenses; } catch (e) { expenses = []; } }
   if (!purchases) { try { purchases = (await admin("admin_purchases", {}, {tries: 2})).purchases; } catch (e) { purchases = []; } }
+  if (!withdrawals) { try { withdrawals = (await admin("admin_withdrawals", {}, {tries: 2})).withdrawals; } catch (e) { withdrawals = []; } }
   if (!document.body.contains(main)) return;
   const r = rptCompute(), S = r.sum, canExp = has("expense");
   // 代售帳（老闆的貨，銷售抽成）：零售價、活動折扣、實收、抽成、應付貨主
@@ -2141,12 +2189,14 @@ async function drawReport() {
     <div class="stats"><div><small>分潤</small><b>${money(S(cl, "fee"))}</b></div><div><small>應付貨主</small><b>${money(S(cl, "net") - S(cl, "fee"))}</b></div><div><small>件數</small><b>${S(cl, "qty")}</b></div></div>
     ${discCard(cl)}
     <h2>貨主結算</h2>${consignHtml || '<div class="empty">此期間沒有代售商品的訂單</div>'}
+    <h2>貨主提領</h2>${wdCard("consign")}
     <h2>代售進貨</h2>${purchaseCard("consign")}` : `
     <div class="stats"><div><small>成交金額</small><b>${money(S(pl, "sale"))}</b></div><div><small>件數</small><b>${S(pl, "qty")}</b></div><div><small>進貨成本</small><b>${money(S(pl, "cogs"))}</b></div></div>
     <div class="stats"><div><small>營運費用</small><b>${money(S(pl, "cost"))}</b></div><div><small>淨利</small><b>${money(S(pl, "profit"))}</b></div><div><small>訂單</small><b>${r.os.filter(o => o.items.some(i => !(i.supplier && i.splitMode === "commission"))).length}</b></div></div>
     <div class="stats"><div><small>毛利</small><b>${money(S(pl, "sale") - S(pl, "cogs"))}</b></div><div><small>毛利率</small><b>${gm(S(pl, "sale"), S(pl, "cogs"))}</b></div><div><small>淨利率</small><b>${gm(S(pl, "sale"), S(pl, "sale") - S(pl, "profit"))}</b></div></div>
     <div class="note" style="margin:-4px 0 10px">毛利＝成交 − 進貨成本；淨利＝毛利 − 金流手續費 − 物流費 − 其他支出（本期間）</div>
     ${fundCard()}
+    <h2>合夥人提領</h2>${wdCard("partner")}
     <h2>採購明細</h2>${purchaseCard("partner")}
     ${supRows.trim() && r.sup.some(g => g.lines.some(l => l.mode !== "commission")) ? `<h2>淨利分成商品</h2>${supRows}` : ""}
     ${discCard(pl)}
@@ -2163,7 +2213,7 @@ async function drawReport() {
   main.querySelectorAll("[data-pur]").forEach(b => b.onclick = () => purchaseForm((purchases || []).find(x => x.id === b.dataset.pur)));
   purApply(main);
   if ($("poPaste")) $("poPaste").onclick = poImportForm;
-  bindPick(main);
+  bindPick(main); bindWd(main);
   const ce = $("capEdit");
   if (ce) ce.onclick = () => { const box = $("capBox"); box.innerHTML = `<div class="f2"><div class="f"><label for="capIn">初始資金</label><input id="capIn" type="number" inputmode="numeric" value="${Number(data.settings.capital) || ""}"></div><div class="f" style="justify-content:flex-end"><button class="btn ink" id="capSave">儲存</button></div></div>`;
     $("capSave").onclick = e => busy(e.target, async () => { await admin("admin_saveSettings", {settings: {capital: String(Math.max(0, Number($("capIn").value) || 0))}}); await loadAll(); toast("已儲存"); drawReport(); }).catch(err => toast(err.message)); };

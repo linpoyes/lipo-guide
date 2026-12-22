@@ -24,6 +24,7 @@ create table if not exists public.products (
   "commission" numeric,
   "preorder" text default '',
   "cvsPer" numeric,
+  "cvsBig" text default '',
   "homePer" numeric,
   "dims" text default '',
   "weight" numeric,
@@ -272,6 +273,24 @@ revoke all on public.expenses from anon, authenticated, public;
 drop policy if exists deny_client on public.expenses;
 create policy deny_client on public.expenses as restrictive for all to anon, authenticated using (false) with check (false);
 
+create table if not exists public.withdrawals (
+  "_seq" bigint generated always as identity unique,
+  "id" text default '' primary key,
+  "date" text default '',
+  "book" text default '',
+  "who" text default '',
+  "amount" numeric,
+  "method" text default '',
+  "note" text default '',
+  "user" text default '',
+  "at" text default ''
+);
+alter table public.withdrawals enable row level security;
+alter table public.withdrawals force row level security;
+revoke all on public.withdrawals from anon, authenticated, public;
+drop policy if exists deny_client on public.withdrawals;
+create policy deny_client on public.withdrawals as restrictive for all to anon, authenticated using (false) with check (false);
+
 create table if not exists public.purchases (
   "_seq" bigint generated always as identity unique,
   "id" text default '' primary key,
@@ -285,7 +304,8 @@ create table if not exists public.purchases (
   "note" text default '',
   "updatedAt" text default '',
   "poNo" text default '',
-  "book" text default ''
+  "book" text default '',
+  "pay" text default ''
 );
 alter table public.purchases enable row level security;
 alter table public.purchases force row level security;
@@ -481,7 +501,7 @@ create or replace function public.rows_json(p_table text)
 returns json language plpgsql stable security invoker set search_path = public as $$
 declare r json;
 begin
-  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes','invmoves','stocktakes','posdays') then
+  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','withdrawals','purchases','logilog','audit','restock','carts','reviews','pushes','invmoves','stocktakes','posdays') then
     raise exception 'bad table %', p_table;
   end if;
   execute format('select coalesce(json_agg(t order by t._seq), ''[]''::json) from public.%I t', p_table) into r;
@@ -523,7 +543,7 @@ grant execute on function public.table_counts() to service_role;
 create or replace function public.truncate_table(p_table text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','purchases','logilog','audit','restock','carts','reviews','pushes','invmoves','stocktakes','posdays') then
+  if p_table not in ('products','videos','codes','orders','settings','traffic','linestats','fbstats','fbposts','members','expenses','withdrawals','purchases','logilog','audit','restock','carts','reviews','pushes','invmoves','stocktakes','posdays') then
     raise exception 'bad table %', p_table;
   end if;
   execute format('truncate table public.%I restart identity', p_table);

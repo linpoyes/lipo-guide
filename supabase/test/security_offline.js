@@ -19,7 +19,7 @@ function fresh(extraProps) {
   ]);
   put("codes", [{ code: "WELCOME50", type: "amount", value: 50, minSpend: 0, limit: 0, used: 0, active: "TRUE", member: "TRUE" }]);
   put("settings", [["ordersOpen", "TRUE"], ["requireLine", "FALSE"], ["shipFeeCvs", "38"], ["homeOn", "FALSE"], ["welcomeCode", "WELCOME50"], ["logiOn", "FALSE"], ["logiStage", "FALSE"]].map(([key, value]) => ({ key, value })));
-  ["orders", "videos", "traffic", "members", "audit", "logilog", "restock", "carts", "reviews", "pushes", "expenses", "purchases", "linestats", "fbstats", "fbposts", "invmoves", "stocktakes", "posdays"].forEach(k => put(k, []));
+  ["orders", "videos", "traffic", "members", "audit", "logilog", "restock", "carts", "reviews", "pushes", "expenses", "withdrawals", "purchases", "linestats", "fbstats", "fbposts", "invmoves", "stocktakes", "posdays"].forEach(k => put(k, []));
   return g;
 }
 const order = (g, phone, items, extra) => g.post(Object.assign({ action: "order", clientId: "c" + Math.random(), items: items || [{ id: "pb2", qty: 1 }],
@@ -266,6 +266,30 @@ const c = g.get({ action: "catalog" }); check("型錄正常", c.ok !== false && 
 r = g.post({ action: "quote", items: [{ id: "pb2", qty: 1 }], code: "WELCOME50", shipMethod: "7-11 店到店" }).quote;
 check("入會禮非會員提示照舊", /LINE/.test(r.codeError), r.codeError);
 r = g.get({ action: "cron" }); check("排程 cron 正常", r && r.ok !== false, JSON.stringify(r).slice(0, 120));
+
+console.log("== 提領紀錄（12-22）");
+g = fresh();
+{ const AD = (fn, req, me) => { try { return g.run(`ADMIN.${fn}(${JSON.stringify(Object.assign({ me: me || { user: "t", role: "owner", perms: [] } }, req))})`) || { ok: true }; } catch (e) { return { error: e.message }; } };
+  let w = AD("admin_saveWithdrawal", { withdrawal: { book: "consign", date: "2026-12-22", who: "赤貧軍團（老闆）", amount: "5000", method: "匯款", note: "12 月貨款" } });
+  check("登錄代售提領", /^w[0-9a-z]+$/.test(w.id || ""), w);
+  AD("admin_saveWithdrawal", { withdrawal: { book: "partner", date: "2026-12-22", who: "=HYPERLINK(\"x\")", amount: 1200, method: "亂填" } });
+  let L = AD("admin_withdrawals", {}).withdrawals || [];
+  check("讀回 2 筆、金額為數字", L.length === 2 && L.some(x => x.amount === 5000 && x.book === "consign" && x.method === "匯款"), L);
+  check("方式非白名單改現金", L.some(x => x.book === "partner" && x.method === "現金"), L);
+  // 公式注入：upsert_ 一律經 safeCell_（Db.gs），gasmock 會模擬試算表拿掉 ' 前綴，這裡不重測
+  check("金額 0 擋下", /金額/.test(AD("admin_saveWithdrawal", { withdrawal: { book: "consign", date: "2026-12-22", who: "a", amount: 0 } }).error || ""));
+  check("帳別錯誤擋下", /帳別/.test(AD("admin_saveWithdrawal", { withdrawal: { book: "x", date: "2026-12-22", who: "a", amount: 10 } }).error || ""));
+  check("日期錯誤擋下", /日期/.test(AD("admin_saveWithdrawal", { withdrawal: { book: "consign", date: "12/22", who: "a", amount: 10 } }).error || ""));
+  check("id 不合格式改產生新 id", AD("admin_saveWithdrawal", { withdrawal: { id: "../x", book: "consign", date: "2026-12-22", who: "a", amount: 10 } }).id !== "../x");
+  AD("admin_deleteWithdrawal", { id: w.id });
+  check("刪除後剩 2 筆", (AD("admin_withdrawals", {}).withdrawals || []).filter(x => x.id === w.id).length === 0);
+  const can = (perms, act) => g.run(`can_(${JSON.stringify({ user: "s", role: "custom", perms })}, ${JSON.stringify(act)})`);
+  check("報表權限可看提領、不可登錄", can(["report"], "admin_withdrawals") && !can(["report"], "admin_saveWithdrawal"));
+  check("登錄支出權限可登錄、刪除", can(["expense"], "admin_saveWithdrawal") && can(["expense"], "admin_deleteWithdrawal"));
+  check("出貨權限不可碰提領", !can(["orders", "ship"], "admin_withdrawals") && !can(["orders", "ship"], "admin_saveWithdrawal"));
+  r = g.post({ action: "admin_withdrawals", token: "fake" });
+  check("未登入不可讀提領", !(r && r.withdrawals), r);
+}
 
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);
