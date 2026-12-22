@@ -12,3 +12,6 @@ supabase/staging.json
 # 12-19 影片素材不可進公開 repo
 *.MOV
 *.mov
+
+# 12-22 短影片備份（複本，不進公開 repo）
+短影片/
