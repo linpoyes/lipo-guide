@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-TEoga9rxAvWBRkDcOcplgreA/ASQ6bS2s52z0a7VYBg='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-D6/ga/tSnI8MVbxussy62sMeK2apvKhkEJb64fSvRpc='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612221951">
+<meta name="build" content="202612221952">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -529,7 +529,7 @@ h2:has(> #psDate){white-space:nowrap}#psDate{flex:0 1 190px;max-width:190px;widt
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612221951"></script>
+<script src="shop-core.js?v=202612221952"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1734,18 +1734,20 @@ function fundData() {
   const income = all.sum(pl, "sale"), cost = all.sum(pl, "cost");
   const wd = (withdrawals || []).filter(x => x.book === "partner").reduce((a, x) => a + x.amount, 0); // 12-22：合夥人提領自資金餘額扣除
   // 12-22 使用者：「營運費用」點了要看得到是什麼 → 拆成金流、物流、其他支出（逐筆）
-  const costD = {pf: all.sum(pl, "pf"), logi: all.sum(pl, "logi"), other: all.sum(pl, "other"), exp: (all.exp || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))};
+  const costD = {pf: all.sum(pl, "pf"), logi: all.sum(pl, "logi"), ship: all.sum(pl, "ship"), other: all.sum(pl, "other"), exp: (all.exp || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))};
   return {cap, buy, got: got$, pre, due, dueGot, owed, income, cost, costD, wd, bal: cap - buy + income - cost - wd};
 }
 function fundCard() {
   const edit = has("settings") ? '<button class="btn ghost" id="capEdit" style="flex:none;height:34px;padding:0 12px">修改</button>' : "";
   const {cap, buy, got, pre, due, dueGot, income, cost, costD, wd, bal} = fundData();
   return `<div class="card capcard" id="capBox"><div class="caphd"><b>資金概況（全部期間）</b>${edit}</div>
-    <div class="rgrid"><div><small>初始資金</small><b>${money(cap)}</b></div><div><small>已付貨款</small><b>−${money(buy)}</b><i>已到貨 ${money(got)}${pre ? `・預付未到 ${money(pre)}` : ""}</i></div><div><small>合售商品實收</small><b>${money(income)}</b></div>
+    <div class="rgrid"><div><small>初始資金</small><b>${money(cap)}</b></div><div><small>已付貨款</small><b>−${money(buy)}</b><i>已到貨 ${money(got)}${pre ? `・預付未到 ${money(pre)}` : ""}</i></div><div><small>合售商品實收</small><b>${money(income)}</b><i>含客人付的運費</i></div>
       <button type="button" class="costbtn" id="costBtn" aria-expanded="false"><small>營運費用 ›</small><b>−${money(cost)}</b><i>點一下看明細</i></button>${wd ? `<div><small>合夥人提領</small><b>−${money(wd)}</b></div>` : ""}<div><small>資金餘額</small><b class="${bal >= 0 ? "ok" : "bad"}">${bal < 0 ? "−" : ""}${money(Math.abs(bal))}</b></div><div><small>貨到付款待付</small><b class="${due ? "warnc" : ""}">${money(due)}</b><i>${dueGot ? `其中已到貨未付 ${money(dueGot)}・` : ""}付清後才扣資金</i></div></div>
     <div class="costd" id="costD" hidden><b>營運費用明細（全部期間）</b>
       <div class="cdrow"><span>金流手續費</span><em>${money(costD.pf)}</em></div>
-      <div class="cdrow"><span>物流費<small>7-11 運費（含代售訂單）</small></span><em>${money(costD.logi)}</em></div>
+      <div class="cdrow"><span>物流費<small>賣貨便撥款時扣的運費（含代售訂單）</small></span><em>${money(costD.logi)}</em></div>
+      <div class="cdrow sub"><span>客人已付運費<small>已計入合售商品實收，與物流費互抵</small></span><em>−${money(costD.ship)}</em></div>
+      <div class="cdrow sub"><span>運費實際負擔</span><em>${costD.logi - costD.ship < 0 ? "−" : ""}${money(Math.abs(costD.logi - costD.ship))}</em></div>
       <div class="cdrow"><span>其他支出<small>${costD.exp.length} 筆，含賣貨便未取件運費</small></span><em>${money(costD.other)}</em></div>
       ${costD.exp.map(x => `<div class="cdrow sub"><span>${esc(dfmt(x.date, 1))}　${esc(x.item)}${x.note ? `<small>${esc(x.note)}</small>` : ""}</span><em>${money(x.amount)}</em></div>`).join("")}
       <div class="cdrow tot"><span>合計</span><em>${money(cost)}</em></div></div>
