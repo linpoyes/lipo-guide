@@ -949,7 +949,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    超級管理員（owner）永遠全部權限，另外獨有：帳號管理、重設他人密碼。
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
-  ["營運總覽", [["dash", "儀表板", ["admin_dashboard"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
+  ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
   ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_returnCollected", "admin_itemConsign", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
@@ -1053,6 +1053,7 @@ const ADMIN = {
   }),
   admin_me: r => ({ me: r.me, roles: ROLES }),
   admin_dashboard: r => dashboard_(r),
+  admin_health: () => ({ items: health_() }),
   // LINE 授權（只有超級管理員；不在任何權限項目）：產生一次性邀請連結、解除綁定
   admin_lineInvite: r => {
     const name = String(r.name || ""); if (!users_()[name]) throw new Error("查無此帳號");
@@ -2674,6 +2675,7 @@ function myship_(req) {
   }
   if (req.op === "alert") { // Mac 端登入失效等狀況：同一種訊息 6 小時內只通知一次
     const c = CACHE_(), k = "msal:" + hash_(String(req.msg || "")).slice(0, 10);
+    PROPS_().setProperty("MYSHIP_ALERT", JSON.stringify({ at: Date.now(), msg: String(req.msg || "").slice(0, 120) })); // 系統狀態燈號用
     if (!c.get(k)) { c.put(k, "1", 21600); linePush_("【赤貧軍團】賣貨便自動取號暫停\n" + String(req.msg || "").slice(0, 300), "alert"); appPush_("alert", "賣貨便自動取號暫停", String(req.msg || "").slice(0, 200), "admin.html"); }
     return { ok: true };
   }
@@ -2681,6 +2683,7 @@ function myship_(req) {
   if (req.op === "done") {
     const code = String(req.code || "").replace(/[^0-9A-Za-z]/g, "").slice(0, 20); if (code.length < 8) return { ok: false, error: "代碼格式錯誤" };
     const cur = json_(o.shipments, []); if (cur.some(s => s.no === code)) return { ok: true, dup: true };
+    PROPS_().setProperty("MYSHIP_DONE", String(Date.now())); // 系統狀態燈號：最後一次成功取號
     const list = cur.concat([{ id: String(req.cm || "").slice(0, 30), no: code, sub: "MYSHIP", at: ts_(new Date()), st: "待寄件", auto: true, due: String(req.due || "").slice(0, 20), cost: logiFee_(true) }]);
     setOrderField_(String(o.orderNo), Object.assign({ shipments: JSON.stringify(list) }, String(o.status) === "新訂單" ? { status: "已確認" } : {}));
     sysLog_("賣貨便", "system", "賣貨便取號", o.orderNo + "・" + code + (req.cm ? "・" + req.cm : ""), String(o.orderNo));
@@ -3083,6 +3086,46 @@ function myshipWatch_() {
   try { n += splitWatch_(rows_("orders"), now); } catch (e) { console.error("拆單監看 " + e); }
   return n;
 }
+/* 系統狀態燈號（12-23 使用者：LINE 官方通知額度滿了，後台放一個儀表板，綠燈正常、黃燈留意、紅燈異常）
+   每項 { k, name, lv: g｜y｜r, text, go }；go＝點了要去的後台位置。只讀屬性與已載入的表，不打外部 API（LINE 額度快取 10 分鐘）。 */
+function health_() {
+  const p = PROPS_(), now = Date.now(), out = [], ago = t => { const m = Math.round((now - t) / 60000); return m < 1 ? "剛剛" : m < 60 ? m + " 分鐘前" : m < 1440 ? Math.round(m / 60) + " 小時前" : Math.round(m / 1440) + " 天前"; };
+  const add = (k, name, lv, text, go) => out.push({ k: k, name: name, lv: lv, text: text, go: go || "" });
+  const tOf = o => Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0;
+  // 1 自動取號電腦：bot 每 5 分鐘回報
+  const seen = Number(p.getProperty("MYSHIP_SEEN") || 0), host = String(p.getProperty("MYSHIP_HOST") || "").replace(/\.local$/, "");
+  add("bot", "自動取號電腦", !seen || now - seen > 1800000 ? "r" : now - seen > 600000 ? "y" : "g",
+    (!seen ? "從未連線" : (now - seen > 1800000 ? "離線・最後連線 " : "連線正常・") + ago(seen)) + (host ? "・" + host : ""));
+  // 2 賣貨便登入：bot 回報警示（登入失效等）之後還沒成功取過號＝紅燈
+  const al = json_(p.getProperty("MYSHIP_ALERT"), null), done = Number(p.getProperty("MYSHIP_DONE") || 0);
+  if (al && al.at > done && now - al.at < 86400000) add("login", "賣貨便登入", "r", "自動取號暫停・" + String(al.msg || "請在負責的電腦點「賣貨便重新登入」").slice(0, 60));
+  else add("login", "賣貨便登入", "g", done ? "正常・最後取號 " + ago(done) : "正常");
+  // 3 待取號訂單
+  const all = rows_("orders"), pend = myshipPending_(), late = pend.filter(o => now - tOf(o) > 1200000);
+  add("pend", "待取號訂單", late.length ? "r" : pend.length ? "y" : "g", late.length ? late.length + " 張超過 20 分鐘未取號，請手動建立寄件單" : pend.length ? pend.length + " 張取號中" : "沒有待取號的訂單", "orders:新訂單");
+  // 4 拆單
+  const gs = {}; all.forEach(o => { const k = String(o.splitOf || ""); if (k && now - tOf(o) < 3 * 86400000) gs[k] = 1; });
+  const ks = Object.keys(gs), bad = ks.filter(k => p.getProperty("MSSPLIT_" + k) === "bad"), wait = ks.filter(k => !p.getProperty("MSSPLIT_" + k));
+  add("split", "7-11 拆單", bad.length ? "r" : wait.length ? "y" : "g", bad.length ? bad.length + " 批取號不完整，請手動補建" : wait.length ? wait.length + " 批取號確認中" : ks.length ? "近 3 天 " + ks.length + " 批・全部已取號" : "近 3 天沒有拆單", bad.length ? "order:" + bad[0] : "");
+  // 5 LINE 官方帳號額度
+  const c = CACHE_(); let q = json_(c.get("hq_line"), null); if (!q) { q = lineQuota_(); c.put("hq_line", JSON.stringify(q), 600); }
+  if (q.limit < 0) add("line", "LINE 官方額度", "g", "不限量・本月已用 " + q.used + " 則");
+  else if (!q.limit) add("line", "LINE 官方額度", "y", "查詢失敗");
+  else add("line", "LINE 官方額度", q.used >= q.limit ? "r" : q.used >= q.limit * 0.8 ? "y" : "g", (q.used >= q.limit ? "本月已用完（" : "本月已用 ") + q.used + "／" + q.limit + (q.used >= q.limit ? "）・通知改看 App 推播與這裡，下個月 1 日恢復" : ""));
+  // 6 App 推播：有沒有裝置在收
+  const dev = rows_("devices"), recent = dev.filter(d => now - (Date.parse(String(d.lastAt || d.at).replace(" ", "T") + "+08:00") || 0) < 30 * 86400000);
+  add("push", "App 推播", !dev.length ? "r" : recent.length ? "g" : "y", !dev.length ? "沒有裝置開啟通知（LINE 額度用完時會收不到任何通知）" : recent.length + " 台裝置接收中" + (recent.length < dev.length ? "・" + (dev.length - recent.length) + " 台超過 30 天沒開 App" : ""));
+  // 7 匯款待確認（郵局寄送：客人回報後五碼、還沒標已付款）
+  const tr = all.filter(o => String(o.payMethod) === "Transfer" && String(o.payStatus) !== "paid" && String(o.status) !== "已取消" && String(o.payRef || ""));
+  add("pay", "匯款待確認", tr.length ? "y" : "g", tr.length ? tr.length + " 筆客人已回報後五碼，確認入帳後請標記已付款" : "沒有待確認的匯款", tr.length ? "order:" + tr[0].orderNo : "");
+  // 8 未取貨／退件（近 7 天）
+  const d7 = Utilities.formatDate(new Date(now - 7 * 86400000), "Asia/Taipei", "yyyy-MM-dd"), unc = unclaimed_().filter(x => x.date >= d7);
+  add("back", "未取貨・退件", unc.length ? "y" : "g", unc.length ? "近 7 天 " + unc.length + " 件，記得到門市取回" : "近 7 天沒有", unc.length ? "order:" + unc[unc.length - 1].orderNo : "");
+  // 9 系統排程（每 15 分鐘）
+  const ca = Number(p.getProperty("CRON_AT") || 0);
+  add("cron", "系統排程", !ca ? "y" : now - ca > 3600000 ? "r" : now - ca > 1800000 ? "y" : "g", ca ? "最後執行 " + ago(ca) : "等待第一次執行");
+  return out;
+}
 /* 拆單監看（12-23 使用者：「拆單監控放進自動取號裡」）：同批（splitOf）要寄的每張（7-11、取貨付款、非預購、未取消）都要取到號。
    下單 30 分鐘後：全部取到＝記操作紀錄（第一次另推 App 通知「首例驗證通過」）；只取到一部分＝推 App＋LINE 警示，請手動補建；
    同批品項空白或包裹數不是 1＝資料異常也警示。每批只判定一次（MSSPLIT_<第一張編號>），3 天前的不再看。 */
@@ -3144,6 +3187,7 @@ function cron_() {
   try { migrateNoEcpay_(); migrateLogiLive_(); } catch (e) {}
   const c = CACHE_(); if (c.get("cronRan3")) return { ok: true, skipped: true }; c.put("cronRan3", "1", 900);
   const res = { ok: true, at: ts_(new Date()) };
+  try { PROPS_().setProperty("CRON_AT", String(Date.now())); } catch (e) {} // 系統狀態燈號：排程最後執行時間
   try { res.msWatch = myshipWatch_(); } catch (e) { res.msWatch = String(e.message || e).slice(0, 80); }
   try { expireOrders_(true); res.expire = "ok"; } catch (e) { res.expire = String(e.message || e).slice(0, 100); }
   try { CACHE_().remove("wrem"); remindWelcome_(); res.remind = "ok"; } catch (e) { res.remind = String(e.message || e).slice(0, 100); }

@@ -371,5 +371,17 @@ console.log("== 7-11 自動拆單（12-23）");
   g.run(`splitWatch_(rows_("orders"), Date.now())`);
   check("拆單監看：全部取號 → ok＋首例記錄", g.run(`PropertiesService.getScriptProperties().getProperty("MSSPLIT_${r.orderNo}")`) === "ok" && g.run(`PropertiesService.getScriptProperties().getProperty("MSSPLIT_FIRST")`) === r.orderNo, 0);
 }
+console.log("== 系統狀態燈號（12-23）");
+{
+  const g = fresh();
+  let h = g.run(`health_()`);
+  check("燈號 9 項、格式正確", h.length === 9 && h.every(x => /^[gyr]$/.test(x.lv) && x.name && x.text), h);
+  check("bot 從未連線＝紅燈、沒裝置＝紅燈", h.find(x => x.k === "bot").lv === "r" && h.find(x => x.k === "push").lv === "r", h);
+  g.run(`PropertiesService.getScriptProperties().setProperty("MYSHIP_SEEN", String(Date.now() - 60000)); PropertiesService.getScriptProperties().setProperty("MYSHIP_ALERT", JSON.stringify({ at: Date.now(), msg: "登入失效" }))`);
+  h = g.run(`health_()`);
+  check("bot 1 分鐘前＝綠燈；登入警示後未取號＝紅燈", h.find(x => x.k === "bot").lv === "g" && h.find(x => x.k === "login").lv === "r", h.slice(0, 2));
+  const r = g.post({ action: "admin_health" });
+  check("燈號未登入不能看", r.ok === false, r);
+}
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);

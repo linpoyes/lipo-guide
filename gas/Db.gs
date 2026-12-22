@@ -201,6 +201,7 @@ function dbPrefetch_(tables) {
 const PREFETCH_ = {
   cron: ["orders", "settings", "products", "carts", "members", "codes", "restock", "linestats", "fbstats", "fbposts", "reviews", "videos"],
   admin_all: ["products", "orders", "videos", "codes", "settings"], admin_orders: ["orders", "settings"],
+  admin_health: ["orders", "devices", "settings"],
   admin_dashboard: ["orders", "members", "products", "videos", "settings", "linestats", "fbstats", "fbposts", "codes"],
   memberCenter: ["orders", "codes", "settings", "members", "reviews"], quote: ["settings", "codes"], order: ["settings", "codes"],
   admin_saveProduct: ["products", "settings", "restock"], admin_saveSettings: ["settings", "products", "restock"], admin_reviews: ["reviews"],
