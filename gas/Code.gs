@@ -680,8 +680,10 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
   // 滿額贈（12-03，預設關閉）：折扣後商品金額（扣套組、折扣碼，不扣積分）達門檻就送；贈品是商品時下單扣它的庫存
   const gc = giftCfg_(), giftOk = gc && after >= gc.min && lines.length;
   // 包裹數：每項商品依「每個包裹可裝幾件」換算成包裹占比後加總、無條件進位（有設 0＝不限的商品不另佔包裹）
-  let share = 0;
-  lines.forEach(l => { const per = cvs ? prods[l.id].cvsPer : prods[l.id].homePer; if (per > 0) share += l.qty / per; });
+  // 12-22 使用者：一個 7-11 包裹另外可放 30 個配件（尺寸「配件」cvsPer≥30）→ 配件與一般商品分開算，各自不超過一包就好（田軒豪三台車塞滿一包後加不了配件）
+  let share = 0, shareP = 0;
+  lines.forEach(l => { const per = cvs ? prods[l.id].cvsPer : prods[l.id].homePer; if (per >= 30 && cvs) shareP += l.qty / per; else if (per > 0) share += l.qty / per; });
+  share = Math.max(share, shareP);
   const packages = lines.length ? Math.max(1, Math.ceil(share - 1e-9)) : 0;
   const big = cvs && lines.some(l => prods[l.id].cvsBig); // 大材積：整單（一個包裹）用大材積運費
   // 2026-11-19 使用者：7-11 改賣貨便取貨付款，一張訂單只寄一個包裹（拆包客人要分次付款）→ 裝不進一個交貨便就只能黑貓
@@ -1468,7 +1470,7 @@ const ADMIN = {
       if (nos.indexOf(String(o.orderNo)) < 0) return;
       setCell_("orders", o, col, String(r.value));
       // 改成已取消＝退回庫存與折扣碼次數；從已取消改回來＝重新扣
-      if (r.field !== "payStatus" && String(r.value) === "已取消" && String(o.status) !== "已取消") releaseOrder_(o);
+      if (r.field !== "payStatus" && String(r.value) === "已取消" && String(o.status) !== "已取消") { releaseOrder_(o); if (o.code && o.lineUid && isWelcome_(String(o.code))) try { extendWelcome_(String(o.lineUid)); } catch (e) {} } // 入會禮退回：取消的單不算用過，效期至少再留 7 天
       if (r.field !== "payStatus" && String(r.value) !== "已取消" && String(o.status) === "已取消") reclaimOrder_(o);
       if (r.field !== "payStatus" && String(r.value) === "已完成" && String(o.status) !== "已完成") reviewInvite_(o);
       // 轉帳單確認入帳：通知客人（只在由未付款改成已付款時送一次）
@@ -2561,7 +2563,7 @@ function myship_(req) {
   // 改成固定的維運 op（同一把 Mac 金鑰保護，金鑰只在這台 Mac），不再為了單次作業改程式碼部署。
   if (req.op === "maint") {
     const me = { user: "maint", role: "owner" }, act = String(req.act || "");
-    const ALLOW = ["admin_saveProduct", "admin_purchases", "admin_savePurchase", "admin_orders", "admin_expenses", "admin_myshipLabel", "admin_infra", "admin_pushMembers"];
+    const ALLOW = ["admin_orderStatus", "admin_saveProduct", "admin_purchases", "admin_savePurchase", "admin_orders", "admin_expenses", "admin_myshipLabel", "admin_infra", "admin_pushMembers"];
     if (ALLOW.indexOf(act) >= 0) { const r = ADMIN[act](Object.assign({}, req.args || {}, { me: me })); dropCatalog_(); return Object.assign({ ok: true }, r || {}); }
     if (act === "dropCatalog") { dropCatalog_(); return { ok: true }; }
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
