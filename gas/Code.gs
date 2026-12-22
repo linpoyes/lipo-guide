@@ -15,7 +15,7 @@ const SHEETS = {
   products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly", "i18n", "cvsBig"],
   videos:   ["id", "title", "src", "poster", "productId", "active", "sort", "updatedAt", "kind"],
   codes:    ["code", "type", "value", "minSpend", "startAt", "endAt", "limit", "used", "active", "note", "member"],
-  orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState", "channel", "staff", "cashIn", "refOrder"],
+  orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState", "channel", "staff", "cashIn", "refOrder", "splitOf"],
   settings: ["key", "value"],
   // 流量（2026-11-08）：前台 track.js 送來的事件，一列一筆；ts＝台北時間 yyyy-MM-dd HH:mm:ss
   traffic:  ["ts", "vid", "sid", "type", "page", "pid", "q", "n", "src", "ref", "dev", "os"],
@@ -623,6 +623,17 @@ function cleanBundles_(v) {
       on: !!b.on, items: items, price: price, pct: pct };
   }));
 }
+/* 7-11 自動拆單（12-23 使用者：購物車超過一個 7-11 包裹 → 客人按一次送出，後台自動拆成多張單，每張一個包裹）
+   一件一件裝箱：一般商品依「每包可裝幾件」占比，由大到小放進第一個裝得下的包裹；配件（cvsPer≥30）另有自己的 30 件空間、
+   不佔一般商品的位置；cvsPer 0（不佔空間）放第一包。前台 shop.html packCvs 同一算法。回傳 [[{id,qty}], …]，一個陣列＝一個包裹 */
+function packCvs_(lines, perOf) {
+  const units = [];
+  lines.forEach(l => { const per = Number(perOf(l.id)) || 0; for (let i = 0; i < l.qty; i++) units.push({ id: l.id, s: per > 0 ? 1 / per : 0, acc: per >= 30 }); });
+  units.sort((a, b) => (a.acc - b.acc) || (b.s - a.s));
+  const gs = [];
+  units.forEach(u => { const k = u.acc ? "a" : "m"; let g = gs.find(x => x[k] + u.s <= 1 + 1e-9); if (!g) gs.push(g = { m: 0, a: 0, q: {} }); g[k] += u.s; g.q[u.id] = (g.q[u.id] || 0) + 1; });
+  return gs.map(g => lines.filter(l => g.q[l.id]).map(l => ({ id: l.id, qty: g.q[l.id] })));
+}
 function quote_(items, codeStr, shipMethod, mem, usePoints) {
   // 安全審查 2026-12-03：同一商品拆成多行會繞過逐行的庫存檢查（庫存 3 送 50 行×3 件）、套組單價也會取錯 → 先依商品合併；
   // 數量限 1–99 的整數（1e400＝Infinity、負數、小數一律擋），最多 50 種商品
@@ -681,17 +692,19 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
   const gc = giftCfg_(), giftOk = gc && after >= gc.min && lines.length;
   // 包裹數：每項商品依「每個包裹可裝幾件」換算成包裹占比後加總、無條件進位（有設 0＝不限的商品不另佔包裹）
   // 12-22 使用者：一個 7-11 包裹另外可放 30 個配件（尺寸「配件」cvsPer≥30）→ 配件與一般商品分開算，各自不超過一包就好（田軒豪三台車塞滿一包後加不了配件）
-  let share = 0, shareP = 0;
-  lines.forEach(l => { const per = cvs ? prods[l.id].cvsPer : prods[l.id].homePer; if (per >= 30 && cvs) shareP += l.qty / per; else if (per > 0) share += l.qty / per; });
-  share = Math.max(share, shareP);
-  const packages = lines.length ? Math.max(1, Math.ceil(share - 1e-9)) : 0;
-  const big = cvs && lines.some(l => prods[l.id].cvsBig); // 大材積：整單（一個包裹）用大材積運費
-  // 2026-11-19 使用者：7-11 改賣貨便取貨付款，一張訂單只寄一個包裹（拆包客人要分次付款）→ 裝不進一個交貨便就只能黑貓
-  if (cvs && share > 1 + 1e-9) errors.push("數量超過一個 7-11 包裹，請分開下單或聯絡客服");
+  // 2026-11-19 使用者：7-11 賣貨便取貨付款，一張訂單只寄一個包裹 → 12-23 起超過一包就自動拆單（packCvs_），每包一張訂單、各自取貨付款
+  let share = 0, groups = null;
+  if (cvs) groups = lines.length ? packCvs_(lines, id => prods[id].cvsPer) : [];
+  else lines.forEach(l => { const per = prods[l.id].homePer; if (per > 0) share += l.qty / per; });
+  const packages = cvs ? groups.length : lines.length ? Math.max(1, Math.ceil(share - 1e-9)) : 0;
+  if (cvs && packages > 1 && ecpayCfg_().ready) errors.push("數量超過一個 7-11 包裹，請分開下單或聯絡客服"); // 線上付款一單一次刷卡，拆單只支援取貨付款
   // 12-22 使用者：郵局只寄「限郵局」的商品（尺寸特大＝不能 7-11，目前只有 1/18 砂石斗），其他商品一律 7-11 賣貨便
   if (!cvs && lines.length && !lines.some(l => !prods[l.id].cvsOk)) errors.push("購物車的商品僅提供 7-11 取貨，請改選 7-11 店到店");
   // 運費＝每包運費 × 包裹數（達免運門檻全免）
-  const shipping = !lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver) ? 0 : (cvs ? (big ? s.shipFeeCvsBig : s.shipFeeCvs) : s.shipFee) * packages;
+  // 7-11 每包各算運費：該包有大材積商品就用大材積運費；免運門檻看整車金額（拆單後每包都免運）
+  const free = !lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver);
+  const split = cvs ? groups.map(g => ({ items: g, ship: free ? 0 : g.some(x => prods[x.id].cvsBig) ? Number(s.shipFeeCvsBig) || 0 : Number(s.shipFeeCvs) || 0 })) : null;
+  const shipping = free ? 0 : cvs ? split.reduce((a, g) => a + g.ship, 0) : s.shipFee * packages;
   // 積分折抵：在運費之後扣，最多折到商品金額（折扣後）的 pointMaxPct %
   let pointsDiscount = 0, pointsBalance = 0;
   const pc = pointCfg_();
@@ -699,7 +712,7 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
     pointsBalance = pointsOf_(mem.uid).balance;
     if (usePoints) pointsDiscount = Math.max(0, Math.min(pointsBalance, Math.floor(after * pc.maxPct / 100)));
   }
-  return { packages: packages, lines: lines, subtotal: subtotal, tierSaving: tierSaving, code: code, codeDiscount: codeDiscount,
+  return { split: split && split.length > 1 ? split : null, packages: packages, lines: lines, subtotal: subtotal, tierSaving: tierSaving, code: code, codeDiscount: codeDiscount,
            codeError: codeError, shipping: shipping, pointsDiscount: pointsDiscount, pointsBalance: pointsBalance, pointsMax: pc.on ? Math.floor(after * pc.maxPct / 100) : 0,
            total: after + shipping - pointsDiscount, errors: errors, preorder: lines.some(l => l.pre),
            bundleDiscount: bundleDiscount, bundles: bq.used, gift: giftOk ? { text: gc.text, id: gc.pid } : null, giftGap: gc && !giftOk && lines.length ? gc.min - after : 0 };
@@ -768,13 +781,15 @@ function placeOrder_(req) {
   try {
     // 冪等：同一個 clientId 只成立一張單（前端重送不會重複下單）
     const dup = req.clientId && rowsBy_("orders", "clientId", [req.clientId])[0];
-    if (dup) return Object.assign({ ok: true, orderNo: String(dup.orderNo), total: Number(dup.total), payMethod: String(dup.payMethod || "") }, offlinePay_(dup),
+    if (dup) return Object.assign({ ok: true, orderNo: String(dup.orderNo), total: Number(dup.total), payMethod: String(dup.payMethod || "") }, offlinePay_(dup), splitRes_(dup, req.clientId),
       dup.payStatus === "awaiting" && /^(Credit|ATM)/.test(String(dup.payMethod)) ? { pay: ecpayForm_(dup, dup.payMethod) } : {});
     const rl = rateCheck(); if (rl) return { ok: false, error: rl };
     // 同一支手機未完成（未取貨／未付款）的訂單最多 5 張：擋匿名貨到付款單把庫存全部佔住（安全審查 2026-12-03）
     const open = rowsBy_("orders", "phone", [c.phone]).filter(o => /^(新訂單|已確認|已出貨)$/.test(String(o.status)) && String(o.payStatus) !== "paid").length;
     if (open >= 5) return { ok: false, error: "此手機尚有 5 筆未完成的訂單，請取貨後再下單或與我們聯絡" };
     const q = quote_(req.items, req.code, c.shipMethod, mem, !!req.usePoints);
+    if (q.split && q.split.length > 8) return { ok: false, error: "數量超過 8 個 7-11 包裹，請分開下單或聯絡客服" };
+    if (q.split && open + q.split.length > 5 + 3) return { ok: false, error: "此手機尚有未完成的訂單，請取貨後再下單或與我們聯絡" };
     if (!q.lines.length) return { ok: false, error: q.errors[0] || "購物車是空的" }; // 全部品項都被擋（下架／門市限定）時講原因
     if (q.errors.length) return { ok: false, error: q.errors.join("；") };
     if (req.code && q.codeError) return { ok: false, error: q.codeError };
@@ -782,19 +797,37 @@ function placeOrder_(req) {
     if (q.code && isWelcome_(q.code) && rowsBy_("orders", "phone", [c.phone]).some(o => String(o.code).toUpperCase() === String(q.code).toUpperCase() && String(o.status) !== "已取消"))
       return { ok: false, error: "入會禮每位會員限用一次" };
     // 編號＝秒＋2 位亂數；同一秒多張單可能撞號（upsert 會蓋掉前一張）→ 鎖內檢查、撞到就重抽（2026-12-05）
-    let orderNo = "";
-    for (let i = 0; i < 8; i++) {
-      orderNo = "CP" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMddHHmmss") + Math.floor(Math.random() * 90 + 10);
-      if (!rowsBy_("orders", "orderNo", [orderNo]).length) break;
-      if (i === 7) return { ok: false, error: "目前下單人數較多，請稍候幾秒再按一次送出" };
+    // 拆單（12-23）：每個包裹一張訂單，編號各自不同；splitOf＝同批第一張的編號（每張都記，後台與會員中心靠它串起來）
+    const parts = q.split || [{ items: q.lines.map(l => ({ id: l.id, qty: l.qty })), ship: q.shipping }], nos = [];
+    for (let k = 0; k < parts.length; k++) {
+      let no = "";
+      for (let i = 0; i < 8; i++) {
+        no = "CP" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMddHHmmss") + Math.floor(Math.random() * 90 + 10);
+        if (nos.indexOf(no) < 0 && !rowsBy_("orders", "orderNo", [no]).length) break;
+        if (i === 7) return { ok: false, error: "目前下單人數較多，請稍候幾秒再按一次送出" };
+      }
+      nos.push(no);
     }
-    upsert_("orders", "orderNo", {
-      orderNo: orderNo, createdAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm"),
-      name: c.name, phone: c.phone, line: c.line || "", shipMethod: c.shipMethod, address: c.address || "", note: c.note || "",
-      items: JSON.stringify(q.gift ? q.lines.concat([giftLine_(q.gift)]) : q.lines), bundleDiscount: q.bundleDiscount || "", subtotal: q.subtotal, tierSaving: q.tierSaving, code: q.code, codeDiscount: q.codeDiscount,
-      shipping: q.shipping, packages: String(q.packages), lineUid: mem ? mem.uid : "", lineName: mem ? mem.name : "", total: q.total, status: "新訂單", payStatus: online ? "awaiting" : "unpaid", clientId: req.clientId || "",
-      payMethod: pay, pointsUsed: String(q.pointsDiscount || 0), preHold: q.preorder ? "1" : "", refBy: refFor_(req.ref, c.phone, mem), invInfo: invInfo,
+    const orderNo = nos[0], refBy = refFor_(req.ref, c.phone, mem), now = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm");
+    // 金額分配：品項沿用整車試算的單價（多件優惠照整車件數）；套組、折扣碼、積分依序從第一包扣起（扣不完才往下一包），運費每包各算；
+    // 折扣碼、推薦人、滿額贈只記在第一張（取消第一張才會退回入會禮，避免重複退）
+    let rb = q.bundleDiscount || 0, rc = q.codeDiscount || 0, rp = q.pointsDiscount || 0;
+    const made = parts.map((g, k) => {
+      const ls = g.items.map(x => { const l = q.lines.find(y => y.id === x.id); return Object.assign({}, l, { qty: x.qty, total: l.unit * x.qty }); });
+      const sub = ls.reduce((a, l) => a + l.total, 0), tier = ls.reduce((a, l) => a + (l.price - l.unit) * l.qty, 0);
+      const b = Math.min(rb, sub); rb -= b; const cd = Math.min(rc, sub - b); rc -= cd; const pt = Math.min(rp, sub - b - cd); rp -= pt;
+      const total = sub - b - cd + g.ship - pt;
+      upsert_("orders", "orderNo", {
+        orderNo: nos[k], createdAt: now,
+        name: c.name, phone: c.phone, line: c.line || "", shipMethod: c.shipMethod, address: c.address || "", note: c.note || "",
+        items: JSON.stringify(q.gift && k === 0 ? ls.concat([giftLine_(q.gift)]) : ls), bundleDiscount: b || "", subtotal: sub, tierSaving: tier, code: k === 0 ? q.code : "", codeDiscount: cd,
+        shipping: g.ship, packages: "1", lineUid: mem ? mem.uid : "", lineName: mem ? mem.name : "", total: total, status: "新訂單", payStatus: online ? "awaiting" : "unpaid",
+        clientId: req.clientId ? (k ? req.clientId + "#" + (k + 1) : req.clientId) : "",
+        payMethod: pay, pointsUsed: String(pt), preHold: ls.some(l => l.pre) ? "1" : "", refBy: k === 0 ? refBy : "", invInfo: invInfo, splitOf: parts.length > 1 ? orderNo : "",
+      });
+      return { orderNo: nos[k], total: total, pre: ls.some(l => l.pre), items: ls.map(l => ({ name: l.name, qty: l.qty })) };
     });
+    if (!q.split) made[0].total = q.total; // 沒拆單：照原本整張的金額（含郵局多箱）
     // 扣庫存（-1 = 不限量）；預購行（pre）不扣，到貨時 preRelease_ 再扣
     const stockL = q.lines.filter(x => !x.pre).concat(q.gift && q.gift.id ? [{ id: q.gift.id, qty: 1 }] : []);
     const invL = [];
@@ -811,7 +844,7 @@ function placeOrder_(req) {
     cache.put("ord:all", String(Number(cache.get("ord:all") || 0) + 1), 600);
     if (req.clientId) cache.put("ordc:" + req.clientId, "1", 3600);
     dropCatalog_(true); // 庫存、已售數字變了（Supabase 模式：只標記，不讓客人多等重建型錄）
-    const res = Object.assign({ ok: true, orderNo: orderNo, total: q.total, payMethod: pay }, offlinePay_({ payMethod: pay, createdAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm") }));
+    const res = Object.assign({ ok: true, orderNo: orderNo, total: q.total, payMethod: pay }, made.length > 1 ? { orders: made.map(m => ({ orderNo: m.orderNo, total: m.total, items: m.items })) } : {}, offlinePay_({ payMethod: pay, createdAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm") }));
     if (online) res.pay = ecpayForm_(rowsBy_("orders", "orderNo", [orderNo])[0], pay);
     // 以下不影響庫存與訂單正確性，放鎖外做
     after = () => {
@@ -819,14 +852,17 @@ function placeOrder_(req) {
       if (mem) try { remove_("carts", "uid", mem.uid); } catch (e) {}
       if (!online) { // Mac 的賣貨便自動取號 30 分鐘內有上線＝幾分鐘後會再推寄件代碼
         const msAuto = c.shipMethod === SHIP_CVS && Date.now() - Number(PROPS_().getProperty("MYSHIP_SEEN") || 0) < 1800000;
-        try {
-          if (q.preorder) lineNotifyOrder_(orderNo, "預購訂單通知・到貨後出貨"); // 含預購商品：自動取號會等到貨才做，所以下單當下一定通知
-          else if (!msAuto) lineNotifyOrder_(orderNo, "新訂單通知"); // 會自動取號的單只發一則「寄件代碼已產生」（使用者 12-01：不要傳兩次）；20 分鐘沒取到號由 cron_ 補發
-        } catch (e) { console.error("下單通知失敗 " + orderNo + "：" + e); }
-        pushOrder_(orderNo, "order", q.preorder ? "預購訂單" : "新訂單"); // App 推播免費 → 每張網路單都推（不受「只發一則」限制）
-        try { customerOrderNotice_(orderNo); } catch (e) {} } // 線上付款的單等付款成功才通知
+        made.forEach(m => {
+          try {
+            if (m.pre) lineNotifyOrder_(m.orderNo, "預購訂單通知・到貨後出貨"); // 含預購商品：自動取號會等到貨才做，所以下單當下一定通知
+            else if (!msAuto) lineNotifyOrder_(m.orderNo, "新訂單通知"); // 會自動取號的單只發一則「寄件代碼已產生」（使用者 12-01：不要傳兩次）；20 分鐘沒取到號由 cron_ 補發
+          } catch (e) { console.error("下單通知失敗 " + m.orderNo + "：" + e); }
+          pushOrder_(m.orderNo, "order", (m.pre ? "預購訂單" : "新訂單") + (made.length > 1 ? "・拆單 " + (made.indexOf(m) + 1) + "/" + made.length : "")); // App 推播免費 → 每張網路單都推（不受「只發一則」限制）
+          try { customerOrderNotice_(m.orderNo); } catch (e) {}
+        });
+        if (made.length > 1 && mem) try { splitNotice_(mem.uid, made); } catch (e) {} } // 線上付款的單等付款成功才通知
       try { lowStockCheck_(); } catch (e) {}
-      try { sysLog_("顧客", "customer", "顧客下單", orderNo + "・" + c.name + "・" + q.lines.map(l => String(l.name).replace(/\s*[｜|]\s*/g, " ") + "×" + l.qty).join("、") + "・$" + q.total + "（" + PAY_NAME_(pay) + "）", orderNo); } catch (e) {}
+      try { sysLog_("顧客", "customer", "顧客下單", orderNo + "・" + c.name + "・" + q.lines.map(l => String(l.name).replace(/\s*[｜|]\s*/g, " ") + "×" + l.qty).join("、") + "・$" + q.total + "（" + PAY_NAME_(pay) + "）" + (made.length > 1 ? "・自動拆成 " + made.length + " 單：" + nos.join("、") : ""), orderNo); } catch (e) {}
     };
     return res;
   } finally {
@@ -835,6 +871,18 @@ function placeOrder_(req) {
   }
 }
 
+// 拆單重送（clientId 冪等）：把同批其他張（clientId#2…）一起回給前台
+function splitRes_(dup, cid) {
+  if (!dup.splitOf || !cid) return {};
+  const sib = [dup].concat(rowsBy_("orders", "clientId", [2, 3, 4, 5, 6, 7, 8].map(k => cid + "#" + k))).sort((a, b) => (Number(String(a.clientId).split("#")[1]) || 1) - (Number(String(b.clientId).split("#")[1]) || 1));
+  return { orders: sib.map(o => ({ orderNo: String(o.orderNo), total: Number(o.total), items: json_(o.items, []).map(i => ({ name: i.name, qty: i.qty })) })) };
+}
+// 拆單提醒客人（12-23 使用者：要提醒客人）：LINE 會員下單後傳一則，列出每包的訂單編號、品項與金額（不受 orderNoticeOn 限制）
+function splitNotice_(uid, made) {
+  const text = ["【赤貧軍團】您的訂單已拆成 " + made.length + " 個包裹寄出", "購物車商品超過一個 7-11 包裹，系統已自動拆成 " + made.length + " 張訂單，每個包裹會分別收到到店通知，請分別取貨付款。", ""]
+    .concat(made.map((m, k) => "包裹 " + (k + 1) + "／" + m.orderNo + "\n" + m.items.map(i => "・" + String(i.name).replace(/\s*[｜|]\s*/g, " ") + " ×" + i.qty).join("\n") + "\n取貨付款 NT$" + Number(m.total).toLocaleString())).join("\n");
+  lineApi_("message/push", { to: String(uid), messages: [{ type: "text", text: text.slice(0, 4900) }] });
+}
 const PAY_NAME_ = m => /^Credit/.test(m) ? "信用卡" : /^ATM/.test(m) ? "ATM 轉帳" : m === "COD" ? "取貨付款" : m === "Transfer" ? "銀行轉帳" : m === "Cash" ? "現金" : m === "Mobile" ? "行動支付／轉帳" : "未線上付款";
 // 轉帳單：回給客人的匯款資訊與期限（下單完成頁、會員中心、LINE 都用這份）
 /* 12-20 使用者：匯款提醒 — 郵局寄送（匯款）的未付款訂單，期限前 24 小時內還沒回報後五碼 → LINE 提醒客人一次（附匯款資訊）。cron 每小時跑 */
@@ -1104,7 +1152,7 @@ const ADMIN = {
       status: String(o.status), payStatus: String(o.payStatus), lineName: String(o.lineName || ""), lineUid: String(o.lineUid || ""), payMethod: String(o.payMethod || ""), payFee: Number(o.payFee) || 0,
       feeSrc: String(o.feeSrc || ""), paidAt: String(o.paidAt || ""), vaBank: String(o.vaBank || ""), vaAccount: String(o.vaAccount || ""), vaExpire: String(o.vaExpire || ""), pointsUsed: Number(o.pointsUsed) || 0, shipments: json_(o.shipments, []), logiCost: logiCostOf_(o), preHold: String(o.preHold || ""), preAt: String(o.preAt || ""), refBy: o.refBy ? 1 : 0, refAt: String(o.refAt || ""),
       invInfo: json_(o.invInfo, null), invNo: String(o.invNo || ""), invDate: String(o.invDate || ""), invState: String(o.invState || ""), payRef: String(o.payRef || ""),
-      channel: String(o.channel || ""), staff: String(o.staff || ""), cashIn: Number(o.cashIn) || 0, refOrder: String(o.refOrder || ""),
+      channel: String(o.channel || ""), staff: String(o.staff || ""), cashIn: Number(o.cashIn) || 0, refOrder: String(o.refOrder || ""), splitOf: String(o.splitOf || ""),
     })).reverse(),
     unclaimed: unclaimed_(),
   }; },

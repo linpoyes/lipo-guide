@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-D6/ga/tSnI8MVbxussy62sMeK2apvKhkEJb64fSvRpc='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-bho9fWc+O6idHZrBLQeQduFxMBPPf4egNBUeP778RdU='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612222356">
+<meta name="build" content="202612230010">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -521,6 +521,7 @@ h2:has(> #psDate){white-space:nowrap}#psDate{flex:0 1 190px;max-width:190px;widt
 .rgrid .costbtn{all:unset;box-sizing:border-box;cursor:pointer;display:block;background:var(--wash);border-radius:10px;padding:8px 10px;border:1.5px solid transparent;color:inherit}.rgrid .costbtn small{color:var(--red,#C9362C)}.rgrid .costbtn b{display:block}.rgrid .costbtn[aria-expanded="true"]{border-color:var(--red,#C9362C)}
 .costd{margin-top:10px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card)}.costd>b{display:block;margin-bottom:6px}.cdrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.cdrow span{display:flex;flex-direction:column}.cdrow small{font-size:12px;color:var(--dim)}.cdrow em{font-style:normal;font-weight:800;white-space:nowrap}.cdrow.sub{padding-left:12px;font-size:14px}.cdrow.tot{border-top:2px solid var(--text)}
 .wdsum{padding:0 0 10px;margin-bottom:10px;border-bottom:1px solid var(--line)}.wdsum>b{display:block;margin-bottom:6px}
+.osib{display:flex;flex-wrap:wrap;gap:6px;flex:none}.osib .btn{padding:6px 10px;font-size:13px}
 </style>
 </head>
 <body>
@@ -529,7 +530,7 @@ h2:has(> #psDate){white-space:nowrap}#psDate{flex:0 1 190px;max-width:190px;widt
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612222356"></script>
+<script src="shop-core.js?v=202612230010"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -572,6 +573,9 @@ function transferCard(web) {
 document.addEventListener("click", e => { const b = e.target.closest("[data-trpaid]"); if (!b) return;
   if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "確認已入帳？"; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ""; b.textContent = "已入帳"; } }, 4000); return; }
   busy(b, async () => { await admin("admin_orderStatus", {orderNos: [b.dataset.trpaid], field: "payStatus", value: "paid"}, {tries: 2}); toast("已標記入帳，系統已通知客人"); await loadOrders(); drawOrders(); }).catch(err => toast(err.message)); });
+// 7-11 自動拆單（12-23）：同批訂單（splitOf 相同）依編號排序，回傳 [第幾張, 共幾張, 同批訂單]
+const splitOf = o => { if (!o.splitOf) return null; const sib = orders.filter(x => x.splitOf === o.splitOf).sort((a, b) => (a.orderNo === o.splitOf ? -1 : b.orderNo === o.splitOf ? 1 : a.orderNo < b.orderNo ? -1 : 1)); return [sib.indexOf(o) + 1, sib.length, sib]; };
+const splitTag = o => { const x = splitOf(o); return x && x[1] > 1 ? `<span class="npbadge awb">拆單 ${x[0]}/${x[1]}</span>` : ""; };
 const myshipWait = o => String(o.shipMethod || "").startsWith("7-11") && o.payMethod === "COD" && o.status === "新訂單" && !(o.shipments || []).length && !o.preHold;
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2200); }
@@ -854,7 +858,7 @@ async function drawOrders() {
       `<div class="card shipq"><div><b>待寄件 ${pend.length} 筆</b><small>${pend.reduce((a, o) => a + o.shipments.length, 0)} 件寄件單已建立，可一次列印</small></div><button class="btn ink" data-pall>批次列印託運單</button></div>` : ""; })()}
     <div class="filters">${["新訂單", "已確認", "已出貨", "已完成", "未取貨", "已取消", "全部"].filter(s => s !== "未取貨" || web.some(o => o.noPick)).map(s => `<button data-f="${s}" aria-pressed="${orderFilter === s}">${s} ${s === "全部" ? web.length : web.filter(o => stOf(o) === s).length}</button>`).join("")}</div>
     <div class="list">${list.length ? list.map(o => `<button class="row" data-o="${esc(o.orderNo)}">
-      <div class="info"><b>${esc(o.name)}　${esc(o.phone)}${myshipWait(o) ? '<span class="npbadge awb">自動取號中</span>' : ""}${noSend(o) ? '<span class="npbadge">已取消・請勿寄出</span>' : ""}${o.noPick ? '<span class="npbadge">未取貨</span>' : o.noPickN ? `<span class="npbadge">曾未取貨 ${o.noPickN} 次</span>` : ""}${(r => r && !r.retAt ? '<span class="prebadge">退件待取回</span>' : "")(retOf(o))}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
+      <div class="info"><b>${esc(o.name)}　${esc(o.phone)}${splitTag(o)}${myshipWait(o) ? '<span class="npbadge awb">自動取號中</span>' : ""}${noSend(o) ? '<span class="npbadge">已取消・請勿寄出</span>' : ""}${o.noPick ? '<span class="npbadge">未取貨</span>' : o.noPickN ? `<span class="npbadge">曾未取貨 ${o.noPickN} 次</span>` : ""}${(r => r && !r.retAt ? '<span class="prebadge">退件待取回</span>' : "")(retOf(o))}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
       <div class="right"><b>${money(o.total)}</b><br><span class="pill ${o.noPick ? "np" : o.status === "新訂單" ? "new" : o.status === "已取消" ? "off" : "on"}">${esc(stOf(o))}</span></div></button>`).join("") : '<div class="empty">尚無訂單</div>'}</div>`;
   $("reload").onclick = e => busy(e.target, async () => { await loadOrders(); drawOrders(); });
   main.querySelector(".filters").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { orderFilter = b.dataset.f; drawOrders(); } };
@@ -1034,6 +1038,7 @@ function openOrder(no) {
     ${(r => r ? (r.retAt ? `<div class="npwarn retok">${o.noPick ? "客人未取貨・" : "物流異常・"}退件已取回（${esc(r.retAt.slice(5).replace("-", "/"))}）</div>`
       : `<div class="npwarn retw"><span>${o.noPick ? "客人未取貨" : "物流異常"}，包裹退回寄件門市，待取回</span>${has("ship") ? '<input type="date" id="retD" value="${new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"})}"><button class="btn ink" data-ret>退件已取回</button>' : ""}</div>`)
       : o.noPickN ? `<div class="npwarn">此客人曾未取貨 ${o.noPickN} 次</div>` : "")(retOf(o))}
+    ${(x => x && x[1] > 1 ? `<div class="prebox"><div><b>拆單 ${x[0]}/${x[1]}・同一位客人</b><small>購物車超過一個 7-11 包裹，系統自動拆成 ${x[1]} 張訂單，每張各自取號、各自取貨付款</small></div><div class="osib">${x[2].filter(y => y !== o).map(y => `<button type="button" class="btn ghost" data-osib="${esc(y.orderNo)}">${esc(y.orderNo.slice(-6))}・${esc(y.status)}</button>`).join("")}</div></div>` : "")(splitOf(o))}
     <dl class="kv"><dt>手機</dt><dd><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></dd>${o.line ? `<dt>LINE</dt><dd>${esc(o.line)}</dd>` : ""}
       <dt>寄送</dt><dd>${esc(o.shipMethod)}${addr ? `<br><span style="color:var(--dim)">${esc(addr.replace(/^7-11 /, ""))}</span>` : ""}</dd>${o.note ? `<dt>備註</dt><dd>${esc(o.note)}</dd>` : ""}
       <dt>付款</dt><dd>${o.payStatus === "paid" ? "已付款" : o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}${o.payMethod ? `（${payName(o.payMethod)}）` : ""}${o.paidAt ? `　${esc(o.paidAt)}` : ""}</dd>
@@ -1067,6 +1072,7 @@ function openOrder(no) {
     if (iv) { if (!$("invReason").value.trim()) { toast("請填寫作廢原因"); $("invReason").focus(); return; }
       if (iv.dataset.confirm !== "1") { iv.dataset.confirm = "1"; iv.textContent = "確認作廢"; return; }
       return busy(iv, async () => { await admin("admin_invVoid", {orderNo: o.orderNo, reason: $("invReason").value.trim()}, {tries: 1}); await loadOrders(); toast("已作廢"); openOrder(no); }).catch(err => toast(err.message)); }
+    const sb = e.target.closest("[data-osib]"); if (sb) return openOrder(sb.dataset.osib);
     const pr = e.target.closest("[data-prerel]");
     if (pr) { if (pr.dataset.confirm !== "1") { pr.dataset.confirm = "1"; pr.textContent = "確認已到貨（會扣庫存）"; return; }
       return busy(pr, async () => { await admin("admin_preRelease", {orderNo: o.orderNo}, {tries: 1}); await loadOrders(); toast("已轉為待出貨"); openOrder(no); drawOrders(); }).catch(err => toast(err.message)); }

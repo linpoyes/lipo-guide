@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-LlRlmtSiHvJfIjnaeXSlXkbG4hh6PwD1Bm3R2uZN0Y8=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-Evgl16JeJS9RhHirSRYy0DY9FRRWJKBptYHv1b9/eKY='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-LlRlmtSiHvJfIjnaeXSlXkbG4hh6PwD1Bm3R2uZN0Y8=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-U7iev2RKJMk9gMQdoRNjoWR/7ANghWbKgOSGoaLAU6o='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612222356">
+<meta name="build" content="202612230010">
 <link rel="preconnect" href="https://flbeejzexavjescmonlr.supabase.co" crossorigin>
 <script>
 // 型錄快照一開頁就先抓（2026-12-03），跟圖片、程式並行；shop-core.js 的 loadCatalog() 會接著用這個結果（SB_SNAP 與 shop-core.js 一致）
@@ -31,7 +31,7 @@ if(/ChipinApp\//.test(navigator.userAgent)){document.documentElement.classList.a
   history.replaceState(null,"","./"+location.search+location.hash);
 }catch(e){}})();
 </script>
-<script src="i18n.js?v=202612222356"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
+<script src="i18n.js?v=202612230010"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>赤貧軍團｜RC 遙控車玩車商城</title>
 <meta name="description" content="桃園 RC 遙控車店「赤貧軍團」網路賣場：遙控車、甩尾車、拖車、工程車與 RC 鋰電池。7-11 取貨付款，便宜治百病。">
@@ -649,6 +649,9 @@ html,body{overscroll-behavior-y:none}
 .pretag{display:inline-block;max-width:100%;margin:2px 0 0;padding:1px 8px;border-radius:6px;background:var(--chip);color:var(--bg);font-size:12px;font-weight:800}
 .prenote{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:10px 0;padding:8px 12px;border:1px solid var(--line);border-left:3px solid var(--chip);border-radius:8px;background:var(--card);font-size:14px;color:var(--dim);font-weight:700}
 .prenote b{color:var(--text);white-space:nowrap}
+.splitnote{border-left-color:var(--red)}.splitnote ol{flex-basis:100%;margin:2px 0 0;padding-left:20px;font-weight:400;color:var(--text)}.splitnote li{margin:2px 0}
+.splitlist{margin:8px 0 12px;text-align:left}.splitlist>div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.splitlist small{color:var(--dim)}.splitlist em{display:block;font-style:normal;font-size:13px;color:var(--dim)}.splitlist b{white-space:nowrap}
 .sizeln{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0 2px;font-size:14px;color:var(--dim);font-weight:700}
 .sizeln b{flex:none;min-width:30px;text-align:center;border-radius:6px;padding:1px 8px;background:var(--ink);color:#fff;font-size:13px}
 .sizeln .appr{order:3;flex:none;font-size:12px;font-weight:800;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 7px;text-decoration:none;white-space:nowrap}
@@ -842,9 +845,9 @@ html:not([lang^=zh]) .slogan b{letter-spacing:.02em;text-indent:0;font-size:clam
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202612222356"></script>
-<script src="shop-core.js?v=202612222356"></script>
-<script src="tw-zip.js?v=202612222356"></script>
+<script src="track.js?v=202612230010"></script>
+<script src="shop-core.js?v=202612230010"></script>
+<script src="tw-zip.js?v=202612230010"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1574,7 +1577,16 @@ const cvsBig = () => cart.some(l => { const p = catalog && catalog.products.find
 // 7-11 一張訂單只寄一個包裹（取貨付款不拆包）：依每件占一個交貨便的比例加總，超過 1 就只能黑貓（與後端 quote_ 同算法）
 // 配件（cvsPer≥30）另外算：一般商品不超過一包、配件不超過 30 個，就能同一包寄（12-22，後端 quote_ 同算法）
 const cvsShare = () => { let m = 0, pt = 0; cart.forEach(l => { const p = catalog && catalog.products.find(x => x.id === l.id); if (!p || !(p.cvsPer > 0)) return; if (p.cvsPer >= 30) pt += l.qty / p.cvsPer; else m += l.qty / p.cvsPer; }); return Math.max(m, pt); };
-const cvsAllowed = () => cart.length > 0 && !cvsBig() && cvsShare() <= 1 + 1e-9;
+// 12-23 起超過一包也能選 7-11：送出後後台自動拆成多張單（每包一張），與後端 packCvs_ 同一算法
+const packCvs = (lines, perOf) => {
+  const units = [];
+  lines.forEach(l => { const per = Number(perOf(l.id)) || 0; for (let i = 0; i < l.qty; i++) units.push({id: l.id, s: per > 0 ? 1 / per : 0, acc: per >= 30}); });
+  units.sort((a, b) => (a.acc - b.acc) || (b.s - a.s));
+  const gs = [];
+  units.forEach(u => { const k = u.acc ? "a" : "m"; let g = gs.find(x => x[k] + u.s <= 1 + 1e-9); if (!g) gs.push(g = {m: 0, a: 0, q: {}}); g[k] += u.s; g.q[u.id] = (g.q[u.id] || 0) + 1; });
+  return gs.map(g => lines.filter(l => g.q[l.id]).map(l => ({id: l.id, qty: g.q[l.id]})));
+};
+const cvsAllowed = () => cart.length > 0 && !cvsBig() && !(catalog && catalog.settings.payReady && cvsShare() > 1 + 1e-9); // 線上付款不拆單
 const homeOn = () => !catalog || catalog.settings.homeOn !== false; // 後台可暫停黑貓（12-01 起暫停）
 // 12-22 使用者：郵局只寄「限郵局」商品（尺寸特大，目前只有 1/18 砂石斗）；購物車沒有這類商品就只能 7-11
 const homeAllowed = () => homeOn() && cvsBig();
@@ -1635,13 +1647,16 @@ function totals() {
   const after = lq.subtotal - bundleDiscount - codeDiscount;
   const g = s.gift, giftOk = !!(g && lq.lines.length && after >= g.min), giftGap = g && lq.lines.length && !giftOk ? g.min - after : 0;
   // 包裹數與後端 quote_ 同一算法：每項依「每個包裹可裝幾件」換算占比、加總後無條件進位
-  const cvs = shipNow() === SHIP_CVS; let share = 0, shareP = 0; // 配件（cvsPer≥30）另外算，與 cvsShare、後端 quote_ 同算法（12-22 曾漏改這裡：畫面顯示 2 個包裹）
-  lq.lines.forEach(({p, qty}) => { const per = cvs ? p.cvsPer : p.homePer; if (per >= 30 && cvs) shareP += qty / per; else if (per > 0) share += qty / per; });
-  share = Math.max(share, shareP);
-  const packages = lq.lines.length ? Math.max(1, Math.ceil(share - 1e-9)) : 0, big = cvs && lq.lines.some(({p}) => p.cvsBig);
-  const shipping = !lq.lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver) ? 0 : (cvs ? (big ? s.shipFeeCvsBig : s.shipFeeCvs) : s.shipFee) * packages;
+  // 7-11：packCvs 分包（超過一包＝送出後自動拆單，每包各算運費、大材積那包用大材積運費）；郵局照占比算箱數
+  const cvs = shipNow() === SHIP_CVS; let share = 0;
+  const pid = {}; lq.lines.forEach(l => pid[l.p.id] = l.p);
+  const groups = cvs ? packCvs(lq.lines.map(({p, qty}) => ({id: p.id, qty})), id => pid[id].cvsPer) : null;
+  if (!cvs) lq.lines.forEach(({p, qty}) => { if (p.homePer > 0) share += qty / p.homePer; });
+  const packages = cvs ? groups.length : lq.lines.length ? Math.max(1, Math.ceil(share - 1e-9)) : 0;
+  const free = !lq.lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver);
+  const shipping = free ? 0 : cvs ? groups.reduce((a, g) => a + (g.some(x => pid[x.id].cvsBig) ? s.shipFeeCvsBig : s.shipFeeCvs), 0) : s.shipFee * packages;
   const pointsDiscount = sq && usePts ? sq.pointsDiscount || 0 : 0;
-  return {...lq, codeDiscount, bundleDiscount, bundles: bd.used, giftOk, giftGap, gift: g, shipping, packages, pointsDiscount, total: after + shipping - pointsDiscount, freeShipOver: s.freeShipOver};
+  return {...lq, codeDiscount, bundleDiscount, bundles: bd.used, giftOk, giftGap, gift: g, shipping, packages, groups: cvs && packages > 1 ? groups.map(gr => gr.map(x => ({p: pid[x.id], qty: x.qty}))) : null, pointsDiscount, total: after + shipping - pointsDiscount, freeShipOver: s.freeShipOver};
 }
 
 function drawCart() {
@@ -1656,7 +1671,9 @@ function drawCart() {
     : `<div class="msg bad">${esc(serverQuote.codeError || "折扣碼無效")}</div>`;
   const freeGap = t.freeShipOver > 0 && t.shipping > 0 ? `<div class="hint">再買 ${money(t.freeShipOver - (t.subtotal - t.bundleDiscount - t.codeDiscount))} 免運</div>` : "";
   const preN = t.lines.filter(({p, qty}) => lineIsPre(p, qty)).length; // 含預購：整張訂單等全部到貨才一起出貨（7-11 取貨付款一單一個包裹）
-  const summary = `${preN ? `<div class="prenote"><b>含預購商品</b>${preN < t.lines.length ? "全部到貨後一起出貨" : "到貨後出貨"}</div>` : ""}<div class="sum">
+  const splitBox = t.groups ? `<div class="prenote splitnote"><b>將分成 ${t.groups.length} 個包裹寄出</b>超過一個 7-11 包裹，送出後自動拆成 ${t.groups.length} 張訂單，請分別取貨付款
+      <ol>${t.groups.map(g => `<li>${g.map(({p, qty}) => esc(String(p.name).replace(/\s*[｜|]\s*/g, " ").slice(0, 16)) + (qty > 1 ? " ×" + qty : "")).join("、")}</li>`).join("")}</ol></div>` : "";
+  const summary = `${splitBox}${preN ? `<div class="prenote"><b>含預購商品</b>${preN < t.lines.length ? "全部到貨後一起出貨" : "到貨後出貨"}</div>` : ""}<div class="sum">
       <div><span>商品小計</span><span>${money(t.subtotal + t.tierSaving)}</span></div>
       ${t.tierSaving ? `<div class="minus"><span>多件優惠</span><span>−${money(t.tierSaving)}</span></div>` : ""}
       ${t.bundles.map(b => `<div class="minus"><span>${esc(b.name)}${b.sets > 1 ? ` ×${b.sets}` : ""}</span><span>−${money(b.discount)}</span></div>`).join("")}
@@ -2158,8 +2175,11 @@ async function submitOrder() {
       step = "done";
       const lineUrl = /^https:\/\//.test(String(catalog.settings.lineUrl || "")) ? catalog.settings.lineUrl : ""; // 只收 https（安全審查 2026-12-03）
       $("cPanel").innerHTML = `<button class="close" data-close aria-label="關閉">×</button>
-        <div class="done"><div class="ptitle">訂單已送出</div><div class="no">${esc(r.orderNo)}</div>
-        <div>應付金額 <b style="color:var(--red);font-size:20px">${money(r.total)}</b></div>
+        <div class="done"><div class="ptitle">訂單已送出</div>${r.orders && r.orders.length > 1 ? `
+        <div class="prenote splitnote"><b>已拆成 ${r.orders.length} 個包裹</b>每個包裹會分別收到到店通知，請分別取貨付款</div>
+        <div class="splitlist">${r.orders.map((o, k) => `<div><span>包裹 ${k + 1}　<small>${esc(o.orderNo)}</small><em>${o.items.map(i => esc(String(i.name).replace(/\s*[｜|]\s*/g, " ").slice(0, 16)) + (i.qty > 1 ? " ×" + i.qty : "")).join("、")}</em></span><b>${money(o.total)}</b></div>`).join("")}</div>
+        <div>合計 <b style="color:var(--red);font-size:20px">${money(r.total)}</b></div>` : `<div class="no">${esc(r.orderNo)}</div>
+        <div>應付金額 <b style="color:var(--red);font-size:20px">${money(r.total)}</b></div>`}
         ${hadPre ? '<div class="prenote"><b>含預購商品</b>全部到貨後一起出貨</div>' : ""}
         ${r.payMethod === "Transfer" ? transferBox(r, {cid: clientId})
           : r.payMethod === "COD" ? (sm === SHIP_CVS ? '<p class="hint">商品寄達門市後將以 LINE 通知，取件時付款並出示證件</p>' : '<p class="hint">商品送達時付款</p>') : '<p class="hint">專人將以電話或 LINE 與您確認付款與出貨</p>'}

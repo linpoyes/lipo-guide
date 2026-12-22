@@ -141,7 +141,8 @@ create table if not exists public.orders (
   "channel" text default '',
   "staff" text default '',
   "cashIn" numeric,
-  "refOrder" text default ''
+  "refOrder" text default '',
+  "splitOf" text default ''
 );
 create index if not exists orders_createdat_idx on public.orders ("createdAt");
 create index if not exists orders_phone_idx on public.orders ("phone");

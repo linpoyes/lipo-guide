@@ -336,5 +336,31 @@ g = fresh({ PUSH_SECRET: "s".repeat(48), LINE_TOKEN: "x", LINE_USERS: JSON.strin
   check("設定關閉：一律傳 LINE", linePushes().length === 2, linePushes());
 }
 
+console.log("== 7-11 自動拆單（12-23）");
+{
+  const g = fresh();
+  g.run(`upsert_("products", "id", { id: "pl1", name: "大台拖車組", category: "car", price: 2000, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 5, active: "TRUE", cvsOk: "TRUE", cvsPer: "1", preorder: "FALSE" });
+         upsert_("products", "id", { id: "pm1", name: "砂石斗", category: "car", price: 900, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 5, active: "TRUE", cvsOk: "TRUE", cvsPer: "3", preorder: "FALSE" });
+         upsert_("products", "id", { id: "pp1", name: "配件", category: "acc", price: 50, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 99, active: "TRUE", cvsOk: "TRUE", cvsPer: "30", preorder: "FALSE" });
+         upsert_("codes", "code", { code: "OFF100", type: "amount", value: "100", minSpend: "0", limit: "0", used: "0", active: "TRUE", member: "FALSE" });`);
+  const items = [{ id: "pm1", qty: 2 }, { id: "pl1", qty: 1 }, { id: "pp1", qty: 3 }];
+  let q = g.post({ action: "quote", items, shipMethod: "7-11 店到店" }).quote;
+  check("拆單試算：不再報超過一包", !q.errors.length && q.packages === 2 && q.split && q.split.length === 2, q);
+  check("拆單試算：運費每包 38", q.shipping === 76, q.shipping);
+  check("拆單試算：大件自己一包、配件放第一包", JSON.stringify(q.split[0].items.map(x => x.id).sort()) === '["pl1","pp1"]' && q.split[1].items[0].id === "pm1", q.split);
+  q = g.post({ action: "quote", items: [{ id: "pm1", qty: 2 }, { id: "pp1", qty: 30 }], shipMethod: "7-11 店到店" }).quote;
+  check("裝得下一包就不拆", q.packages === 1 && !q.split, q.split);
+  const cid = "cs" + Math.random();
+  let r = order(g, "0966000001", items, { clientId: cid, code: "OFF100" });
+  check("拆單下單成功、回 2 張", r.ok && r.orders && r.orders.length === 2, r);
+  const os = g.run(`rows_("orders").filter(o => o.phone === "0966000001")`);
+  check("兩張都記 splitOf＝第一張", os.length === 2 && os.every(o => o.splitOf === r.orderNo), os.map(o => o.splitOf));
+  check("金額加總＝整車試算（折扣碼只扣一次）", os.reduce((a, o) => a + Number(o.total), 0) === 2000 + 1800 + 150 - 100 + 76 && r.total === 3926, os.map(o => o.total));
+  check("折扣碼只記第一張", os.filter(o => o.code === "OFF100").length === 1 && g.run(`rows_("codes").find(c => c.code === "OFF100").used`) === "1", os.map(o => o.code));
+  check("每張一個包裹", os.every(o => o.packages === "1" && Number(o.shipping) === 38), os.map(o => o.packages + "/" + o.shipping));
+  check("庫存整車扣一次", g.run(`rows_("products").find(p => p.id === "pm1").stock`) === "3" && g.run(`rows_("products").find(p => p.id === "pl1").stock`) === "4", 0);
+  r = order(g, "0966000001", items, { clientId: cid, code: "OFF100" });
+  check("同 clientId 重送不重複下單、回同一批", r.ok && r.orders && r.orders.length === 2 && g.run(`rows_("orders").filter(o => o.phone === "0966000001").length`) === 2, r);
+}
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);
