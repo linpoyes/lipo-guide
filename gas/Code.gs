@@ -685,7 +685,9 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
   const packages = lines.length ? Math.max(1, Math.ceil(share - 1e-9)) : 0;
   const big = cvs && lines.some(l => prods[l.id].cvsBig); // 大材積：整單（一個包裹）用大材積運費
   // 2026-11-19 使用者：7-11 改賣貨便取貨付款，一張訂單只寄一個包裹（拆包客人要分次付款）→ 裝不進一個交貨便就只能黑貓
-  if (cvs && share > 1 + 1e-9) errors.push("數量超過一個 7-11 包裹（最長邊 45 公分、三邊合計 105 公分、10 公斤），請改選郵局寄送");
+  if (cvs && share > 1 + 1e-9) errors.push("數量超過一個 7-11 包裹，請分開下單或聯絡客服");
+  // 12-22 使用者：郵局只寄「限郵局」的商品（尺寸特大＝不能 7-11，目前只有 1/18 砂石斗），其他商品一律 7-11 賣貨便
+  if (!cvs && lines.length && !lines.some(l => !prods[l.id].cvsOk)) errors.push("購物車的商品僅提供 7-11 取貨，請改選 7-11 店到店");
   // 運費＝每包運費 × 包裹數（達免運門檻全免）
   const shipping = !lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver) ? 0 : (cvs ? (big ? s.shipFeeCvsBig : s.shipFeeCvs) : s.shipFee) * packages;
   // 積分折抵：在運費之後扣，最多折到商品金額（折扣後）的 pointMaxPct %
