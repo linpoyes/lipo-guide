@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-Du07tyM5S/dVY/09g9FF+f+mjxLco4V30JU/296Pito='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-LPlogfian13OY3gfdJmiiP+MUH3L4eMfd/vRiXGavPI='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612221332">
+<meta name="build" content="202612221350">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -521,7 +521,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612221332"></script>
+<script src="shop-core.js?v=202612221350"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1075,8 +1075,13 @@ function openOrder(no) {
     if (e.target.closest("[data-cpall]")) { copyText(shipFields(o).filter(([, v]) => v).map(([k, v]) => `${k}：${v}`).join("\n")).then(() => toast("已複製寄件資料")); return; }
     const ic = e.target.closest("[data-icons]");
     if (ic) { if (ic.dataset.confirm !== "1") { ic.dataset.confirm = "1"; ic.textContent = "確定改成代售？再按一次"; return; }
-      return busy(ic, async () => { const r = await admin("admin_itemConsign", {orderNo: o.orderNo, itemId: ic.dataset.icons}, {tries: 1}); o.items = r.items;
-        toast(r.back ? `已改代售，合售庫存加回 ${r.back} 件` : "已改代售"); await loadAll(); openOrder(no); }).catch(err => toast(err.message)); }
+      // 12-22：改完先立刻重畫（原本先 await loadAll()，慢或失敗時畫面停在舊的、按鈕還在，像沒反應；再按就「已是代售」）
+      return busy(ic, async () => {
+        try { const r = await admin("admin_itemConsign", {orderNo: o.orderNo, itemId: ic.dataset.icons}, {tries: 1}); o.items = r.items;
+          toast(r.back ? `已改代售，合售庫存加回 ${r.back} 件` : "已改代售"); openOrder(no); }
+        catch (err) { if (!/已是代售/.test(err.message)) throw err; orders = null; await loadOrders(); openOrder(no); toast("此品項已是代售"); return; }
+        admin("admin_all", {}, {tries: 2}).then(d => { data = d; }).catch(() => {}); // 商品庫存在背景更新；不用 loadAll()：它會先把 orders 清成 null（舊程式就是這樣卡住）
+      }).catch(err => toast(err.message)); }
     const rt = e.target.closest("[data-ret]");
     if (rt) return busy(rt, async () => {
       const r = await admin("admin_returnCollected", {orderNo: o.orderNo, date: $("retD").value}, {tries: 2});
