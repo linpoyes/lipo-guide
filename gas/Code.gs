@@ -2618,6 +2618,7 @@ function myship_(req) {
     const ALLOW = ["admin_orderStatus", "admin_saveProduct", "admin_purchases", "admin_savePurchase", "admin_orders", "admin_expenses", "admin_myshipLabel", "admin_infra", "admin_pushMembers"];
     if (ALLOW.indexOf(act) >= 0) { const r = ADMIN[act](Object.assign({}, req.args || {}, { me: me })); dropCatalog_(); return Object.assign({ ok: true }, r || {}); }
     if (act === "dropCatalog") { dropCatalog_(); return { ok: true }; }
+    if (act === "health") return { ok: true, items: health_() }; // 12-23 系統狀態燈號（唯讀）
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
     // 12-14：維運確認訊息（推給管理者 LINE，吃 1 則額度）
     // 12-18：維運代發 LINE 給單一會員（例如物流異常致歉）；吃 1 則額度
