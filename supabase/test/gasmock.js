@@ -110,7 +110,7 @@ function createGas({ env = "staging", props = {}, spreadsheet, clock, seed = 1, 
   };
   vm.createContext(ctx);
   const dir = path.join(__dirname, "..", "..", "gas");
-  (files || ["Code.gs", "Db.gs"]).forEach(f => {
+  (files || ["Code.gs", "Db.gs", "Push.gs", "Invoice.gs"].filter(f => require("fs").existsSync(require("path").join(__dirname, "..", "..", "gas", f)))).forEach(f => {
     let src = fs.readFileSync(path.isAbsolute(f) ? f : path.join(process.env.GAS_DIR || dir, f), "utf8");
     src = src.replace('const DEPLOY_ENV = "production";', 'const DEPLOY_ENV = "' + env + '";');
     vm.runInContext(src, ctx, { filename: f });

@@ -19,7 +19,7 @@ function fresh(extraProps) {
   ]);
   put("codes", [{ code: "WELCOME50", type: "amount", value: 50, minSpend: 0, limit: 0, used: 0, active: "TRUE", member: "TRUE" }]);
   put("settings", [["ordersOpen", "TRUE"], ["requireLine", "FALSE"], ["shipFeeCvs", "38"], ["homeOn", "FALSE"], ["welcomeCode", "WELCOME50"], ["logiOn", "FALSE"], ["logiStage", "FALSE"]].map(([key, value]) => ({ key, value })));
-  ["orders", "videos", "traffic", "members", "audit", "logilog", "restock", "carts", "reviews", "pushes", "expenses", "withdrawals", "purchases", "linestats", "fbstats", "fbposts", "invmoves", "stocktakes", "posdays"].forEach(k => put(k, []));
+  ["orders", "videos", "traffic", "members", "audit", "logilog", "restock", "carts", "reviews", "pushes", "expenses", "withdrawals", "devices", "purchases", "linestats", "fbstats", "fbposts", "invmoves", "stocktakes", "posdays"].forEach(k => put(k, []));
   return g;
 }
 const order = (g, phone, items, extra) => g.post(Object.assign({ action: "order", clientId: "c" + Math.random(), items: items || [{ id: "pb2", qty: 1 }],
@@ -289,6 +289,33 @@ g = fresh();
   check("出貨權限不可碰提領", !can(["orders", "ship"], "admin_withdrawals") && !can(["orders", "ship"], "admin_saveWithdrawal"));
   r = g.post({ action: "admin_withdrawals", token: "fake" });
   check("未登入不可讀提領", !(r && r.withdrawals), r);
+}
+
+console.log("== App 推播（12-22）");
+g = fresh({ PUSH_SECRET: "s".repeat(48), USERS: JSON.stringify({ boss: { role: "owner" }, ship1: { role: "shipper" }, view1: { role: "viewer" } }) });
+{ const AD = (fn, req, me) => { try { return g.run(`PUSH_ADMIN.${fn}(${JSON.stringify(Object.assign({ me }, req))})`) || { ok: true }; } catch (e) { return { error: e.message }; } };
+  const OWN = { user: "boss", role: "owner", perms: [] }, SHIP = { user: "ship1", role: "shipper", perms: ["orders", "ship"] }, VIEW = { user: "view1", role: "viewer", perms: ["dash", "report"] };
+  const tA = "a".repeat(64), tB = "b".repeat(64), tC = "c".repeat(64);
+  check("裝置代碼格式錯誤擋下", /裝置代碼/.test(AD("admin_pushReg", { device: "../x" }, OWN).error || ""));
+  let r = AD("admin_pushReg", { device: tA }, OWN); check("超管預設全部 6 類", (r.kinds || []).length === 6, r);
+  r = AD("admin_pushReg", { device: tB }, SHIP); check("出貨帳號只有出貨相關 4 類", JSON.stringify(r.kinds) === JSON.stringify(["order", "ship", "alert", "logi"]), r);
+  r = AD("admin_pushReg", { device: tC }, VIEW); check("報表帳號只有每日摘要", JSON.stringify(r.kinds) === JSON.stringify(["daily"]), r);
+  r = AD("admin_pushPrefs", { device: tB, kinds: ["order", "pay", "daily"] }, SHIP); check("不能勾超出權限的類別", JSON.stringify(r.kinds) === JSON.stringify(["order"]), r);
+  check("不能改別人的裝置", /重新開啟/.test(AD("admin_pushPrefs", { device: tA, kinds: [] }, SHIP).error || ""));
+  check("不能用別人的裝置發測試", /重新開啟/.test(AD("admin_pushTest", { device: tA }, SHIP).error || ""));
+  AD("admin_pushUnreg", { device: tA }, SHIP); check("不能刪別人的裝置", g.run(`rows_("devices").length`) === 3);
+  g.blocked.length = 0; g.run(`appPush_("pay", "匯款回報", "x", "admin.html")`);
+  let sent = g.blocked.filter(b => /functions\/v1\/apns/.test(b.url)).map(b => JSON.parse(b.payload));
+  check("匯款回報只推給超管", sent.length === 1 && JSON.stringify(sent[0].tokens) === JSON.stringify([tA]), sent);
+  check("推播帶密鑰標頭以外不含 token 以外個資", sent.length && !("user" in sent[0]));
+  g.blocked.length = 0; g.run(`appPush_("order", "新訂單", "x", "admin.html")`);
+  sent = g.blocked.filter(b => /apns/.test(b.url)).map(b => JSON.parse(b.payload));
+  check("新訂單推給超管＋出貨", sent.length === 1 && sent[0].tokens.sort().join() === [tA, tB].join(), sent);
+  g.run(`(() => { const u = users_(); u.ship1.role = "viewer"; saveUsers_(u); })()`); g.blocked.length = 0; g.run(`appPush_("order", "新訂單", "x", "admin.html")`);
+  sent = g.blocked.filter(b => /apns/.test(b.url)).map(b => JSON.parse(b.payload));
+  check("帳號降權後立即收不到", sent.length === 1 && JSON.stringify(sent[0].tokens) === JSON.stringify([tA]), sent);
+  r = g.post({ action: "admin_pushReg", token: "fake", }); check("未登入不可登記裝置", r && r.error === "auth", r);
+  check("推播失敗不拋錯", g.run(`(() => { const o = PUSH_URL; return appPush_("zzz", "x", "y") === 0; })()`));
 }
 
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);

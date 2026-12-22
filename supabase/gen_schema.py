@@ -20,6 +20,7 @@ T = {
   "members":  ("uid", "uid name pic friend firstAt lastAt logins:n birthday"),
   "expenses": ("id", "id date item amount:n note scope"),
   "withdrawals": ("id", "id date book who amount:n method note user at"),
+  "devices": ("token", "token user kinds at lastAt"),
   "purchases": ("id", "id date vendor item productId qty:n unitCost:n arrivals:j note updatedAt poNo book pay"),
   "logilog":  (None, "ts orderNo id code msg"),
   "audit":    (None, "ts user role action detail target"),

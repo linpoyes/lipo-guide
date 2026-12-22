@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-wMcRMjqETlyrNWHqO2DQBl3bCkY58sV3j9YhbQWO3vg='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-Du07tyM5S/dVY/09g9FF+f+mjxLco4V30JU/296Pito='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612221048">
+<meta name="build" content="202612221327">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -521,7 +521,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612221048"></script>
+<script src="shop-core.js?v=202612221327"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -574,7 +574,10 @@ async function admin(action, body = {}, opts) {
   try { const r = await api({action, token, ...body}, opts); if (CAT_WRITE.test(action)) { clearTimeout(catWarmT); catWarmT = setTimeout(() => fetch(API + "?action=catalog&_=" + Date.now()).catch(() => {}), 1500); } return r; }
   catch (e) { if (e.message === "auth") { logout(); throw new Error("登入已逾時，請重新登入"); } throw e; }
 }
-function logout() { token = ""; lsSet("cp-admin", ""); lsSet("cp-adm-all", null); [1, 7, 30, 90].forEach(d => lsSet("cp-dash-" + d, null)); orders = null; ordersP = dashP = null; drawLogin(); }
+function logout() {
+  const pt = lsGet("cp-push", null); if (pt && pt.token && token) api({action: "admin_pushUnreg", token, device: pt.token}).catch(() => {}); // 這支手機不再收這個帳號的通知（直接用 api，避免 auth 失敗又呼叫 logout）
+  lsSet("cp-push", null); drawApp.push = 0;
+  token = ""; lsSet("cp-admin", ""); lsSet("cp-adm-all", null); [1, 7, 30, 90].forEach(d => lsSet("cp-dash-" + d, null)); orders = null; ordersP = dashP = null; drawLogin(); }
 
 /* ── 登入 ── */
 function drawLogin() {
@@ -647,6 +650,7 @@ function drawApp() {
   document.documentElement.classList.add("hasnav");
   document.querySelectorAll(".gnav,.tabs").forEach(n => n.onclick = e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; sessionStorage.setItem("cp-tab", tab); drawApp(); scrollTo(0, 0); } });
   document.body.dataset.tab = tab;
+  if (APP_SHELL && !drawApp.push) { drawApp.push = 1; setTimeout(pushSetup, 800); } // App 推播：每次開啟登記一次（換帳號登入會改歸新帳號）
   ({infra: drawInfra, audit: () => { $("main").innerHTML = '<h2>操作紀錄</h2><div id="auditBox"><div class="card">' + cpLoader() + '</div></div>'; drawAudit(); }, more: drawMore, dash: drawDash, orders: drawOrders, products: drawProducts, videos: drawVideos, stock: drawStock, recv: drawRecv, count: drawCount, reorder: drawReorder, purch: drawPurch, moves: drawMoves, pos: drawPos, possales: drawPosSales, posday: drawPosDay, codes: drawCodes, push: drawPush, report: drawReport, settings: drawSettings})[tab]();
 }
 
@@ -2276,6 +2280,33 @@ async function drawReport() {
   };
 }
 
+/* ── App 通知（12-22）：登入後台時自動登記這支手機（Push.gs）；這裡開關各類別、發測試 ──
+   類別名稱是常數，打開就畫得出來，不從「讀取中」開始（排班表推播頁的教訓） */
+const PUSH_KINDS = [["order", "新訂單", "orders"], ["ship", "寄件代碼", "ship"], ["alert", "取號異常", "ship"], ["pay", "匯款回報", "pay"], ["logi", "物流異常", "orders"], ["daily", "每日摘要", "dash"]];
+const PUSH_ERR = {noplugin: "此版本 App 尚未支援通知，請至 TestFlight 更新赤貧軍團", denied: "通知權限未開啟，請至 iPhone「設定 → 通知 → 赤貧軍團」允許通知",
+  regtimeout: "無法取得裝置代碼（等候 Apple 逾時），請稍後再試", regerror: "Apple 推播註冊失敗，請稍後再試", permtimeout: "無法讀取通知權限，請重新開啟 App", asktimeout: "未完成通知權限設定", register: "推播註冊失敗，請重新開啟 App", server: "裝置登記失敗，請稍後再試"};
+async function pushSetup() {
+  const r = await cpPushToken();
+  if (!r.token) { lsSet("cp-push-err", r.err); if ($("pushBox")) drawPushBox(); return; }
+  try { const d = await admin("admin_pushReg", {device: r.token}, {tries: 3}); lsSet("cp-push", {token: r.token, user: data.me.user, kinds: d.kinds, avail: d.avail}); lsSet("cp-push-err", ""); }
+  catch (e) { lsSet("cp-push-err", "server"); }
+  if ($("pushBox")) drawPushBox();
+}
+function drawPushBox() {
+  const box = $("pushBox"); if (!box) return;
+  const st = lsGet("cp-push", null), err = lsGet("cp-push-err", ""), ok = st && st.token && st.user === (data.me || {}).user;
+  const avail = ok ? st.avail : PUSH_KINDS.filter(k => has(k[2])).map(k => k[0]), on = ok ? st.kinds : avail;
+  box.innerHTML = (err && !ok ? `<div class="err" style="margin-bottom:10px">${esc(PUSH_ERR[err] || PUSH_ERR.server)}</div>` : "")
+    + `<div class="pushks">${PUSH_KINDS.filter(k => avail.includes(k[0])).map(k => `<label class="check"><input type="checkbox" data-pk="${k[0]}" ${on.includes(k[0]) ? "checked" : ""} ${ok ? "" : "disabled"}>${k[1]}</label>`).join("")}</div>
+    <div class="btns" style="margin-top:10px">${ok ? '<button type="button" class="btn ghost" id="pushTest">傳送測試通知</button>' : `<button type="button" class="btn ghost" id="pushRetry">${err === "denied" ? "重新檢查" : "重新設定"}</button>`}</div>`;
+  box.querySelectorAll("[data-pk]").forEach(c => c.onchange = () => {
+    const kinds = [...box.querySelectorAll("[data-pk]:checked")].map(x => x.dataset.pk);
+    admin("admin_pushPrefs", {device: st.token, kinds}).then(d => { lsSet("cp-push", {...st, kinds: d.kinds}); toast("已更新通知設定"); }).catch(e => { toast(e.message); drawPushBox(); });
+  });
+  if ($("pushTest")) $("pushTest").onclick = e => busy(e.target, async () => { await admin("admin_pushTest", {device: st.token}); toast("已送出，請查看手機通知"); }).catch(err => toast(err.message));
+  if ($("pushRetry")) $("pushRetry").onclick = e => busy(e.target, () => pushSetup());
+}
+
 /* ── 設定 ── */
 // 我的帳號：平常收合（使用者 11-08：改完了、怕誤觸），初始密碼時才自動展開
 function accountCard(isDefault) {
@@ -2286,9 +2317,11 @@ function accountCard(isDefault) {
       <div class="f"><label for="op">目前密碼</label><input id="op" type="password" autocomplete="current-password"></div>
       <div class="f"><label for="np">新密碼</label><input id="np" type="password" autocomplete="new-password"><span class="note">至少 2 碼</span></div>
       <div class="err" id="aerr"></div><div class="btns"><button class="btn ink" id="aSave">變更帳號密碼</button></div></details>
+    ${APP_SHELL ? '<h2>App 通知</h2><div class="card" id="pushBox"></div>' : ""}
     <div class="btns" style="margin-top:12px"><button type="button" class="btn danger" id="outBtn">登出</button></div>`;
 }
 function bindAccount() {
+  if ($("pushBox")) drawPushBox();
   // 登出：12-22 使用者常誤觸頁首的登出 → 移到 設定 → 帳號，且要按兩次
   const ob = $("outBtn");
   if (ob) ob.onclick = () => { if (ob.dataset.ok) return logout(); ob.dataset.ok = "1"; ob.textContent = "確認登出";

@@ -132,6 +132,38 @@ async function lsRestore() {
   return got;
 }
 
+/* ── App 推播（12-22）──
+   外掛一律從 window.Capacitor.Plugins 取：registerPlugin 的代理呼叫不到原生、Promise 停住不 reject（排班表 2026-09 踩過兩次）。
+   點通知：App 可能是被通知喚醒（先開賣場首頁），所以兩頁都要接，再導到後台那一頁。 */
+const cpPushP = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) || null;
+(function () {
+  const P = cpPushP(); if (!P) return;
+  try { P.addListener("pushNotificationActionPerformed", a => {
+    const u = String(((a && a.notification && a.notification.data) || {}).url || "admin.html"); if (!/^admin\.html(#[\w=:%.-]*)?$/.test(u)) return;
+    if (/admin\.html$/.test(location.pathname) && typeof openFromHash === "function") { history.replaceState(null, "", u); openFromHash(); } else location.href = u;
+  }); } catch (e) {}
+})();
+// 取得裝置代碼。每段等待都有自己的逾時與理由；逾時只回覆呼叫端、監聽器繼續掛著（Apple 第一次發代碼可能要十幾秒）
+let cpPushTok = "", cpPushWait = [], cpPushOn = false;
+function cpPushToken(timeout = 20000) {
+  const P = cpPushP(); if (!P) return Promise.resolve({err: "noplugin"});
+  if (cpPushTok) return Promise.resolve({token: cpPushTok});
+  return new Promise(async res => {
+    cpPushWait.push(res); setTimeout(() => res({err: "regtimeout"}), timeout);
+    if (!cpPushOn) { cpPushOn = true;
+      P.addListener("registration", t => { cpPushTok = t.value; cpPushWait.splice(0).forEach(f => f({token: t.value})); });
+      P.addListener("registrationError", () => cpPushWait.splice(0).forEach(f => f({err: "regerror"}))); }
+    try {
+      let st = await Promise.race([P.checkPermissions(), new Promise(r => setTimeout(() => r(null), 4000))]);
+      if (!st) return res({err: "permtimeout"});
+      if (/^prompt/.test(st.receive)) st = await Promise.race([P.requestPermissions(), new Promise(r => setTimeout(() => r(null), 60000))]);
+      if (!st) return res({err: "asktimeout"});
+      if (st.receive !== "granted") return res({err: "denied"});
+      await Promise.race([P.register(), new Promise(r => setTimeout(r, 4000))]);
+    } catch (e) { res({err: "register"}); }
+  });
+}
+
 // 按鈕在等待時變灰、擋連點（使用者的固定要求）
 async function busy(btn, fn) {
   if (!btn || btn.disabled) return;

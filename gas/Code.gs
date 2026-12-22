@@ -30,6 +30,8 @@ const SHEETS = {
   expenses: ["id", "date", "item", "amount", "note", "scope"],
   // 提領紀錄（12-22 使用者：老闆代售貨款、合售合夥人提領，記帳用）：book＝consign 代售（who＝貨主）｜partner 合售（who＝合夥人）
   withdrawals: ["id", "date", "book", "who", "amount", "method", "note", "user", "at"],
+  // App 推播裝置（12-22）：token＝APNs 裝置代碼、user＝後台帳號、kinds＝要收的類別（逗號分隔，見 Push.gs）
+  devices: ["token", "user", "kinds", "at", "lastAt"],
   // 合夥帳採購單（2026-12-01 使用者：初始資金、叫貨成本、餘額；幾號到貨、到幾個、還缺多少、多少錢）
   // arrivals＝到貨紀錄 JSON [{date, qty}]；已到貨＝合計、未到貨＝qty − 已到貨
   purchases: ["id", "date", "vendor", "item", "productId", "qty", "unitCost", "arrivals", "note", "updatedAt", "poNo", "book", "pay"],
@@ -49,7 +51,7 @@ const SHEETS = {
   pushes:   ["id", "at", "by", "segment", "count", "text"],
 };
 // 試算表分頁的中文名稱（給使用者自己打開試算表時看得懂）
-const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", withdrawals: "提領", purchases: "採購", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", invmoves: "庫存異動", stocktakes: "盤點", posdays: "收銀日結", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
+const TAB = { products: "商品", videos: "影片", codes: "折扣碼", orders: "訂單", settings: "設定", traffic: "流量", members: "會員", expenses: "支出", withdrawals: "提領", devices: "推播裝置", purchases: "採購", logilog: "物流紀錄", audit: "操作紀錄", restock: "到貨通知", carts: "購物車", reviews: "評價", pushes: "推播紀錄", invmoves: "庫存異動", stocktakes: "盤點", posdays: "收銀日結", linestats: "LINE 數據", fbstats: "FB 數據", fbposts: "FB 貼文" };
 // 寄送只有兩種（使用者 2026-10-31 定）：黑貓宅配（大件、遙控車）／7-11 店到店（商品勾「可超商寄送」的小件才可選）
 const SHIP_HOME = "郵局寄送", SHIP_CVS = "7-11 店到店"; // 12-20 使用者：大件改郵局寄送（運費 80、先匯款後出貨）；舊訂單的 shipMethod 仍可能是「黑貓宅配」
 // ordersOpen：全站是否開放下單（2026-11-07 使用者：商品先上架、先不開放下單）
@@ -183,11 +185,11 @@ function doPost0_(e) {
     if (a && a.indexOf("admin_") === 0) {
       const me = checkToken_(req.token);
       if (!me) return out_({ ok: false, error: "auth" });
-      const fn = ADMIN[a];
+      const fn = ADMIN[a] || (typeof PUSH_ADMIN !== "undefined" && PUSH_ADMIN[a]); // 推播動作在 Push.gs
       if (!fn) return out_({ ok: false, error: "unknown action" });
       if (!can_(me, a)) return out_({ ok: false, error: "此帳號沒有權限" });
       req.me = me;
-      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|pushMembers|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|withdrawals|posSales|posDay|reorder|infra)$/.test(a);
+      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|pushMembers|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|withdrawals|pushReg|pushPrefs|pushTest|pushUnreg|posSales|posDay|reorder|infra)$/.test(a);
       const before = write ? auditBefore_(a, req) : null;
       let out;
       try { out = Object.assign({ ok: true }, fn(req) || {}); }
@@ -817,6 +819,7 @@ function placeOrder_(req) {
           if (q.preorder) lineNotifyOrder_(orderNo, "預購訂單通知・到貨後出貨"); // 含預購商品：自動取號會等到貨才做，所以下單當下一定通知
           else if (!msAuto) lineNotifyOrder_(orderNo, "新訂單通知"); // 會自動取號的單只發一則「寄件代碼已產生」（使用者 12-01：不要傳兩次）；20 分鐘沒取到號由 cron_ 補發
         } catch (e) { console.error("下單通知失敗 " + orderNo + "：" + e); }
+        pushOrder_(orderNo, "order", q.preorder ? "預購訂單" : "新訂單"); // App 推播免費 → 每張網路單都推（不受「只發一則」限制）
         try { customerOrderNotice_(orderNo); } catch (e) {} } // 線上付款的單等付款成功才通知
       try { lowStockCheck_(); } catch (e) {}
       try { sysLog_("顧客", "customer", "顧客下單", orderNo + "・" + c.name + "・" + q.lines.map(l => String(l.name).replace(/\s*[｜|]\s*/g, " ") + "×" + l.qty).join("、") + "・$" + q.total + "（" + PAY_NAME_(pay) + "）", orderNo); } catch (e) {}
@@ -875,6 +878,7 @@ function transferReport_(req) {
   ck.put(k, String(n + 1), 3600);
   setOrderField_(String(o.orderNo), { payRef: v });
   sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・後五碼 " + v + "・$" + o.total, String(o.orderNo));
+  appPush_("pay", "匯款回報 $" + Number(o.total).toLocaleString(), o.name + "・後五碼 " + v + "・確認入帳後請標記已付款", "admin.html#order=" + o.orderNo);
   linePush_(["【赤貧軍團】轉帳回報", "訂單編號：" + o.orderNo, "收件人：" + o.name, "金額：$" + Number(o.total).toLocaleString(), "帳號後五碼：" + v,
     "確認入帳後請到後台標記已付款：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].join("\n"));
   return { ok: true, payRef: v };
@@ -909,7 +913,7 @@ const PERMS = [
 ];
 const PERM_KEYS = [].concat.apply([], PERMS.map(g => g[1].map(p => p[0])));
 const ROLE_PERMS = { staff: ["dash", "orders", "ship", "pay", "products", "videos", "codes", "reviews", "push", "inventory", "stocktake", "pos"], shipper: ["orders", "ship"], viewer: ["dash", "report"] };
-const BASE_ACTIONS = ["admin_all", "admin_me", "admin_changeLogin", "admin_lineInviteSelf"];
+const BASE_ACTIONS = ["admin_all", "admin_me", "admin_changeLogin", "admin_lineInviteSelf", "admin_pushReg", "admin_pushPrefs", "admin_pushTest", "admin_pushUnreg"]; // 推播：只能動自己帳號的裝置
 function permsOf_(rec) {
   if (!rec) return [];
   if (rec.role === "owner") return PERM_KEYS.slice();
@@ -2477,6 +2481,7 @@ function logiReply_(q) {
     if (shipped || arrived || done || back) sysLog_("綠界物流", "system", "物流狀態", o.orderNo + "・" + msg, String(o.orderNo));
     if (back && !PROPS_().getProperty(key)) { // 退件、門市閉店等異常：通知管理者處理
       PROPS_().setProperty(key, String(Date.now()));
+      appPush_("logi", "物流異常", o.orderNo + "・" + String(msg).slice(0, 80), "admin.html#order=" + o.orderNo);
       linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n物流狀態：" + msg + "\n物流單號：" + sh.no + "\n請盡速處理：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo);
     }
     const pp = PROPS_();
@@ -2552,6 +2557,9 @@ function myship_(req) {
     // 12-18：取號失敗 3 次後 bot 不再重試；賣貨便重新登入後用這個把單放回待取號
     if (act === "retryOrder") { const no = String(req.orderNo || ""); if (!/^CP\d{14,16}$/.test(no)) return { ok: false, error: "orderNo" }; p.deleteProperty("MSF_" + no); p.deleteProperty("MSW_" + no); return { ok: true }; }
     if (act === "lineQuota") return { ok: true, quota: lineQuota_(), admins: json_(p.getProperty("LINE_USERS"), []).length };
+    if (act === "pushConfig") { const v = String(req.value || ""); if (!/^[0-9a-f]{48}$/.test(v)) return { ok: false, error: "格式錯誤" }; PROPS_().setProperty("PUSH_SECRET", v); return { ok: true }; } // App 推播（12-22）：與 Supabase 雲端函式 apns 共用的密鑰
+    if (act === "pushStat") return { ok: true, secret: !!PROPS_().getProperty("PUSH_SECRET"), devices: rows_("devices").map(d => ({ user: String(d.user), kinds: String(d.kinds), lastAt: String(d.lastAt) })) };
+    if (act === "pushKind") return { ok: true, sent: appPush_(String(req.kind || ""), String(req.title || "測試").slice(0, 60), String(req.body || "").slice(0, 200), "admin.html") };
     if (act === "linePing") { linePush_("【赤貧軍團】" + String(req.msg || "").slice(0, 400)); return { ok: true }; }
     // 12-11：使用者在對話中回報到貨數量，由維運代為「點貨入庫」（同後台流程：加庫存、記異動、登記採購單到貨）
     if (act === "invReceive") return { ok: true, res: ADMIN.admin_invReceive({ lines: req.lines, applyPurchase: true, note: String(req.note || "維運代入庫").slice(0, 100), me: { user: "系統（依使用者回報）" } }) };
@@ -2599,7 +2607,7 @@ function myship_(req) {
   }
   if (req.op === "alert") { // Mac 端登入失效等狀況：同一種訊息 6 小時內只通知一次
     const c = CACHE_(), k = "msal:" + hash_(String(req.msg || "")).slice(0, 10);
-    if (!c.get(k)) { c.put(k, "1", 21600); linePush_("【赤貧軍團】賣貨便自動取號暫停\n" + String(req.msg || "").slice(0, 300)); }
+    if (!c.get(k)) { c.put(k, "1", 21600); linePush_("【赤貧軍團】賣貨便自動取號暫停\n" + String(req.msg || "").slice(0, 300)); appPush_("alert", "賣貨便自動取號暫停", String(req.msg || "").slice(0, 200), "admin.html"); }
     return { ok: true };
   }
   const o = find(req.orderNo); if (!o) return { ok: false, error: "查無訂單" };
@@ -2614,6 +2622,7 @@ function myship_(req) {
       "寄件代碼：" + code, (req.due ? "請於 " + req.due + " 前寄出，逾期訂單將自動取消。" : "") + "可直接列印寄件單貼在包裹上，到 7-11 櫃台寄件（或至 ibon 輸入寄件代碼列印）。",
       "列印寄件單：https://pianyi.tw/admin.html?openExternalBrowser=1#label=" + o.orderNo,
       "訂單明細：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].filter(Boolean).join("\n"));
+    appPush_("ship", "寄件代碼已產生 " + code, pushOrderLine_(o) + (req.due ? "・" + String(req.due).slice(5, 10) + " 前寄出" : ""), "admin.html#order=" + o.orderNo);
     return { ok: true };
   }
   if (req.op === "label") { // Mac 從賣貨便產生的官方寄件單 PDF → 存媒體資料夾（只有擁有者可讀），記在 shipments[].label
@@ -2634,12 +2643,13 @@ function myship_(req) {
     if (/登入失效/.test(msg) && !req.final) {
       const k = "MSL_" + o.orderNo, m = Number(p.getProperty(k) || 0) + 1; p.setProperty(k, String(m));
       sysLog_("賣貨便", "system", "賣貨便取號失敗", o.orderNo + "・登入失效（重新登入後自動取號）", String(o.orderNo));
+      if (m === 3) appPush_("alert", "訂單待自動取號", o.orderNo + "・賣貨便登入已失效，重新登入後會自動取號", "admin.html#order=" + o.orderNo);
       if (m === 3) linePush_("【赤貧軍團】訂單待自動取號\n訂單編號：" + o.orderNo + "\n收件人：" + o.name + "\n賣貨便登入已失效，重新登入後系統會自動取號，請勿手動建立寄件單（避免重複）。");
       return { ok: true, tries: m, wait: true };
     }
     const n = Number(p.getProperty("MSF_" + o.orderNo) || 0) + 1; p.setProperty("MSF_" + o.orderNo, String(n));
     sysLog_("賣貨便", "system", "賣貨便取號失敗", o.orderNo + "・第 " + n + " 次・" + msg, String(o.orderNo));
-    if (n >= 3 || req.final) { p.setProperty("MSF_" + o.orderNo, "3"); linePushMsg_([shipFlex_(o, "自動取號失敗，請手動建立寄件單")]) || linePush_("【赤貧軍團】自動取號失敗\n訂單編號：" + o.orderNo + "\n原因：" + msg + "\n請至賣貨便手動建立寄件單。"); }
+    if (n >= 3 || req.final) { p.setProperty("MSF_" + o.orderNo, "3"); appPush_("alert", "自動取號失敗", o.orderNo + "・" + String(msg).slice(0, 80) + "・請手動建立寄件單", "admin.html#order=" + o.orderNo); linePushMsg_([shipFlex_(o, "自動取號失敗，請手動建立寄件單")]) || linePush_("【赤貧軍團】自動取號失敗\n訂單編號：" + o.orderNo + "\n原因：" + msg + "\n請至賣貨便手動建立寄件單。"); }
     return { ok: true, tries: n };
   }
   if (req.op === "state") { // 賣貨便貨態：shipped 已寄件／arrived 已送達門市／done 已取件／back 取消或退回
@@ -2665,8 +2675,10 @@ function myship_(req) {
     if (s === "arrived") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") + "\n請於 7 日內攜帶身分證件至門市取貨並付款 $" + Number(o.total).toLocaleString() + "。");
     if (s === "done") reviewInvite_(o); // 12-16：沒有發評價邀請時不再另發「取件完成」（省額度）
     if (s === "back" && sh.noPick) { o.shipments = JSON.stringify(list); const n = noPickMap_()(o);
+      appPush_("logi", "客人未取貨・包裹退回", o.name + "・累計未取貨 " + n + " 次・" + o.orderNo, "admin.html#order=" + o.orderNo);
       linePush_("【赤貧軍團】客人未取貨（包裹退回）\n訂單編號：" + o.orderNo + "\n客人：" + o.name + "　" + o.phone + (o.lineUid ? "（LINE 會員）" : "（非會員）") + "\n此客人累計未取貨 " + n + " 次\n包裹會退回寄件門市，請留意賣貨便通知取回。\n訂單明細：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo); }
-    else if (s === "back") linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n賣貨便狀態：" + sh.st + "\n寄件代碼：" + sh.no + "\n請確認：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo);
+    else if (s === "back") { appPush_("logi", "物流異常", o.orderNo + "・" + String(sh.st).slice(0, 60), "admin.html#order=" + o.orderNo);
+      linePush_("【赤貧軍團】物流異常通知\n訂單編號：" + o.orderNo + "\n賣貨便狀態：" + sh.st + "\n寄件代碼：" + sh.no + "\n請確認：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo); }
     return { ok: true };
   }
   return { ok: false, error: "unknown op" };
@@ -2795,6 +2807,7 @@ function lineEvent_(ev) {
         if (rr && rr.getResponseCode() === 200) {
           setOrderField_(String(o.orderNo), { payRef: m5[1] });
           sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・後五碼 " + m5[1] + "・$" + o.total + "（LINE 回覆）", String(o.orderNo));
+          appPush_("pay", "匯款回報 $" + Number(o.total).toLocaleString(), o.name + "・後五碼 " + m5[1] + "・確認入帳後請標記已付款", "admin.html#order=" + o.orderNo);
           linePush_(["【赤貧軍團】匯款回報", "訂單編號：" + o.orderNo, "收件人：" + o.name, "金額：NT$" + Number(o.total).toLocaleString(), "帳號後五碼：" + m5[1], "確認入帳後請到後台標記已付款：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].join("\n"));
         }
         return;
@@ -2988,16 +3001,17 @@ function myshipWatch_() {
   const seen = Number(p.getProperty("MYSHIP_SEEN") || 0), down = p.getProperty("MYSHIP_DOWN");
   if (seen && now - seen > 1800000 && !down) {
     p.setProperty("MYSHIP_DOWN", String(now));
+    appPush_("alert", "賣貨便自動取號離線", "最後連線 " + ts_(new Date(seen)).slice(5, 16) + "・請確認 Mac 開機並連上網路", "admin.html");
     linePush_("【赤貧軍團】賣貨便自動取號離線\n最後連線：" + ts_(new Date(seen)).slice(5, 16) + "\n可能是 Mac 斷網、關機或睡眠，期間的新訂單不會自動取號。\n請確認 Mac 開機並連上網路；恢復後會自動補取號並通知。");
   } else if (down && now - seen < 600000) {
-    p.deleteProperty("MYSHIP_DOWN"); linePush_("【赤貧軍團】賣貨便自動取號已恢復\n離線期間的訂單會自動補取號。");
+    p.deleteProperty("MYSHIP_DOWN"); linePush_("【赤貧軍團】賣貨便自動取號已恢復\n離線期間的訂單會自動補取號。"); appPush_("alert", "賣貨便自動取號已恢復", "離線期間的訂單會自動補取號", "admin.html");
   }
   rows_("orders").forEach(o => {
     if (String(o.shipMethod) !== SHIP_CVS || String(o.payMethod) !== "COD" || String(o.status) !== "新訂單" || String(o.preHold) === "1" || json_(o.shipments, []).length) return;
     const age = now - (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0);
     // 已因取號失敗 3 次發過手動卡片（MSF_≥3）就不再重發（12-18 同一張單收到兩張卡片）
     if (age < 1200000 || age > 10800000 || p.getProperty("MSW_" + o.orderNo) || Number(p.getProperty("MSF_" + o.orderNo) || 0) >= 3) return;
-    p.setProperty("MSW_" + o.orderNo, "1"); lineNotifyOrder_(String(o.orderNo), "新訂單・自動取號未完成，請手動建立寄件單"); n++;
+    p.setProperty("MSW_" + o.orderNo, "1"); lineNotifyOrder_(String(o.orderNo), "新訂單・自動取號未完成，請手動建立寄件單"); pushOrder_(String(o.orderNo), "alert", "自動取號未完成"); n++;
   });
   return n;
 }
@@ -3043,6 +3057,7 @@ function cron_() {
   try { if (!c.get("clean")) { c.put("clean", "1", 21600); res.props = cleanProps_(); } } catch (e) {}
   try { const l = logiCfg_().public; res.logi = (l.enabled ? "on" : "off") + "/" + (l.stage ? "stage" : "live") + "/" + (l.auto ? "auto" : "manual") + "/" + (l.senderOk ? "senderOk" : "senderMissing"); } catch (e) {} // 只回狀態，不含寄件人資料
   try { res.fbv = syncFbVideos_(); } catch (e) { res.fbv = String(e.message || e).slice(0, 100); }
+  try { res.pushDaily = pushDaily_(); } catch (e) { res.pushDaily = String(e.message || e).slice(0, 80); }
   try { res.trRemind = remindTransfers_(); } catch (e) { res.trRemind = String(e.message || e).slice(0, 80); }
   try { res.paid = syncPaid_(); } catch (e) { res.paid = String(e.message || e).slice(0, 100); }
   try { res.fees = syncFees_(); } catch (e) { res.fees = String(e.message || e).slice(0, 100); }
@@ -3454,6 +3469,7 @@ function preArrivedNotice_(o) {
   // 7-11 單且 Mac 自動取號在線：bot 取號後會推「寄件代碼已產生」，這裡不重複通知（使用者 12-01：通知只發一次）
   const msAuto = String(o.shipMethod) === SHIP_CVS && Date.now() - Number(PROPS_().getProperty("MYSHIP_SEEN") || 0) < 1800000;
   if (!msAuto) lineNotifyOrder_(String(o.orderNo), "預購到貨・請出貨");
+  pushOrder_(String(o.orderNo), "order", "預購到貨・請出貨");
 }
 function preRelease_(orderNo, force) {
   const heldOf = () => rows_("orders").filter(o => String(o.preHold) === "1" && ["已取消", "已出貨", "已完成"].indexOf(String(o.status)) < 0 && (!orderNo || String(o.orderNo) === String(orderNo)))
