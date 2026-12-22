@@ -318,5 +318,23 @@ g = fresh({ PUSH_SECRET: "s".repeat(48), USERS: JSON.stringify({ boss: { role: "
   check("推播失敗不拋錯", g.run(`(() => { const o = PUSH_URL; return appPush_("zzz", "x", "y") === 0; })()`));
 }
 
+console.log("== 管理通知改用 App（12-22）");
+g = fresh({ PUSH_SECRET: "s".repeat(48), LINE_TOKEN: "x", LINE_USERS: JSON.stringify([{ id: "Uowner" }, { id: "Uboss" }]),
+  USERS: JSON.stringify({ me1: { role: "owner", lineUid: "Uowner" }, boss: { role: "shipper", lineUid: "Uboss" } }) });
+{ const linePushes = () => g.blocked.filter(b => /message\/push/.test(b.url)).map(b => JSON.parse(b.payload).to);
+  g.blocked.length = 0; g.run(`linePush_("x", "pay")`);
+  check("沒有 App 裝置：LINE 照傳兩人", linePushes().sort().join() === "Uboss,Uowner", linePushes());
+  g.run(`PUSH_ADMIN.admin_pushReg({ device: "${"d".repeat(64)}", me: { user: "me1", role: "owner", perms: [] } })`);
+  g.blocked.length = 0; g.run(`linePush_("x", "pay")`);
+  check("超管已裝 App：匯款回報只傳 LINE 給老闆", linePushes().join() === "Uboss", linePushes());
+  g.blocked.length = 0; g.run(`linePush_("x")`);
+  check("沒帶類別（其他通知）照傳兩人", linePushes().length === 2, linePushes());
+  g.run(`PUSH_ADMIN.admin_pushPrefs({ device: "${"d".repeat(64)}", kinds: ["order"], me: { user: "me1", role: "owner", perms: [] } })`);
+  g.blocked.length = 0; g.run(`linePush_("x", "pay")`);
+  check("App 關掉該類別：LINE 恢復", linePushes().length === 2, linePushes());
+  g.run(`setSetting_("lineAdminViaApp", "FALSE")`); g.blocked.length = 0; g.run(`linePush_("x", "order")`);
+  check("設定關閉：一律傳 LINE", linePushes().length === 2, linePushes());
+}
+
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);
