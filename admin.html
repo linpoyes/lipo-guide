@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-yLIs2QQsTvUrRre0+VazsChQwbfpHFH1f64m3qh9Fns='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-06KQ2eAAXhkejUoDYkHTIC8haNvpt1r2YCi3uocZ36E='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612221641">
+<meta name="build" content="202612221643">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -436,7 +436,7 @@ details.fold[open] summary i{color:var(--faint)}
 .bk{display:inline-block;font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;margin-right:6px;vertical-align:1px;border:1px solid}.bk.bkp{color:#2C7A52;border-color:#2C7A52}.bk.bkc{color:#9A5B12;border-color:#9A5B12}
 .bigpk{font-style:normal;margin-left:8px;background:var(--warn);color:#fff;border-radius:6px;padding:1px 8px;font-size:12.5px;font-weight:800}
 .npbadge.awb{background:var(--warn)}
-.ship.nosend{border:2px solid var(--red,#C9362C);background:rgba(201,54,44,.06)}.ship.nosend .hd span{color:var(--red,#C9362C);font-weight:800}.ship.nosend s{color:var(--dim)}
+.ship.nosend{border:2px solid var(--red,#C9362C);background:rgba(201,54,44,.06)}.ship.nosend .hd{background:var(--red,#C9362C)}.ship.nosend .hd span{color:#fff;font-weight:800}.ship.nosend s{color:var(--dim)}
 .trcard{border:1.5px solid var(--warn)}.trh b{display:block;font-size:17px}.trh small{color:var(--dim);font-size:13px}.trrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.trrow:first-of-type{margin-top:8px}.trrow b{display:block;font-size:17px}.trrow span{display:block;font-size:14px}.trrow small{display:block;font-size:12.5px;color:var(--dim)}.trrow em{font-style:normal;font-weight:900;color:var(--ok)}.trrow i{font-style:normal;color:var(--warn)}.trrow .btn{flex:none}
 .autowait{margin-top:12px;border:1.5px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}.autowait b{color:var(--warn);font-size:15.5px}.autowait span{font-size:13.5px;color:var(--text);line-height:1.6}
 .poslist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.posum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}.posum b{font-size:15px}.posum small{display:block;font-size:12.5px;color:var(--dim)}.poright{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13.5px}.posg{margin:0}.posg button{min-height:36px;padding:4px 12px;font-size:13.5px}
@@ -524,7 +524,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612221641"></script>
+<script src="shop-core.js?v=202612221643"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1038,7 +1038,7 @@ function openOrder(no) {
     ${o.preHold === "1" && o.status !== "已取消" ? `<div class="prebox"><div><b>預購・待到貨</b><small>商品全部到貨後自動配貨並通知客人；7-11 自動取號會等到貨才進行</small></div>${has("ship") ? '<button type="button" class="btn ink" data-prerel style="flex:none">預購到貨・開始出貨</button>' : ""}</div>` : o.preAt ? `<div class="prebox done"><div><b>預購已到貨</b><small>${esc(o.preAt.slice(0, 16))} 配貨</small></div></div>` : ""}
     ${o.invInfo ? `<div class="invbox"><div><b>電子發票${o.invNo ? "　" + esc(o.invNo) : ""}</b><small>${esc(INV_NAME[o.invInfo.type] || "")}${o.invInfo.carrier ? "・" + esc(o.invInfo.carrier) : ""}${o.invInfo.love ? "・愛心碼 " + esc(o.invInfo.love) : ""}${o.invInfo.taxId ? "・" + esc(o.invInfo.taxId) + " " + esc(o.invInfo.title || "") : ""}${o.invDate ? "・" + esc(o.invDate.slice(0, 16)) : ""}${o.invState === "void" ? "・已作廢" : o.invState === "error" ? "・開立失敗" : ""}</small></div>
       ${has("ship") ? (o.invState === "issued" ? '<input id="invReason" maxlength="20" placeholder="作廢原因"><button type="button" class="btn danger" data-invvoid style="flex:none">作廢</button>' : o.status !== "已取消" ? '<button type="button" class="btn ink" data-invissue style="flex:none">開立發票</button>' : "") : ""}</div>` : ""}
-    <table class="otable">${o.items.map(i => `<tr><td>${esc(i.name.replace(/\s*[｜|]\s*/g, " ") || i.name)}${i.pre ? ` <span class="prebadge">${i.alloc ? "預購・已到貨" : "預購" + (i.eta ? "・" + esc(i.eta) : "")}</span>` : ""}<br><small style="color:var(--dim)">${money(i.unit)} × ${i.qty}・${String(i.supplier || "").trim() ? "代售" : "合售"}</small>${!String(i.supplier || "").trim() && o.channel !== "pos" && has("ship") ? `<button type="button" class="icons" data-icons="${esc(i.id)}">改由老闆庫存出貨（算代售）</button>` : ""}</td><td>${money(i.total)}</td></tr>`).join("")}
+    <table class="otable">${o.items.map(i => `<tr><td>${esc(i.name.replace(/\s*[｜|]\s*/g, " ") || i.name)}${i.pre ? ` <span class="prebadge">${i.alloc ? "預購・已到貨" : "預購" + (i.eta ? "・" + esc(i.eta) : "")}</span>` : ""}<br><small style="color:var(--dim)">${money(i.unit)} × ${i.qty}・${String(i.supplier || "").trim() ? "代售" : "合售"}</small>${!String(i.supplier || "").trim() && o.channel !== "pos" && o.status !== "已取消" && has("ship") ? `<button type="button" class="icons" data-icons="${esc(i.id)}">改由老闆庫存出貨（算代售）</button>` : ""}</td><td>${money(i.total)}</td></tr>`).join("")}
       ${o.tierSaving ? `<tr><td>多件優惠（已含於單價）</td><td>−${money(o.tierSaving)}</td></tr>` : ""}
       ${o.bundleDiscount ? `<tr><td>套組優惠</td><td>−${money(o.bundleDiscount)}</td></tr>` : ""}
       ${o.codeDiscount ? `<tr><td>折扣碼 ${esc(o.code)}</td><td>−${money(o.codeDiscount)}</td></tr>` : ""}
