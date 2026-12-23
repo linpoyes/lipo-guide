@@ -419,5 +419,24 @@ console.log("== 一件分兩包（12-23：1/24 拖車頭 2/3、拖板 1/3，各�
   q = g.post({ action: "quote", items: [{ id: "p24set", qty: 1 }, { id: "pb2", qty: 1 }], shipMethod: "7-11 店到店" }).quote;
   check("拖車組＋小車：小車併進其中一包，不多開包裹", q.packages === 3 || q.packages === 2, q.packages);
 }
+console.log("== 郵局自動取號（12-23）");
+{
+  const g = fresh();
+  g.run(`setSetting_("homeOn", "TRUE"); setSetting_("shipFee", "80");
+    upsert_("products", "id", { id: "pbig", name: "73cm 拖板", category: "car", price: 1100, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 5, active: "TRUE", cvsOk: "FALSE", cvsPer: "0", preorder: "FALSE", weight: "2.4" });`);
+  const r = g.post({ action: "order", clientId: "po" + Math.random(), items: [{ id: "pbig", qty: 1 }],
+    customer: { name: "王小明", phone: "0966111222", shipMethod: "郵局寄送", address: "220新北市板橋區文化路一段100號5樓" } });
+  check("郵局先匯款下單", r.ok && r.payMethod === "Transfer", r);
+  check("未付款不取號", g.run(`postPending_().length`) === 0, 0);
+  g.run(`setOrderField_(${JSON.stringify(r.orderNo || "")}, { payStatus: "paid", paidAt: "2026-12-23 12:00:00" })`);
+  const po = g.run(`postPending_().map(postOrder_)`);
+  check("付款後進待取號，地址拆成縣市＋其餘", po.length === 1 && po[0].city === "新北市" && po[0].rest === "板橋區文化路一段100號5樓" && po[0].zip === "220" && po[0].weight === 3 && po[0].cod === 0, po);
+  const o = g.run(`rows_("orders").find(x => x.orderNo === ${JSON.stringify(r.orderNo || "")})`);
+  g.run(`(() => { const o = rows_("orders").find(x => x.orderNo === ${JSON.stringify(r.orderNo || "")});
+    const list = [{ id: "261874957", no: "97995999900378330009", sub: "POST", at: ts_(new Date()), st: "待寄件", auto: true, due: "2027/01/21", cost: 80 }];
+    setOrderField_(String(o.orderNo), { shipments: JSON.stringify(list), status: "已確認" }); })()`);
+  check("取號後離開待取號", g.run(`postPending_().length`) === 0, 0);
+  check("貨到付款沒設定郵局帳戶不取號", (() => { g.run(`setOrderField_(${JSON.stringify(r.orderNo || "")}, { shipments: "[]", payMethod: "COD", payStatus: "unpaid", status: "新訂單" })`); return g.run(`postPending_().length`) === 0; })(), 0);
+}
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);
