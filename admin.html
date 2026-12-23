@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-AxJkcB4/K3vHy+5KA2Wvh+9Z7dvs1A07jp9bER+REkM='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-ufy/FWUBbLHoz6bNMQM1tPCl4zp9NgNFqrTdHs7NQaE='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612231328">
+<meta name="build" content="202612231334">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -183,7 +183,7 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .panel h3{margin:0 0 6px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
 .x{width:34px;height:34px;border:0;border-radius:50%;background:var(--ink);color:#fff;font-size:18px}
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.capcard{margin-bottom:12px}.caphd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.caphd b{font-size:16px}
+.capcard{margin-bottom:12px}.balhero{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px}.balhero small{font-size:13px;color:var(--dim)}.balhero b{font-size:26px;font-variant-numeric:tabular-nums}.caphd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.caphd b{font-size:16px}
 .capnum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}.capnum div{background:var(--wash);border-radius:10px;padding:8px 10px}
 .capnum small{display:block;font-size:12px;color:var(--dim);font-weight:700}.capnum b{font-size:18px}
 .tierbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0}.tierbar i{display:block;height:100%;background:linear-gradient(90deg,#2C8A5E,#5BD69B)}
@@ -545,7 +545,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612231328"></script>
+<script src="shop-core.js?v=202612231334"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1785,10 +1785,12 @@ function fundData() {
   const costD = {pf: all.sum(pl, "pf"), logi: all.sum(pl, "logi"), ship: all.sum(pl, "ship"), other: all.sum(pl, "other"), exp: (all.exp || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))};
   return {cap, buy, got: got$, pre, due, dueGot, owed, income, cost, costD, wd, bal: cap - buy + income - cost - wd};
 }
+// 12-23 使用者：資金餘額要顯示、簡單明瞭——資金概況頂端與營運費用區塊各放一行大字
+const balHero = bal => `<div class="balhero"><small>目前資金餘額</small><b class="${bal >= 0 ? "ok" : "bad"}">${bal < 0 ? "−" : ""}${money(Math.abs(bal))}</b></div>`;
 function fundCard() {
   const edit = has("settings") ? '<button class="btn ghost" id="capEdit" style="flex:none;height:34px;padding:0 12px">修改</button>' : "";
   const {cap, buy, got, pre, due, dueGot, income, cost, costD, wd, bal} = fundData();
-  return `<div class="card capcard" id="capBox"><div class="caphd"><b>資金概況（全部期間）</b>${edit}</div>
+  return `<div class="card capcard" id="capBox"><div class="caphd"><b>資金概況（全部期間）</b>${edit}</div>${balHero(bal)}
     <div class="rgrid"><div><small>初始資金</small><b>${money(cap)}</b></div><div><small>已付貨款</small><b>−${money(buy)}</b><i>已到貨 ${money(got)}${pre ? `・預付未到 ${money(pre)}` : ""}</i></div><div><small>合售商品實收</small><b>${money(income)}</b><i>含客人付的運費</i></div>
       <button type="button" class="costbtn" id="costBtn" aria-expanded="false"><small>營運費用 ›</small><b>−${money(cost)}</b><i>點一下看明細</i></button>${wd ? `<div><small>合夥人提領</small><b>−${money(wd)}</b></div>` : ""}<div><small>資金餘額</small><b class="${bal >= 0 ? "ok" : "bad"}">${bal < 0 ? "−" : ""}${money(Math.abs(bal))}</b></div><div><small>貨到付款待付</small><b class="${due ? "warnc" : ""}">${money(due)}</b><i>${dueGot ? `其中已到貨未付 ${money(dueGot)}・` : ""}付清後才扣資金</i></div></div>
     <div class="costd" id="costD" hidden><b>營運費用明細（全部期間）</b>
@@ -2306,16 +2308,16 @@ async function drawReport() {
         ${Object.values(g.prods).sort((a, b) => b.sale - a.sale).map(p => `<tr><td>${esc(p.name.replace(/\s*[｜|]\s*/g, " ") || p.name)}</td><td>${p.qty}</td><td>${money(p.sale)}</td><td>${money(p.cogs)}</td><td>${gm(p.sale, p.cogs)}</td><td>${money(p.cost)}</td><td>${money(p.profit)}</td><td>${money(p.fee)}</td><td>${money(p.payable)}</td></tr>`).join("")}</table></div>
     </div>`).join("");
   const uncFree = r.unc.filter(x => !x.cost).length;
-  const expRows = `<div class="card">${r.unc.length ? `<div class="note" style="margin-bottom:8px">賣貨便未取件 ${r.unc.length} 件${uncFree ? `，其中 ${uncFree} 件由平台補貼（每月前 10 件）` : ""}</div>` : ""}${(() => { const by = {}; r.exp.forEach(x => by[payerOf(x)] = (by[payerOf(x)] || 0) + x.amount); const k = Object.keys(by);
+  const expRows = `<div class="card">${rpt.book !== "consign" ? balHero(fundData().bal) : ""}${r.unc.length ? `<div class="note" style="margin-bottom:8px">賣貨便未取件 ${r.unc.length} 件${uncFree ? `，其中 ${uncFree} 件由平台補貼（每月前 10 件）` : ""}</div>` : ""}${(() => { const by = {}; r.exp.forEach(x => by[payerOf(x)] = (by[payerOf(x)] || 0) + x.amount); const k = Object.keys(by);
       return k.length ? `<div class="paysum">${k.sort((a, b) => by[b] - by[a]).map(n => `<span><b>${esc(n)}</b>${money(by[n])}</span>`).join("")}</div>` : ""; })()}
     <div class="list">${r.exp.length ? r.exp.map(x => `<div class="row" style="cursor:default"><div class="info"><b>${esc(x.item)}　${money(x.amount)}</b><small>${esc(dfmt(x.date))}・${esc(payerOf(x))} 付・${COSTS_TO_PARTNER ? "合售帳" : x.scope === "all" ? "全部商品分攤" : "只攤 " + esc(x.scope)}${x.note ? "・" + esc(x.note) : ""}</small></div>
-      ${canExp && !x.auto ? `<button class="btn danger" data-xdel="${esc(x.id)}" style="padding:6px 10px;flex:none">刪除</button>` : ""}</div>`).join("") : '<div class="note">此期間沒有其他支出</div>'}</div>
-    ${canExp ? `<details class="fold" style="margin-top:10px"><summary><span><b>＋ 登錄支出</b><small>${COSTS_TO_PARTNER ? "包材、廣告、平台費等，全部由合售帳負擔" : "包材、廣告、平台費等，依成交金額比例攤到各商品"}</small></span></summary>
+      ${canExp && !x.auto ? `<span style="display:flex;gap:6px;flex:none"><button class="btn ghost" data-xedit="${esc(x.id)}" style="padding:6px 10px">編輯</button><button class="btn danger" data-xdel="${esc(x.id)}" style="padding:6px 10px">刪除</button></span>` : ""}</div>`).join("") : '<div class="note">此期間沒有其他支出</div>'}</div>
+    ${canExp ? `<details class="fold" id="xFold" style="margin-top:10px"><summary><span><b id="xTitle">＋ 登錄支出</b><small>${COSTS_TO_PARTNER ? "包材、廣告、平台費等，全部由合售帳負擔" : "包材、廣告、平台費等，依成交金額比例攤到各商品"}</small></span></summary>
       <div class="f2"><div class="f"><label for="xd">日期</label><input id="xd" type="date" value="${ymd(new Date())}"></div><div class="f"><label for="xa">金額</label><input id="xa" type="number" inputmode="numeric"></div></div>
       <div class="f2"><div class="f"><label for="xi">項目</label><input id="xi" placeholder="例：包材、廣告"></div>${!COSTS_TO_PARTNER ? `<div class="f"><label for="xs">分攤對象</label><select id="xs"><option value="all">全部商品</option>${[...new Set(data.products.map(p => p.supplier).filter(Boolean))].map(n => `<option>${esc(n)}</option>`).join("")}</select></div>` : '<input type="hidden" id="xs" value="all">'}</div>
       <div class="f"><label for="xp">付款人</label><input id="xp" list="xpList" placeholder="誰付的錢" value="${esc(lsGet("cp-xpayer", "") || "")}" autocomplete="off">
         <datalist id="xpList">${[...new Set((expenses || []).map(x => x.payer).concat((withdrawals || []).map(x => x.who)).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join("")}</datalist></div>
-      <div class="f"><label for="xn">備註（選填）</label><input id="xn"></div><div class="err" id="xerr"></div><div class="btns"><button class="btn ink" id="xSave">登錄支出</button></div></details>` : ""}</div>`;
+      <div class="f"><label for="xn">備註（選填）</label><input id="xn"></div><div class="err" id="xerr"></div><div class="btns"><button class="btn ghost" id="xCancel" hidden>取消</button><button class="btn ink" id="xSave">登錄支出</button></div></details>` : ""}</div>`;
   main.innerHTML = `<h2>報表 <span style="display:flex;gap:6px"><button class="btn ghost" id="rCsv">匯出 CSV</button><button class="btn ink" id="rPrint">輸出${rpt.book === "consign" ? "代售結算單" : "合售帳報表"}</button></span></h2>
     <div class="filters">${[["month", "本月"], ["last", "上月"], ["year", "今年"], ["custom", "自訂"]].map(([k, n]) => `<button data-r="${k}" aria-pressed="${rpt.range === k}">${n}</button>`).join("")}
       <button data-paid aria-pressed="${rpt.withUnpaid}">含未付款</button></div>
@@ -2368,12 +2370,20 @@ async function drawReport() {
     if (b.dataset.confirm !== "1") { b.dataset.confirm = "1"; b.textContent = "確認刪除"; return; }
     busy(b, async () => { await admin("admin_deleteExpense", {id: b.dataset.xdel}); expenses = null; drawReport(); }).catch(err => toast(err.message));
   });
+  // 12-23 使用者：營運費用輸入後還要能編輯——共用登錄表單，帶 id 存回即覆蓋同一筆
+  let xEditId = "";
+  const xMode = x => { xEditId = x ? x.id : ""; $("xTitle").textContent = x ? "編輯支出：" + x.item : "＋ 登錄支出"; $("xSave").textContent = x ? "儲存修改" : "登錄支出"; $("xCancel").hidden = !x; $("xerr").textContent = "";
+    if (x) { $("xd").value = x.date; $("xa").value = x.amount; $("xi").value = x.item; if ($("xs").tagName === "SELECT") $("xs").value = x.scope || "all"; $("xp").value = x.payer || ""; $("xn").value = x.note || ""; }
+    else { $("xd").value = ymd(new Date()); ["xa", "xi", "xn"].forEach(k => $(k).value = ""); $("xp").value = lsGet("cp-xpayer", "") || ""; } };
+  main.querySelectorAll("[data-xedit]").forEach(b => b.onclick = () => { const x = (expenses || []).find(e => e.id === b.dataset.xedit); if (!x) return;
+    xMode(x); $("xFold").open = true; $("xFold").scrollIntoView({behavior: "smooth", block: "center"}); });
+  if ($("xCancel")) $("xCancel").onclick = () => { xMode(null); $("xFold").open = false; };
   if ($("xSave")) $("xSave").onclick = e => busy(e.target, async () => {
     $("xerr").textContent = "";
     const payer = $("xp").value.trim(); if (!payer) throw new Error("請填寫付款人");
-    await admin("admin_saveExpense", {expense: {date: $("xd").value, item: $("xi").value.trim(), amount: Number($("xa").value), scope: $("xs") ? $("xs").value : "all", note: $("xn").value.trim(), payer}});
-    lsSet("cp-xpayer", payer);
-    expenses = null; toast("已登錄支出"); drawReport();
+    await admin("admin_saveExpense", {expense: {...(xEditId ? {id: xEditId} : {}), date: $("xd").value, item: $("xi").value.trim(), amount: Number($("xa").value), scope: $("xs") ? $("xs").value : "all", note: $("xn").value.trim(), payer}});
+    if (!xEditId) lsSet("cp-xpayer", payer);
+    expenses = null; toast(xEditId ? "已更新支出" : "已登錄支出"); drawReport();
   }).catch(err => $("xerr").textContent = err.message);
   $("rCsv").onclick = () => {
     const q = v => { v = String(v); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; }; // 公式注入防護（安全審查 2026-12-03）
