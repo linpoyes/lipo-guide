@@ -438,5 +438,29 @@ console.log("== 郵局自動取號（12-23）");
   check("取號後離開待取號", g.run(`postPending_().length`) === 0, 0);
   check("貨到付款沒設定郵局帳戶不取號", (() => { g.run(`setOrderField_(${JSON.stringify(r.orderNo || "")}, { shipments: "[]", payMethod: "COD", payStatus: "unpaid", status: "新訂單" })`); return g.run(`postPending_().length`) === 0; })(), 0);
 }
+console.log("== 郵局一單多箱（12-23：1/18 拖車頭跟拖板要分開寄）");
+{
+  const g = fresh();
+  g.run(`setSetting_("homeOn", "TRUE"); setSetting_("shipFee", "80");
+    upsert_("products", "id", { id: "phead", name: "1/18 拖車頭", category: "car", price: 3000, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 5, active: "TRUE", cvsOk: "FALSE", cvsPer: "0", homePer: "1", preorder: "FALSE", weight: "3" });
+    upsert_("products", "id", { id: "pplate", name: "73cm 拖板", category: "car", price: 1100, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 5, active: "TRUE", cvsOk: "TRUE", cvsPer: "1", cvsBig: "TRUE", homePer: "1", preorder: "FALSE", weight: "2" });
+    upsert_("products", "id", { id: "pacc", name: "配件", category: "part", price: 100, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 5, active: "TRUE", cvsOk: "TRUE", cvsPer: "30", homePer: "0", preorder: "FALSE" });`);
+  const r = g.post({ action: "order", clientId: "pm" + Math.random(), items: [{ id: "phead", qty: 1 }, { id: "pplate", qty: 1 }, { id: "pacc", qty: 2 }],
+    customer: { name: "王小明", phone: "0966111333", shipMethod: "郵局寄送", address: "220新北市板橋區文化路一段100號5樓" } });
+  const o = () => g.run(`rows_("orders").filter(x => String(x.phone) === "0966111333")`);
+  check("頭＋板＋配件＝一張單兩箱、運費 160", r.ok && o().length === 1 && Number(o()[0].packages) === 2 && Number(o()[0].shipping) === 160, o());
+  g.run(`setOrderField_(${JSON.stringify(r.orderNo || "")}, { payStatus: "paid", paidAt: "2026-12-23 12:00:00" })`);
+  const po = g.run(`postPending_().map(postOrder_)`);
+  check("待取號帶箱數、每箱重量平分", po.length === 1 && po[0].packages === 2 && po[0].have === 0 && po[0].weight === 3, po);
+  const add = (no) => g.run(`(() => { const o = rows_("orders").find(x => x.orderNo === ${JSON.stringify(r.orderNo || "")});
+    const list = json_(o.shipments, []).concat([{ no: "${no}", sub: "POST", st: "待寄件", auto: true }]); setOrderField_(String(o.orderNo), { shipments: JSON.stringify(list), status: "已確認" }); })()`);
+  add("97995999900378330001");
+  const po2 = g.run(`postPending_().map(postOrder_)`);
+  check("取了一箱還在待取號（have=1）", po2.length === 1 && po2[0].have === 1, po2);
+  add("97995999900378330002");
+  check("兩箱都取號才離開待取號", g.run(`postPending_().length`) === 0, 0);
+  const r2 = g.post({ action: "order", clientId: "pm" + Math.random(), items: [{ id: "phead", qty: 1 }], customer: { name: "李小華", phone: "0966111444", shipMethod: "郵局寄送", address: "220新北市板橋區文化路一段100號5樓" } });
+  check("只買拖車頭＝一箱 80", r2.ok && Number(g.run(`rows_("orders").find(x => x.orderNo === ${JSON.stringify(r2.orderNo || "")}).shipping`)) === 80, r2);
+}
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);

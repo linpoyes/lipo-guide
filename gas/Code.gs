@@ -849,7 +849,7 @@ function placeOrder_(req) {
         orderNo: nos[k], createdAt: now,
         name: c.name, phone: c.phone, line: c.line || "", shipMethod: c.shipMethod, address: c.address || "", note: c.note || "",
         items: JSON.stringify(q.gift && k === 0 ? ls.concat([giftLine_(q.gift)]) : ls), bundleDiscount: b || "", subtotal: sub, tierSaving: tier, code: k === 0 ? q.code : "", codeDiscount: cd,
-        shipping: g.ship, packages: "1", lineUid: mem ? mem.uid : "", lineName: mem ? mem.name : "", total: total, status: "新訂單", payStatus: online ? "awaiting" : "unpaid",
+        shipping: g.ship, packages: q.split ? "1" : String(q.packages || 1), lineUid: mem ? mem.uid : "", lineName: mem ? mem.name : "", total: total, status: "新訂單", payStatus: online ? "awaiting" : "unpaid",
         clientId: req.clientId ? (k ? req.clientId + "#" + (k + 1) : req.clientId) : "",
         payMethod: pay, payFee: k === 0 && q.codFee ? String(q.codFee) : "", feeSrc: k === 0 && q.codFee ? "postcod" : "", pointsUsed: String(pt), preHold: ls.some(l => l.pre) ? "1" : "", refBy: k === 0 ? refBy : "", invInfo: invInfo, splitOf: parts.length > 1 ? orderNo : "",
       });
@@ -2620,17 +2620,20 @@ function myshipPending_() {
 function postPending_() {
   const p = PROPS_(), since = Date.now() - 10 * 86400000, acct = p.getProperty("POST_COD_ACCT") || "";
   return rows_("orders").filter(o => String(o.shipMethod) === SHIP_HOME && /^(新訂單|已確認)$/.test(String(o.status)) && String(o.preHold) !== "1" &&
-    !json_(o.shipments, []).length && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
+    postNeed_(o) > 0 && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
     ((String(o.payMethod) === "Transfer" && String(o.payStatus) === "paid") || (String(o.payMethod) === "COD" && acct)) &&
     (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0) > since);
 }
+// 一張郵局單要建幾個包裹（12-23 使用者：1/18 拖車頭跟拖板要分開寄）：packages（下單時依 homePer 算好）扣掉已取號的；手動填過其他寄件代碼就不再自動建
+function postNeed_(o) { const sh = json_(o.shipments, []); if (sh.some(x => x.sub !== "POST")) return 0; return Math.max(1, Number(o.packages) || 1) - sh.length; }
 function postOrder_(o) {
   const m = String(o.address || "").match(/^(\d{3})?\s*(.{2}[縣市])(.*)$/) || [], items = json_(o.items, []);
   const ids = items.map(i => String(i.id || "").replace(/~\d$/, "")), prods = {}; rowsBy_("products", "id", ids).forEach(r => prods[String(r.id)] = r);
   const kg = items.reduce((a, i) => a + (Number((prods[String(i.id)] || {}).weight) || 0) * (Number(i.qty) || 0), 0);
   const cod = String(o.payMethod) === "COD";
+  const pk = Math.max(1, Number(o.packages) || 1);
   return { orderNo: String(o.orderNo), name: String(o.name), phone: String(o.phone), zip: m[1] || "", city: (m[2] || "").replace(/^台/, "臺"), rest: (m[3] || String(o.address)).trim(),
-    weight: Math.max(1, Math.min(20, Math.ceil(kg || 3))), cod: cod ? Number(o.total) : 0, codAcct: cod ? PROPS_().getProperty("POST_COD_ACCT") || "" : "", codName: cod ? PROPS_().getProperty("POST_COD_NAME") || "" : "" };
+    packages: pk, have: json_(o.shipments, []).length, weight: Math.max(1, Math.min(20, Math.ceil(kg / pk || 3))), cod: cod ? Number(o.total) : 0, codAcct: cod ? PROPS_().getProperty("POST_COD_ACCT") || "" : "", codName: cod ? PROPS_().getProperty("POST_COD_NAME") || "" : "" };
 }
 function myship_(req) {
   const hex = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(req.key || ""), Utilities.Charset.UTF_8)
@@ -2755,10 +2758,11 @@ function myship_(req) {
     const due = Utilities.formatDate(new Date(Date.now() + 29 * 86400000), "Asia/Taipei", "yyyy/MM/dd");
     const list = cur.concat([{ id: String(req.mailId || "").replace(/\D/g, "").slice(0, 20), no: code, sub: "POST", at: ts_(new Date()), st: "待寄件", auto: true, due: due, cost: Number(req.fee) || Number(getSettings_().shipFee) || 80 }]);
     setOrderField_(String(o.orderNo), Object.assign({ shipments: JSON.stringify(list) }, String(o.status) === "新訂單" ? { status: "已確認" } : {}));
-    sysLog_("郵局", "system", "郵局取號", o.orderNo + "・" + code, String(o.orderNo));
-    appPush_("ship", "郵件號碼已產生 " + code.slice(-6), pushOrderLine_(o) + "・" + due.slice(5) + " 前至郵局寄出", "admin.html#order=" + o.orderNo);
+    const pk = Math.max(1, Number(o.packages) || 1), box = pk > 1 ? "（第 " + list.length + "／" + pk + " 箱）" : "";
+    sysLog_("郵局", "system", "郵局取號", o.orderNo + "・" + code + box, String(o.orderNo));
+    appPush_("ship", "郵件號碼已產生 " + code.slice(-6) + box, pushOrderLine_(o) + "・" + due.slice(5) + " 前至郵局寄出", "admin.html#order=" + o.orderNo);
     linePush_(["【赤貧軍團】郵件號碼已產生", "訂單編號：" + o.orderNo, "收件人：" + o.name + "　" + o.phone, "地址：" + o.address,
-      "品名：" + json_(o.items, []).map(i => String(i.name).replace(/\s*[｜|]\s*/g, " ") + "×" + i.qty).join("、"), "郵件號碼：" + code,
+      "品名：" + json_(o.items, []).map(i => String(i.name).replace(/\s*[｜|]\s*/g, " ") + "×" + i.qty).join("、"), "郵件號碼：" + code + box,
       "請列印託運單貼在包裹上，於 " + due + " 前至郵局櫃檯寄件。", "列印託運單：https://pianyi.tw/admin.html?openExternalBrowser=1#label=" + o.orderNo].join("\n"), "ship");
     return { ok: true };
   }
