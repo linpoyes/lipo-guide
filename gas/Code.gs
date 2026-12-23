@@ -2682,6 +2682,7 @@ function myship_(req) {
     if (act === "retryOrder") { const no = String(req.orderNo || ""); if (!/^CP\d{14,16}$/.test(no)) return { ok: false, error: "orderNo" }; p.deleteProperty("MSF_" + no); p.deleteProperty("MSW_" + no); return { ok: true }; }
     if (act === "lineQuota") return { ok: true, quota: lineQuota_(), admins: json_(p.getProperty("LINE_USERS"), []).length };
     if (act === "pushConfig") { const v = String(req.value || ""); if (!/^[0-9a-f]{48}$/.test(v)) return { ok: false, error: "格式錯誤" }; PROPS_().setProperty("PUSH_SECRET", v); return { ok: true }; } // App 推播（12-22）：與 Supabase 雲端函式 apns 共用的密鑰
+    if (act === "postCod") { const a = String(req.acct || "").replace(/\D/g, ""), n = String(req.name || "").normalize("NFKC").trim(); if (!/^(\d{14}|\d{8})$/.test(a) || !n || n.length > 20 || /[<>"'`]/.test(n)) return { ok: false, error: "格式錯誤" }; PROPS_().setProperties({ POST_COD_ACCT: a, POST_COD_NAME: n }); return { ok: true }; } // 12-23：郵局貨到付款撥款帳戶（寄件人姓名＝戶名）
     if (act === "pushStat") return { ok: true, secret: !!PROPS_().getProperty("PUSH_SECRET"), devices: rows_("devices").map(d => ({ user: String(d.user), kinds: String(d.kinds), lastAt: String(d.lastAt) })) };
     if (act === "pushKind") return { ok: true, sent: appPush_(String(req.kind || ""), String(req.title || "測試").slice(0, 60), String(req.body || "").slice(0, 200), "admin.html") };
     if (act === "linePing") { linePush_("【赤貧軍團】" + String(req.msg || "").slice(0, 400)); return { ok: true }; }
