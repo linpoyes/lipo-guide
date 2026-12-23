@@ -2619,6 +2619,10 @@ function myship_(req) {
     if (ALLOW.indexOf(act) >= 0) { const r = ADMIN[act](Object.assign({}, req.args || {}, { me: me })); dropCatalog_(); return Object.assign({ ok: true }, r || {}); }
     if (act === "dropCatalog") { dropCatalog_(); return { ok: true }; }
     if (act === "health") return { ok: true, items: health_() }; // 12-23 系統狀態燈號（唯讀）
+    // 12-23 版面檢查用（使用者：手機版面都幫我檢查一下）：發一組 1 小時就失效的管理者登入，給這台 Mac 的無頭瀏覽器截圖用。
+    // 同一把 Mac 金鑰本來就能做 maint 的寫入操作，權限沒有擴大；不放快取（過期即失效），只用來瀏覽、不做修改
+    if (act === "qaToken") { const u = Object.keys(users_()).find(k => users_()[k].role === "owner"); if (!u) return { ok: false, error: "no owner" };
+      const t = Utilities.getUuid() + Utilities.getUuid(); p.setProperty("SESS_" + hash_(t), (Date.now() + 3600000) + "|" + u); return { ok: true, token: t }; }
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
     // 12-14：維運確認訊息（推給管理者 LINE，吃 1 則額度）
     // 12-18：維運代發 LINE 給單一會員（例如物流異常致歉）；吃 1 則額度

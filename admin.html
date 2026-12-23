@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-VE+SOrGJ2fsbef1eQS5g1a+PF6Jfw2s1C+SsbFxmiMk='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-lZIRjXKjYmWTiymjshP5E3ZMalUH/4acGnZ3IQRg4zY='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612230743">
+<meta name="build" content="202612230801">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -524,11 +524,11 @@ h2:has(> #psDate){white-space:nowrap}#psDate{flex:0 1 190px;max-width:190px;widt
 .osib{display:flex;flex-wrap:wrap;gap:6px;flex:none}.osib .btn{padding:6px 10px;font-size:13px}
 .health{margin:0 0 14px}.hsum{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .hsum b{white-space:nowrap}.hsum span{flex:1;color:var(--dim);font-weight:700}.hsum small{color:var(--dim);white-space:nowrap}
-.hd{flex:none;width:12px;height:12px;border-radius:50%;background:var(--line)}.hd.g{background:#2C9A5E;box-shadow:0 0 0 3px #2C9A5E33}.hd.y{background:#E0A82E;box-shadow:0 0 0 3px #E0A82E33}.hd.r{background:#D7362C;box-shadow:0 0 0 3px #D7362C33;animation:hblink 1.2s infinite}
-@keyframes hblink{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.hd.r{animation:none}}
+.hdot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--line)}.hdot.g{background:#2C9A5E;box-shadow:0 0 0 3px #2C9A5E33}.hdot.y{background:#E0A82E;box-shadow:0 0 0 3px #E0A82E33}.hdot.r{background:#D7362C;box-shadow:0 0 0 3px #D7362C33;animation:hblink 1.2s infinite}
+@keyframes hblink{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.hdot.r{animation:none}}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17em),1fr));gap:8px;margin-top:8px}
 .hi{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;text-align:left}
-button.hi{cursor:pointer}.hi .hd{margin-top:5px}.hi div{min-width:0}.hi b{display:block;font-size:15px}.hi span{display:block;font-size:13px;color:var(--dim);overflow-wrap:anywhere}
+button.hi{cursor:pointer}.hi .hdot{margin-top:5px}.hi div{min-width:0}.hi b{display:block;font-size:15px}.hi span{display:block;font-size:13px;color:var(--dim);overflow-wrap:anywhere}
 .hi.r{border-color:#D7362C;border-left:4px solid #D7362C}.hi.y{border-left:4px solid #E0A82E}
 </style>
 </head>
@@ -538,7 +538,7 @@ button.hi{cursor:pointer}.hi .hd{margin-top:5px}.hi div{min-width:0}.hi b{displa
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612230743"></script>
+<script src="shop-core.js?v=202612230801"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -760,11 +760,11 @@ function heatmap(h) {
    後端 admin_health 判斷；先畫上次的結果，背景更新；停在首頁時每分鐘更新一次。紅、黃排前面，全綠只顯示一行摘要可展開。 */
 let healthOpen = false, healthT = 0;
 function healthHtml(h) {
-  if (!h || !h.items) return `<div class="hsum"><i class="hd"></i>系統狀態　${cpLoader("檢查中", true)}</div>`;
+  if (!h || !h.items) return `<div class="hsum"><i class="hdot"></i>系統狀態　${cpLoader("檢查中", true)}</div>`;
   const it = h.items.slice().sort((a, b) => "ryg".indexOf(a.lv) - "ryg".indexOf(b.lv)), nr = it.filter(x => x.lv === "r").length, ny = it.filter(x => x.lv === "y").length;
   const lv = nr ? "r" : ny ? "y" : "g", show = healthOpen || lv !== "g";
-  return `<button type="button" class="hsum" data-htog aria-expanded="${show}"><i class="hd ${lv}"></i><b>系統狀態</b><span>${nr ? nr + " 項異常" : ""}${nr && ny ? "・" : ""}${ny ? ny + " 項留意" : ""}${lv === "g" ? "全部正常" : ""}</span><small>${esc(h.at || "")}</small></button>
-    ${show ? `<div class="hgrid">${it.map(x => `<${x.go ? `button type="button" data-hgo="${esc(x.go)}"` : "div"} class="hi ${x.lv}"><i class="hd ${x.lv}"></i><div><b>${esc(x.name)}</b><span>${esc(x.text)}</span></div></${x.go ? "button" : "div"}>`).join("")}</div>` : ""}`;
+  return `<button type="button" class="hsum" data-htog aria-expanded="${show}"><i class="hdot ${lv}"></i><b>系統狀態</b><span>${nr ? nr + " 項異常" : ""}${nr && ny ? "・" : ""}${ny ? ny + " 項留意" : ""}${lv === "g" ? "全部正常" : ""}</span><small>${esc(h.at || "")}</small></button>
+    ${show ? `<div class="hgrid">${it.map(x => `<${x.go ? `button type="button" data-hgo="${esc(x.go)}"` : "div"} class="hi ${x.lv}"><i class="hdot ${x.lv}"></i><div><b>${esc(x.name)}</b><span>${esc(x.text)}</span></div></${x.go ? "button" : "div"}>`).join("")}</div>` : ""}`;
 }
 async function loadHealth() {
   clearTimeout(healthT);
