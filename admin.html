@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-hYcP+lgW4KhVLkroImoiiEVYLMU3d7jzHrNhxj5w2KU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-4Z1MGhCJg8kj+oE1ZjtR3I+wVugSdw6+Pjs66OvKwfE='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612231502">
+<meta name="build" content="202612231507">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -183,6 +183,7 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .panel h3{margin:0 0 6px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
 .x{width:34px;height:34px;border:0;border-radius:50%;background:var(--ink);color:#fff;font-size:18px}
 .filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.dimrow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr 1.3fr;gap:6px;align-items:center}.dimrow span{color:var(--dim)}.dimrow input{min-width:0}.boxres{margin-top:6px;font-weight:700}.boxres:empty{display:none}.boxres.bad{color:var(--red,#c0392b)}
 .capcard{margin-bottom:12px}.balhero{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px}.balhero small{font-size:13px;color:var(--dim)}.balhero b{font-size:26px;font-variant-numeric:tabular-nums}.caphd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.caphd b{font-size:16px}
 .capnum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}.capnum div{background:var(--wash);border-radius:10px;padding:8px 10px}
 .capnum small{display:block;font-size:12px;color:var(--dim);font-weight:700}.capnum b{font-size:18px}
@@ -545,7 +546,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612231502"></script>
+<script src="shop-core.js?v=202612231507"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -564,6 +565,18 @@ const GICON = {home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0
   push: '<path d="M4 5h16v11H8l-4 4z"/>', videos: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
   moves: '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>', infra: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>', settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'};
 // 12-19 使用者：設定沒開黑貓，建立商品卻能選「特大（限黑貓）」→ 黑貓關閉時特大不可選、已是特大的標警示
+// 原盒尺寸自動判斷（12-23 使用者：客人要原盒，原盒直接寄 → 上架填原盒長寬高就自動判斷；買多台系統照一包幾台自動往上拆）
+// 賣貨便：最長邊 45、三邊合計 105、10 公斤（與後端 cvsFit_ 同算法，原盒不加包材空間）；放不進＝郵局 120／150 箱、每件一箱
+const dimsOf = v => { const a = String(v || "").split(/[,x×*\s]+/).map(Number).filter(n => n > 0); return a.length === 3 ? a : []; };
+const boxJudge = (d, kg) => {
+  if (d.length < 3) return null;
+  const P = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]; let n = 0;
+  P.forEach(([i, j, k]) => { const x = d[i], y = d[j], z = d[k];
+    for (let a = 1; a * x <= 45; a++) for (let b = 1; b * y <= 45; b++) for (let c = 1; c * z <= 45; c++) if (a * x + b * y + c * z <= 105) n = Math.max(n, a * b * c); });
+  if (kg > 0) n = Math.min(n, Math.floor(10 / kg)); n = Math.min(n, 30);
+  const sum = d[0] + d[1] + d[2], box = sum <= 120 ? 120 : sum <= 150 ? 150 : 0;
+  return n > 0 ? {cvs: n, text: `賣貨便・一包最多 ${n} 台`, ok: true} : {cvs: 0, box, text: box ? `郵局 ${box} 箱・一箱 1 台` : "超過 150 公分，郵局也寄不了", ok: !!box && !(kg > 20)};
+};
 const homeOff = () => data && data.settings && String(data.settings.homeOn) === "FALSE";
 const gIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${GICON[k] || ""}</svg>`;
 const groupOf = t => GROUPS.find(g => g[2].includes(t)) || GROUPS[GROUPS.length - 1];
@@ -1322,7 +1335,8 @@ function editProduct(id, tpl) {
       <div class="f"><label for="pd">商品介紹</label><textarea id="pd" placeholder="請輸入商品特色、比例、內容物與使用說明">${esc(p.desc)}</textarea></div></section>
       <section class="psec" id="ps3"><h4><i>3</i><span>庫存與寄送<small>可售數量與 7-11 包裹尺寸</small></span></h4>
       <div class="f"><label for="ps">庫存</label><input id="ps" type="number" inputmode="numeric" placeholder="不限量" value="${p.stock < 0 ? "" : esc(p.stock)}"><span class="note">合售商品請填實際到貨數量；代售商品留空表示不限量；填 0 表示售完。</span></div>
-      <div class="f"><label>包裹尺寸<small class="lh">決定 7-11 一個包裹可裝幾件</small></label>
+      ${(() => { const d = dimsOf(p.dims); return `<div class="f"><label for="pdl">原盒尺寸（公分）</label><div class="dimrow"><input id="pdl" type="number" inputmode="decimal" placeholder="長" value="${d[0] || ""}"><span>×</span><input id="pdw" type="number" inputmode="decimal" placeholder="寬" value="${d[1] || ""}"><span>×</span><input id="pdh" type="number" inputmode="decimal" placeholder="高" value="${d[2] || ""}"><input id="pkg" type="number" inputmode="decimal" placeholder="重量 kg" value="${d.length && p.weight ? esc(p.weight) : ""}"></div><div class="boxres" id="pboxr"></div></div>`; })()}
+      <div class="f" id="pszf"><label>包裹尺寸<small class="lh">沒有原盒尺寸時選（例如配件）</small></label>
       <div class="seg" id="pship">${SIZES.map(([k, n, per]) => `<button type="button" data-sz="${k}" aria-pressed="${sizeOf(p) === k}" ${!per && homeOff() && sizeOf(p) !== k ? "disabled" : ""}>${n}<small>${per < 0 ? "7-11 拆兩包寄" : per ? `7-11 一包 ${per} 件` : homeOff() ? "郵局未開放" : "限郵局"}</small></button>`).join("")}</div></div></section>
       <section class="psec" id="ps4"><h4><i>4</i><span>帳別與成本<small>老闆的貨選代售；合售資金進貨且已到貨才選合售</small></span></h4>
       
@@ -1381,13 +1395,20 @@ function editProduct(id, tpl) {
       <span class="note" style="display:block;margin:4px 0 8px">未指定時依「常被一起購買」自動推薦</span></details>
       <div class="pfoot"><div class="err" id="perr"></div>
       <div class="btns">${id ? '<button class="btn danger" data-del style="flex:none">刪除</button><button class="btn ghost" data-sharelink style="flex:none">分享連結</button>' : ""}<button class="btn ghost pcancel" data-x>取消</button><button class="btn" data-save>${id ? "儲存變更" : "建立商品"}</button></div></div>`;
+    setTimeout(boxShow); // 原盒尺寸結果（重畫表單後也要顯示）
   };
+  let szTouched = false;
+  const boxDims = () => dimsOf([$("pdl").value, $("pdw").value, $("pdh").value].join(","));
+  const boxShow = () => { const r = $("pboxr"); if (!r) return; const bj = boxJudge(boxDims(), Number($("pkg").value) || 0);
+    r.textContent = bj ? "→ " + bj.text : ""; r.classList.toggle("bad", !!bj && !bj.ok); $("pszf").hidden = !!bj; };
   const read = () => {
     p.name = $("pn").value.trim(); p.category = $("pc").value; p.price = Number($("pp").value) || 0; p.listPrice = Number($("pl").value) || 0;
     p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; { const sz = SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz); p.cvsOk = sz[2] !== 0; p.cvsPer = sz[2]; p.cvsBig = sz[0] === "B"; p.homePer = sz[0] === "X" || sz[0] === "L" ? 1 : sz[0] === "D" ? 0.5 : 0; } // 12-23 使用者：1/18 拖車頭跟拖板要分開寄、1/24 頭板跟砂石斗放不進同一箱 → 走郵局時「特大」「大」每件一箱、「分兩包」一件兩箱（homePer 0.5）；中、小、配件跟著同箱 p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked; p.preorderOpen = $("ppoo").checked; p.preorderEta = $("ppoe").value.trim(); p.scale = $("psc").value.trim();
     p.barcode = $("pbc").value.normalize("NFKC").replace(/[^0-9A-Za-z-]/g, ""); p.storeOnly = $("pso").checked;
     p.cost = Number($("pco").value) || 0; p.splitMode = p.supplier ? "commission" : ($("psm").querySelector('[aria-pressed="true"]') || {dataset: {sm: "profit"}}).dataset.sm; // 有貨主＝代售，一律銷售抽成 p.costBy = $("pcb").value;
-    p.dims = ""; p.weight = 0;
+    { const d = boxDims(), kg = Number($("pkg").value) || 0, bj = boxJudge(d, kg); // 有原盒尺寸就以它為準，覆蓋手動尺寸
+      if (bj) { p.cvsOk = bj.cvs > 0; p.cvsPer = bj.cvs; p.cvsBig = false; p.homePer = bj.cvs <= 1 ? 1 : 0; }
+      p.dims = bj ? d.join(",") : ""; p.weight = bj ? kg : 0; }
     p.group = $("pvarBox").hidden ? "" : ($("pgr").value.trim() || (p.name.split(/\s*[｜|]\s*/)[0] || "").trim()); p.groupLabel = $("pvarBox").hidden ? "" : $("pgl").value.trim();
     vars.forEach((v, i) => { const l = document.querySelector(`[data-vl="${i}"]`); if (!l) return; v.label = l.value.trim(); v.price = document.querySelector(`[data-vp="${i}"]`).value; v.stock = document.querySelector(`[data-vs="${i}"]`).value; }); p.salePrice = Number($("psp").value) || 0;
     p.saleStart = $("pss").value.replace("T", " "); p.saleEnd = $("pse").value.replace("T", " ");
@@ -1398,6 +1419,10 @@ function editProduct(id, tpl) {
     if (!p.name) return "請填寫商品名稱";
     if (p.active && !p.cvsOk && homeOff()) return "郵局寄送目前未開放，「特大」商品客人無法下單；請改選 7-11 尺寸，或到設定開放郵局寄送";
     if (!(p.price > 0)) return "請填寫售價";
+    { const bj = boxJudge(boxDims(), Number($("pkg").value) || 0);
+      if (bj && !bj.ok) return bj.box ? "超過 20 公斤，郵局也寄不了" : "原盒超過 150 公分，郵局也寄不了";
+      if (!bj && [$("pdl"), $("pdw"), $("pdh")].some(x => x.value)) return "原盒尺寸請填完整的長、寬、高";
+      if (!id && !bj && !szTouched) return "請填原盒長寬高（配件或沒有原盒的請選包裹尺寸）"; } // 12-23 使用者：老闆也會上架，要提醒
     if (p.supplier && !(p.commission > 0 && p.commission < 100)) return "有貨主的商品請填寫我方分潤 %（1–99）";
     if (!p.supplier && !p.storeOnly && p.stock < 0) return "合售商品請依實際到貨數量填寫庫存；貨還沒到請選「代售商品」";
     if (p.tiers.find(t => !(t.qty >= 2) || !(t.price > 0) || t.price >= p.price)) return "多件優惠：件數需 2 以上，每件價格需低於售價";
@@ -1444,15 +1469,16 @@ function editProduct(id, tpl) {
   });
   $("mPanel").addEventListener("input", e => { if (e.target.id === "prq") { clearTimeout(editProduct.t); const v = e.target.value; editProduct.t = setTimeout(() => { if ($("prel")) $("prel").innerHTML = relChips(p, v, relSel); }, 150); } });
   // 寄送方式（2026-11-30 使用者：自己決定小件走 7-11、大件走黑貓，不量尺寸）
-  $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-sz]"); if (!b) return;
+  $("mPanel").addEventListener("click", e => { const b = e.target.closest("[data-sz]"); if (!b) return; szTouched = true;
     $("pship").querySelectorAll("[data-sz]").forEach(x => x.setAttribute("aria-pressed", x === b)); splitShow(); });
+  $("mPanel").addEventListener("input", e => { if (/^(pdl|pdw|pdh|pkg)$/.test(e.target.id)) { boxShow(); splitShow(); } });
   // 拆帳試算：以售價、每件成本、預估金流 2.75%＋物流（交貨便每件 / 可裝數）算一件的我方與貨主各得多少
   const splitShow = () => {
     const sup = $("psu").value.trim(); $("splitBox").hidden = !sup; if (!sup) return;
     const mode = ($("psm").querySelector('[aria-pressed="true"]') || {dataset: {sm: "profit"}}).dataset.sm;
     $("pcmL").textContent = mode === "commission" ? "我方抽成 %" : "我方成數 %"; $("pcbF").hidden = mode === "commission";
     const price = Number($("pp").value) || 0, cost = Number($("pco").value) || 0, rate = Number($("pcm").value) || 0;
-    const fee = Math.round((Math.max(price * 0.0275, 5) * 1.05) + 1), logi = Math.round(38 / Math.max(1, (SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz) || [, , 1])[2] || 1));
+    const fee = Math.round((Math.max(price * 0.0275, 5) * 1.05) + 1), logi = Math.round(38 / Math.max(1, (boxJudge(boxDims(), Number($("pkg").value) || 0) || {}).cvs || (SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz) || [, , 1])[2] || 1));
     let us, owner, note;
     if (mode === "commission" && !CONSIGN_FEE) { us = 0; owner = price; note = "代售：應付貨主＝實收金額；運費、金流、物流與其他支出由合售帳負擔"; }
     else if (mode === "commission") { us = Math.round((price - cost) * rate / 100); owner = price - us; note = `（售價 ${money(price)} − 成本 ${money(cost)}）× ${rate}%${COSTS_TO_PARTNER ? "；運費、金流、物流由合售帳負擔" : ""}`; }
@@ -1794,8 +1820,8 @@ function fundCard() {
     <div class="rgrid"><div><small>初始資金</small><b>${money(cap)}</b></div><div><small>已付貨款</small><b>−${money(buy)}</b><i>已到貨 ${money(got)}${pre ? `・預付未到 ${money(pre)}` : ""}</i></div><div><small>合售商品實收</small><b>${money(income)}</b><i>含客人付的運費</i></div>
       <button type="button" class="costbtn" id="costBtn" aria-expanded="false"><small>營運費用 ›</small><b>−${money(cost)}</b><i>點一下看明細</i></button>${wd ? `<div><small>合夥人提領</small><b>−${money(wd)}</b></div>` : ""}<div><small>資金餘額</small><b class="${bal >= 0 ? "ok" : "bad"}">${bal < 0 ? "−" : ""}${money(Math.abs(bal))}</b></div><div><small>貨到付款待付</small><b class="${due ? "warnc" : ""}">${money(due)}</b><i>${dueGot ? `其中已到貨未付 ${money(dueGot)}・` : ""}付清後才扣資金</i></div></div>
     <div class="costd" id="costD" hidden><b>營運費用明細（全部期間）</b>
-      <div class="cdrow"><span>金流手續費</span><em>${money(costD.pf)}</em></div>
-      <div class="cdrow"><span>物流費<small>賣貨便撥款時扣的運費（含代售訂單）</small></span><em>${money(costD.logi)}</em></div>
+      <div class="cdrow"><span>金流手續費<small>含郵局貨到付款代收手續費</small></span><em>${money(costD.pf)}</em></div>
+      <div class="cdrow"><span>物流費<small>賣貨便撥款時扣的運費＋郵局寄件時先付的郵資（含代售訂單）</small></span><em>${money(costD.logi)}</em></div>
       <div class="cdrow sub"><span>客人已付運費<small>已計入合售商品實收，與物流費互抵</small></span><em>−${money(costD.ship)}</em></div>
       <div class="cdrow sub"><span>運費實際負擔</span><em>${costD.logi - costD.ship < 0 ? "−" : ""}${money(Math.abs(costD.logi - costD.ship))}</em></div>
       <div class="cdrow"><span>其他支出<small>${costD.exp.length} 筆，含賣貨便未取件運費</small></span><em>${money(costD.other)}</em></div>

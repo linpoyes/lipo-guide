@@ -2911,8 +2911,10 @@ function unclaimed_() {
 function logiCostOf_(o) {
   if (String(o.channel) === "pos") return 0; // 門市銷售沒有物流
   const list = json_(o.shipments, []), cvs = String(o.shipMethod) === SHIP_CVS;
-  if (list.length) return list.reduce((a, x) => a + (Number(x.cost) || logiFee_(x.sub === "UNIMARTC2C" || x.sub === "MYSHIP")), 0);
-  return (Number(o.packages) || 1) * logiFee_(cvs);
+  // 12-23 使用者：郵局運費客人付給我們、但寄件時我們先付郵局 → 報表要扣這筆。自動取號記的是 EZPost 實際郵資；還沒取號或手動填號碼的照每箱郵局運費（設定 shipFee，預設 80）估，不可套黑貓價
+  const post = String(o.shipMethod) === SHIP_HOME, postFee = Number(getSettings_().shipFee) || 80;
+  if (list.length) return list.reduce((a, x) => a + (Number(x.cost) || (post || x.sub === "POST" ? postFee : logiFee_(x.sub === "UNIMARTC2C" || x.sub === "MYSHIP"))), 0) + (post ? Math.max(0, (Number(o.packages) || 1) - list.length) * postFee : 0);
+  return (Number(o.packages) || 1) * (post ? postFee : logiFee_(cvs));
 }
 
 

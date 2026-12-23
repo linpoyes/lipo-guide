@@ -452,6 +452,7 @@ console.log("== 郵局一單多箱（12-23：1/18 拖車頭跟拖板要分開寄
   g.run(`setOrderField_(${JSON.stringify(r.orderNo || "")}, { payStatus: "paid", paidAt: "2026-12-23 12:00:00" })`);
   const po = g.run(`postPending_().map(postOrder_)`);
   check("待取號帶箱數、每箱重量平分", po.length === 1 && po[0].packages === 2 && po[0].have === 0 && po[0].weight === 3, po);
+  check("郵局物流成本：還沒取號＝箱數×80（不套黑貓價）", g.run(`logiCostOf_(rows_("orders").find(x => String(x.phone) === "0966111333"))`) === 160, 0);
   const add = (no) => g.run(`(() => { const o = rows_("orders").find(x => x.orderNo === ${JSON.stringify(r.orderNo || "")});
     const list = json_(o.shipments, []).concat([{ no: "${no}", sub: "POST", st: "待寄件", auto: true }]); setOrderField_(String(o.orderNo), { shipments: JSON.stringify(list), status: "已確認" }); })()`);
   add("97995999900378330001");
@@ -463,7 +464,19 @@ console.log("== 郵局一單多箱（12-23：1/18 拖車頭跟拖板要分開寄
   g.run(`upsert_("products", "id", { id: "p24", name: "1/24 頭板", category: "car", price: 2000, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 5, active: "TRUE", cvsOk: "TRUE", cvsPer: "1", homePer: "1", preorder: "FALSE" })`);
   const q3 = g.run(`quote_([{ id: "phead", qty: 1 }, { id: "p24", qty: 1 }, { id: "pacc", qty: 3 }], "", SHIP_HOME, null, false, "")`);
   check("特大＋「大」走郵局＝兩箱，配件同箱", q3.packages === 2 && q3.shipping === 160, q3.packages);
+  check("郵局物流成本：兩箱都取號＝實際郵資加總", g.run(`logiCostOf_(rows_("orders").find(x => String(x.phone) === "0966111333"))`) === 160, 0);
   check("只買拖車頭＝一箱 80", r2.ok && Number(g.run(`rows_("orders").find(x => x.orderNo === ${JSON.stringify(r2.orderNo || "")}).shipping`)) === 80, r2);
+}
+console.log("== 郵局貨到付款手續費入帳（12-23：運費、代收手續費我們先付，報表要扣）");
+{
+  const g = fresh();
+  g.run(`setSetting_("homeOn", "TRUE"); setSetting_("homeCod", "TRUE"); setSetting_("shipFee", "80");
+    upsert_("products", "id", { id: "phead", name: "1/18 拖車頭", category: "car", price: 3000, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 5, active: "TRUE", cvsOk: "FALSE", cvsPer: "0", homePer: "1", preorder: "FALSE", weight: "3" });`);
+  const r = g.post({ action: "order", clientId: "pc" + Math.random(), homePay: "COD", items: [{ id: "phead", qty: 1 }],
+    customer: { name: "王小明", phone: "0966111555", shipMethod: "郵局寄送", address: "220新北市板橋區文化路一段100號5樓" } });
+  const o = g.run(`rows_("orders").find(x => String(x.phone) === "0966111555")`) || {};
+  check("代收 3,080 → 手續費 50 加進客人運費、記成本 payFee", r.ok && o.payMethod === "COD" && Number(o.shipping) === 130 && Number(o.payFee) === 50 && o.feeSrc === "postcod", o);
+  check("物流成本＝郵資 80（手續費另記在金流手續費）", g.run(`logiCostOf_(rows_("orders").find(x => String(x.phone) === "0966111555"))`) === 80, 0);
 }
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);
