@@ -460,6 +460,9 @@ console.log("== 郵局一單多箱（12-23：1/18 拖車頭跟拖板要分開寄
   add("97995999900378330002");
   check("兩箱都取號才離開待取號", g.run(`postPending_().length`) === 0, 0);
   const r2 = g.post({ action: "order", clientId: "pm" + Math.random(), items: [{ id: "phead", qty: 1 }], customer: { name: "李小華", phone: "0966111444", shipMethod: "郵局寄送", address: "220新北市板橋區文化路一段100號5樓" } });
+  g.run(`upsert_("products", "id", { id: "p24", name: "1/24 頭板", category: "car", price: 2000, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 5, active: "TRUE", cvsOk: "TRUE", cvsPer: "1", homePer: "1", preorder: "FALSE" })`);
+  const q3 = g.run(`quote_([{ id: "phead", qty: 1 }, { id: "p24", qty: 1 }, { id: "pacc", qty: 3 }], "", SHIP_HOME, null, false, "")`);
+  check("特大＋「大」走郵局＝兩箱，配件同箱", q3.packages === 2 && q3.shipping === 160, q3.packages);
   check("只買拖車頭＝一箱 80", r2.ok && Number(g.run(`rows_("orders").find(x => x.orderNo === ${JSON.stringify(r2.orderNo || "")}).shipping`)) === 80, r2);
 }
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
