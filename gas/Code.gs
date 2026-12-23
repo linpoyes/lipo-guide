@@ -138,7 +138,7 @@ function doPost0_(e) {
   try {
     const a = req.action;
     if (a === "quote") { // 公開試算：品項不回傳成本、貨主、分潤
-      const q = quote_(req.items, req.code, req.shipMethod, req.memberToken ? memberOf_(req.memberToken) : null, !!req.usePoints);
+      const q = quote_(req.items, req.code, req.shipMethod, req.memberToken ? memberOf_(req.memberToken) : null, !!req.usePoints, req.homePay);
       q.lines = q.lines.map(l => ({ id: l.id, name: l.name, qty: l.qty, price: l.price, unit: l.unit, total: l.total }));
       return out_({ ok: true, quote: q });
     }
@@ -634,7 +634,11 @@ function packCvs_(lines, perOf) {
   units.forEach(u => { const k = u.acc ? "a" : "m"; let g = gs.find(x => x[k] + u.s <= 1 + 1e-9); if (!g) gs.push(g = { m: 0, a: 0, q: {} }); g[k] += u.s; g.q[u.id] = (g.q[u.id] || 0) + 1; });
   return gs.map(g => lines.filter(l => g.q[l.id]).map(l => ({ id: l.id, qty: g.q[l.id] })));
 }
-function quote_(items, codeStr, shipMethod, mem, usePoints) {
+/* 郵局寄送（12-23 使用者給的規則）：120／150 公分、跨縣市窗口 $80；支援先匯款與貨到付款。
+   貨到付款的代收手續費依代收金額：2,000 內 30／5,000 內 50／10,000 內 80／20,000 內 110（超過 2 萬只能匯款）；使用者：運費都是客人出 → 手續費也加在客人的運費 */
+const POST_COD_MAX = 20000;
+function postCodFee_(amt) { return amt <= 2000 ? 30 : amt <= 5000 ? 50 : amt <= 10000 ? 80 : 110; }
+function quote_(items, codeStr, shipMethod, mem, usePoints, homePay) {
   // 安全審查 2026-12-03：同一商品拆成多行會繞過逐行的庫存檢查（庫存 3 送 50 行×3 件）、套組單價也會取錯 → 先依商品合併；
   // 數量限 1–99 的整數（1e400＝Infinity、負數、小數一律擋），最多 50 種商品
   const qm = {}, qo = [];
@@ -686,7 +690,9 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
   }
   const s = getSettings_();
   const cvs = shipMethod === SHIP_CVS;
-  if (cvs) lines.forEach(l => { if (!prods[l.id].cvsOk) errors.push(l.name + " 無法寄 7-11，請改選郵局寄送"); });
+  // 12-23 使用者：大件用賣貨便 $38 寄會超材被退／被罰 → 大材積商品（cvsBig）一律走郵局，不走 7-11
+  const cvsOk = id => prods[id].cvsOk && !prods[id].cvsBig;
+  if (cvs) lines.forEach(l => { if (!cvsOk(l.id)) errors.push(l.name + " 無法寄 7-11，請改選郵局寄送"); });
   const after = base - codeDiscount;
   // 滿額贈（12-03，預設關閉）：折扣後商品金額（扣套組、折扣碼，不扣積分）達門檻就送；贈品是商品時下單扣它的庫存
   const gc = giftCfg_(), giftOk = gc && after >= gc.min && lines.length;
@@ -699,12 +705,12 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
   const packages = cvs ? groups.length : lines.length ? Math.max(1, Math.ceil(share - 1e-9)) : 0;
   if (cvs && packages > 1 && ecpayCfg_().ready) errors.push("數量超過一個 7-11 包裹，請分開下單或聯絡客服"); // 線上付款一單一次刷卡，拆單只支援取貨付款
   // 12-22 使用者：郵局只寄「限郵局」的商品（尺寸特大＝不能 7-11，目前只有 1/18 砂石斗），其他商品一律 7-11 賣貨便
-  if (!cvs && lines.length && !lines.some(l => !prods[l.id].cvsOk)) errors.push("購物車的商品僅提供 7-11 取貨，請改選 7-11 店到店");
+  if (!cvs && lines.length && !lines.some(l => !cvsOk(l.id))) errors.push("購物車的商品僅提供 7-11 取貨，請改選 7-11 店到店");
   // 運費＝每包運費 × 包裹數（達免運門檻全免）
   // 7-11 每包各算運費：該包有大材積商品就用大材積運費；免運門檻看整車金額（拆單後每包都免運）
   const free = !lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver);
   const split = cvs ? groups.map(g => ({ items: g, ship: free ? 0 : g.some(x => prods[x.id].cvsBig) ? Number(s.shipFeeCvsBig) || 0 : Number(s.shipFeeCvs) || 0 })) : null;
-  const shipping = free ? 0 : cvs ? split.reduce((a, g) => a + g.ship, 0) : s.shipFee * packages;
+  let shipping = free ? 0 : cvs ? split.reduce((a, g) => a + g.ship, 0) : s.shipFee * packages;
   // 積分折抵：在運費之後扣，最多折到商品金額（折扣後）的 pointMaxPct %
   let pointsDiscount = 0, pointsBalance = 0;
   const pc = pointCfg_();
@@ -712,8 +718,15 @@ function quote_(items, codeStr, shipMethod, mem, usePoints) {
     pointsBalance = pointsOf_(mem.uid).balance;
     if (usePoints) pointsDiscount = Math.max(0, Math.min(pointsBalance, Math.floor(after * pc.maxPct / 100)));
   }
+  // 郵局貨到付款：代收手續費算在運費裡（客人付），依代收金額分級
+  let codFee = 0;
+  if (!cvs && homePay === "COD" && lines.length && s.homeCod === "TRUE") {
+    codFee = postCodFee_(after + shipping - pointsDiscount);
+    if (after + shipping + codFee - pointsDiscount > POST_COD_MAX) errors.push("貨到付款金額上限 NT$20,000，請改選匯款");
+    shipping += codFee;
+  }
   return { split: split && split.length > 1 ? split : null, packages: packages, lines: lines, subtotal: subtotal, tierSaving: tierSaving, code: code, codeDiscount: codeDiscount,
-           codeError: codeError, shipping: shipping, pointsDiscount: pointsDiscount, pointsBalance: pointsBalance, pointsMax: pc.on ? Math.floor(after * pc.maxPct / 100) : 0,
+           codeError: codeError, shipping: shipping, codFee: codFee, pointsDiscount: pointsDiscount, pointsBalance: pointsBalance, pointsMax: pc.on ? Math.floor(after * pc.maxPct / 100) : 0,
            total: after + shipping - pointsDiscount, errors: errors, preorder: lines.some(l => l.pre),
            bundleDiscount: bundleDiscount, bundles: bq.used, gift: giftOk ? { text: gc.text, id: gc.pid } : null, giftGap: gc && !giftOk && lines.length ? gc.min - after : 0 };
 }
@@ -768,7 +781,9 @@ function placeOrder_(req) {
   const online = ecpayCfg_().ready;
   // 2026-11-30 使用者：不提供銀行帳號（有風險），一律貨到付款：7-11 取貨付款、黑貓司機代收
   // 12-20 使用者：郵局寄送＝先匯款（銀行轉帳）再出貨；7-11 照舊取貨付款
-  const pay = online ? String(req.payMethod || "") : c.shipMethod === SHIP_HOME ? "Transfer" : "COD";
+  // 12-23：郵局可選貨到付款（設定 homeCod 開啟時；代收手續費由 quote_ 加進運費）
+  const homeCod = c.shipMethod === SHIP_HOME && req.homePay === "COD" && getSettings_().homeCod === "TRUE";
+  const pay = online ? String(req.payMethod || "") : c.shipMethod === SHIP_HOME ? (homeCod ? "COD" : "Transfer") : "COD";
   if (online && pay !== "Credit" && pay !== "ATM") return { ok: false, error: "請選擇付款方式" };
   if (!c.address) return { ok: false, error: c.shipMethod === SHIP_CVS ? "請選擇 7-11 門市" : "請填寫收件地址" };
   let invInfo = ""; // 電子發票（12-03，預設關閉）：開啟時才收發票資料
@@ -787,7 +802,7 @@ function placeOrder_(req) {
     // 同一支手機未完成（未取貨／未付款）的訂單最多 5 張：擋匿名貨到付款單把庫存全部佔住（安全審查 2026-12-03）
     const open = rowsBy_("orders", "phone", [c.phone]).filter(o => /^(新訂單|已確認|已出貨)$/.test(String(o.status)) && String(o.payStatus) !== "paid").length;
     if (open >= 5) return { ok: false, error: "此手機尚有 5 筆未完成的訂單，請取貨後再下單或與我們聯絡" };
-    const q = quote_(req.items, req.code, c.shipMethod, mem, !!req.usePoints);
+    const q = quote_(req.items, req.code, c.shipMethod, mem, !!req.usePoints, homeCod ? "COD" : "");
     if (q.split && q.split.length > 8) return { ok: false, error: "數量超過 8 個 7-11 包裹，請分開下單或聯絡客服" };
     if (q.split && open + q.split.length > 5 + 3) return { ok: false, error: "此手機尚有未完成的訂單，請取貨後再下單或與我們聯絡" };
     if (!q.lines.length) return { ok: false, error: q.errors[0] || "購物車是空的" }; // 全部品項都被擋（下架／門市限定）時講原因
@@ -823,7 +838,7 @@ function placeOrder_(req) {
         items: JSON.stringify(q.gift && k === 0 ? ls.concat([giftLine_(q.gift)]) : ls), bundleDiscount: b || "", subtotal: sub, tierSaving: tier, code: k === 0 ? q.code : "", codeDiscount: cd,
         shipping: g.ship, packages: "1", lineUid: mem ? mem.uid : "", lineName: mem ? mem.name : "", total: total, status: "新訂單", payStatus: online ? "awaiting" : "unpaid",
         clientId: req.clientId ? (k ? req.clientId + "#" + (k + 1) : req.clientId) : "",
-        payMethod: pay, pointsUsed: String(pt), preHold: ls.some(l => l.pre) ? "1" : "", refBy: k === 0 ? refBy : "", invInfo: invInfo, splitOf: parts.length > 1 ? orderNo : "",
+        payMethod: pay, payFee: k === 0 && q.codFee ? String(q.codFee) : "", feeSrc: k === 0 && q.codFee ? "postcod" : "", pointsUsed: String(pt), preHold: ls.some(l => l.pre) ? "1" : "", refBy: k === 0 ? refBy : "", invInfo: invInfo, splitOf: parts.length > 1 ? orderNo : "",
       });
       return { orderNo: nos[k], total: total, pre: ls.some(l => l.pre), items: ls.map(l => ({ name: l.name, qty: l.qty })) };
     });
@@ -912,7 +927,7 @@ function customerOrderNotice_(orderNo) {
     const tr = String(o.payMethod) === "Transfer";
     const text = ["【赤貧軍團】訂單成立通知", "訂單編號：" + o.orderNo, items, "應付金額：NT$" + Number(o.total).toLocaleString(),
       tr ? "付款方式：銀行匯款（款項確認後出貨）\n\n" + String(getSettings_().bankInfo || "").trim() + "\n\n請於 " + transferDue_(o) + " 前完成匯款，逾期訂單將自動取消。\n匯款完成後，請直接回覆此訊息提供「帳號後五碼」，或至會員中心「我的訂單」回報：" + SHOP_PAGE + "#orders\n我們確認入帳後將儘速以郵局寄出並通知您。"
-         : String(o.shipMethod) === SHIP_CVS ? "付款方式：7-11 取貨付款\n商品到店後 7-11 會以簡訊通知您，請於取件時付款並出示證件。" : "付款方式：貨到付款",
+         : String(o.shipMethod) === SHIP_CVS ? "付款方式：7-11 取貨付款\n商品到店後 7-11 會以簡訊通知您，請於取件時付款並出示證件。" : "付款方式：郵局貨到付款\n郵差送達時付款（運費已含代收手續費）。",
       String(o.preHold) === "1" ? "本訂單含預購商品，全部到貨後一起出貨，到貨時將另行通知。" : ""].filter(Boolean).join("\n");
     lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: text.slice(0, 4900) }] });
   } catch (e) {}
@@ -1688,7 +1703,7 @@ const ADMIN = {
       .forEach(k => { if (s[k] !== undefined && s[k] !== "") { const n = Number(s[k]); if (!isFinite(n) || n < 0) throw new Error("數字欄位格式錯誤"); s[k] = String(n); } });
     if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
-    ["homeOn", "lineAdminViaApp", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
+    ["homeOn", "homeCod", "lineAdminViaApp", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
       "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
     if (s.lowStock !== undefined) try { lowStockCheck_(); } catch (e) {}
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
@@ -3239,7 +3254,7 @@ const AUDIT_NAME = {
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
-const SET_NAME = { homeOn: "郵局寄送", lineAdminViaApp: "管理通知改用 App", homeCod: "黑貓貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "郵局運費", shipFeeCvs: "7-11 運費", shipFeeCvsBig: "7-11 大材積運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
+const SET_NAME = { homeOn: "郵局寄送", lineAdminViaApp: "管理通知改用 App", homeCod: "郵局貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "郵局運費", shipFeeCvs: "7-11 運費", shipFeeCvsBig: "7-11 大材積運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
   shipBarOn: "免運公告條", shipBar: "免運公告文字", feeCardPct: "信用卡費率", feeCardMin: "信用卡最低", feeCardOrder: "信用卡處理費", feeAtmPct: "ATM 費率", feeAtmMin: "ATM 最低", feeSplit: "手續費分攤",
   welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", reviewShow: "賣場顯示評價", joinRemindOn: "入會提醒", orderNoticeOn: "訂單成立通知", shipNoticeOn: "出貨通知", noPickLimit: "未取貨停權次數", payoutThru: "賣貨便已撥款至", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
   logiOn: "綠界物流", logiStage: "物流測試模式", logiAuto: "自動建單", senderName: "寄件人", senderPhone: "寄件手機", senderZip: "寄件郵遞區號", senderAddr: "寄件地址", logiSize: "黑貓材積",

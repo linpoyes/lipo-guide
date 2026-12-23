@@ -383,5 +383,26 @@ console.log("== 系統狀態燈號（12-23）");
   const r = g.post({ action: "admin_health" });
   check("燈號未登入不能看", r.ok === false, r);
 }
+console.log("== 寄送規則（12-23：大件走郵局、郵局可貨到付款）");
+{
+  const g = fresh();
+  g.run(`setSetting_("homeOn", "TRUE"); setSetting_("homeCod", "TRUE"); setSetting_("shipFee", "80");
+         upsert_("products", "id", { id: "pbig", name: "73cm 拖板", category: "car", price: 1500, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 5, active: "TRUE", cvsOk: "TRUE", cvsBig: "TRUE", cvsPer: "1", preorder: "FALSE" });`);
+  let q = g.post({ action: "quote", items: [{ id: "pbig", qty: 1 }], shipMethod: "7-11 店到店" }).quote;
+  check("大材積商品不能走 7-11", q.errors.some(e => /無法寄 7-11/.test(e)), q.errors);
+  q = g.post({ action: "quote", items: [{ id: "pbig", qty: 1 }, { id: "pb2", qty: 1 }], shipMethod: "郵局寄送" }).quote;
+  check("郵局先匯款：運費 80、沒有手續費", !q.errors.length && q.shipping === 80 && q.codFee === 0 && q.total === 2080, q);
+  q = g.post({ action: "quote", items: [{ id: "pbig", qty: 1 }, { id: "pb2", qty: 1 }], shipMethod: "郵局寄送", homePay: "COD" }).quote;
+  check("郵局貨到付款：2,080 → 手續費 50", q.codFee === 50 && q.shipping === 130 && q.total === 2130, q);
+  q = g.post({ action: "quote", items: [{ id: "pbig", qty: 1 }], shipMethod: "郵局寄送", homePay: "COD" }).quote;
+  check("郵局貨到付款：1,580 → 手續費 30", q.codFee === 30 && q.total === 1610, q);
+  const r = g.post({ action: "order", clientId: "hc" + Math.random(), items: [{ id: "pbig", qty: 1 }], homePay: "COD",
+    customer: { name: "王小明", phone: "0977000001", shipMethod: "郵局寄送", address: "330桃園市桃園區福林街31號" } });
+  const o = g.run(`rows_("orders").find(o => o.phone === "0977000001")`);
+  check("郵局貨到付款下單：COD、手續費記成本", r.ok && o.payMethod === "COD" && o.shipping === "110" && o.payFee === "30" && o.feeSrc === "postcod", o);
+  g.run(`setSetting_("homeCod", "FALSE")`);
+  q = g.post({ action: "quote", items: [{ id: "pbig", qty: 1 }], shipMethod: "郵局寄送", homePay: "COD" }).quote;
+  check("關閉郵局貨到付款：不加手續費", q.codFee === 0 && q.total === 1580, q);
+}
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);
