@@ -2613,6 +2613,24 @@ function myshipPending_() {
     !json_(o.shipments, []).length && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
     (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0) > since);
 }
+/* 郵局自動取號（12-23 使用者：郵局也要自動取號，跟賣貨便放在一起）：同一台 Mac 的取號程式操作 EZPost 郵寄便「單筆寄件」。
+   先匯款的單＝標記已付款後才取號（沒付錢不建單）；郵局貨到付款要寄件人的郵局帳戶（POST_COD_ACCT，未設定前 homeCod 關閉）。
+   託運單只保留 30 天（EZPost 規定），所以寄件期限＝取號後 30 天。 */
+function postPending_() {
+  const p = PROPS_(), since = Date.now() - 10 * 86400000, acct = p.getProperty("POST_COD_ACCT") || "";
+  return rows_("orders").filter(o => String(o.shipMethod) === SHIP_HOME && /^(新訂單|已確認)$/.test(String(o.status)) && String(o.preHold) !== "1" &&
+    !json_(o.shipments, []).length && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
+    ((String(o.payMethod) === "Transfer" && String(o.payStatus) === "paid") || (String(o.payMethod) === "COD" && acct)) &&
+    (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0) > since);
+}
+function postOrder_(o) {
+  const m = String(o.address || "").match(/^(\d{3})?\s*(.{2}[縣市])(.*)$/) || [], items = json_(o.items, []);
+  const ids = items.map(i => String(i.id || "").replace(/~\d$/, "")), prods = {}; rowsBy_("products", "id", ids).forEach(r => prods[String(r.id)] = r);
+  const kg = items.reduce((a, i) => a + (Number((prods[String(i.id)] || {}).weight) || 0) * (Number(i.qty) || 0), 0);
+  const cod = String(o.payMethod) === "COD";
+  return { orderNo: String(o.orderNo), name: String(o.name), phone: String(o.phone), zip: m[1] || "", city: (m[2] || "").replace(/^台/, "臺"), rest: (m[3] || String(o.address)).trim(),
+    weight: Math.max(1, Math.min(20, Math.ceil(kg || 3))), cod: cod ? Number(o.total) : 0, codAcct: cod ? PROPS_().getProperty("POST_COD_ACCT") || "" : "", codName: cod ? PROPS_().getProperty("POST_COD_NAME") || "" : "" };
+}
 function myship_(req) {
   const hex = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(req.key || ""), Utilities.Charset.UTF_8)
     .map(b => ("0" + (b & 255).toString(16)).slice(-2)).join("");
@@ -2628,6 +2646,7 @@ function myship_(req) {
   }
   p.setProperty("MYSHIP_SEEN", String(Date.now()));
   const find = no => rowsBy_("orders", "orderNo", [String(no || "")])[0];
+  if (req.op === "postPending") return { ok: true, orders: postPending_().map(postOrder_) };
   if (req.op === "pending") {
     const list = myshipPending_();
     return { ok: true, orders: list.map(o => {
@@ -2728,13 +2747,27 @@ function myship_(req) {
     appPush_("ship", "寄件代碼已產生 " + code, pushOrderLine_(o) + (req.due ? "・" + String(req.due).slice(5, 10) + " 前寄出" : ""), "admin.html#order=" + o.orderNo);
     return { ok: true };
   }
+  if (req.op === "postDone") { // 郵局 EZPost 取號完成：20 碼郵件號碼
+    const code = String(req.code || "").replace(/\D/g, ""); if (code.length !== 20) return { ok: false, error: "郵件號碼格式錯誤" };
+    const cur = json_(o.shipments, []); if (cur.some(s => s.no === code)) return { ok: true, dup: true };
+    PROPS_().setProperty("MYSHIP_DONE", String(Date.now()));
+    const due = Utilities.formatDate(new Date(Date.now() + 29 * 86400000), "Asia/Taipei", "yyyy/MM/dd");
+    const list = cur.concat([{ id: String(req.mailId || "").replace(/\D/g, "").slice(0, 20), no: code, sub: "POST", at: ts_(new Date()), st: "待寄件", auto: true, due: due, cost: Number(req.fee) || Number(getSettings_().shipFee) || 80 }]);
+    setOrderField_(String(o.orderNo), Object.assign({ shipments: JSON.stringify(list) }, String(o.status) === "新訂單" ? { status: "已確認" } : {}));
+    sysLog_("郵局", "system", "郵局取號", o.orderNo + "・" + code, String(o.orderNo));
+    appPush_("ship", "郵件號碼已產生 " + code.slice(-6), pushOrderLine_(o) + "・" + due.slice(5) + " 前至郵局寄出", "admin.html#order=" + o.orderNo);
+    linePush_(["【赤貧軍團】郵件號碼已產生", "訂單編號：" + o.orderNo, "收件人：" + o.name + "　" + o.phone, "地址：" + o.address,
+      "品名：" + json_(o.items, []).map(i => String(i.name).replace(/\s*[｜|]\s*/g, " ") + "×" + i.qty).join("、"), "郵件號碼：" + code,
+      "請列印託運單貼在包裹上，於 " + due + " 前至郵局櫃檯寄件。", "列印託運單：https://pianyi.tw/admin.html?openExternalBrowser=1#label=" + o.orderNo].join("\n"), "ship");
+    return { ok: true };
+  }
   if (req.op === "label") { // Mac 從賣貨便產生的官方寄件單 PDF → 存媒體資料夾（只有擁有者可讀），記在 shipments[].label
     const code = String(req.code || ""), list = json_(o.shipments, []), sh = list.find(x => x.no === code && x.auto);
     if (!sh) return { ok: false, error: "no shipment" };
     const bytes = Utilities.base64Decode(String(req.pdf || "")); if (bytes.length < 1000 || bytes.length > 5000000) return { ok: false, error: "pdf size" };
     const folder = DriveApp.getFolderById(p.getProperty("MEDIA_FOLDER"));
     if (sh.label) try { DriveApp.getFileById(sh.label).setTrashed(true); } catch (e) {}
-    sh.label = folder.createFile(Utilities.newBlob(bytes, "application/pdf", "賣貨便寄件單-" + code + ".pdf")).getId();
+    sh.label = folder.createFile(Utilities.newBlob(bytes, "application/pdf", (sh.sub === "POST" ? "郵局託運單-" : "賣貨便寄件單-") + code + ".pdf")).getId();
     // 寄件 QR（7-11 POS 掃的 JSON，Mac 從寄件單解碼）：後台訂單與出貨單顯示，手機出示即可寄件（12-14）
     const qr = String(req.qr || ""); if (qr.length <= 400 && /^\{"Utility":\[\{"Ordinary":/.test(qr) && !/[<>]/.test(qr)) { try { JSON.parse(qr); sh.qr = qr; } catch (e) {} }
     setOrderField_(String(o.orderNo), { shipments: JSON.stringify(list) });
@@ -2745,9 +2778,10 @@ function myship_(req) {
     // 12-19：只因「賣貨便登入失效」失敗的單不放棄 → 不計入 MSF，重新登入後自動取號；第 3 次只通知一次（不叫使用者手動建單，避免重複寄件單）
     if (/登入失效/.test(msg) && !req.final) {
       const k = "MSL_" + o.orderNo, m = Number(p.getProperty(k) || 0) + 1; p.setProperty(k, String(m));
-      sysLog_("賣貨便", "system", "賣貨便取號失敗", o.orderNo + "・登入失效（重新登入後自動取號）", String(o.orderNo));
-      if (m === 3) appPush_("alert", "訂單待自動取號", o.orderNo + "・賣貨便登入已失效，重新登入後會自動取號", "admin.html#order=" + o.orderNo);
-      if (m === 3) linePush_("【赤貧軍團】訂單待自動取號\n訂單編號：" + o.orderNo + "\n收件人：" + o.name + "\n賣貨便登入已失效，重新登入後系統會自動取號，請勿手動建立寄件單（避免重複）。", "alert");
+      const cn = req.post ? "郵局 EZPost" : "賣貨便"; // 12-23：郵局自動取號共用這段
+      sysLog_(cn, "system", cn + "取號失敗", o.orderNo + "・登入失效（重新登入後自動取號）", String(o.orderNo));
+      if (m === 3) appPush_("alert", "訂單待自動取號", o.orderNo + "・" + cn + "登入已失效，重新登入後會自動取號", "admin.html#order=" + o.orderNo);
+      if (m === 3) linePush_("【赤貧軍團】訂單待自動取號\n訂單編號：" + o.orderNo + "\n收件人：" + o.name + "\n" + cn + "登入已失效，重新登入後系統會自動取號，請勿手動建立寄件單（避免重複）。", "alert");
       return { ok: true, tries: m, wait: true };
     }
     const n = Number(p.getProperty("MSF_" + o.orderNo) || 0) + 1; p.setProperty("MSF_" + o.orderNo, String(n));
@@ -3134,7 +3168,9 @@ function health_() {
   if (al && al.at > done && now - al.at < 86400000) add("login", "賣貨便登入", "r", "自動取號暫停・" + String(al.msg || "請在負責的電腦點「賣貨便重新登入」").slice(0, 60));
   else add("login", "賣貨便登入", "g", done ? "正常・最後取號 " + ago(done) : "正常");
   // 3 待取號訂單
-  const all = rows_("orders"), pend = myshipPending_(), late = pend.filter(o => now - tOf(o) > 1200000);
+  // 郵局先匯款的單付款後才取號 → 從付款時間起算
+  const tReady = o => (String(o.paidAt || "") && Date.parse(String(o.paidAt).replace(" ", "T").slice(0, 19) + "+08:00")) || tOf(o);
+  const all = rows_("orders"), pend = myshipPending_().concat(postPending_()), late = pend.filter(o => now - tReady(o) > 1200000);
   add("pend", "待取號訂單", late.length ? "r" : pend.length ? "y" : "g", late.length ? late.length + " 張超過 20 分鐘未取號，請手動建立寄件單" : pend.length ? pend.length + " 張取號中" : "沒有待取號的訂單", "orders:新訂單");
   // 4 拆單
   const gs = {}; all.forEach(o => { const k = String(o.splitOf || ""); if (k && now - tOf(o) < 3 * 86400000) gs[k] = 1; });

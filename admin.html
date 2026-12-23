@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-hAZDxjde4mk+yQYNmYbyosvlSVRgelsFSyIZIwoOFQE='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-6VyO1wvyfgpvWEY69QKCgXMdkmQFPjcsDr4CIZJNr00='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612231307">
+<meta name="build" content="202612231322">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -538,7 +538,7 @@ button.hi{cursor:pointer}.hi .hdot{margin-top:5px}.hi div{min-width:0}.hi b{disp
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612231307"></script>
+<script src="shop-core.js?v=202612231322"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -584,7 +584,8 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-trpa
 // 7-11 自動拆單（12-23）：同批訂單（splitOf 相同）依編號排序，回傳 [第幾張, 共幾張, 同批訂單]
 const splitOf = o => { if (!o.splitOf) return null; const sib = orders.filter(x => x.splitOf === o.splitOf).sort((a, b) => (a.orderNo === o.splitOf ? -1 : b.orderNo === o.splitOf ? 1 : a.orderNo < b.orderNo ? -1 : 1)); return [sib.indexOf(o) + 1, sib.length, sib]; };
 const splitTag = o => { const x = splitOf(o); return x && x[1] > 1 ? `<span class="npbadge awb">拆單 ${x[0]}/${x[1]}</span>` : ""; };
-const myshipWait = o => String(o.shipMethod || "").startsWith("7-11") && o.payMethod === "COD" && o.status === "新訂單" && !(o.shipments || []).length && !o.preHold;
+const myshipWait = o => !(o.shipments || []).length && !o.preHold && /^(新訂單|已確認)$/.test(o.status) &&
+  ((String(o.shipMethod || "").startsWith("7-11") && o.payMethod === "COD" && o.status === "新訂單") || (o.shipMethod === "郵局寄送" && o.payMethod === "Transfer" && o.payStatus === "paid")); // 12-23：郵局付款後也自動取號
 
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2200); }
 // 會改到賣場型錄的後台動作：成功後在背景打一次型錄（後端 Supabase 模式會順便重建快照，客人馬上看到新內容；不等它回來）
@@ -941,10 +942,12 @@ function trackBlock(o) {
   if (ns) return `<div class="ship nosend"><div class="hd"><span>訂單已取消・請勿寄出</span></div><div class="shipbody">
     <div class="trk2"><b><s>${esc(ns.no)}</s></b></div>
     <span class="note" style="display:block;margin-top:4px">賣貨便已取號無法取消；${ns.due ? `${esc(ns.due)} ` : ""}寄件期限過後自動取消，不收費</span></div></div>`;
-  if (auto.length) return `<div class="ship"><div class="hd"><span>賣貨便寄件代碼</span></div><div class="shipbody">
+  // 12-23：郵局 EZPost 自動取號（sub＝POST）共用：標題「郵件號碼」、期限＝託運單保留 30 天
+  const post = auto.some(x => x.sub === "POST");
+  if (auto.length) return `<div class="ship"><div class="hd"><span>${post ? "郵局郵件號碼" : "賣貨便寄件代碼"}</span></div><div class="shipbody">
     ${auto.map(x => `<div class="trk2"><b>${esc(x.no)}</b><button class="btn ghost" data-copy="${esc(x.no)}">複製</button></div>
       <div class="btns" style="margin-top:8px"><button class="btn ink" data-label>列印寄件單</button><button class="btn ghost" data-print>列印出貨單</button></div>
-    <span class="note" style="display:block;margin-top:4px">${esc(x.st || "待寄件")}${x.due && !/已寄件|送達|取件|退|異常/.test(x.st || "") ? `・請於 ${esc(x.due)} 前至 7-11 寄出` : ""}</span>`).join("")}</div></div>`;
+    <span class="note" style="display:block;margin-top:4px">${esc(x.st || "待寄件")}${x.due && !/已寄件|送達|取件|退|異常/.test(x.st || "") ? `・請於 ${esc(x.due)} 前至${x.sub === "POST" ? "郵局櫃檯" : " 7-11 "}寄出` : ""}</span>`).join("")}</div></div>`;
   return `<div class="ship"><div class="hd"><span>${cvs ? "賣貨便寄件代碼" : o.shipMethod === "郵局寄送" ? "郵件號碼" : "黑貓託運單號"}</span></div>
     <div class="trk"><input id="trkIn" value="${esc(list.map(x => x.no).join(" "))}" placeholder="${cvs ? "賣貨便寄件代碼" : "託運單號"}（多件以空白分隔）" autocomplete="off">
       <button class="btn ink" data-trk>${list.length ? "更新" : "儲存並通知"}</button></div>
