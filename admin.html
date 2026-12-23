@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-k036vmkPXkWizqNlfDoVd3lx2++Sxlu7uu2UNvEOG8k='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-hAZDxjde4mk+yQYNmYbyosvlSVRgelsFSyIZIwoOFQE='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612231103">
+<meta name="build" content="202612231305">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -538,7 +538,7 @@ button.hi{cursor:pointer}.hi .hdot{margin-top:5px}.hi div{min-width:0}.hi b{disp
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612231103"></script>
+<script src="shop-core.js?v=202612231305"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1313,7 +1313,7 @@ function editProduct(id, tpl) {
       <section class="psec" id="ps3"><h4><i>3</i><span>庫存與寄送<small>可售數量與 7-11 包裹尺寸</small></span></h4>
       <div class="f"><label for="ps">庫存</label><input id="ps" type="number" inputmode="numeric" placeholder="不限量" value="${p.stock < 0 ? "" : esc(p.stock)}"><span class="note">合售商品請填實際到貨數量；代售商品留空表示不限量；填 0 表示售完。</span></div>
       <div class="f"><label>包裹尺寸<small class="lh">決定 7-11 一個包裹可裝幾件</small></label>
-      <div class="seg" id="pship">${SIZES.map(([k, n, per]) => `<button type="button" data-sz="${k}" aria-pressed="${sizeOf(p) === k}" ${!per && homeOff() && sizeOf(p) !== k ? "disabled" : ""}>${n}<small>${k === "B" ? "7-11 大材積箱" : per ? `7-11 一包 ${per} 件` : homeOff() ? "郵局未開放" : "限郵局"}</small></button>`).join("")}</div></div></section>
+      <div class="seg" id="pship">${SIZES.map(([k, n, per]) => `<button type="button" data-sz="${k}" aria-pressed="${sizeOf(p) === k}" ${!per && homeOff() && sizeOf(p) !== k ? "disabled" : ""}>${n}<small>${per < 0 ? "7-11 拆兩包寄" : per ? `7-11 一包 ${per} 件` : homeOff() ? "郵局未開放" : "限郵局"}</small></button>`).join("")}</div></div></section>
       <section class="psec" id="ps4"><h4><i>4</i><span>帳別與成本<small>老闆的貨選代售；合售資金進貨且已到貨才選合售</small></span></h4>
       
       <div class="f"><div class="seg" id="pacct"><button type="button" data-acct="partner" aria-pressed="${!p.supplier}">合售商品<small>計入合售帳</small></button>
@@ -1374,7 +1374,7 @@ function editProduct(id, tpl) {
   };
   const read = () => {
     p.name = $("pn").value.trim(); p.category = $("pc").value; p.price = Number($("pp").value) || 0; p.listPrice = Number($("pl").value) || 0;
-    p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; { const sz = SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz); p.cvsOk = sz[2] > 0; p.cvsPer = sz[2]; p.cvsBig = sz[0] === "B"; } p.homePer = 0; p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked; p.preorderOpen = $("ppoo").checked; p.preorderEta = $("ppoe").value.trim(); p.scale = $("psc").value.trim();
+    p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; { const sz = SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz); p.cvsOk = sz[2] !== 0; p.cvsPer = sz[2]; p.cvsBig = sz[0] === "B"; } p.homePer = 0; p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked; p.preorderOpen = $("ppoo").checked; p.preorderEta = $("ppoe").value.trim(); p.scale = $("psc").value.trim();
     p.barcode = $("pbc").value.normalize("NFKC").replace(/[^0-9A-Za-z-]/g, ""); p.storeOnly = $("pso").checked;
     p.cost = Number($("pco").value) || 0; p.splitMode = p.supplier ? "commission" : ($("psm").querySelector('[aria-pressed="true"]') || {dataset: {sm: "profit"}}).dataset.sm; // 有貨主＝代售，一律銷售抽成 p.costBy = $("pcb").value;
     p.dims = ""; p.weight = 0;

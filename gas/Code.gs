@@ -626,13 +626,26 @@ function cleanBundles_(v) {
 /* 7-11 自動拆單（12-23 使用者：購物車超過一個 7-11 包裹 → 客人按一次送出，後台自動拆成多張單，每張一個包裹）
    一件一件裝箱：一般商品依「每包可裝幾件」占比，由大到小放進第一個裝得下的包裹；配件（cvsPer≥30）另有自己的 30 件空間、
    不佔一般商品的位置；cvsPer 0（不佔空間）放第一包。前台 shop.html packCvs 同一算法。回傳 [[{id,qty}], …]，一個陣列＝一個包裹 */
+// 一件分兩包（12-23 使用者：1/24 拖車一組裝不進一個賣貨便，要拆兩筆）：cvsPer＝-2，每組拆成「拖車頭」「拖板」各佔一整包；
+// 價格拖車頭 2/3、拖板 1/3，兩包各收運費、各自貨到付款。前台 shop.html 的 SPLIT2／packCvs 要一致
+const SPLIT2 = [["拖車頭", 2], ["拖板", 1]];
 function packCvs_(lines, perOf) {
   const units = [];
-  lines.forEach(l => { const per = Number(perOf(l.id)) || 0; for (let i = 0; i < l.qty; i++) units.push({ id: l.id, s: per > 0 ? 1 / per : 0, acc: per >= 30 }); });
+  lines.forEach(l => { const per = Number(perOf(l.id)) || 0; for (let i = 0; i < l.qty; i++) {
+    if (per < 0) SPLIT2.forEach((x, k) => units.push({ id: l.id, s: 1, acc: false, part: k + 1 }));
+    else units.push({ id: l.id, s: per > 0 ? 1 / per : 0, acc: per >= 30 }); } });
   units.sort((a, b) => (a.acc - b.acc) || (b.s - a.s));
   const gs = [];
-  units.forEach(u => { const k = u.acc ? "a" : "m"; let g = gs.find(x => x[k] + u.s <= 1 + 1e-9); if (!g) gs.push(g = { m: 0, a: 0, q: {} }); g[k] += u.s; g.q[u.id] = (g.q[u.id] || 0) + 1; });
-  return gs.map(g => lines.filter(l => g.q[l.id]).map(l => ({ id: l.id, qty: g.q[l.id] })));
+  units.forEach(u => { const k = u.acc ? "a" : "m", key = u.part ? u.id + "|" + u.part : u.id; let g = gs.find(x => x[k] + u.s <= 1 + 1e-9); if (!g) gs.push(g = { m: 0, a: 0, q: {} }); g[k] += u.s; g.q[key] = (g.q[key] || 0) + 1; });
+  return gs.map(g => [].concat.apply([], lines.map(l => Object.keys(g.q).filter(key => key === l.id || key.indexOf(l.id + "|") === 0)
+    .map(key => Object.assign({ id: l.id, qty: g.q[key] }, key === l.id ? {} : { part: Number(key.split("|")[1]) })))));
+}
+// 一件分兩包的品項：第 1 包沿用商品編號（庫存、已售照算一次）；第 2 包編號加 ~2（不扣庫存、不重複算已售、取消不回補），成本全算在第 1 包
+function partLine_(l, part, qty) {
+  const w = SPLIT2.reduce((a, x) => a + x[1], 0), u1 = Math.round(l.unit * SPLIT2[0][1] / w), p1 = Math.round(l.price * SPLIT2[0][1] / w);
+  const u = part === 1 ? u1 : l.unit - u1, pr = part === 1 ? p1 : l.price - p1;
+  return Object.assign({}, l, { qty: qty, unit: u, price: pr, total: u * qty, name: "【" + SPLIT2[part - 1][0] + "】" + l.name, part: part },
+    part === 1 ? {} : { id: l.id + "~2", cost: 0 });
 }
 /* 郵局寄送（12-23 使用者給的規則）：120／150 公分、跨縣市窗口 $80；支援先匯款與貨到付款。
    貨到付款的代收手續費依代收金額：2,000 內 30／5,000 內 50／10,000 內 80／20,000 內 110（超過 2 萬只能匯款）；使用者：運費都是客人出 → 手續費也加在客人的運費 */
@@ -828,7 +841,7 @@ function placeOrder_(req) {
     // 折扣碼、推薦人、滿額贈只記在第一張（取消第一張才會退回入會禮，避免重複退）
     let rb = q.bundleDiscount || 0, rc = q.codeDiscount || 0, rp = q.pointsDiscount || 0;
     const made = parts.map((g, k) => {
-      const ls = g.items.map(x => { const l = q.lines.find(y => y.id === x.id); return Object.assign({}, l, { qty: x.qty, total: l.unit * x.qty }); });
+      const ls = g.items.map(x => { const l = q.lines.find(y => y.id === x.id); return x.part ? partLine_(l, x.part, x.qty) : Object.assign({}, l, { qty: x.qty, total: l.unit * x.qty }); });
       const sub = ls.reduce((a, l) => a + l.total, 0), tier = ls.reduce((a, l) => a + (l.price - l.unit) * l.qty, 0);
       const b = Math.min(rb, sub); rb -= b; const cd = Math.min(rc, sub - b); rc -= cd; const pt = Math.min(rp, sub - b - cd); rp -= pt;
       const total = sub - b - cd + g.ship - pt;
@@ -1197,7 +1210,7 @@ const ADMIN = {
       updatedAt: new Date().toISOString(), cvsOk: p.cvsOk ? "TRUE" : "FALSE", brand: String(p.brand || "").normalize("NFKC").trim(),
       supplier: String(p.supplier || "").normalize("NFKC").trim(), commission: String(Math.max(0, Math.min(100, Number(p.commission) || 0))),
       cost: String(Math.max(0, Number(p.cost) || 0)), splitMode: p.splitMode === "commission" || String(p.supplier || "").trim() ? "commission" : "profit", costBy: p.costBy === "owner" ? "owner" : "us", // 12-22：有貨主＝代售，一律銷售抽成（雷拉洛曾被設成淨利分成、不進代售帳）
-      preorder: p.preorder ? "TRUE" : "FALSE", dims: dims_(p.dims).join(","), weight: String(Math.max(0, Number(p.weight) || 0)), cvsBig: p.cvsBig ? "TRUE" : "FALSE", cvsPer: String(Math.max(0, Math.floor(Number(p.cvsPer) || 0))), homePer: String(Math.max(0, Math.floor(Number(p.homePer) || 0))),
+      preorder: p.preorder ? "TRUE" : "FALSE", dims: dims_(p.dims).join(","), weight: String(Math.max(0, Number(p.weight) || 0)), cvsBig: p.cvsBig ? "TRUE" : "FALSE", cvsPer: String(Number(p.cvsPer) === -2 ? -2 : Math.max(0, Math.floor(Number(p.cvsPer) || 0))), // -2＝一件分兩包（12-23） homePer: String(Math.max(0, Math.floor(Number(p.homePer) || 0))),
       group: String(p.group || "").normalize("NFKC").trim().slice(0, 40), groupLabel: String(p.groupLabel || "").normalize("NFKC").trim().slice(0, 20),
       salePrice: String(Math.max(0, Number(p.salePrice) || 0)), saleStart: tpeStr_(p.saleStart), saleEnd: tpeStr_(p.saleEnd),
       related: (Array.isArray(p.related) ? p.related : []).map(String).filter(x => /^p[0-9a-z]+$/.test(x) && x !== id).slice(0, 8).join(","),

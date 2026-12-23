@@ -80,8 +80,10 @@ function unitPrice(p, qty) {
 // 小＝6 件、中＝3 件、大＝1 件、特大＝限黑貓；購物車依占比加總，超過一個包裹只能黑貓
 // P＝配件（12-22 使用者：一個 7-11 包裹可放 30 個配件，大件配件也一樣）；B＝7-11 120cm 大材積（12-19）
 // 12-23 使用者：大件用賣貨便會超材被退／被罰、7-11 大材積要 $125 先匯款 → 不再用大材積，裝不進賣貨便的一律「特大」走郵局 $80
-const SIZES = [["P", "配件", 30], ["S", "小", 6], ["M", "中", 3], ["L", "大", 1], ["X", "特大", 0]];
-const sizeOf = p => !p.cvsOk || p.cvsBig ? "X" : p.cvsPer >= 30 ? "P" : !p.cvsPer || p.cvsPer >= 6 ? "S" : p.cvsPer >= 3 ? "M" : "L";
+// D＝一件分兩包（12-23 使用者：1/24 拖車一組裝不進一個賣貨便 → 拖車頭、拖板各一包，cvsPer＝-2）
+const SIZES = [["P", "配件", 30], ["S", "小", 6], ["M", "中", 3], ["L", "大", 1], ["D", "大・分兩包", -2], ["X", "特大", 0]];
+const SPLIT2 = [["拖車頭", 2], ["拖板", 1]]; // 與後端 Code.gs SPLIT2 一致：分包名稱與價格比例
+const sizeOf = p => !p.cvsOk || p.cvsBig ? "X" : p.cvsPer < 0 ? "D" : p.cvsPer >= 30 ? "P" : !p.cvsPer || p.cvsPer >= 6 ? "S" : p.cvsPer >= 3 ? "M" : "L";
 const sizeName = p => SIZES.find(s => s[0] === sizeOf(p))[1];
 
 // 折數顯示：單價 / 原價 → 9 折、85 折

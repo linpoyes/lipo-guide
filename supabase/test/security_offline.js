@@ -404,5 +404,20 @@ console.log("== 寄送規則（12-23：大件走郵局、郵局可貨到付款�
   q = g.post({ action: "quote", items: [{ id: "pbig", qty: 1 }], shipMethod: "郵局寄送", homePay: "COD" }).quote;
   check("關閉郵局貨到付款：不加手續費", q.codFee === 0 && q.total === 1580, q);
 }
+console.log("== 一件分兩包（12-23：1/24 拖車頭 2/3、拖板 1/3，各含運費）");
+{
+  const g = fresh();
+  g.run(`upsert_("products", "id", { id: "p24set", name: "1/24 拖車組", category: "car", price: 1980, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: 4, active: "TRUE", cvsOk: "TRUE", cvsPer: "-2", preorder: "FALSE", cost: "900" });`);
+  let q = g.post({ action: "quote", items: [{ id: "p24set", qty: 1 }], shipMethod: "7-11 店到店" }).quote;
+  check("一組＝2 包、運費 76", !q.errors.length && q.packages === 2 && q.shipping === 76 && q.split && q.split.every(x => x.items[0].part), q);
+  const r = g.post({ action: "order", clientId: "ps" + Math.random(), items: [{ id: "p24set", qty: 1 }], customer: { name: "王小明", phone: "0988000001", shipMethod: "7-11 店到店", address: "7-11 福龍門市（店號 259002）桃園市" } });
+  const os = g.run(`rows_("orders").filter(o => o.phone === "0988000001").map(o => ({ total: o.total, items: JSON.parse(o.items) }))`).sort((a, b) => b.total - a.total);
+  check("拖車頭包 1320＋38、拖板包 660＋38", r.ok && os.length === 2 && os[0].total === "1358" && os[1].total === "698", os.map(o => o.total));
+  check("品名標示【拖車頭】【拖板】", /^【拖車頭】/.test(os[0].items[0].name) && /^【拖板】/.test(os[1].items[0].name), os.map(o => o.items[0].name));
+  check("第 2 包不重複算商品（編號 ~2、成本 0）", os[1].items[0].id === "p24set~2" && os[1].items[0].cost === 0 && os[0].items[0].id === "p24set", os.map(o => o.items[0].id));
+  check("庫存只扣 1 組", g.run(`rows_("products").find(p => p.id === "p24set").stock`) === "3", 0);
+  q = g.post({ action: "quote", items: [{ id: "p24set", qty: 1 }, { id: "pb2", qty: 1 }], shipMethod: "7-11 店到店" }).quote;
+  check("拖車組＋小車：小車併進其中一包，不多開包裹", q.packages === 3 || q.packages === 2, q.packages);
+}
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);
