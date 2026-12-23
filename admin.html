@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-6VyO1wvyfgpvWEY69QKCgXMdkmQFPjcsDr4CIZJNr00='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-Hh5iUAfS8Bo1nYfZmohy0Cr+2lOOOkdAm6iuhtolgpM='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612231322">
+<meta name="build" content="202612231326">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -530,6 +530,12 @@ h2:has(> #psDate){white-space:nowrap}#psDate{flex:0 1 190px;max-width:190px;widt
 .hi{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;text-align:left}
 button.hi{cursor:pointer}.hi .hdot{margin-top:5px}.hi div{min-width:0}.hi b{display:block;font-size:15px}.hi span{display:block;font-size:13px;color:var(--dim);overflow-wrap:anywhere}
 .hi.r{border-color:#D7362C;border-left:4px solid #D7362C}.hi.y{border-left:4px solid #E0A82E}
+details.rfold{margin:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}details.rfold>summary{padding:14px 16px}details.rfold>summary small{font-size:13px;color:var(--dim)}
+details.rfold .rfb{padding:0 12px 12px}details.rfold .rfb>.card{box-shadow:none;margin:0}
+.rfa{flex:none;width:10px;height:10px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .15s}
+details[open]>summary .rfa{transform:rotate(-135deg);margin-bottom:-4px}
+details.rsub{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}details.rsub>summary b{font-size:14px}
+.paysum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.paysum span{display:flex;gap:6px;align-items:baseline;padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--dim)}.paysum b{color:var(--text)}
 </style>
 </head>
 <body>
@@ -538,7 +544,7 @@ button.hi{cursor:pointer}.hi .hdot{margin-top:5px}.hi div{min-width:0}.hi b{disp
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612231322"></script>
+<script src="shop-core.js?v=202612231326"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1790,7 +1796,7 @@ function fundCard() {
       <div class="cdrow sub"><span>客人已付運費<small>已計入合售商品實收，與物流費互抵</small></span><em>−${money(costD.ship)}</em></div>
       <div class="cdrow sub"><span>運費實際負擔</span><em>${costD.logi - costD.ship < 0 ? "−" : ""}${money(Math.abs(costD.logi - costD.ship))}</em></div>
       <div class="cdrow"><span>其他支出<small>${costD.exp.length} 筆，含賣貨便未取件運費</small></span><em>${money(costD.other)}</em></div>
-      ${costD.exp.map(x => `<div class="cdrow sub"><span>${esc(dfmt(x.date, 1))}　${esc(x.item)}${x.note ? `<small>${esc(x.note)}</small>` : ""}</span><em>${money(x.amount)}</em></div>`).join("")}
+      ${costD.exp.map(x => `<div class="cdrow sub"><span>${esc(dfmt(x.date, 1))}　${esc(x.item)}<small>${esc(payerOf(x))} 付${x.note ? "・" + esc(x.note) : ""}</small></span><em>${money(x.amount)}</em></div>`).join("")}
       <div class="cdrow tot"><span>合計</span><em>${money(cost)}</em></div></div>
     <div class="note">資金餘額＝初始資金 − 已付貨款 ＋ 合售商品實收 − 營運費用 − 合夥人提領；已付清的採購單整張計入，貨到付款的付清後才計入；代售商品的進貨不計入合售帳</div></div>`;
 }
@@ -2248,6 +2254,16 @@ function payoutCard() {
     ${has("settings") || has("report") ? `<div class="payset"><label for="payThru">已撥款至</label><input type="date" id="payThru" value="${esc(thru)}"><button class="btn ghost sm" id="paySave">儲存</button></div>` : ""}
     <div class="paygrid"><div><small>已撥款</small><b>${money(S2(done))}</b><i>${done.length} 筆</i></div><div class="${wait.length ? "warn" : ""}"><small>待撥款</small><b>${money(S2(wait))}</b><i>${wait.length} 筆${dates.length ? "・" + dates.join("、") + " 取件" : ""}</i></div><div><small>合計</small><b>${money(S2(web))}</b><i>商品實收，不含運費</i></div></div></div>`;
 }
+/* 報表收合（12-23 使用者：報表太亂要滑到很下面，明細收起來需要再打開）：每個區塊一個標題列＋摘要數字，展開狀態記在 localStorage（cp-rfold） */
+const rfOpen = k => !!(lsGet("cp-rfold", {}) || {})[k];
+function rfold(k, title, sub, html) {
+  html = String(html || "").replace(/^\s*<h2>[\s\S]*?<\/h2>/, "");
+  if (!html.trim()) return "";
+  return `<details class="fold rfold" data-rf="${k}" ${rfOpen(k) ? "open" : ""}><summary><span><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span><i class="rfa" aria-hidden="true"></i></summary><div class="rfb">${html}</div></details>`;
+}
+// 卡片裡的商品明細表也收起來（摘要數字留在外面）
+const rfTables = html => String(html).replace(/<div class="tscroll"><table class="otable rt">[\s\S]*?<\/table><\/div>/g, m => `<details class="fold rsub"><summary><span><b>商品明細</b></span><i class="rfa" aria-hidden="true"></i></summary>${m}</details>`);
+const payerOf = x => x.auto ? "系統" : x.payer || "未填付款人";
 async function drawReport() {
   const main = $("main");
   if (!orders || !expenses || !purchases || !withdrawals) main.innerHTML = '<h2>報表</h2><div class="card">' + cpLoader("報表載入中") + '</div>'; // 12-19：訂單已載入但支出／採購還沒到時原本沒有載入畫面
@@ -2258,6 +2274,9 @@ async function drawReport() {
   if (!withdrawals) { try { withdrawals = (await admin("admin_withdrawals", {}, {tries: 2})).withdrawals; } catch (e) { withdrawals = []; } }
   if (!document.body.contains(main)) return;
   const r = rptCompute(), S = r.sum, canExp = has("expense");
+  const sumW = b => { const W = (withdrawals || []).filter(x => x.book === b); return W.length ? W.length + " 筆・" + money(W.reduce((a, x) => a + x.amount, 0)) : "尚無提領"; };
+  const sumP = b => { const P = (purchases || []).filter(x => x.book === b); return P.length ? P.length + " 項・" + money(P.reduce((a, x) => a + x.qty * x.unitCost, 0)) : "尚無採購"; };
+  const sumD = L => { const t = discRows(L).reduce((a, x) => a + x[2], 0); return t ? "合計 −" + money(t) : "此期間沒有"; };
   // 代售帳（老闆的貨，銷售抽成）：零售價、活動折扣、實收、抽成、應付貨主
   const cl = r.lines.filter(l => l.supplier && l.mode === "commission"), pl = r.lines.filter(l => !(l.supplier && l.mode === "commission"));
   const cg = {}; cl.forEach(l => { const g = cg[l.supplier] = cg[l.supplier] || {name: l.supplier, lines: [], prods: {}}; g.lines.push(l);
@@ -2286,11 +2305,15 @@ async function drawReport() {
         ${Object.values(g.prods).sort((a, b) => b.sale - a.sale).map(p => `<tr><td>${esc(p.name.replace(/\s*[｜|]\s*/g, " ") || p.name)}</td><td>${p.qty}</td><td>${money(p.sale)}</td><td>${money(p.cogs)}</td><td>${gm(p.sale, p.cogs)}</td><td>${money(p.cost)}</td><td>${money(p.profit)}</td><td>${money(p.fee)}</td><td>${money(p.payable)}</td></tr>`).join("")}</table></div>
     </div>`).join("");
   const uncFree = r.unc.filter(x => !x.cost).length;
-  const expRows = `<div class="card">${r.unc.length ? `<div class="note" style="margin-bottom:8px">賣貨便未取件 ${r.unc.length} 件${uncFree ? `，其中 ${uncFree} 件由平台補貼（每月前 10 件）` : ""}</div>` : ""}<div class="list">${r.exp.length ? r.exp.map(x => `<div class="row" style="cursor:default"><div class="info"><b>${esc(x.item)}　${money(x.amount)}</b><small>${esc(dfmt(x.date))}・${COSTS_TO_PARTNER ? "合售帳" : x.scope === "all" ? "全部商品分攤" : "只攤 " + esc(x.scope)}${x.note ? "・" + esc(x.note) : ""}</small></div>
+  const expRows = `<div class="card">${r.unc.length ? `<div class="note" style="margin-bottom:8px">賣貨便未取件 ${r.unc.length} 件${uncFree ? `，其中 ${uncFree} 件由平台補貼（每月前 10 件）` : ""}</div>` : ""}${(() => { const by = {}; r.exp.forEach(x => by[payerOf(x)] = (by[payerOf(x)] || 0) + x.amount); const k = Object.keys(by);
+      return k.length ? `<div class="paysum">${k.sort((a, b) => by[b] - by[a]).map(n => `<span><b>${esc(n)}</b>${money(by[n])}</span>`).join("")}</div>` : ""; })()}
+    <div class="list">${r.exp.length ? r.exp.map(x => `<div class="row" style="cursor:default"><div class="info"><b>${esc(x.item)}　${money(x.amount)}</b><small>${esc(dfmt(x.date))}・${esc(payerOf(x))} 付・${COSTS_TO_PARTNER ? "合售帳" : x.scope === "all" ? "全部商品分攤" : "只攤 " + esc(x.scope)}${x.note ? "・" + esc(x.note) : ""}</small></div>
       ${canExp && !x.auto ? `<button class="btn danger" data-xdel="${esc(x.id)}" style="padding:6px 10px;flex:none">刪除</button>` : ""}</div>`).join("") : '<div class="note">此期間沒有其他支出</div>'}</div>
     ${canExp ? `<details class="fold" style="margin-top:10px"><summary><span><b>＋ 登錄支出</b><small>${COSTS_TO_PARTNER ? "包材、廣告、平台費等，全部由合售帳負擔" : "包材、廣告、平台費等，依成交金額比例攤到各商品"}</small></span></summary>
       <div class="f2"><div class="f"><label for="xd">日期</label><input id="xd" type="date" value="${ymd(new Date())}"></div><div class="f"><label for="xa">金額</label><input id="xa" type="number" inputmode="numeric"></div></div>
       <div class="f2"><div class="f"><label for="xi">項目</label><input id="xi" placeholder="例：包材、廣告"></div>${!COSTS_TO_PARTNER ? `<div class="f"><label for="xs">分攤對象</label><select id="xs"><option value="all">全部商品</option>${[...new Set(data.products.map(p => p.supplier).filter(Boolean))].map(n => `<option>${esc(n)}</option>`).join("")}</select></div>` : '<input type="hidden" id="xs" value="all">'}</div>
+      <div class="f"><label for="xp">付款人</label><input id="xp" list="xpList" placeholder="誰付的錢" value="${esc(lsGet("cp-xpayer", "") || "")}" autocomplete="off">
+        <datalist id="xpList">${[...new Set((expenses || []).map(x => x.payer).concat((withdrawals || []).map(x => x.who)).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join("")}</datalist></div>
       <div class="f"><label for="xn">備註（選填）</label><input id="xn"></div><div class="err" id="xerr"></div><div class="btns"><button class="btn ink" id="xSave">登錄支出</button></div></details>` : ""}</div>`;
   main.innerHTML = `<h2>報表 <span style="display:flex;gap:6px"><button class="btn ghost" id="rCsv">匯出 CSV</button><button class="btn ink" id="rPrint">輸出${rpt.book === "consign" ? "代售結算單" : "合售帳報表"}</button></span></h2>
     <div class="filters">${[["month", "本月"], ["last", "上月"], ["year", "今年"], ["custom", "自訂"]].map(([k, n]) => `<button data-r="${k}" aria-pressed="${rpt.range === k}">${n}</button>`).join("")}
@@ -2304,21 +2327,23 @@ async function drawReport() {
     ${rpt.book === "consign" ? `
     <div class="stats"><div><small>零售價合計</small><b>${money(S(cl, "retailAmt"))}</b></div><div><small>活動折扣</small><b>−${money(S(cl, "promo"))}</b></div><div><small>實收金額</small><b>${money(S(cl, "net"))}</b></div></div>
     <div class="stats">${CONSIGN_FEE ? `<div><small>分潤</small><b>${money(S(cl, "fee"))}</b></div>` : ""}<div><small>應付貨主</small><b>${money(S(cl, "payable"))}</b></div><div><small>件數</small><b>${S(cl, "qty")}</b></div></div>
-    ${discCard(cl)}
-    <h2>貨主結算</h2>${consignHtml || '<div class="empty">此期間沒有代售商品的訂單</div>'}
-    <h2>貨主提領</h2>${wdCard("consign")}
-    <h2>代售進貨</h2>${purchaseCard("consign")}` : `
+    <h2>貨主結算</h2>${rfTables(consignHtml) || '<div class="empty">此期間沒有代售商品的訂單</div>'}
+    ${rfold("cdisc", "活動折扣明細", sumD(cl), discCard(cl))}
+    ${rfold("cwd", "貨主提領", sumW("consign"), wdCard("consign"))}
+    ${rfold("cpur", "代售進貨", sumP("consign"), purchaseCard("consign"))}` : `
     <div class="stats"><div><small>成交金額</small><b>${money(S(pl, "sale"))}</b></div><div><small>件數</small><b>${S(pl, "qty")}</b></div><div><small>進貨成本</small><b>${money(S(pl, "cogs"))}</b></div></div>
     <div class="stats"><div><small>營運費用</small><b>${money(S(pl, "cost"))}</b></div><div><small>淨利</small><b>${money(S(pl, "profit"))}</b></div><div><small>訂單</small><b>${r.os.filter(o => o.items.some(i => !(i.supplier && i.splitMode === "commission"))).length}</b></div></div>
     <div class="stats"><div><small>毛利</small><b>${money(S(pl, "sale") - S(pl, "cogs"))}</b></div><div><small>毛利率</small><b>${gm(S(pl, "sale"), S(pl, "cogs"))}</b></div><div><small>淨利率</small><b>${gm(S(pl, "sale"), S(pl, "sale") - S(pl, "profit"))}</b></div></div>
     <div class="note" style="margin:-4px 0 10px">毛利＝成交 − 進貨成本；淨利＝毛利 − 金流手續費 − 物流費 − 其他支出（本期間）</div>
     ${fundCard()}
-    <h2>合夥人提領</h2>${wdCard("partner")}
-    <h2>採購明細</h2>${purchaseCard("partner")}
-    ${supRows.trim() && r.sup.some(g => g.lines.some(l => l.mode !== "commission")) ? `<h2>淨利分成商品</h2>${supRows}` : ""}
-    ${discCard(pl)}
-    ${feeSection(r)}
-    <h2>營運費用（其他支出）</h2>${expRows}`}`;
+    ${rfold("pwd", "合夥人提領", sumW("partner"), wdCard("partner"))}
+    ${rfold("ppur", "採購明細", sumP("partner"), purchaseCard("partner"))}
+    ${supRows.trim() && r.sup.some(g => g.lines.some(l => l.mode !== "commission")) ? rfold("psup", "淨利分成商品", r.sup.filter(g => g.lines.some(l => l.mode !== "commission")).length + " 位貨主", rfTables(supRows)) : ""}
+    ${rfold("pdisc", "活動折扣明細", sumD(pl), discCard(pl))}
+    ${rfold("pfee", "費用明細", "金流手續費・物流費・未取件", feeSection(r))}
+    ${rfold("pexp", "營運費用（其他支出）", r.exp.length ? r.exp.length + " 筆・" + money(r.exp.reduce((a, x) => a + x.amount, 0)) : "此期間沒有", expRows)}`}`;
+  if (!main._rf) { main._rf = 1; main.addEventListener("toggle", e => { const d = e.target; if (!d.dataset || !d.dataset.rf) return;
+    const st = lsGet("cp-rfold", {}) || {}; if (d.open) st[d.dataset.rf] = 1; else delete st[d.dataset.rf]; lsSet("cp-rfold", st); }, true); }
   main.querySelector(".filters").onclick = e => {
     const b = e.target.closest("[data-r]"); if (b) { rpt.range = b.dataset.r; drawReport(); }
     if (e.target.closest("[data-paid]")) { rpt.withUnpaid = !rpt.withUnpaid; drawReport(); }
@@ -2341,7 +2366,9 @@ async function drawReport() {
   });
   if ($("xSave")) $("xSave").onclick = e => busy(e.target, async () => {
     $("xerr").textContent = "";
-    await admin("admin_saveExpense", {expense: {date: $("xd").value, item: $("xi").value.trim(), amount: Number($("xa").value), scope: $("xs").value, note: $("xn").value.trim()}});
+    const payer = $("xp").value.trim(); if (!payer) throw new Error("請填寫付款人");
+    await admin("admin_saveExpense", {expense: {date: $("xd").value, item: $("xi").value.trim(), amount: Number($("xa").value), scope: $("xs") ? $("xs").value : "all", note: $("xn").value.trim(), payer}});
+    lsSet("cp-xpayer", payer);
     expenses = null; toast("已登錄支出"); drawReport();
   }).catch(err => $("xerr").textContent = err.message);
   $("rCsv").onclick = () => {

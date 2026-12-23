@@ -266,7 +266,8 @@ create table if not exists public.expenses (
   "item" text default '',
   "amount" numeric,
   "note" text default '',
-  "scope" text default ''
+  "scope" text default '',
+  "payer" text default ''
 );
 alter table public.expenses enable row level security;
 alter table public.expenses force row level security;

@@ -18,7 +18,7 @@ T = {
   "fbstats":  ("date", "date follows:n newFollows:n reach:n views:n engage:n pageViews:n"),
   "fbposts":  ("id", "id at msg pic url reach:n views:n clicks:n reacts:n upd"),
   "members":  ("uid", "uid name pic friend firstAt lastAt logins:n birthday"),
-  "expenses": ("id", "id date item amount:n note scope"),
+  "expenses": ("id", "id date item amount:n note scope payer"),
   "withdrawals": ("id", "id date book who amount:n method note user at"),
   "devices": ("token", "token user kinds at lastAt"),
   "purchases": ("id", "id date vendor item productId qty:n unitCost:n arrivals:j note updatedAt poNo book pay"),
