@@ -2731,9 +2731,14 @@ function myship_(req) {
     return { ok: true, orders: out };
   }
   if (req.op === "alert") { // Mac 端登入失效等狀況：同一種訊息 6 小時內只通知一次
-    const c = CACHE_(), k = "msal:" + hash_(String(req.msg || "")).slice(0, 10);
-    PROPS_().setProperty("MYSHIP_ALERT", JSON.stringify({ at: Date.now(), msg: String(req.msg || "").slice(0, 120) })); // 系統狀態燈號用
-    if (!c.get(k)) { c.put(k, "1", 21600); linePush_("【赤貧軍團】賣貨便自動取號暫停\n" + String(req.msg || "").slice(0, 300), "alert"); appPush_("alert", "賣貨便自動取號暫停", String(req.msg || "").slice(0, 200), "admin.html"); }
+    const c = CACHE_(), k = "msal:" + hash_(String(req.msg || "")).slice(0, 10), post = !!req.post; // 12-24：郵局 EZPost 的警示另外記，燈號不再算到賣貨便
+    PROPS_().setProperty(post ? "POST_ALERT" : "MYSHIP_ALERT", JSON.stringify({ at: Date.now(), msg: String(req.msg || "").slice(0, 120) })); // 系統狀態燈號用
+    const ttl = post ? "郵局訂單等待取號" : "賣貨便自動取號暫停";
+    if (!c.get(k)) { c.put(k, "1", 21600); linePush_("【赤貧軍團】" + ttl + "\n" + String(req.msg || "").slice(0, 300), "alert"); appPush_("alert", ttl, String(req.msg || "").slice(0, 200), "admin.html"); }
+    return { ok: true };
+  }
+  if (req.op === "ezState") { // 12-24：EZPost 登入狀態（每天會被郵局登出；沒有郵局單時不提醒，只在燈號顯示）
+    const pp = PROPS_(); if (req.ok) { pp.deleteProperty("POST_EZ_OUT"); pp.deleteProperty("POST_ALERT"); } else pp.setProperty("POST_EZ_OUT", String(Date.now()));
     return { ok: true };
   }
   const o = find(req.orderNo); if (!o) return { ok: false, error: "查無訂單" };
@@ -2902,7 +2907,7 @@ function unclaimed_() {
   rows_("orders").forEach(o => json_(o.shipments, []).forEach(sh => {
     if (sh.sub !== "MYSHIP" || sh.stage || !/未取|退回|退貨/.test(String(sh.st || ""))) return;
     const d = String(sh.upd || o.createdAt).slice(0, 10);
-    (by[d.slice(0, 7)] = by[d.slice(0, 7)] || []).push({ orderNo: String(o.orderNo), date: d, code: String(sh.no || "") });
+    (by[d.slice(0, 7)] = by[d.slice(0, 7)] || []).push({ orderNo: String(o.orderNo), date: d, code: String(sh.no || ""), ret: !!sh.retAt });
   }));
   const fee = logiFee_(true), out = [];
   Object.keys(by).forEach(m => by[m].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
@@ -3173,8 +3178,13 @@ function health_() {
     (!seen ? "從未連線" : (now - seen > 1800000 ? "離線・最後連線 " : "連線正常・") + ago(seen)) + (host ? "・" + host : ""));
   // 2 賣貨便登入：bot 回報警示（登入失效等）之後還沒成功取過號＝紅燈
   const al = json_(p.getProperty("MYSHIP_ALERT"), null), done = Number(p.getProperty("MYSHIP_DONE") || 0);
-  if (al && al.at > done && now - al.at < 86400000) add("login", "賣貨便登入", "r", "自動取號暫停・" + String(al.msg || "請在負責的電腦點「賣貨便重新登入」").slice(0, 60));
+  if (al && al.at > done && now - al.at < 86400000 && !/EZPost|郵局/.test(String(al.msg || ""))) add("login", "賣貨便登入", "r", "自動取號暫停・" + String(al.msg || "請在負責的電腦點「賣貨便重新登入」").slice(0, 60));
   else add("login", "賣貨便登入", "g", done ? "正常・最後取號 " + ago(done) : "正常");
+  // 2b 郵局 EZPost：每天會被登出；有郵局單在等才是紅燈，沒有單只是黃燈提示
+  const ezOut = Number(p.getProperty("POST_EZ_OUT") || 0), postWait = postPending_().length;
+  if (ezOut && postWait) add("post", "郵局 EZPost", "r", postWait + " 張郵局訂單等待取號・請在賣貨便專用 Chrome 登入 EZPost");
+  else if (ezOut) add("post", "郵局 EZPost", "y", "未登入・" + ago(ezOut) + "被登出・有郵局訂單時才需要登入");
+  else add("post", "郵局 EZPost", "g", postWait ? postWait + " 張郵局訂單取號中" : "登入中");
   // 3 待取號訂單
   // 郵局先匯款的單付款後才取號 → 從付款時間起算
   const tReady = o => (String(o.paidAt || "") && Date.parse(String(o.paidAt).replace(" ", "T").slice(0, 19) + "+08:00")) || tOf(o);
@@ -3196,7 +3206,7 @@ function health_() {
   const tr = all.filter(o => String(o.payMethod) === "Transfer" && String(o.payStatus) !== "paid" && String(o.status) !== "已取消" && String(o.payRef || ""));
   add("pay", "匯款待確認", tr.length ? "y" : "g", tr.length ? tr.length + " 筆客人已回報後五碼，確認入帳後請標記已付款" : "沒有待確認的匯款", tr.length ? "order:" + tr[0].orderNo : "");
   // 8 未取貨／退件（近 7 天）
-  const d7 = Utilities.formatDate(new Date(now - 7 * 86400000), "Asia/Taipei", "yyyy-MM-dd"), unc = unclaimed_().filter(x => x.date >= d7);
+  const d7 = Utilities.formatDate(new Date(now - 7 * 86400000), "Asia/Taipei", "yyyy-MM-dd"), unc = unclaimed_().filter(x => x.date >= d7 && !x.ret); // 12-24：已標「退件已取回」的不再提醒
   add("back", "未取貨・退件", unc.length ? "y" : "g", unc.length ? "近 7 天 " + unc.length + " 件，記得到門市取回" : "近 7 天沒有", unc.length ? "order:" + unc[unc.length - 1].orderNo : "");
   // 9 系統排程（每 15 分鐘）
   const ca = Number(p.getProperty("CRON_AT") || 0);
