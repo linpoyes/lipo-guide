@@ -142,7 +142,8 @@ create table if not exists public.orders (
   "staff" text default '',
   "cashIn" numeric,
   "refOrder" text default '',
-  "splitOf" text default ''
+  "splitOf" text default '',
+  "payAcct" text default ''
 );
 create index if not exists orders_createdat_idx on public.orders ("createdAt");
 create index if not exists orders_phone_idx on public.orders ("phone");
