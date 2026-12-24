@@ -239,9 +239,10 @@ function scale_(t) { const m = String(t || "").normalize("NFKC").match(/(?:^|[^\
 // 條碼：只留英數與 -（掃描槍有時會帶空白或換行），最長 32
 const barcodeClean_ = v => String(v || "").normalize("NFKC").replace(/[^0-9A-Za-z-]/g, "").slice(0, 32);
 const barcodeOwner_ = (bc, exceptId) => rows_("products").find(x => String(x.barcode || "").trim() === bc && String(x.id) !== String(exceptId));
-function nextStoreBarcode_() { // 店內條碼 EAN-13「20」＋10 碼流水號＋檢查碼，接在目前最大號後面
-  const n = rows_("products").reduce((m, x) => { const b = String(x.barcode || ""); return /^20\d{11}$/.test(b) ? Math.max(m, Number(b.slice(2, 12))) : m; }, 0);
-  return ean13_("20" + String(n + 1).padStart(10, "0"));
+function nextStoreBarcode_(taken) { // 店內條碼 EAN-13：「20」＋10 碼亂數＋檢查碼（12-24 使用者：不要連號，比較不規則）；taken＝這次已用掉的號碼
+  const used = new Set(rows_("products").map(x => String(x.barcode || "")).concat(taken || []));
+  for (let i = 0; i < 50; i++) { let d = "20"; for (let k = 0; k < 10; k++) d += Math.floor(Math.random() * 10); const b = ean13_(d); if (!used.has(b)) return b; }
+  throw new Error("產生條碼失敗，請再試一次");
 }
 function ean13_(d12) { const s = String(d12).split("").reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0); return d12 + ((10 - s % 10) % 10); }
 // 寫庫存異動（一次一批）；entries＝[{productId,name,delta,after,type,ref,note,user}]
@@ -1384,9 +1385,8 @@ const ADMIN = {
     const lock = LOCK_(); lock.waitLock(20000);
     try {
       const rows = rows_("products"), ids = new Set((r.ids || []).map(String));
-      let n = rows.reduce((m, x) => { const b = String(x.barcode || ""); return /^20\d{11}$/.test(b) ? Math.max(m, Number(b.slice(2, 12))) : m; }, 0);
-      const out = {};
-      rows.filter(x => ids.has(String(x.id)) && !String(x.barcode || "").trim()).forEach(x => { n++; const b = ean13_("20" + String(n).padStart(10, "0")); setCell_("products", x, "barcode", b); out[x.id] = b; });
+      const out = {}, taken = [];
+      rows.filter(x => ids.has(String(x.id)) && !String(x.barcode || "").trim()).forEach(x => { const b = nextStoreBarcode_(taken); taken.push(b); setCell_("products", x, "barcode", b); out[x.id] = b; });
       return { assigned: out };
     } finally { lock.releaseLock(); }
   },
@@ -3351,7 +3351,7 @@ function stickerLayout_(v) { // 貼紙版面（單位：點，8 點＝1mm；40×
   const n = (x, lo, hi, d) => { x = Math.round(Number(x)); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; }, o = v || {};
   const t = (k, d) => ({ x: n((o[k] || {}).x, 0, 320, d.x), y: n((o[k] || {}).y, 0, 230, d.y), size: n((o[k] || {}).size, 12, 60, d.size) });
   const b = o.barcode || {};
-  return { name: t("name", { x: 152, y: 6, size: 18 }), price: t("price", { x: 152, y: 52, size: 22 }), barcode: { x: n(b.x, 0, 320, 144), y: n(b.y, 0, 230, 82), h: n(b.h, 16, 200, 64), n: n(b.n, 1, 4, 2) } };
+  return { name: t("name", { x: 152, y: 2, size: 18 }), price: t("price", { x: 152, y: 46, size: 22 }), barcode: { x: n(b.x, 0, 320, 144), y: n(b.y, 0, 230, 74), h: n(b.h, 16, 200, 64), n: n(b.n, 1, 4, 2) } };
 }
 function printerOnline_() { const s = json_(PROPS_().getProperty("PRINTER"), null); return s && s.ok && Date.now() - s.at < 90000 ? s : null; }
 function posAutoClose_() {
