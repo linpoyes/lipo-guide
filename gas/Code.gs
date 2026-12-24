@@ -1781,7 +1781,7 @@ const ADMIN = {
       .forEach(k => { if (s[k] !== undefined && s[k] !== "") { const n = Number(s[k]); if (!isFinite(n) || n < 0) throw new Error("數字欄位格式錯誤"); s[k] = String(n); } });
     if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
-    ["homeOn", "homeCod", "labelAuto", "labelSize", "stickerFields", "lineAdminViaApp", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
+    ["homeOn", "homeCod", "adminLineOff", "labelAuto", "labelSize", "stickerFields", "lineAdminViaApp", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
       "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
     if (s.lowStock !== undefined) try { lowStockCheck_(); } catch (e) {}
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
@@ -2039,13 +2039,19 @@ function lineSkip_(kind) {
   } catch (e) {}
   return skip;
 }
+// 12-24 使用者：官方 LINE 已升級、系統相關的通知都不走官方 LINE → 管理通知一律改 App 推播（設定 adminLineOff，預設開）
+//   有 kind 的呼叫端本來就另外送 appPush_；沒有 kind 的（後台操作、LINE 綁定、取號機切換、FB 排程…）這裡補送一則 App 推播
+function adminLineOff_() { try { return getSettings_().adminLineOff !== "FALSE"; } catch (e) { return true; } }
+function adminAppFallback_(text, kind) { if (kind) return 0; const t = String(text || "").replace(/^【赤貧軍團】/, ""), i = t.indexOf("\n"); try { appPush_("alert", (i > 0 ? t.slice(0, i) : t).slice(0, 60), (i > 0 ? t.slice(i + 1) : "").slice(0, 200), "admin.html"); } catch (e) {} return 0; }
 function linePush_(text, kind) {
+  if (adminLineOff_()) return adminAppFallback_(text, kind);
   const skip = lineSkip_(kind), users = json_(PROPS_().getProperty("LINE_USERS"), []).filter(u => !skip[u.id]);
   let n = 0;
   users.forEach(u => { const r = lineApi_("message/push", { to: u.id, messages: [{ type: "text", text: text.slice(0, 4900) }] }); if (r && r.getResponseCode() === 200) n++; });
   return n;
 }
 function linePushMsg_(messages, kind) {
+  if (adminLineOff_()) { adminAppFallback_((messages && messages[0] && (messages[0].altText || messages[0].text)) || "", kind); return 1; } // 回 1：呼叫端的「Flex 失敗改送文字」不要再走一次
   const skip = lineSkip_(kind), users = json_(PROPS_().getProperty("LINE_USERS"), []).filter(u => !skip[u.id]);
   let n = 0;
   users.forEach(u => { const r = lineApi_("message/push", { to: u.id, messages: messages }); if (r && r.getResponseCode() === 200) n++; });
@@ -3459,7 +3465,7 @@ const AUDIT_NAME = {
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
-const SET_NAME = { homeOn: "郵局寄送", labelAuto: "取號後自動列印寄件單", labelSize: "寄件單標籤尺寸", stickerFields: "條碼貼紙內容", lineAdminViaApp: "管理通知改用 App", homeCod: "郵局貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "郵局運費", shipFeeCvs: "7-11 運費", shipFeeCvsBig: "7-11 大材積運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
+const SET_NAME = { homeOn: "郵局寄送", adminLineOff: "管理通知不傳 LINE", labelAuto: "取號後自動列印寄件單", labelSize: "寄件單標籤尺寸", stickerFields: "條碼貼紙內容", lineAdminViaApp: "管理通知改用 App", homeCod: "郵局貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "郵局運費", shipFeeCvs: "7-11 運費", shipFeeCvsBig: "7-11 大材積運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
   shipBarOn: "免運公告條", shipBar: "免運公告文字", feeCardPct: "信用卡費率", feeCardMin: "信用卡最低", feeCardOrder: "信用卡處理費", feeAtmPct: "ATM 費率", feeAtmMin: "ATM 最低", feeSplit: "手續費分攤",
   welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", reviewShow: "賣場顯示評價", joinRemindOn: "入會提醒", orderNoticeOn: "訂單成立通知", shipNoticeOn: "出貨通知", noPickLimit: "未取貨停權次數", payoutThru: "賣貨便已撥款至", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
   logiOn: "綠界物流", logiStage: "物流測試模式", logiAuto: "自動建單", senderName: "寄件人", senderPhone: "寄件手機", senderZip: "寄件郵遞區號", senderAddr: "寄件地址", logiSize: "黑貓材積",

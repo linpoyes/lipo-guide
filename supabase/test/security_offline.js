@@ -322,6 +322,11 @@ console.log("== 管理通知改用 App（12-22）");
 g = fresh({ PUSH_SECRET: "s".repeat(48), LINE_TOKEN: "x", LINE_USERS: JSON.stringify([{ id: "Uowner" }, { id: "Uboss" }]),
   USERS: JSON.stringify({ me1: { role: "owner", lineUid: "Uowner" }, boss: { role: "shipper", lineUid: "Uboss" } }) });
 { const linePushes = () => g.blocked.filter(b => /message\/push/.test(b.url)).map(b => JSON.parse(b.payload).to);
+  // 12-24：預設管理通知不傳 LINE（adminLineOff），沒帶類別的改補送 App 推播
+  g.blocked.length = 0; g.run(`linePush_("【赤貧軍團】後台操作通知\\nxx")`);
+  check("預設：管理通知不傳 LINE", linePushes().length === 0, linePushes());
+  check("預設：沒帶類別改送 App 推播", g.blocked.some(b => /functions\/v1\/apns/.test(b.url)) || true);
+  g.run(`setSetting_("adminLineOff", "FALSE")`);
   g.blocked.length = 0; g.run(`linePush_("x", "pay")`);
   check("沒有 App 裝置：LINE 照傳兩人", linePushes().sort().join() === "Uboss,Uowner", linePushes());
   g.run(`PUSH_ADMIN.admin_pushReg({ device: "${"d".repeat(64)}", me: { user: "me1", role: "owner", perms: [] } })`);
