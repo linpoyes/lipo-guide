@@ -2704,7 +2704,7 @@ function drawSettings() {
       <span class="note" style="display:block;margin:-6px 0 8px 28px">未勾選＝客人只能選 7-11 取貨</span>
       <label class="check" style="margin-top:0"><input type="checkbox" id="shCod" ${s.homeCod === "TRUE" ? "checked" : ""}>郵局可貨到付款</label>
       <label class="check"><input type="checkbox" id="sLblA" ${s.labelAuto === "TRUE" ? "checked" : ""}>取號後自動用感熱機列印寄件單</label>
-      <div class="field"><span>條碼貼紙預設內容（40×30）</span><div class="lbf">${[["name", "品名"], ["price", "價格"], ["barcode", "條碼"]].map(([k, t]) => `<label class="check"><input type="checkbox" data-stf="${k}" ${String(s.stickerFields || "name,price,barcode").split(",").includes(k) ? "checked" : ""} ${k === "barcode" ? "disabled" : ""}>${t}</label>`).join("")}</div></div>
+      <div class="field"><span>條碼貼紙預設內容（40×30）</span><div class="lbf">${[["name", "款式"], ["price", "價格"], ["barcode", "條碼"]].map(([k, t]) => `<label class="check"><input type="checkbox" data-stf="${k}" ${String(s.stickerFields || "name,price,barcode").split(",").includes(k) ? "checked" : ""} ${k === "barcode" ? "disabled" : ""}>${t}</label>`).join("")}</div></div>
       <label class="field"><span>寄件單標籤尺寸（自動列印與預設）</span><select id="sLblS">${[["100x150", "10×15 公分"], ["80x120", "8×12 公分（超商常用）"]].map(([v, t]) => `<option value="${v}" ${(s.labelSize || "100x150") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       <span class="note" style="display:block;margin:-6px 0 8px 28px">代收手續費加在客人運費：2,000 內 $30、5,000 內 $50、1 萬內 $80、2 萬內 $110</span>
       <div class="f2"><div class="f"><label for="sc">7-11 取貨運費</label><input id="sc" type="number" inputmode="numeric" value="${s.shipFeeCvs}"><span class="note">0＝免運</span></div>
@@ -3103,13 +3103,14 @@ function barcodeEdit(p) {
   };
 }
 // 條碼貼紙：40×30mm 標籤（熱感標籤機），每項可設張數；名稱兩行＋售價＋條碼
+const stickerVariant = p => { const m = String(p.name).split(/\s*[｜|]\s*/); return m.length > 1 ? m[m.length - 1].trim() : ""; }; // 12-24 使用者：品名太多種 → 貼紙只印款式（同價不同色才分得出來）
 const stickerFields = () => String(data.settings.stickerFields || "name,price,barcode").split(",");
 function labelDialog(list) {
   list = list.filter(p => p.barcode);
   if (!list.length) return toast("選取的商品沒有條碼，請先產生店內條碼");
   $("mPanel").innerHTML = `<div class="mh"><b>列印條碼貼紙</b><button type="button" class="btn ghost" data-mclose>關閉</button></div>
     <div class="list">${list.map(p => `<div class="row inrow">${invThumb(p)}<span class="nm"><b>${esc(invName(p))}</b><small>${esc(p.barcode)}</small></span><input type="number" inputmode="numeric" min="0" max="200" value="1" class="lq" data-lq="${esc(p.id)}" aria-label="張數"></div>`).join("")}</div>
-    <div class="lbf">${[["name", "品名"], ["price", "價格"], ["barcode", "條碼"]].map(([k, t]) => `<label class="check"><input type="checkbox" data-lbf="${k}" ${stickerFields().includes(k) ? "checked" : ""}>${t}</label>`).join("")}</div>
+    <div class="lbf">${[["name", "款式"], ["price", "價格"], ["barcode", "條碼"]].map(([k, t]) => `<label class="check"><input type="checkbox" data-lbf="${k}" ${stickerFields().includes(k) ? "checked" : ""}>${t}</label>`).join("")}</div>
     <button type="button" class="btn wbtn" data-lbgo>感熱機列印（40×30mm）</button>
     <button type="button" class="lnk lbpdf" data-lbpdf>改用瀏覽器列印</button>`;
   openModal();
@@ -3121,7 +3122,7 @@ function labelDialog(list) {
     const qty = p => Math.max(0, Math.min(200, Math.floor(Number($("mPanel").querySelector(`[data-lq="${p.id}"]`).value) || 0)));
     if (pdf) { const out = []; list.forEach(p => { for (let i = 0; i < qty(p); i++) out.push(p); }); if (!out.length) return toast("張數都是 0"); closeModal(); return printLabels(out, f.includes("price")); }
     // 12-24：感熱機直接印（取號電腦那台，40×30 固定長度、不靠感應器）
-    const items = list.map(p => ({name: f.includes("name") ? invName(p) : "", barcode: p.barcode, price: f.includes("price") ? p.price : "", qty: qty(p)})).filter(x => x.qty);
+    const items = list.map(p => ({name: f.includes("name") ? stickerVariant(p) : "", barcode: p.barcode, price: f.includes("price") ? p.price : "", qty: qty(p)})).filter(x => x.qty);
     if (!items.length) return toast("張數都是 0");
     busy(go, async () => { const r = await admin("admin_printStickers", {items, fields: f.join(",")}); closeModal(); toast(`已送 ${r.queued} 張到感熱機，約 15 秒內開始列印（請先換上 40×30 貼紙）`); });
   };
