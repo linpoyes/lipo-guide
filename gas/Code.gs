@@ -239,6 +239,10 @@ function scale_(t) { const m = String(t || "").normalize("NFKC").match(/(?:^|[^\
 // 條碼：只留英數與 -（掃描槍有時會帶空白或換行），最長 32
 const barcodeClean_ = v => String(v || "").normalize("NFKC").replace(/[^0-9A-Za-z-]/g, "").slice(0, 32);
 const barcodeOwner_ = (bc, exceptId) => rows_("products").find(x => String(x.barcode || "").trim() === bc && String(x.id) !== String(exceptId));
+function nextStoreBarcode_() { // 店內條碼 EAN-13「20」＋10 碼流水號＋檢查碼，接在目前最大號後面
+  const n = rows_("products").reduce((m, x) => { const b = String(x.barcode || ""); return /^20\d{11}$/.test(b) ? Math.max(m, Number(b.slice(2, 12))) : m; }, 0);
+  return ean13_("20" + String(n + 1).padStart(10, "0"));
+}
 function ean13_(d12) { const s = String(d12).split("").reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0); return d12 + ((10 - s % 10) % 10); }
 // 寫庫存異動（一次一批）；entries＝[{productId,name,delta,after,type,ref,note,user}]
 function invLog_(entries) {
@@ -1129,7 +1133,8 @@ const ADMIN = {
     if (!items.length) throw new Error("沒有可列印的條碼");
     const f = String(r.fields || getSettings_().stickerFields || "name,price,barcode").split(",").filter(x => ["name", "price", "barcode"].indexOf(x) >= 0);
     const lay = r.layout ? stickerLayout_(r.layout) : json_(getSettings_().stickerLayout, null); // 版面編輯器「印一張試試」帶目前拖拉的版面
-    const q = printQ_(); q.push({ no: "ST" + Date.now().toString(36), kind: "sticker", items: items, fields: f.join(","), layout: lay, at: Date.now(), by: r.me.user });
+    const so = String(getSettings_().stickerOffset || "0,0").split(",").map(Number);
+    const q = printQ_(); q.push({ no: "ST" + Date.now().toString(36), kind: "sticker", items: items, fields: f.join(","), layout: lay, off: so, at: Date.now(), by: r.me.user });
     PROPS_().setProperty("PRINTQ", JSON.stringify(q.slice(-40)));
     return { queued: items.reduce((a, x) => a + x.qty, 0) };
   },
@@ -1139,6 +1144,7 @@ const ADMIN = {
     if ("labelAuto" in v) setSetting_("labelAuto", v.labelAuto ? "TRUE" : "FALSE");
     if ("labelSize" in v) setSetting_("labelSize", labelSize_(v.labelSize));
     if ("labelOffset" in v) setSetting_("labelOffset", n((v.labelOffset || [])[0], -40, 40) + "," + n((v.labelOffset || [])[1], -40, 40));
+    if ("stickerOffset" in v) setSetting_("stickerOffset", n((v.stickerOffset || [])[0], -40, 40) + "," + n((v.stickerOffset || [])[1], -40, 40));
     if ("stickerFields" in v) setSetting_("stickerFields", ["name", "price", "barcode"].filter(k => (v.stickerFields || []).indexOf(k) >= 0 || k === "barcode").join(","));
     return {};
   },
@@ -1238,6 +1244,7 @@ const ADMIN = {
     const old = rowsBy_("products", "id", [id])[0];
     let bc;
     if (p.barcode !== undefined) { bc = barcodeClean_(p.barcode); if (bc && barcodeOwner_(bc, id)) throw new Error("條碼 " + bc + " 已被「" + barcodeOwner_(bc, id).name + "」使用"); }
+    if (!old && !bc) bc = nextStoreBarcode_(); // 12-24 使用者：新增商品自動產生店內條碼
     upsert_("products", "id", {
       id: id, name: p.name, category: p.category || "", price: String(Number(p.price) || 0),
       listPrice: String(Number(p.listPrice) || 0), desc: p.desc || "", images: JSON.stringify(p.images || []),
@@ -3344,7 +3351,7 @@ function stickerLayout_(v) { // 貼紙版面（單位：點，8 點＝1mm；40×
   const n = (x, lo, hi, d) => { x = Math.round(Number(x)); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; }, o = v || {};
   const t = (k, d) => ({ x: n((o[k] || {}).x, 0, 320, d.x), y: n((o[k] || {}).y, 0, 230, d.y), size: n((o[k] || {}).size, 12, 60, d.size) });
   const b = o.barcode || {};
-  return { name: t("name", { x: 152, y: 8, size: 18 }), price: t("price", { x: 152, y: 56, size: 22 }), barcode: { x: n(b.x, 0, 320, 152), y: n(b.y, 0, 230, 92), h: n(b.h, 16, 200, 64), n: n(b.n, 1, 4, 2) } };
+  return { name: t("name", { x: 152, y: 8, size: 18 }), price: t("price", { x: 152, y: 56, size: 22 }), barcode: { x: n(b.x, 0, 320, 144), y: n(b.y, 0, 230, 92), h: n(b.h, 16, 200, 64), n: n(b.n, 1, 4, 2) } };
 }
 function printerOnline_() { const s = json_(PROPS_().getProperty("PRINTER"), null); return s && s.ok && Date.now() - s.at < 90000 ? s : null; }
 function posAutoClose_() {
