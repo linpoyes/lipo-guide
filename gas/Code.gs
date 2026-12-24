@@ -2739,6 +2739,8 @@ function myship_(req) {
     if (act === "retryOrder") { const no = String(req.orderNo || ""); if (!/^CP\d{14,16}$/.test(no)) return { ok: false, error: "orderNo" }; p.deleteProperty("MSF_" + no); p.deleteProperty("MSW_" + no); return { ok: true }; }
     if (act === "lineQuota") return { ok: true, quota: lineQuota_(), admins: json_(p.getProperty("LINE_USERS"), []).length };
     if (act === "pushConfig") { const v = String(req.value || ""); if (!/^[0-9a-f]{48}$/.test(v)) return { ok: false, error: "格式錯誤" }; PROPS_().setProperty("PUSH_SECRET", v); return { ok: true }; } // App 推播（12-22）：與 Supabase 雲端函式 apns 共用的密鑰
+    if (act === "mailConfig") { const k = String(req.value || ""); if (!/^re_[A-Za-z0-9_]{20,}$/.test(k)) return { ok: false, error: "格式錯誤" }; PROPS_().setProperty("RESEND_KEY", k); return { ok: true }; } // 12-24：月報寄信（Resend，noreply@pianyi.tw）
+    if (act === "mailTest") return { ok: true, r: sendMail_(REPORT_TO, "【赤貧軍團】寄信測試", "<p>這是 noreply@pianyi.tw 的寄信測試。</p>", []) };
     if (act === "postCod") { const a = String(req.acct || "").replace(/\D/g, ""), n = String(req.name || "").normalize("NFKC").trim(); if (!/^(\d{14}|\d{8})$/.test(a) || !n || n.length > 20 || /[<>"'`]/.test(n)) return { ok: false, error: "格式錯誤" }; PROPS_().setProperties({ POST_COD_ACCT: a, POST_COD_NAME: n }); return { ok: true }; } // 12-23：郵局貨到付款撥款帳戶（寄件人姓名＝戶名）
     if (act === "pushStat") return { ok: true, secret: !!PROPS_().getProperty("PUSH_SECRET"), devices: rows_("devices").map(d => ({ user: String(d.user), kinds: String(d.kinds), lastAt: String(d.lastAt) })) };
     if (act === "pushKind") return { ok: true, sent: appPush_(String(req.kind || ""), String(req.title || "測試").slice(0, 60), String(req.body || "").slice(0, 200), "admin.html") };
@@ -2797,6 +2799,14 @@ function myship_(req) {
   if (req.op === "printPull") { // 12-24 感熱機：printd 每 15 秒回報狀態並拿要印的單
     PROPS_().setProperty("PRINTER", JSON.stringify({ at: Date.now(), ok: !!req.ok, msg: String(req.msg || "").slice(0, 80), host: String(req.host || "").slice(0, 60) }));
     return { ok: true, jobs: printQ_().slice(0, 10), size: labelSize_(), offset: String(getSettings_().labelOffset || "0,0").split(",").map(Number) };
+  }
+  if (req.op === "monthlyReport") { // 12-24 使用者：月底結算、每月 1 號寄給我 → 取號電腦用後台同一套報表產生 PDF，這裡負責寄出
+    const att = (Array.isArray(req.files) ? req.files : []).slice(0, 4).filter(f => /^[\w\u4e00-\u9fff（）()\-. ]{1,60}\.pdf$/.test(String(f.name || "")) && String(f.b64 || "").length < 12000000).map(f => ({ filename: String(f.name), content: String(f.b64) }));
+    const month = String(req.month || "").replace(/[^0-9-]/g, "").slice(0, 7);
+    const html = "<div style=\"font-family:-apple-system,'PingFang TC',sans-serif;font-size:15px;color:#222;line-height:1.7\"><h2 style=\"margin:0 0 8px\">赤貧軍團 " + month + " 月結算</h2><p>附件是 " + month + " 的報表（依後台「報表」同一套計算，只算已收款、排除已取消）：</p><ul>" + att.map(a => "<li>" + a.filename + "</li>").join("") + "</ul><p style=\"color:#888;font-size:13px\">每月 1 號由取號電腦自動產生寄出。後台：https://pianyi.tw/admin.html</p></div>";
+    const r = sendMail_(REPORT_TO, "【赤貧軍團】" + month + " 月結算報表", html, att);
+    sysLog_("月報", "system", r.ok ? "寄出月結算報表" : "月結算報表寄送失敗", month + "・" + (r.ok ? att.length + " 份" : String(r.error || "").slice(0, 80)), "");
+    return { ok: !!r.ok, error: r.error || "" };
   }
   if (req.op === "printPreviewPut") { // 取號電腦產生的預覽圖（1 位元 PNG，base64）
     const id = String(req.id || ""); if (!/^PV[0-9a-z]+$/.test(id)) return { ok: false, error: "id" };
@@ -3356,6 +3366,13 @@ function syncFbVideos_() {
 }
 /* 12-24 使用者：日結功能目前不需要 → 後台收銀拿掉「日結」分頁，改由排程自動日結。
    過午夜後的排程把前 7 天內有門市交易、還沒日結的日子補記一筆（零用金 0、實點＝應有現金、差額 0、備註「系統自動日結」），報表與紀錄照舊可查。 */
+const REPORT_TO = "jerry0928211793@gmail.com"; // 12-24 使用者指定：月結算報表寄到這裡
+function sendMail_(to, subject, html, attachments) { // Resend（網域 pianyi.tw，寄件人 noreply@pianyi.tw）
+  const key = PROPS_().getProperty("RESEND_KEY"); if (!key) return { ok: false, error: "尚未設定寄信金鑰" };
+  const res = UF_.fetch("https://api.resend.com/emails", { method: "post", contentType: "application/json", muteHttpExceptions: true, headers: { Authorization: "Bearer " + key },
+    payload: JSON.stringify({ from: "赤貧軍團 <noreply@pianyi.tw>", to: [to], subject: subject, html: html, attachments: attachments && attachments.length ? attachments : undefined }) });
+  const code = res.getResponseCode(); return code < 300 ? { ok: true } : { ok: false, error: "Resend " + code + " " + res.getContentText().slice(0, 120) };
+}
 function printQ_() { return json_(PROPS_().getProperty("PRINTQ"), []); }
 const LABEL_SIZES = ["100x150", "80x120"]; // 12-24：100×150 標準、80×120（超商店家常用 8×12 公分）
 function labelSize_(v) { v = String(v || getSettings_().labelSize || ""); return LABEL_SIZES.indexOf(v) >= 0 ? v : "100x150"; }
