@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-kZ7RI1TpWE6S27ehEifzUoRPZPoH8RXKI59SEmxzwlE='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-G0p+K49Q76fE0x64xvrnrh6pxPrcsUn9F6IXkL22O4s='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612242335">
+<meta name="build" content="202612250131">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -546,7 +546,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612242335"></script>
+<script src="shop-core.js?v=202612250131"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1041,6 +1041,7 @@ const lblSize = () => { const v = data.settings.labelSize || "100x150"; return L
 // 可列印＝已取號、有寄件單、沒取消、還沒寄出；沒印過的預設勾選
 const printable = () => (orders || []).filter(o => o.channel !== "pos" && o.status !== "已取消" && (o.shipments || []).some(x => x.auto && x.label && !/已寄件|送達|取件|退|異常|取消/.test(x.st || "")));
 const isPrinted = o => (o.shipments || []).filter(x => x.auto && x.label).every(x => x.printedAt);
+const myPrn = () => role() === "owner"; // 12-25：店裡感熱機只給店長；其他帳號（老闆）一律開 PDF 用自己電腦的印表機
 async function prnRefresh() { // 12-24 使用者：載入慢 → 先用上次的狀態畫出來，背景再更新
   if (!prn) { const c = lsGet("cp-prn", null); if (c && Date.now() - c.at < 600000) { prn = c.d; prnDraw(); } }
   try { prn = await admin("admin_printStatus", {}, {tries: 1}); lsSet("cp-prn", {at: Date.now(), d: prn}); } catch (e) { if (!prn) prn = null; }
@@ -1052,6 +1053,10 @@ function prnDraw() {
   if (!prnSel) prnSel = new Set(L.filter(o => !isPrinted(o)).map(o => o.orderNo));
   [...prnSel].forEach(no => { if (!L.some(o => o.orderNo === no)) prnSel.delete(no); });
   const n = prnSel.size, sz = lblSize();
+  if (!myPrn()) { box.innerHTML = `<div class="card prncard"><div class="prnhd"><div><b>列印寄件單</b><small>用這台電腦的印表機列印</small></div></div>
+    ${L.length ? `<div class="prnlist">${L.map(o => `<label class="prnrow"><input type="checkbox" data-pck="${esc(o.orderNo)}" ${prnSel.has(o.orderNo) ? "checked" : ""}><span><b>${esc(o.name)}</b><small>${esc(o.shipMethod)}・${esc(o.orderNo)}${isPrinted(o) ? "・已印過" : ""}</small></span></label>`).join("")}</div>
+      <div class="prnact"><button type="button" class="btn ghost" data-pall2>${n === L.length ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-pbatch ${n ? "" : "disabled"}>列印勾選的 ${n} 張</button></div>`
+      : '<div class="note">目前沒有待寄出的寄件單</div>'}</div>`; return; }
   box.innerHTML = `<div class="card prncard"><div class="prnhd"><button type="button" class="btn ghost prnset" data-prnset>設定</button><div><b>感熱機 <span class="prndot ${on ? "on" : ""}"></span>${on ? "已連線" : "離線"}</b>
     <small>${on ? `${esc(String(prn.host || "").split("／")[0])}${prn.queue ? `・列印中 ${prn.queue} 筆` : ""}` : "請確認取號電腦開著、感熱機 USB 已接上並開機"}・${data.settings.labelAuto === "TRUE" ? "取號後自動列印" : "手動列印"}</small></div></div>
     ${L.length ? `<div class="prnlist">${L.map(o => `<label class="prnrow"><input type="checkbox" data-pck="${esc(o.orderNo)}" ${prnSel.has(o.orderNo) ? "checked" : ""}><span><b>${esc(o.name)}</b><small>${esc(o.shipMethod)}・${(o.shipments || []).filter(x => x.auto && x.label).length} 張・${isPrinted(o) ? "已印過" : '<em>未列印</em>'}</small></span></label>`).join("")}</div>
@@ -1060,6 +1065,13 @@ function prnDraw() {
 }
 async function printBatch(btn) {
   const nos = [...(prnSel || [])]; if (!nos.length) return toast("請先勾選要印的寄件單");
+  if (!myPrn()) { // 老闆：每張開一個 PDF 分頁（要在點擊當下先開分頁才不會被擋），在自己電腦按列印
+    if (IN_APP) return extOpen("#label=" + nos[0]);
+    const ws = nos.slice(0, 10).map(() => window.open("", "_blank")); btn.disabled = true;
+    for (let i = 0; i < ws.length; i++) { try { const r = await admin("admin_myshipLabel", {orderNo: nos[i]}, {tries: 2}); const f = r.files[0];
+      if (ws[i]) ws[i].location = URL.createObjectURL(new Blob([Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))], {type: "application/pdf"})); } catch (e) { if (ws[i]) ws[i].close(); toast(e.message); } }
+    if (nos.length > 10) toast("一次最多開 10 張，其餘請再按一次"); btn.disabled = false; return;
+  }
   btn.disabled = true;
   try { const r = await admin("admin_printLabels", {orderNos: nos, reprint: true, size: lblSize()}); toast(`已送 ${r.queued} 筆到感熱機，約 10 秒內開始列印`); prnSel = null; setTimeout(prnRefresh, 4000); }
   catch (e) { toast(e.message); btn.disabled = false; }
@@ -1110,7 +1122,7 @@ async function previewLabel(no) {
   $("mPanel").innerHTML = `<div class="mh"><b>預覽寄件單</b><button type="button" class="btn ghost" data-pvback>返回</button></div>${cpLoader("產生預覽中（約 5～10 秒）")}`;
   // 感熱機在線：請取號電腦產生「實際會印出來的樣子」（已裁切、轉直、含位置微調）
   if (!prn) await prnRefresh();
-  if (prn && prn.online) {
+  if (myPrn() && prn && prn.online) {
     try {
       const {id} = await admin("admin_printPreview", {orderNo: no, size: lblSize()});
       let g = null; for (let i = 0; i < 20 && !(g && (g.png || g.err)); i++) { await new Promise(r => setTimeout(r, 2000)); g = await admin("admin_printPreviewGet", {id}, {tries: 1}).catch(() => null); }
@@ -1118,7 +1130,7 @@ async function previewLabel(no) {
         const sz = (LBL_SIZES.find(x => x[0] === lblSize()) || LBL_SIZES[0]);
         $("mPanel").innerHTML = `<div class="mh"><b>預覽寄件單</b><button type="button" class="btn ghost" data-pvback>返回</button></div>
           <div class="psprev"><img class="lbimg" src="data:image/png;base64,${g.png}" alt="寄件單預覽"><small>感熱機實際列印的樣子（${esc(sz[1])}）</small></div>
-          <div class="btns"><button type="button" class="btn ghost" data-labelpdf2>下載 PDF</button><button type="button" class="btn ink" data-pvprint>用感熱機列印</button></div>`;
+          <div class="btns"><button type="button" class="btn ghost" data-labelpdf2>下載 PDF</button><button type="button" class="btn ink" data-pvprint>${myPrn() ? "用感熱機列印" : "列印"}</button></div>`;
         $("mPanel").onclick = e => {
           if (e.target.closest("[data-pvback]")) { $("mPanel").innerHTML = back; $("mPanel").onclick = backClick; return; }
           if (e.target.closest("[data-labelpdf2]")) return printLabel(no, e.target, true);
@@ -1133,8 +1145,8 @@ async function previewLabel(no) {
   const urls = r.files.map(f => URL.createObjectURL(new Blob([Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))], {type: "application/pdf"})));
   $("mPanel").innerHTML = `<div class="mh"><b>預覽寄件單${urls.length > 1 ? `（${urls.length} 張）` : ""}</b><button type="button" class="btn ghost" data-pvback>返回</button></div>
     ${urls.map((u, i) => `<div class="lbprev"><iframe src="${u}#toolbar=0&view=FitH" title="寄件單 ${i + 1}"></iframe></div>`).join("")}
-    <span class="note">實際用感熱機印時會自動裁掉空白、放大成 ${esc((LBL_SIZES.find(x => x[0] === lblSize()) || LBL_SIZES[0])[1])} 直式。</span>
-    <div class="btns"><button type="button" class="btn ghost" data-pvopen>另開 PDF</button><button type="button" class="btn ink" data-pvprint>用感熱機列印</button></div>`;
+    ${myPrn() ? `<span class="note">實際用感熱機印時會自動裁掉空白、放大成 ${esc((LBL_SIZES.find(x => x[0] === lblSize()) || LBL_SIZES[0])[1])} 直式。</span>` : ""}
+    <div class="btns"><button type="button" class="btn ghost" data-pvopen>另開 PDF</button><button type="button" class="btn ink" data-pvprint>${myPrn() ? "用感熱機列印" : "列印"}</button></div>`;
   $("mPanel").onclick = async e => {
     if (e.target.closest("[data-pvback]")) { urls.forEach(u => URL.revokeObjectURL(u)); $("mPanel").innerHTML = back; $("mPanel").onclick = backClick; return; }
     if (e.target.closest("[data-pvopen]")) return window.open(urls[0], "_blank");
@@ -1143,6 +1155,7 @@ async function previewLabel(no) {
 }
 async function printLabel(no, btn, pdf) {
   const oo = (orders || []).find(x => x.orderNo === no); if (oo && noSend(oo)) return toast("此訂單已取消，請勿寄出");
+  if (!pdf && !myPrn()) pdf = true;
   if (!pdf) { // 感熱機在線：直接排進佇列由取號電腦印 100×150；離線才退回下載 PDF
     if (!prn) await prnRefresh();
     if (prn && prn.online) { try { await admin("admin_printLabels", {orderNos: [no], reprint: true, size: lblSize()}); return toast(`已送到感熱機（${LBL_SIZES.find(x => x[0] === lblSize())[1]}），約 10 秒內印出`); } catch (e) { return toast(e.message); } }

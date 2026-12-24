@@ -1123,6 +1123,7 @@ const ADMIN = {
   },
   // 12-24 感熱機：後台按「列印」只是排進佇列，負責取號的 Mac（printd）每 15 秒來拿、直接印 100×150 標籤；手機 App 上按也一樣
   admin_printLabels: r => {
+    stationOnly_(r.me);
     if (!printerOnline_()) throw new Error("感熱機離線：請確認取號電腦開著、感熱機 USB 已接上並開機");
     const want = [...new Set((r.orderNos || []).map(String))].slice(0, 50), all = rows_("orders"), ok = [], skip = [];
     want.forEach(no => { const o = all.find(x => String(x.orderNo) === no);
@@ -1132,6 +1133,7 @@ const ADMIN = {
   },
   // 12-24 條碼貼紙 40×30：品名＋價格＋條碼（盤點刷條碼用），一樣排進感熱機佇列
   admin_printStickers: r => {
+    stationOnly_(r.me);
     if (!printerOnline_()) throw new Error("感熱機離線：請確認取號電腦開著、感熱機 USB 已接上並開機");
     const items = (Array.isArray(r.items) ? r.items : []).slice(0, 60).map(x => ({ name: String(x.name || "").normalize("NFKC").slice(0, 40), barcode: String(x.barcode || "").replace(/[^0-9A-Za-z-]/g, "").slice(0, 20), price: Math.max(0, Math.round(Number(x.price) || 0)), qty: Math.max(1, Math.min(200, Math.floor(Number(x.qty) || 1))) })).filter(x => x.barcode);
     if (!items.length) throw new Error("沒有可列印的條碼");
@@ -1144,6 +1146,7 @@ const ADMIN = {
   },
   // 12-24 使用者：感熱機設定集中在「設定 → 感熱機」（出貨權限就能改，不必有賣場設定權限）
   admin_savePrinter: r => {
+    stationOnly_(r.me);
     const v = r.v || {}, n = (x, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(x) || 0)));
     if ("labelAuto" in v) setSetting_("labelAuto", v.labelAuto ? "TRUE" : "FALSE");
     if ("labelSize" in v) setSetting_("labelSize", labelSize_(v.labelSize));
@@ -1154,6 +1157,7 @@ const ADMIN = {
   },
   // 測試列印／校正：寄件單測試框（含位置微調）、條碼貼紙測試、10×15 校正（窄紙不要校正，會把機器設定弄亂）
   admin_printTest: r => {
+    stationOnly_(r.me);
     if (!printerOnline_()) throw new Error("感熱機離線：請確認取號電腦開著、感熱機 USB 已接上並開機");
     const what = ["label", "calib"].indexOf(r.what) >= 0 ? r.what : "label";
     const q = printQ_(); q.push({ no: "TS" + Date.now().toString(36), kind: what === "calib" ? "calib" : "test", size: labelSize_(r.size), at: Date.now(), by: r.me.user });
@@ -3405,6 +3409,8 @@ function stickerLayout_(v) { // 貼紙版面（單位：點，8 點＝1mm；40×
   const b = o.barcode || {};
   return { name: t("name", { x: 152, y: 0, size: 24 }), price: t("price", { x: 152, y: 32, size: 30 }), barcode: { x: n(b.x, 0, 320, 144), y: n(b.y, 0, 230, 66), h: n(b.h, 16, 200, 64), n: n(b.n, 1, 4, 2) } };
 }
+// 12-25 使用者：店裡感熱機（取號電腦）只給店長帳號用；老闆在自己地方，用自己電腦的印表機印（後台改開 PDF）
+function stationOnly_(me) { if (!me || (me.role !== "owner" && me.user !== "maint")) throw new Error("店裡的感熱機只限店長帳號使用，請按「列印」用自己電腦的印表機印"); }
 function printerOnline_() { const s = json_(PROPS_().getProperty("PRINTER"), null); return s && s.ok && Date.now() - s.at < 90000 ? s : null; }
 function posAutoClose_() {
   const today = ts_(new Date()).slice(0, 10), done = {}, out = [];
