@@ -1002,7 +1002,7 @@ function logiBlock(o) {
 // 12-24 感熱機（Xprinter XP-420B，100×150）：按列印只是排進後台佇列，負責取號的 Mac 每 15 秒拿去印；手機 App 上按也會從取號電腦那台印出來
 let prn = null, prnSel = null;
 const LBL_SIZES = [["100x150", "10×15 公分"], ["80x120", "8×12 公分"]];
-const lblSize = () => { const v = lsGet("cp-lblsize", "") || data.settings.labelSize || "100x150"; return LBL_SIZES.some(x => x[0] === v) ? v : "100x150"; };
+const lblSize = () => { const v = data.settings.labelSize || "100x150"; return LBL_SIZES.some(x => x[0] === v) ? v : "100x150"; }; // 12-24 使用者：不用每次選 → 一律照「設定 → 感熱機」的標籤尺寸
 // 可列印＝已取號、有寄件單、沒取消、還沒寄出；沒印過的預設勾選
 const printable = () => (orders || []).filter(o => o.channel !== "pos" && o.status !== "已取消" && (o.shipments || []).some(x => x.auto && x.label && !/已寄件|送達|取件|退|異常|取消/.test(x.st || "")));
 const isPrinted = o => (o.shipments || []).filter(x => x.auto && x.label).every(x => x.printedAt);
@@ -1019,7 +1019,6 @@ function prnDraw() {
   const n = prnSel.size, sz = lblSize();
   box.innerHTML = `<div class="card prncard"><div class="prnhd"><button type="button" class="btn ghost prnset" data-prnset>設定</button><div><b>感熱機 <span class="prndot ${on ? "on" : ""}"></span>${on ? "已連線" : "離線"}</b>
     <small>${on ? `${esc(String(prn.host || "").split("／")[0])}${prn.queue ? `・列印中 ${prn.queue} 筆` : ""}` : "請確認取號電腦開著、感熱機 USB 已接上並開機"}・${data.settings.labelAuto === "TRUE" ? "取號後自動列印" : "手動列印"}</small></div></div>
-    <div class="prnsz">${LBL_SIZES.map(([v, t]) => `<button type="button" data-psz="${v}" aria-pressed="${sz === v}">${t}</button>`).join("")}</div>
     ${L.length ? `<div class="prnlist">${L.map(o => `<label class="prnrow"><input type="checkbox" data-pck="${esc(o.orderNo)}" ${prnSel.has(o.orderNo) ? "checked" : ""}><span><b>${esc(o.name)}</b><small>${esc(o.shipMethod)}・${(o.shipments || []).filter(x => x.auto && x.label).length} 張・${isPrinted(o) ? "已印過" : '<em>未列印</em>'}</small></span></label>`).join("")}</div>
       <div class="prnact"><button type="button" class="btn ghost" data-pall2>${n === L.length ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-pbatch ${n && on ? "" : "disabled"}>列印勾選的 ${n} 張</button></div>`
       : '<div class="note">目前沒有待寄出的寄件單</div>'}</div>`;
