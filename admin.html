@@ -746,12 +746,16 @@ function drawMore() {
   $("main").innerHTML = `<h2>更多</h2>${has("expense") ? '<button type="button" class="qexpbig" data-qexp><b>＋ 記一筆支出</b><small>營運費用直接登錄，不用進報表</small></button>' : ""}<div class="mgrid">${ts.map(t => `<button type="button" data-go="${t}">${gIcon(t)}<span>${TABS.find(x => x[0] === t)[1]}</span></button>`).join("")}</div>`;
   $("main").querySelector(".mgrid").onclick = e => { const b = e.target.closest("[data-go]"); if (b) { tab = b.dataset.go; sessionStorage.setItem("cp-tab", tab); drawApp(); scrollTo(0, 0); } };
 }
-let dashRefreshing = 0;
+let dashRefreshing = 0, dashWarmed = 0;
+// 12-24 使用者：統計中有點慢 → 看完一個期間後，背景把其他期間（今日／7／30／90 天）也先算好存起來，切換時馬上出現
+function dashWarm(cur) { if (dashWarmed) return; dashWarmed = 1;
+  (async () => { for (const d of [1, 7, 30, 90].filter(x => x !== cur)) { try { const f = await admin("admin_dashboard", {days: d}, {tries: 1, timeout: 45000}); lsSet("cp-dash-" + d, {at: Date.now(), d: f}); } catch (e) {} } })(); }
 async function refreshDash(days) {
   if (dashRefreshing === days) return; dashRefreshing = days;
   try { const d = (dashP && await dashP) || null; dashP = null;
     const f = d && d.days === days ? d : await admin("admin_dashboard", {days}, {tries: 3, timeout: 45000});
     lsSet("cp-dash-" + days, {at: Date.now(), d: f});
+    dashWarm(days);
     if (dashDays === days) { dashData = f; if (tab === "dash") drawDash(); } }
   catch (e) {} finally { dashRefreshing = 0; }
 }

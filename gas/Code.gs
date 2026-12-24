@@ -1085,7 +1085,10 @@ const ADMIN = {
     settings: getSettings_(), me: r.me,
   }),
   admin_me: r => ({ me: r.me, roles: ROLES }),
-  admin_dashboard: r => dashboard_(r),
+  admin_dashboard: r => { // 12-24 使用者：統計中有點慢 → 同一個期間 5 分鐘內直接用算好的
+    const k = "dash:" + (Number(r.days) || 7), c = CACHE_(), hit = c.get(k); if (hit) try { return JSON.parse(hit); } catch (e) {}
+    const d = dashboard_(r); try { const s = JSON.stringify(d); if (s.length < 95000) c.put(k, s, 300); } catch (e) {} return d;
+  },
   admin_health: () => ({ items: health_() }),
   // LINE 授權（只有超級管理員；不在任何權限項目）：產生一次性邀請連結、解除綁定
   admin_lineInvite: r => {
