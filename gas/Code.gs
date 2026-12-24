@@ -3351,7 +3351,7 @@ function stickerLayout_(v) { // 貼紙版面（單位：點，8 點＝1mm；40×
   const n = (x, lo, hi, d) => { x = Math.round(Number(x)); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; }, o = v || {};
   const t = (k, d) => ({ x: n((o[k] || {}).x, 0, 320, d.x), y: n((o[k] || {}).y, 0, 230, d.y), size: n((o[k] || {}).size, 12, 60, d.size) });
   const b = o.barcode || {};
-  return { name: t("name", { x: 152, y: 8, size: 18 }), price: t("price", { x: 152, y: 56, size: 22 }), barcode: { x: n(b.x, 0, 320, 144), y: n(b.y, 0, 230, 92), h: n(b.h, 16, 200, 64), n: n(b.n, 1, 4, 2) } };
+  return { name: t("name", { x: 152, y: 6, size: 18 }), price: t("price", { x: 152, y: 52, size: 22 }), barcode: { x: n(b.x, 0, 320, 144), y: n(b.y, 0, 230, 82), h: n(b.h, 16, 200, 64), n: n(b.n, 1, 4, 2) } };
 }
 function printerOnline_() { const s = json_(PROPS_().getProperty("PRINTER"), null); return s && s.ok && Date.now() - s.at < 90000 ? s : null; }
 function posAutoClose_() {

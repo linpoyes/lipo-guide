@@ -3142,7 +3142,7 @@ async function printerSettingsBind() {
   };
 }
 // 12-24 使用者：「在 App 設計，可以自己移動跟修改大小」→ 貼紙版面編輯器：拖拉位置、調大小，「印一張試試」直接從感熱機印；單位＝點（8 點＝1mm，40×30 貼紙＝320×240）
-const STK_DEF = {name: {x: 152, y: 8, size: 18}, price: {x: 152, y: 56, size: 22}, barcode: {x: 144, y: 92, h: 64, n: 2}}; // 12-24 使用者：整體往左 1mm、條碼再左 1mm
+const STK_DEF = {name: {x: 152, y: 6, size: 18}, price: {x: 152, y: 52, size: 22}, barcode: {x: 144, y: 82, h: 64, n: 2}}; // 12-24 使用者：整體往左 1mm、條碼再左 1mm
 const stkLayout = () => { let v = null; try { v = JSON.parse(data.settings.stickerLayout || "null"); } catch (e) {} return JSON.parse(JSON.stringify(Object.assign({}, STK_DEF, v || {}))); };
 function stickerEditor(sample) {
   const smp = sample && sample.barcode ? {name: invName(sample), price: sample.price, barcode: sample.barcode} : {name: "1/43 雪鐵龍 C3 甩尾拉力車", price: 1580, barcode: "2000000000015"};
