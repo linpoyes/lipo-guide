@@ -1131,7 +1131,7 @@ const ADMIN = {
     if (!printerOnline_()) throw new Error("感熱機離線：請確認取號電腦開著、感熱機 USB 已接上並開機");
     const items = (Array.isArray(r.items) ? r.items : []).slice(0, 60).map(x => ({ name: String(x.name || "").normalize("NFKC").slice(0, 40), barcode: String(x.barcode || "").replace(/[^0-9A-Za-z-]/g, "").slice(0, 20), price: Math.max(0, Math.round(Number(x.price) || 0)), qty: Math.max(1, Math.min(200, Math.floor(Number(x.qty) || 1))) })).filter(x => x.barcode);
     if (!items.length) throw new Error("沒有可列印的條碼");
-    const f = String(r.fields || getSettings_().stickerFields || "name,price,barcode").split(",").filter(x => ["name", "price", "barcode"].indexOf(x) >= 0);
+    const f = String(r.fields || getSettings_().stickerFields || "name,price,barcode,digits").split(",").filter(x => ["name", "price", "barcode", "digits"].indexOf(x) >= 0);
     const lay = r.layout ? stickerLayout_(r.layout) : json_(getSettings_().stickerLayout, null); // 版面編輯器「印一張試試」帶目前拖拉的版面
     const so = String(getSettings_().stickerOffset || "0,0").split(",").map(Number);
     const q = printQ_(); q.push({ no: "ST" + Date.now().toString(36), kind: "sticker", items: items, fields: f.join(","), layout: lay, off: so, at: Date.now(), by: r.me.user });
@@ -1145,7 +1145,7 @@ const ADMIN = {
     if ("labelSize" in v) setSetting_("labelSize", labelSize_(v.labelSize));
     if ("labelOffset" in v) setSetting_("labelOffset", n((v.labelOffset || [])[0], -40, 40) + "," + n((v.labelOffset || [])[1], -40, 40));
     if ("stickerOffset" in v) setSetting_("stickerOffset", n((v.stickerOffset || [])[0], -40, 40) + "," + n((v.stickerOffset || [])[1], -40, 40));
-    if ("stickerFields" in v) setSetting_("stickerFields", ["name", "price", "barcode"].filter(k => (v.stickerFields || []).indexOf(k) >= 0 || k === "barcode").join(","));
+    if ("stickerFields" in v) setSetting_("stickerFields", ["name", "price", "barcode", "digits"].filter(k => (v.stickerFields || []).indexOf(k) >= 0 || k === "barcode").join(","));
     return {};
   },
   // 測試列印／校正：寄件單測試框（含位置微調）、條碼貼紙測試、10×15 校正（窄紙不要校正，會把機器設定弄亂）
