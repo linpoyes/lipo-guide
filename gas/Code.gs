@@ -78,7 +78,7 @@ const DEFAULT_SETTINGS = { lowStock: 2, refOn: "FALSE", refPts: 100, refNewPts: 
   // 手續費分攤：ratio＝先從營收扣手續費再依分潤比例拆（雙方按比例負擔）；us＝我方全付；owner＝貨主全付
   feeSplit: "ratio",
   // 2026-11-30 自動推播開關（每則都吃 LINE 官方帳號每月免費額度）＋生日禮折扣碼（空白＝不送）
-  cartRemindOn: "TRUE", reviewOn: "TRUE", reviewShow: "FALSE", restockOn: "TRUE", birthdayCode: "", joinRemindOn: "TRUE", orderNoticeOn: "FALSE", shipNoticeOn: "FALSE", noPickLimit: 2 };
+  cartRemindOn: "TRUE", reviewOn: "TRUE", reviewShow: "FALSE", restockOn: "TRUE", birthdayCode: "", joinRemindOn: "TRUE", orderNoticeOn: "FALSE", shipNoticeOn: "FALSE", arriveNoticeOn: "FALSE", welcomeMsgOn: "FALSE", refNoticeOn: "FALSE", noPickLimit: 2 };
 const ECPAY_STAGE = { mid: "3002607", key: "pwFHCqoQZGmho4w6", iv: "EkRm7iFT261dpevs" }; // 綠界公開的測試帳號（非機密）
 // 登入有效 10 天（使用者 2026-10-31：登入過的裝置不要一直登出）。
 // CacheService 最長只存 6 小時，所以 session 存在指令碼屬性：SESS_<token 雜湊> = 到期毫秒。
@@ -1781,7 +1781,7 @@ const ADMIN = {
       .forEach(k => { if (s[k] !== undefined && s[k] !== "") { const n = Number(s[k]); if (!isFinite(n) || n < 0) throw new Error("數字欄位格式錯誤"); s[k] = String(n); } });
     if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
-    ["homeOn", "homeCod", "adminLineOff", "labelAuto", "labelSize", "stickerFields", "lineAdminViaApp", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
+    ["homeOn", "homeCod", "adminLineOff", "arriveNoticeOn", "welcomeMsgOn", "refNoticeOn", "labelAuto", "labelSize", "stickerFields", "lineAdminViaApp", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
       "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
     if (s.lowStock !== undefined) try { lowStockCheck_(); } catch (e) {}
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
@@ -2248,6 +2248,7 @@ function welcomeGrant_(uid, create) {
 function remindWelcome_() {
   if (quotaLow_()) return;
   const cache = CACHE_(); if (cache.get("wrem")) return; cache.put("wrem", "1", 21600);
+  if (getSettings_().welcomeMsgOn !== "TRUE") return;
   const w = welcomeInfo_(); if (!w) return;
   const p = PROPS_(), all = p.getProperties(), before = Math.max(1, Number(getSettings_().welcomeRemind) || 3) * 86400000, now = Date.now();
   Object.keys(all).filter(k => k.indexOf("WELCOMED_") === 0).forEach(k => {
@@ -2287,7 +2288,7 @@ function welcomePush_(rec) {
     const p = PROPS_(), k = "WELCOMED_" + hash_(rec.uid);
     if (p.getProperty(k)) return;
     const g = welcomeGrant_(rec.uid, true);
-    lineApi_("message/push", { to: rec.uid, messages: [{ type: "text", text:
+    if (getSettings_().welcomeMsgOn === "TRUE") lineApi_("message/push", { to: rec.uid, messages: [{ type: "text", text:
       "【赤貧軍團】歡迎加入會員\n" + (rec.name ? rec.name + " 您好，" : "您好，") + "感謝您加入赤貧軍團會員。\n\n入會禮：" + w.label + "\n折扣碼：" + w.code +
       (w.minSpend ? "\n使用條件：消費滿 $" + w.minSpend : "") + "\n使用期限：" + g.date + " 前\n每位會員限用一次，結帳時輸入折扣碼即可折抵。\n\n" + SHOP_PAGE }] });
   } catch (e) {}
@@ -2656,7 +2657,7 @@ function logiReply_(q) {
       pp.setProperty(key, String(Date.now()));
       const cvs = sh.sub === "UNIMARTC2C";
       if (shipped) push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n" + (cvs ? "7-11 交貨便代號：" : "黑貓宅急便託運單號：") + sh.no + (cvs ? "\n商品送達取貨門市後，將再次通知您。" : "\n可至黑貓宅急便官網查詢配送進度。"));
-      if (arrived) push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）/, "") + "\n請於 7 日內攜帶身分證件至門市取貨。");
+      if (arrived && getSettings_().arriveNoticeOn === "TRUE") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）/, "") + "\n請於 7 日內攜帶身分證件至門市取貨。");
       if (done && !reviewInvite_(o)) push("【赤貧軍團】取件完成\n訂單編號：" + o.orderNo + "\n感謝您的訂購，期待再次為您服務。");
     }
   } catch (e) {}
@@ -2927,7 +2928,7 @@ function myship_(req) {
     sysLog_("賣貨便", "system", "物流狀態", o.orderNo + "・" + sh.st, String(o.orderNo));
     const uid = String(o.lineUid || ""), push = t => { if (uid) try { lineApi_("message/push", { to: uid, messages: [{ type: "text", text: t }] }); } catch (e) {} };
     if (s === "shipped" && getSettings_().shipNoticeOn === "TRUE") push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n7-11 賣貨便寄件代碼：" + sh.no + "\n商品送達取貨門市後，將再次通知您。");
-    if (s === "arrived") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") + "\n請於 7 日內攜帶身分證件至門市取貨並付款 $" + Number(o.total).toLocaleString() + "。");
+    if (s === "arrived" && getSettings_().arriveNoticeOn === "TRUE") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") + "\n請於 7 日內攜帶身分證件至門市取貨並付款 $" + Number(o.total).toLocaleString() + "。");
     if (s === "done") reviewInvite_(o); // 12-16：沒有發評價邀請時不再另發「取件完成」（省額度）
     if (s === "back" && sh.noPick) { o.shipments = JSON.stringify(list); const n = noPickMap_()(o);
       appPush_("logi", "客人未取貨・包裹退回", o.name + "・累計未取貨 " + n + " 次・" + o.orderNo, "admin.html#order=" + o.orderNo);
@@ -3044,6 +3045,7 @@ const CS_OLD = ["我要聯絡客服"]; // 舊版選單送出的文字，仍視�
 function lineEvent_(ev) {
   const uid = ev.source && ev.source.userId; if (!uid || !ev.replyToken) return;
   if (ev.type === "follow") {
+    if (getSettings_().welcomeMsgOn !== "TRUE") return; // 12-24 使用者：入會歡迎不需要
     let name = ""; try { const r = lineApi_("profile/" + uid); if (r && r.getResponseCode() === 200) name = JSON.parse(r.getContentText()).displayName || ""; } catch (e) {}
     const w = welcomeInfo_();
     if (w) w.expires = Utilities.formatDate(new Date(Date.now() + welcomeDays_() * 86400000), "Asia/Taipei", "yyyy/MM/dd");
@@ -3465,7 +3467,7 @@ const AUDIT_NAME = {
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
-const SET_NAME = { homeOn: "郵局寄送", adminLineOff: "管理通知不傳 LINE", labelAuto: "取號後自動列印寄件單", labelSize: "寄件單標籤尺寸", stickerFields: "條碼貼紙內容", lineAdminViaApp: "管理通知改用 App", homeCod: "郵局貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "郵局運費", shipFeeCvs: "7-11 運費", shipFeeCvsBig: "7-11 大材積運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
+const SET_NAME = { homeOn: "郵局寄送", arriveNoticeOn: "到店通知", welcomeMsgOn: "入會歡迎與入會禮通知", refNoticeOn: "推薦獎勵通知", adminLineOff: "管理通知不傳 LINE", labelAuto: "取號後自動列印寄件單", labelSize: "寄件單標籤尺寸", stickerFields: "條碼貼紙內容", lineAdminViaApp: "管理通知改用 App", homeCod: "郵局貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "郵局運費", shipFeeCvs: "7-11 運費", shipFeeCvsBig: "7-11 大材積運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
   shipBarOn: "免運公告條", shipBar: "免運公告文字", feeCardPct: "信用卡費率", feeCardMin: "信用卡最低", feeCardOrder: "信用卡處理費", feeAtmPct: "ATM 費率", feeAtmMin: "ATM 最低", feeSplit: "手續費分攤",
   welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", reviewShow: "賣場顯示評價", joinRemindOn: "入會提醒", orderNoticeOn: "訂單成立通知", shipNoticeOn: "出貨通知", noPickLimit: "未取貨停權次數", payoutThru: "賣貨便已撥款至", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
   logiOn: "綠界物流", logiStage: "物流測試模式", logiAuto: "自動建單", senderName: "寄件人", senderPhone: "寄件手機", senderZip: "寄件郵遞區號", senderAddr: "寄件地址", logiSize: "黑貓材積",
@@ -3800,8 +3802,9 @@ function refGrant_() {
     const np = dup || !o.lineUid || String(o.lineUid) === ru ? 0 : Math.max(0, Math.floor(Number(s.refNewPts) || 0));
     setOrderField_(String(o.orderNo), { refAt: ts_(new Date()), refPts: String(rp), refNewPts: String(np) });
     grantedPhone[String(o.phone)] = 1; if (rp) monthN[ru] = (monthN[ru] || 0) + 1; n++;
-    if (rp) pushTo_(ru, [{ type: "text", text: "【赤貧軍團】推薦好友獎勵\n您推薦的好友已完成第一筆訂單，獲得 " + rp + " 點購物金（1 點折抵 $1）。\n查看：" + liffLink_("ref", "coupons") }]);
-    if (np) pushTo_(String(o.lineUid), [{ type: "text", text: "【赤貧軍團】新朋友獎勵\n感謝您完成第一筆訂單，已獲得 " + np + " 點購物金，下次購物可折抵。" }]);
+    const refOn = getSettings_().refNoticeOn === "TRUE";
+    if (rp && refOn) pushTo_(ru, [{ type: "text", text: "【赤貧軍團】推薦好友獎勵\n您推薦的好友已完成第一筆訂單，獲得 " + rp + " 點購物金（1 點折抵 $1）。\n查看：" + liffLink_("ref", "coupons") }]);
+    if (np && refOn) pushTo_(String(o.lineUid), [{ type: "text", text: "【赤貧軍團】新朋友獎勵\n感謝您完成第一筆訂單，已獲得 " + np + " 點購物金，下次購物可折抵。" }]);
     sysLog_("系統", "system", "推薦獎勵", o.orderNo + "・推薦人 " + rp + " 點・新客 " + np + " 點" + (dup ? "（手機已領過）" : ""), String(o.orderNo));
   });
   return n;
