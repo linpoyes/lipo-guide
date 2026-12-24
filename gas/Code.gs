@@ -3270,6 +3270,20 @@ function syncFbVideos_() {
   if (n || on) dropCatalog_();
   return { added: n, published: on };
 }
+/* 12-24 使用者：日結功能目前不需要 → 後台收銀拿掉「日結」分頁，改由排程自動日結。
+   過午夜後的排程把前 7 天內有門市交易、還沒日結的日子補記一筆（零用金 0、實點＝應有現金、差額 0、備註「系統自動日結」），報表與紀錄照舊可查。 */
+function posAutoClose_() {
+  const today = ts_(new Date()).slice(0, 10), done = {}, out = [];
+  rows_("posdays").forEach(x => done[String(x.date)] = 1);
+  for (let i = 1; i <= 7; i++) {
+    const d = Utilities.formatDate(new Date(Date.now() - i * 86400000), "Asia/Taipei", "yyyy-MM-dd");
+    if (d >= today || done[d]) continue;
+    const s = posSum_(d); if (!s.count) continue;
+    upsert_("posdays", "date", { date: d, float: 0, cashNet: s.cashNet, mobileNet: s.mobileNet, count: s.count, expected: s.cashNet, counted: s.cashNet, diff: 0, note: "系統自動日結", user: "系統", at: ts_(new Date()) });
+    out.push(d);
+  }
+  return out.length ? out.join(",") : "none";
+}
 function cron_() {
   try { migrateNoEcpay_(); migrateLogiLive_(); } catch (e) {}
   const c = CACHE_(); if (c.get("cronRan3")) return { ok: true, skipped: true }; c.put("cronRan3", "1", 900);
@@ -3282,6 +3296,7 @@ function cron_() {
   try { if (!c.get("ptrem")) { c.put("ptrem", "1", 21600); remindPoints_(); } res.ptrem = "ok"; } catch (e) { res.ptrem = String(e.message || e).slice(0, 80); }
   try { if (!c.get("clean")) { c.put("clean", "1", 21600); res.props = cleanProps_(); } } catch (e) {}
   try { const l = logiCfg_().public; res.logi = (l.enabled ? "on" : "off") + "/" + (l.stage ? "stage" : "live") + "/" + (l.auto ? "auto" : "manual") + "/" + (l.senderOk ? "senderOk" : "senderMissing"); } catch (e) {} // 只回狀態，不含寄件人資料
+  try { res.posAuto = posAutoClose_(); } catch (e) { res.posAuto = String(e.message || e).slice(0, 80); }
   try { res.fbv = syncFbVideos_(); } catch (e) { res.fbv = String(e.message || e).slice(0, 100); }
   try { res.pushDaily = pushDaily_(); } catch (e) { res.pushDaily = String(e.message || e).slice(0, 80); }
   try { res.trRemind = remindTransfers_(); } catch (e) { res.trRemind = String(e.message || e).slice(0, 80); }
