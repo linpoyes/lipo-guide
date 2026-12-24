@@ -380,7 +380,7 @@ console.log("== 系統狀態燈號（12-23）");
 {
   const g = fresh();
   let h = g.run(`health_()`);
-  check("燈號 10 項、格式正確", h.length === 10 && h.every(x => /^[gyr]$/.test(x.lv) && x.name && x.text), h);
+  check("燈號 11 項、格式正確", h.length === 11 && h.every(x => /^[gyr]$/.test(x.lv) && x.name && x.text), h);
   check("bot 從未連線＝紅燈、沒裝置＝紅燈", h.find(x => x.k === "bot").lv === "r" && h.find(x => x.k === "push").lv === "r", h);
   g.run(`PropertiesService.getScriptProperties().setProperty("MYSHIP_SEEN", String(Date.now() - 60000)); PropertiesService.getScriptProperties().setProperty("MYSHIP_ALERT", JSON.stringify({ at: Date.now(), msg: "登入失效" }))`);
   h = g.run(`health_()`);

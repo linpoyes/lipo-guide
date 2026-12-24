@@ -3294,6 +3294,9 @@ function health_() {
   if (ezOut && postWait) add("post", "郵局 EZPost", "r", postWait + " 張郵局訂單等待取號・請在賣貨便專用 Chrome 登入 EZPost");
   else if (ezOut) add("post", "郵局 EZPost", "y", "未登入・" + ago(ezOut) + "被登出・有郵局訂單時才需要登入");
   else add("post", "郵局 EZPost", "g", postWait ? postWait + " 張郵局訂單取號中" : "登入中");
+  // 2c 感熱機（12-24）：printd 每 6 秒回報；取號電腦在線但感熱機沒接＝黃燈（手動印單不受影響）
+  const pr = json_(p.getProperty("PRINTER"), null), prLive = pr && now - pr.at < 90000;
+  add("printer", "感熱機", prLive && pr.ok ? "g" : "y", prLive ? (pr.ok ? "已連線" : "未連線・" + String(pr.msg || "請檢查 USB 與電源").slice(0, 40)) : (pr && pr.at ? "沒有回報・最後 " + ago(pr.at) : "沒有回報"));
   // 3 待取號訂單
   // 郵局先匯款的單付款後才取號 → 從付款時間起算
   const tReady = o => (String(o.paidAt || "") && Date.parse(String(o.paidAt).replace(" ", "T").slice(0, 19) + "+08:00")) || tOf(o);
