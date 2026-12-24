@@ -123,7 +123,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 // 12-21 使用者：App 登入後一直要重登入 → 疑似儲存空間滿（iOS 每個網站約 5MB，型錄＋後台快取很大），登入權杖寫不進去、下次開 App 就沒了。
 // 寫入失敗時先清掉可重建的大快取（型錄、後台資料、儀表板、商品草稿）再重試一次；後台載入時也會先清。
-const LS_BIG = k => /^cp-(catalog\d*|adm-all|orders|dash-\d+|pdraft-.*|alstate)$/.test(k);
+const LS_BIG = k => /^cp-(catalog\d*|adm-all|dash-\d+|pdraft-.*|alstate)$/.test(k);
 const lsFree = keep => { try { Object.keys(localStorage).forEach(x => { if (x !== keep && LS_BIG(x)) localStorage.removeItem(x); }); } catch (e) {} };
 const lsSet = (k, v) => { const s = JSON.stringify(v); try { localStorage.setItem(k, s); } catch (e) { lsFree(k); try { localStorage.setItem(k, s); } catch (e2) {} }
   if (LS_NATIVE.includes(k)) try { const kv = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KV; if (kv) kv.set({key: k, value: v ? s : ""}).catch(() => {}); } catch (e) {} };

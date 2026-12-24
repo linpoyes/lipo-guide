@@ -621,7 +621,7 @@ async function admin(action, body = {}, opts) {
 function logout() {
   const pt = lsGet("cp-push", null); if (pt && pt.token && token) api({action: "admin_pushUnreg", token, device: pt.token}).catch(() => {}); // 這支手機不再收這個帳號的通知（直接用 api，避免 auth 失敗又呼叫 logout）
   lsSet("cp-push", null); drawApp.push = 0;
-  token = ""; lsSet("cp-admin", ""); lsSet("cp-adm-all", null); lsSet("cp-health", null); lsSet("cp-orders", null); [1, 7, 30, 90].forEach(d => lsSet("cp-dash-" + d, null)); orders = null; ordersP = dashP = null; drawLogin(); }
+  token = ""; lsSet("cp-admin", ""); lsSet("cp-adm-all", null); lsSet("cp-health", null); try { sessionStorage.removeItem("cp-orders"); } catch (e) {} [1, 7, 30, 90].forEach(d => lsSet("cp-dash-" + d, null)); orders = null; ordersP = dashP = null; drawLogin(); }
 
 /* ── 登入 ── */
 function drawLogin() {
@@ -669,20 +669,36 @@ async function loadAll() {
   }
   await fresh();
 }
-// 12-24 使用者：載入慢（Apps Script 每次約 3～5 秒）→ 訂單先用這台裝置上次的資料畫出來，背景抓到新的再自動更新（只存在已登入的後台裝置，登出即清除）
+// 訂單有客人個資（12-01 原則：不存在裝置上）→ 只放 sessionStorage：同一次開啟期間（App 沒關、分頁沒關）重開後台頁面可以先畫，關掉就清除
+const ssGetO = () => { try { return JSON.parse(sessionStorage.getItem("cp-orders") || "null"); } catch (e) { return null; } };
+const ssSetO = v => { try { sessionStorage.setItem("cp-orders", JSON.stringify(v)); } catch (e) {} };
+try { localStorage.removeItem("cp-orders"); } catch (e) {} // 12-24 曾短暫存在 localStorage，清掉
+// 12-24 使用者：載入慢（Apps Script 每次約 3～5 秒）→ 訂單先用這次開啟期間上次的資料畫出來，背景抓到新的再自動更新（只存在已登入的後台裝置，登出即清除）
+let ordersAt = 0;
 function ordersFresh(r) {
-  orders = r.orders; unclaimed = r.unclaimed || []; lsSet("cp-orders", {at: Date.now(), o: orders, u: unclaimed});
+  orders = r.orders; unclaimed = r.unclaimed || []; ordersAt = Date.now(); ssSetO({at: Date.now(), o: orders, u: unclaimed});
   if (tab === "orders" && !$("modal").classList.contains("open") && document.body.contains($("main"))) drawOrders();
 }
+// 12-24 使用者：網頁版跟手機不同步 → 後台開著時，回到 App／分頁就重抓訂單（30 秒內抓過不重抓），停在訂單或首頁每分鐘自動更新
+let ordersSyncing = false;
+async function ordersSync(force) {
+  if (!token || ordersSyncing || (!force && Date.now() - ordersAt < 30000)) return; ordersSyncing = true;
+  try { ordersFresh(await admin("admin_orders", {}, {tries: 1})); } catch (e) {} finally { ordersSyncing = false; }
+  const c = lsGet("cp-adm-all", null);
+  if (c && Date.now() - c.at > 180000) admin("admin_all", {}, {tries: 1}).then(d => { data = d; lsSet("cp-adm-all", {tk: token.slice(-10), at: Date.now(), d}); if (!$("modal").classList.contains("open") && ["products", "stock"].includes(tab)) drawApp(); }).catch(() => {});
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) ordersSync(); });
+window.addEventListener("focus", () => ordersSync());
+setInterval(() => { if (!document.hidden && (tab === "orders" || tab === "dash")) ordersSync(); }, 60000);
 function prefetch() {
-  const c = lsGet("cp-orders", null);
+  const c = ssGetO();
   orders = c && Date.now() - c.at < 2 * 86400000 ? c.o : null; unclaimed = c ? c.u || [] : [];
   ordersP = admin("admin_orders", {}, {tries: 3}).then(ordersFresh).catch(() => {});
   dashP = admin("admin_dashboard", {days: dashDays}, {tries: 3, timeout: 45000}).then(d => (dashData = dashData || d)).catch(() => null);
 }
 async function loadOrders() {
   if (ordersP && !orders) { const p = ordersP; ordersP = null; await p; if (orders) return; } // 預抓失敗就重抓
-  const r = await admin("admin_orders", {}, {tries: 3}); orders = r.orders; unclaimed = r.unclaimed || []; lsSet("cp-orders", {at: Date.now(), o: orders, u: unclaimed});
+  const r = await admin("admin_orders", {}, {tries: 3}); orders = r.orders; unclaimed = r.unclaimed || []; ordersAt = Date.now(); ssSetO({at: Date.now(), o: orders, u: unclaimed});
 }
 
 function drawApp() {
