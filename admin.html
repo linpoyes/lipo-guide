@@ -3124,7 +3124,8 @@ function printerSettings(s) {
       <div class="field"><span>貼紙位置微調（整張一起移，單位 mm）</span>
         <div class="psoff"><label>左右<input type="number" id="psSX" step="0.5" min="-5" max="5" value="${so[0] / 8 || 0}"></label><label>上下<input type="number" id="psSY" step="0.5" min="-5" max="5" value="${so[1] / 8 || 0}"></label></div>
         <span class="note">正數＝往右／往下；負數＝往左／往上。</span></div>
-      <div class="btns"><button type="button" class="btn ghost" data-psstk>印一張試試</button><button type="button" class="btn ghost" data-pslay>調整版面</button></div></div>
+      <span class="note">版面依貼紙尺寸自動排好（品名一行、金額大字、條碼置中），這裡只要調整整張的位置。</span>
+      <button type="button" class="btn ghost wbtn" data-psstk>印一張試試</button></div>
     <button type="button" class="btn wbtn" data-pssave>儲存感熱機設定</button></section>`;
 }
 async function printerSettingsBind() {
@@ -3142,7 +3143,7 @@ async function printerSettingsBind() {
   };
 }
 // 12-24 使用者：「在 App 設計，可以自己移動跟修改大小」→ 貼紙版面編輯器：拖拉位置、調大小，「印一張試試」直接從感熱機印；單位＝點（8 點＝1mm，40×30 貼紙＝320×240）
-const STK_NAME_MAX = 12; // 12-24 使用者：品名限制字數（過長會擠壓）、字放大 → 一行最多 12 字（可在列印時改短）
+const STK_NAME_MAX = 16; // 12-24 使用者：品名一行最多 16 字（太長自動縮小字；可在列印時改短）
 const STK_DEF = {name: {x: 152, y: 0, size: 24}, price: {x: 152, y: 32, size: 30}, barcode: {x: 144, y: 66, h: 64, n: 2}}; // 12-24 使用者：整體往左 1mm、條碼再左 1mm
 const stkLayout = () => { let v = null; try { v = JSON.parse(data.settings.stickerLayout || "null"); } catch (e) {} return JSON.parse(JSON.stringify(Object.assign({}, STK_DEF, v || {}))); };
 function stickerEditor(sample) {
@@ -3197,7 +3198,7 @@ async function labelDialog(list) {
     <div class="list">${list.map(p => `<div class="row inrow">${invThumb(p)}<span class="nm"><input class="lbname" data-lname="${esc(p.id)}" value="${esc(invName(p).slice(0, STK_NAME_MAX))}" maxlength="${STK_NAME_MAX}" aria-label="貼紙上的品名（最多 ${STK_NAME_MAX} 字）"><small>${esc(p.barcode)}</small></span><input type="number" inputmode="numeric" min="0" max="200" value="1" class="lq" data-lq="${esc(p.id)}" aria-label="張數"></div>`).join("")}</div>
     <div class="lbf">${[["name", "品名"], ["price", "價格"], ["barcode", "條碼"], ["digits", "條碼數字"]].map(([k, t]) => `<label class="check"><input type="checkbox" data-lbf="${k}" ${stickerFields().includes(k) ? "checked" : ""}>${t}</label>`).join("")}</div>
     <button type="button" class="btn wbtn" data-lbgo>感熱機列印（40×30mm）</button>
-    <button type="button" class="btn ghost wbtn" data-lblay>調整貼紙版面</button>
+
     <button type="button" class="lnk lbpdf" data-lbpdf>改用瀏覽器列印</button>`;
   openModal();
   $("mPanel").onclick = e => {
