@@ -1119,7 +1119,7 @@ const ADMIN = {
     const want = [...new Set((r.orderNos || []).map(String))].slice(0, 50), all = rows_("orders"), ok = [], skip = [];
     want.forEach(no => { const o = all.find(x => String(x.orderNo) === no);
       if (!o || String(o.status) === "已取消" || !json_(o.shipments, []).some(x => x.auto && x.label)) skip.push(no); else ok.push(no); });
-    printQAdd_(ok, r.me.user, !!r.reprint);
+    printQAdd_(ok, r.me.user, !!r.reprint, labelSize_(r.size));
     return { queued: ok.length, skipped: skip };
   },
   admin_printStatus: () => { const s = json_(PROPS_().getProperty("PRINTER"), null); return { online: !!printerOnline_(), msg: s ? String(s.msg || "") : "", seen: s ? s.at : 0, host: s ? String(s.host || "") : "", queue: printQ_().length }; },
@@ -1727,7 +1727,7 @@ const ADMIN = {
       .forEach(k => { if (s[k] !== undefined && s[k] !== "") { const n = Number(s[k]); if (!isFinite(n) || n < 0) throw new Error("數字欄位格式錯誤"); s[k] = String(n); } });
     if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
-    ["homeOn", "homeCod", "labelAuto", "lineAdminViaApp", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
+    ["homeOn", "homeCod", "labelAuto", "labelSize", "lineAdminViaApp", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
       "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
     if (s.lowStock !== undefined) try { lowStockCheck_(); } catch (e) {}
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
@@ -2749,7 +2749,7 @@ function myship_(req) {
   }
   if (req.op === "printPull") { // 12-24 感熱機：printd 每 15 秒回報狀態並拿要印的單
     PROPS_().setProperty("PRINTER", JSON.stringify({ at: Date.now(), ok: !!req.ok, msg: String(req.msg || "").slice(0, 80), host: String(req.host || "").slice(0, 60) }));
-    return { ok: true, jobs: printQ_().slice(0, 10) };
+    return { ok: true, jobs: printQ_().slice(0, 10), size: labelSize_() };
   }
   if (req.op === "ezState") { // 12-24：EZPost 登入狀態（每天會被郵局登出；沒有郵局單時不提醒，只在燈號顯示）
     const pp = PROPS_(); if (req.ok) { pp.deleteProperty("POST_EZ_OUT"); pp.deleteProperty("POST_ALERT"); } else pp.setProperty("POST_EZ_OUT", String(Date.now()));
@@ -3300,9 +3300,11 @@ function syncFbVideos_() {
 /* 12-24 使用者：日結功能目前不需要 → 後台收銀拿掉「日結」分頁，改由排程自動日結。
    過午夜後的排程把前 7 天內有門市交易、還沒日結的日子補記一筆（零用金 0、實點＝應有現金、差額 0、備註「系統自動日結」），報表與紀錄照舊可查。 */
 function printQ_() { return json_(PROPS_().getProperty("PRINTQ"), []); }
-function printQAdd_(nos, by, all) { // 同一張單排隊中就不重複；all＝手動重印全部寄件單
+const LABEL_SIZES = ["100x150", "80x120"]; // 12-24：100×150 標準、80×120（超商店家常用 8×12 公分）
+function labelSize_(v) { v = String(v || getSettings_().labelSize || ""); return LABEL_SIZES.indexOf(v) >= 0 ? v : "100x150"; }
+function printQAdd_(nos, by, all, size) { // 同一張單排隊中就不重複；all＝手動重印全部寄件單；size＝這次用的標籤尺寸（沒給＝設定的預設）
   if (!nos.length) return;
-  const q = printQ_(); nos.forEach(no => { const x = q.find(y => y.no === no); if (x) { if (all) x.all = true; } else q.push({ no: no, at: Date.now(), by: String(by || ""), all: !!all }); });
+  const q = printQ_(); nos.forEach(no => { const x = q.find(y => y.no === no); if (x) { if (all) x.all = true; if (size) x.size = size; } else q.push({ no: no, at: Date.now(), by: String(by || ""), all: !!all, size: size || "" }); });
   PROPS_().setProperty("PRINTQ", JSON.stringify(q.slice(-100)));
 }
 function printerOnline_() { const s = json_(PROPS_().getProperty("PRINTER"), null); return s && s.ok && Date.now() - s.at < 90000 ? s : null; }
@@ -3370,7 +3372,7 @@ const AUDIT_NAME = {
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
-const SET_NAME = { homeOn: "郵局寄送", labelAuto: "取號後自動列印寄件單", lineAdminViaApp: "管理通知改用 App", homeCod: "郵局貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "郵局運費", shipFeeCvs: "7-11 運費", shipFeeCvsBig: "7-11 大材積運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
+const SET_NAME = { homeOn: "郵局寄送", labelAuto: "取號後自動列印寄件單", labelSize: "寄件單標籤尺寸", lineAdminViaApp: "管理通知改用 App", homeCod: "郵局貨到付款", bankInfo: "轉帳資訊", transferDays: "轉帳期限天數", shipFee: "郵局運費", shipFeeCvs: "7-11 運費", shipFeeCvsBig: "7-11 大材積運費", freeShipOver: "免運門檻", lineUrl: "LINE 聯絡網址", notice: "公告內容", noticeTitle: "公告標題", noticeImg: "公告圖片", ordersOpen: "開放下單", requireLine: "需 LINE 會員",
   shipBarOn: "免運公告條", shipBar: "免運公告文字", feeCardPct: "信用卡費率", feeCardMin: "信用卡最低", feeCardOrder: "信用卡處理費", feeAtmPct: "ATM 費率", feeAtmMin: "ATM 最低", feeSplit: "手續費分攤",
   welcomeCode: "入會禮", birthdayCode: "生日禮", cartRemindOn: "購物車提醒", reviewShow: "賣場顯示評價", joinRemindOn: "入會提醒", orderNoticeOn: "訂單成立通知", shipNoticeOn: "出貨通知", noPickLimit: "未取貨停權次數", payoutThru: "賣貨便已撥款至", reviewOn: "取件後邀請評價", restockOn: "到貨通知", welcomeDays: "入會禮天數", welcomeRemind: "到期提醒天數", hotWords: "熱門搜尋", capital: "初始資金", pointsOn: "會員積分", pointRate: "積分比例", pointMaxPct: "積分折抵上限",
   logiOn: "綠界物流", logiStage: "物流測試模式", logiAuto: "自動建單", senderName: "寄件人", senderPhone: "寄件手機", senderZip: "寄件郵遞區號", senderAddr: "寄件地址", logiSize: "黑貓材積",

@@ -438,7 +438,7 @@ details.fold[open] summary i{color:var(--faint)}
 .bigpk{font-style:normal;margin-left:8px;background:var(--warn);color:#fff;border-radius:6px;padding:1px 8px;font-size:12.5px;font-weight:800}
 .npbadge.awb{background:var(--warn)}
 .ship.nosend{border:2px solid var(--red,#C9362C);background:rgba(201,54,44,.06)}.ship.nosend .hd{background:var(--red,#C9362C)}.ship.nosend .hd span{color:#fff;font-weight:800}.ship.nosend s{color:var(--dim)}
-.trcard{border:1.5px solid var(--warn);margin-bottom:14px}.prncard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;margin-bottom:14px}.prncard>div{flex:1 1 220px;min-width:0}.prncard b{display:flex;align-items:center;gap:6px;font-size:16px;white-space:nowrap}@media (max-width:600px){.prncard .btn{flex:1 1 100%}}.prncard small{display:block;color:var(--dim);font-size:13px;margin-top:2px}.prncard .btn{flex:none}.prndot{width:9px;height:9px;border-radius:50%;background:#C9362C;display:inline-block}.prndot.on{background:var(--ok)}.prnhint{font-size:12.5px;color:var(--dim);margin-top:6px}.prnhint .lnk{background:none;border:0;padding:0;min-height:0;color:var(--dim);text-decoration:underline;font:inherit;cursor:pointer}.trh b{display:block;font-size:17px}.trh small{color:var(--dim);font-size:13px}.trrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.trrow:first-of-type{margin-top:8px}.trrow b{display:block;font-size:17px}.trrow span{display:block;font-size:14px}.trrow small{display:block;font-size:12.5px;color:var(--dim)}.trrow em{font-style:normal;font-weight:900;color:var(--ok)}.trrow i{font-style:normal;color:var(--warn)}.trrow .btn{flex:none}
+.trcard{border:1.5px solid var(--warn);margin-bottom:14px}.prncard{margin-bottom:14px}.prncard b{display:flex;align-items:center;gap:6px;font-size:16px;white-space:nowrap}.prnsz{display:flex;gap:8px;margin:10px 0}.prnsz button{flex:1;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-weight:700;color:var(--dim)}.prnsz button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.prnlist{max-height:260px;overflow:auto;border-top:1px solid var(--line)}.prnrow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer}.prnrow input{width:20px;height:20px;flex:none}.prnrow b{font-size:15px}.prnrow small{display:block;font-size:12.5px;color:var(--dim)}.prnrow em{font-style:normal;color:var(--warn);font-weight:700}.prnact{display:flex;gap:8px;margin-top:10px}.prnact .btn{flex:1}.prnact .btn.ghost{flex:0 0 auto}.prncard small{display:block;color:var(--dim);font-size:13px;margin-top:2px}.prndot{width:9px;height:9px;border-radius:50%;background:#C9362C;display:inline-block}.prndot.on{background:var(--ok)}.prnhint{font-size:12.5px;color:var(--dim);margin-top:6px}.prnhint .lnk{background:none;border:0;padding:0;min-height:0;color:var(--dim);text-decoration:underline;font:inherit;cursor:pointer}.trh b{display:block;font-size:17px}.trh small{color:var(--dim);font-size:13px}.trrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.trrow:first-of-type{margin-top:8px}.trrow b{display:block;font-size:17px}.trrow span{display:block;font-size:14px}.trrow small{display:block;font-size:12.5px;color:var(--dim)}.trrow em{font-style:normal;font-weight:900;color:var(--ok)}.trrow i{font-style:normal;color:var(--warn)}.trrow .btn{flex:none}
 .autowait{margin-top:12px;border:1.5px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}.autowait b{color:var(--warn);font-size:15.5px}.autowait span{font-size:13.5px;color:var(--text);line-height:1.6}
 .poslist{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.posum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}.posum b{font-size:15px}.posum small{display:block;font-size:12.5px;color:var(--dim)}.poright{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:13.5px}.posg{margin:0}.posg button{min-height:36px;padding:4px 12px;font-size:13.5px}
 .bksum{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px;font-size:14px;font-weight:700;color:var(--dim)}
@@ -894,7 +894,12 @@ const stOf = o => o.noPick ? "未取貨" : o.status;
 const retOf = o => (o.shipments || []).find(x => x.noPick || /物流異常|未取|退回/.test(x.st || ""));
 // 12-22 使用者「怕不小心」：已取消但賣貨便已取號、還沒寄的單 → 到處標「請勿寄出」並擋列印（取號後賣貨便不能取消，過寄件期限自動取消）
 const noSend = o => o.status === "已取消" && (o.shipments || []).find(x => x.auto && !/已寄件|送達|取件|退|異常|取消/.test(x.st || ""));
-document.addEventListener("click", e => { const b = e.target.closest("[data-pbatch]"); if (b) printBatch(b); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-pbatch]"); if (b) return printBatch(b);
+  const z = e.target.closest("[data-psz]"); if (z) { lsSet("cp-lblsize", z.dataset.psz); return prnDraw(); } // 尺寸記在這台裝置
+  if (e.target.closest("[data-pall2]")) { const L = printable(); prnSel = prnSel && prnSel.size === L.length ? new Set() : new Set(L.map(o => o.orderNo)); return prnDraw(); }
+});
+document.addEventListener("change", e => { const c = e.target.closest("[data-pck]"); if (!c || !prnSel) return; c.checked ? prnSel.add(c.dataset.pck) : prnSel.delete(c.dataset.pck); prnDraw(); });
 async function drawOrders() {
   const main = $("main");
   if (!orders) { main.innerHTML = cpLoader("訂單載入中"); try { await loadOrders(); } catch (e) { main.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; } }
@@ -957,20 +962,33 @@ function logiBlock(o) {
     <div class="btns" style="margin-top:6px"><button class="btn ghost" data-logi="again" style="flex:none">重新建單</button><button class="btn ink" data-lprint>列印託運單</button></div></div>`;
 }
 // 12-24 感熱機（Xprinter XP-420B，100×150）：按列印只是排進後台佇列，負責取號的 Mac 每 15 秒拿去印；手機 App 上按也會從取號電腦那台印出來
-let prn = null;
-const unprinted = () => (orders || []).filter(o => o.channel !== "pos" && o.status !== "已取消" && (o.shipments || []).some(x => x.auto && x.label && !x.printedAt && !/已寄件|送達|取件|退|異常|取消/.test(x.st || "")));
+let prn = null, prnSel = null;
+const LBL_SIZES = [["100x150", "10×15 公分"], ["80x120", "8×12 公分"]];
+const lblSize = () => { const v = lsGet("cp-lblsize", "") || data.settings.labelSize || "100x150"; return LBL_SIZES.some(x => x[0] === v) ? v : "100x150"; };
+// 可列印＝已取號、有寄件單、沒取消、還沒寄出；沒印過的預設勾選
+const printable = () => (orders || []).filter(o => o.channel !== "pos" && o.status !== "已取消" && (o.shipments || []).some(x => x.auto && x.label && !/已寄件|送達|取件|退|異常|取消/.test(x.st || "")));
+const isPrinted = o => (o.shipments || []).filter(x => x.auto && x.label).every(x => x.printedAt);
 async function prnRefresh() {
   try { prn = await admin("admin_printStatus", {}, {tries: 1}); } catch (e) { prn = null; }
+  prnDraw();
+}
+function prnDraw() {
   const box = $("prnBox"); if (!box) return;
-  const L = unprinted();
-  box.innerHTML = `<div class="card prncard"><div><b>感熱機 <span class="prndot ${prn && prn.online ? "on" : ""}"></span>${prn && prn.online ? "已連線" : "離線"}</b>
-    <small>${prn && prn.online ? `${esc(String(prn.host || "").split("／")[0])}${prn.queue ? `・列印中 ${prn.queue} 筆` : ""}` : "請確認取號電腦開著、感熱機 USB 已接上並開機"}・${data.settings.labelAuto === "TRUE" ? "取號後自動列印" : "手動列印"}</small></div>
-    <button class="btn ink" data-pbatch ${L.length && prn && prn.online ? "" : "disabled"}>批次列印寄件單${L.length ? `（${L.length} 張）` : ""}</button></div>`;
+  const L = printable(), on = prn && prn.online;
+  if (!prnSel) prnSel = new Set(L.filter(o => !isPrinted(o)).map(o => o.orderNo));
+  [...prnSel].forEach(no => { if (!L.some(o => o.orderNo === no)) prnSel.delete(no); });
+  const n = prnSel.size, sz = lblSize();
+  box.innerHTML = `<div class="card prncard"><div class="prnhd"><div><b>感熱機 <span class="prndot ${on ? "on" : ""}"></span>${on ? "已連線" : "離線"}</b>
+    <small>${on ? `${esc(String(prn.host || "").split("／")[0])}${prn.queue ? `・列印中 ${prn.queue} 筆` : ""}` : "請確認取號電腦開著、感熱機 USB 已接上並開機"}・${data.settings.labelAuto === "TRUE" ? "取號後自動列印" : "手動列印"}</small></div></div>
+    <div class="prnsz">${LBL_SIZES.map(([v, t]) => `<button type="button" data-psz="${v}" aria-pressed="${sz === v}">${t}</button>`).join("")}</div>
+    ${L.length ? `<div class="prnlist">${L.map(o => `<label class="prnrow"><input type="checkbox" data-pck="${esc(o.orderNo)}" ${prnSel.has(o.orderNo) ? "checked" : ""}><span><b>${esc(o.name)}</b><small>${esc(o.shipMethod)}・${(o.shipments || []).filter(x => x.auto && x.label).length} 張・${isPrinted(o) ? "已印過" : '<em>未列印</em>'}</small></span></label>`).join("")}</div>
+      <div class="prnact"><button type="button" class="btn ghost" data-pall2>${n === L.length ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-pbatch ${n && on ? "" : "disabled"}>列印勾選的 ${n} 張</button></div>`
+      : '<div class="note">目前沒有待寄出的寄件單</div>'}</div>`;
 }
 async function printBatch(btn) {
-  const L = unprinted(); if (!L.length) return toast("沒有未列印的寄件單");
+  const nos = [...(prnSel || [])]; if (!nos.length) return toast("請先勾選要印的寄件單");
   btn.disabled = true;
-  try { const r = await admin("admin_printLabels", {orderNos: L.map(o => o.orderNo)}); toast(`已送 ${r.queued} 筆到感熱機，約 15 秒內開始列印`); setTimeout(prnRefresh, 4000); }
+  try { const r = await admin("admin_printLabels", {orderNos: nos, reprint: true, size: lblSize()}); toast(`已送 ${r.queued} 筆到感熱機，約 15 秒內開始列印`); prnSel = null; setTimeout(prnRefresh, 4000); }
   catch (e) { toast(e.message); btn.disabled = false; }
 }
 // 手動寄件（不走綠界物流）：在賣貨便／黑貓建好單後，把寄件代碼或託運單號貼回來 → 訂單改已出貨、LINE 通知客人
@@ -1016,7 +1034,7 @@ async function printLabel(no, btn, pdf) {
   const oo = (orders || []).find(x => x.orderNo === no); if (oo && noSend(oo)) return toast("此訂單已取消，請勿寄出");
   if (!pdf) { // 感熱機在線：直接排進佇列由取號電腦印 100×150；離線才退回下載 PDF
     if (!prn) await prnRefresh();
-    if (prn && prn.online) { try { await admin("admin_printLabels", {orderNos: [no], reprint: true}); return toast("已送到感熱機，約 15 秒內印出"); } catch (e) { return toast(e.message); } }
+    if (prn && prn.online) { try { await admin("admin_printLabels", {orderNos: [no], reprint: true, size: lblSize()}); return toast(`已送到感熱機（${LBL_SIZES.find(x => x[0] === lblSize())[1]}），約 15 秒內印出`); } catch (e) { return toast(e.message); } }
     toast("感熱機離線，改開 PDF");
   }
   if (IN_APP) return extOpen("#label=" + no);
@@ -2686,6 +2704,7 @@ function drawSettings() {
       <span class="note" style="display:block;margin:-6px 0 8px 28px">未勾選＝客人只能選 7-11 取貨</span>
       <label class="check" style="margin-top:0"><input type="checkbox" id="shCod" ${s.homeCod === "TRUE" ? "checked" : ""}>郵局可貨到付款</label>
       <label class="check"><input type="checkbox" id="sLblA" ${s.labelAuto === "TRUE" ? "checked" : ""}>取號後自動用感熱機列印寄件單</label>
+      <label class="field"><span>寄件單標籤尺寸（自動列印與預設）</span><select id="sLblS">${[["100x150", "10×15 公分"], ["80x120", "8×12 公分（超商常用）"]].map(([v, t]) => `<option value="${v}" ${(s.labelSize || "100x150") === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       <span class="note" style="display:block;margin:-6px 0 8px 28px">代收手續費加在客人運費：2,000 內 $30、5,000 內 $50、1 萬內 $80、2 萬內 $110</span>
       <div class="f2"><div class="f"><label for="sc">7-11 取貨運費</label><input id="sc" type="number" inputmode="numeric" value="${s.shipFeeCvs}"><span class="note">0＝免運</span></div>
         <div class="f"><label for="sf">郵局寄送運費</label><input id="sf" type="number" inputmode="numeric" value="${s.shipFee}"><span class="note">每張訂單收一次</span></div></div>
@@ -2824,7 +2843,7 @@ function drawSettings() {
     const hadNotice = !!(s.notice || s.noticeTitle || s.noticeImg), emptyNow = !$("snt").value.trim() && !$("sn").value.trim() && !$("sni").value.trim();
     if (hadNotice && emptyNow && e.target.dataset.confirm !== "1") { e.target.dataset.confirm = "1"; e.target.textContent = "確認清除公告並儲存"; setTimeout(() => { e.target.dataset.confirm = ""; e.target.textContent = "儲存設定"; }, 5000); return; }
     e.target.dataset.confirm = "";
-    await admin("admin_saveSettings", {settings: {homeOn: $("shOn").checked ? "TRUE" : "FALSE", shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", requireLine: $("sreqL").checked ? "TRUE" : "FALSE", lowStock: $("slow").value.trim() === "" ? "" : String(Math.max(0, Math.floor(Number($("slow").value) || 0))), shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, bankInfo: $("sbk").value.trim(), transferDays: Math.max(1, Number($("std").value) || 3), homeCod: $("shCod").checked ? "TRUE" : "FALSE", labelAuto: $("sLblA").checked ? "TRUE" : "FALSE", freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
+    await admin("admin_saveSettings", {settings: {homeOn: $("shOn").checked ? "TRUE" : "FALSE", shipBarOn: $("sbOn").checked ? "TRUE" : "FALSE", shipBar: $("sb").value.trim(), ordersOpen: $("sopen").checked ? "TRUE" : "FALSE", requireLine: $("sreqL").checked ? "TRUE" : "FALSE", lowStock: $("slow").value.trim() === "" ? "" : String(Math.max(0, Math.floor(Number($("slow").value) || 0))), shipFee: Number($("sf").value) || 0, shipFeeCvs: Number($("sc").value) || 0, bankInfo: $("sbk").value.trim(), transferDays: Math.max(1, Number($("std").value) || 3), homeCod: $("shCod").checked ? "TRUE" : "FALSE", labelAuto: $("sLblA").checked ? "TRUE" : "FALSE", labelSize: $("sLblS").value, freeShipOver: Number($("so").value) || 0, lineUrl: $("sl").value.trim(), notice: $("sn").value.trim(), noticeTitle: $("snt").value.trim().slice(0, 60), noticeImg: $("sni").value.trim().slice(0, 300), welcomeCode: $("swc").value, welcomeDays: String(Math.max(1, Number($("swd").value) || 30)), welcomeRemind: String(Math.max(1, Number($("swr").value) || 3)), hotWords: $("shw").value.trim(), pointsOn: $("spOn").checked ? "TRUE" : "FALSE", pointRate: Number($("spR").value) || 100, pointMaxPct: Number($("spM").value) || 50, ...($("shf") ? {logiFeeHome: Array(4).fill(String(Math.round((Number($("shf").value) || 137) / 1.05))).join(",")} : {}),
       bundles: JSON.stringify(bundlesEd), giftOn: $("sgOn").checked ? "TRUE" : "FALSE", giftMin: String(Math.max(0, Math.floor(Number($("sgMin").value) || 0))), giftText: $("sgText").value.trim(), giftPid: $("sgPid").value,
       giftStart: $("sgS").value.replace("T", " "), giftEnd: $("sgE").value.replace("T", " "), refOn: $("srOn").checked ? "TRUE" : "FALSE", refPts: String(Math.max(0, Math.floor(Number($("srP").value) || 0))), refNewPts: String(Math.max(0, Math.floor(Number($("srN").value) || 0))), refCap: String(Math.max(0, Math.floor(Number($("srC").value) || 0))), invoiceOn: $("siOn").checked ? "TRUE" : "FALSE",
       birthdayCode: $("sbc").value, cartRemindOn: $("sarC").checked ? "TRUE" : "FALSE", lineAdminViaApp: $("sarA").checked ? "TRUE" : "FALSE", reviewShow: $("sarV").checked ? "TRUE" : "FALSE", joinRemindOn: $("sarJ").checked ? "TRUE" : "FALSE", orderNoticeOn: $("sarO").checked ? "TRUE" : "FALSE", shipNoticeOn: $("sarP").checked ? "TRUE" : "FALSE", reviewOn: $("sarR").checked ? "TRUE" : "FALSE", restockOn: $("sarS").checked ? "TRUE" : "FALSE"}});
