@@ -978,7 +978,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
   ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
-  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_returnCollected", "admin_itemConsign", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus"]],
+  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_returnCollected", "admin_itemConsign", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
@@ -1132,6 +1132,22 @@ const ADMIN = {
     const q = printQ_(); q.push({ no: "ST" + Date.now().toString(36), kind: "sticker", items: items, fields: f.join(","), layout: lay, at: Date.now(), by: r.me.user });
     PROPS_().setProperty("PRINTQ", JSON.stringify(q.slice(-40)));
     return { queued: items.reduce((a, x) => a + x.qty, 0) };
+  },
+  // 12-24 使用者：感熱機設定集中在「設定 → 感熱機」（出貨權限就能改，不必有賣場設定權限）
+  admin_savePrinter: r => {
+    const v = r.v || {}, n = (x, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(x) || 0)));
+    if ("labelAuto" in v) setSetting_("labelAuto", v.labelAuto ? "TRUE" : "FALSE");
+    if ("labelSize" in v) setSetting_("labelSize", labelSize_(v.labelSize));
+    if ("labelOffset" in v) setSetting_("labelOffset", n((v.labelOffset || [])[0], -40, 40) + "," + n((v.labelOffset || [])[1], -40, 40));
+    if ("stickerFields" in v) setSetting_("stickerFields", ["name", "price", "barcode"].filter(k => (v.stickerFields || []).indexOf(k) >= 0 || k === "barcode").join(","));
+    return {};
+  },
+  // 測試列印／校正：寄件單測試框（含位置微調）、條碼貼紙測試、10×15 校正（窄紙不要校正，會把機器設定弄亂）
+  admin_printTest: r => {
+    if (!printerOnline_()) throw new Error("感熱機離線：請確認取號電腦開著、感熱機 USB 已接上並開機");
+    const what = ["label", "calib"].indexOf(r.what) >= 0 ? r.what : "label";
+    const q = printQ_(); q.push({ no: "TS" + Date.now().toString(36), kind: what === "calib" ? "calib" : "test", size: labelSize_(r.size), at: Date.now(), by: r.me.user });
+    PROPS_().setProperty("PRINTQ", JSON.stringify(q.slice(-40))); return {};
   },
   admin_saveStickerLayout: r => { setSetting_("stickerLayout", JSON.stringify(stickerLayout_(r.layout))); return {}; },
   admin_printStatus: () => { const s = json_(PROPS_().getProperty("PRINTER"), null); return { online: !!printerOnline_(), msg: s ? String(s.msg || "") : "", seen: s ? s.at : 0, host: s ? String(s.host || "") : "", queue: printQ_().length }; },
@@ -1363,7 +1379,7 @@ const ADMIN = {
       const rows = rows_("products"), ids = new Set((r.ids || []).map(String));
       let n = rows.reduce((m, x) => { const b = String(x.barcode || ""); return /^20\d{11}$/.test(b) ? Math.max(m, Number(b.slice(2, 12))) : m; }, 0);
       const out = {};
-      rows.filter(x => ids.has(String(x.id)) && !String(x.barcode || "").trim() && !isConsign_(x)).forEach(x => { n++; const b = ean13_("20" + String(n).padStart(10, "0")); setCell_("products", x, "barcode", b); out[x.id] = b; });
+      rows.filter(x => ids.has(String(x.id)) && !String(x.barcode || "").trim()).forEach(x => { n++; const b = ean13_("20" + String(n).padStart(10, "0")); setCell_("products", x, "barcode", b); out[x.id] = b; });
       return { assigned: out };
     } finally { lock.releaseLock(); }
   },
@@ -2761,7 +2777,7 @@ function myship_(req) {
   }
   if (req.op === "printPull") { // 12-24 感熱機：printd 每 15 秒回報狀態並拿要印的單
     PROPS_().setProperty("PRINTER", JSON.stringify({ at: Date.now(), ok: !!req.ok, msg: String(req.msg || "").slice(0, 80), host: String(req.host || "").slice(0, 60) }));
-    return { ok: true, jobs: printQ_().slice(0, 10), size: labelSize_() };
+    return { ok: true, jobs: printQ_().slice(0, 10), size: labelSize_(), offset: String(getSettings_().labelOffset || "0,0").split(",").map(Number) };
   }
   if (req.op === "printJobDone") { // 不屬於訂單的列印工作（條碼貼紙）印完
     PROPS_().setProperty("PRINTQ", JSON.stringify(printQ_().filter(x => x.no !== String(req.id || ""))));
@@ -3328,7 +3344,7 @@ function stickerLayout_(v) { // 貼紙版面（單位：點，8 點＝1mm；40×
   const n = (x, lo, hi, d) => { x = Math.round(Number(x)); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; }, o = v || {};
   const t = (k, d) => ({ x: n((o[k] || {}).x, 0, 320, d.x), y: n((o[k] || {}).y, 0, 230, d.y), size: n((o[k] || {}).size, 12, 60, d.size) });
   const b = o.barcode || {};
-  return { name: t("name", { x: 160, y: 12, size: 22 }), price: t("price", { x: 160, y: 41, size: 22 }), barcode: { x: n(b.x, 0, 320, 160), y: n(b.y, 0, 230, 96), h: n(b.h, 16, 200, 64), n: n(b.n, 1, 4, 2) } };
+  return { name: t("name", { x: 152, y: 8, size: 18 }), price: t("price", { x: 152, y: 56, size: 22 }), barcode: { x: n(b.x, 0, 320, 152), y: n(b.y, 0, 230, 92), h: n(b.h, 16, 200, 64), n: n(b.n, 1, 4, 2) } };
 }
 function printerOnline_() { const s = json_(PROPS_().getProperty("PRINTER"), null); return s && s.ok && Date.now() - s.at < 90000 ? s : null; }
 function posAutoClose_() {
@@ -3391,7 +3407,7 @@ const AUDIT_NAME = {
   login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_bulkProducts: "批次編輯商品", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
-  admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_sortProducts: "調整商品順序", admin_returnCollected: "退件已取回", admin_itemConsign: "品項改由老闆出貨（代售）", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_printLabels: "感熱機列印寄件單", admin_printStickers: "感熱機列印條碼貼紙", admin_saveStickerLayout: "調整條碼貼紙版面", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄／修改支出", admin_saveWithdrawal: "登錄提領", admin_deleteWithdrawal: "刪除提領",
+  admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_sortProducts: "調整商品順序", admin_returnCollected: "退件已取回", admin_itemConsign: "品項改由老闆出貨（代售）", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_printLabels: "感熱機列印寄件單", admin_printStickers: "感熱機列印條碼貼紙", admin_saveStickerLayout: "調整條碼貼紙版面", admin_savePrinter: "修改感熱機設定", admin_printTest: "感熱機測試列印", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄／修改支出", admin_saveWithdrawal: "登錄提領", admin_deleteWithdrawal: "刪除提領",
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
