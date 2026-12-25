@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-fVEN4DFqTVxnTRnb3DJpDTBcZ8srAwwXlaTSFodNsBY='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-HIYvUX5yX9mUCTU8l7zn3btbVEsmZX1pkI9kbUpGzZA='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612250942">
+<meta name="build" content="202612250952">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -547,7 +547,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612250942"></script>
+<script src="shop-core.js?v=202612250952"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1055,7 +1055,7 @@ function prnDraw() {
   if (!prnSel) prnSel = new Set(L.filter(o => !isPrinted(o)).map(o => o.orderNo));
   [...prnSel].forEach(no => { if (!L.some(o => o.orderNo === no)) prnSel.delete(no); });
   const n = prnSel.size, sz = lblSize();
-  if (!myPrn()) { box.innerHTML = `<div class="card prncard"><div class="prnhd"><div><b>列印寄件單</b><small>用這台電腦的感熱機・自動裁成貼紙大小</small></div></div>
+  if (!myPrn()) { box.innerHTML = `<div class="card prncard"><div class="prnhd"><div><b>列印寄件單</b><small>自動裁成貼紙大小的 PDF・用這台電腦的感熱機印</small></div></div>
     <div class="seg mysz">${MY_SIZES.map(([k, t]) => `<button type="button" data-mysz="${k}" aria-pressed="${k === mySize()}">${t}</button>`).join("")}</div>
     ${L.length ? `<div class="prnlist">${L.map(o => `<label class="prnrow"><input type="checkbox" data-pck="${esc(o.orderNo)}" ${prnSel.has(o.orderNo) ? "checked" : ""}><span><b>${esc(o.name)}</b><small>${esc(o.shipMethod)}・${esc(o.orderNo)}${isPrinted(o) ? "・已印過" : ""}</small></span></label>`).join("")}</div>
       <div class="prnact"><button type="button" class="btn ghost" data-pall2>${n === L.length ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-pbatch ${n ? "" : "disabled"}>列印勾選的 ${n} 張</button></div>`
@@ -1078,7 +1078,7 @@ function loadPdfjs() { // pdf.js 3.11.174（Apache-2.0，Mozilla）自架在 ven
 }
 async function fitLabel(b64, wm, hm) {
   const lib = await loadPdfjs(), doc = await lib.getDocument({data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)), isEvalSupported: false}).promise;
-  const pg = await doc.getPage(1), vp = pg.getViewport({scale: 203 / 72 * 1.5});
+  const pg = await doc.getPage(1), vp = pg.getViewport({scale: 203 / 72 * 3}); // 先用 3 倍解析度畫，字邊才乾淨
   const c = document.createElement("canvas"); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
   const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); await pg.render({canvasContext: x, viewport: vp}).promise;
   const w = c.width, h = c.height, px = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
@@ -1093,27 +1093,45 @@ async function fitLabel(b64, wm, hm) {
   let cx = x0, cy = y0, cw = bw, ch = bh;
   if (rows.length >= 2 && cols.length >= 2 && rows[rows.length - 1] - rows[0] > bh * .6 && cols[cols.length - 1] - cols[0] > bw * .6) {
     cx = x0 + cols[0]; cy = y0 + rows[0]; cw = cols[cols.length - 1] - cols[0] + 1; ch = rows[rows.length - 1] - rows[0] + 1; }
-  const rot = cw > ch, sw = rot ? ch : cw, sh = rot ? cw : ch, R = 16, W = wm * R, H = hm * R, M = 2 * R; // 16 點／mm 輸出，印出來比 203dpi 更細
+  const rot = cw > ch, sw = rot ? ch : cw, sh = rot ? cw : ch, R = 8, W = wm * R, H = hm * R, M = 2 * R; // 12-25 使用者「要清楚」：輸出剛好 8 點／mm＝感熱機 203dpi 一點對一點，驅動程式不再縮放
   const sc = Math.min((W - 2 * M) / sw, (H - 2 * M) / sh), o = document.createElement("canvas"); o.width = W; o.height = H;
-  const ox = o.getContext("2d"); ox.fillStyle = "#fff"; ox.fillRect(0, 0, W, H); ox.translate(W / 2, H / 2); if (rot) ox.rotate(-Math.PI / 2);
+  const ox = o.getContext("2d"); ox.imageSmoothingQuality = "high"; ox.fillStyle = "#fff"; ox.fillRect(0, 0, W, H); ox.translate(W / 2, H / 2); if (rot) ox.rotate(-Math.PI / 2);
   ox.drawImage(c, cx, cy, cw, ch, -cw * sc / 2, -ch * sc / 2, cw * sc, ch * sc); ox.setTransform(1, 0, 0, 1, 0, 0);
   const od = ox.getImageData(0, 0, W, H), q = od.data;
-  for (let i = 0; i < q.length; i += 4) { const v = q[i] * .299 + q[i + 1] * .587 + q[i + 2] * .114 < 160 ? 0 : 255; q[i] = q[i + 1] = q[i + 2] = v; q[i + 3] = 255; }
-  ox.putImageData(od, 0, 0); return o.toDataURL("image/png");
+  // 黑白（門檻稍高：細字不斷筆）→ 打包成 1 位元點陣（PDF 灰階 1 bit：1＝白、0＝黑）
+  const rb = Math.ceil(W / 8), bits = new Uint8Array(rb * H);
+  for (let y = 0; y < H; y++) for (let k = 0; k < W; k++) { const i = (y * W + k) * 4; if (q[i] * .299 + q[i + 1] * .587 + q[i + 2] * .114 >= 175) bits[y * rb + (k >> 3)] |= 128 >> (k & 7); }
+  return {W, H, bits};
+}
+// 12-25 使用者：老闆習慣「開 PDF 再印」→ 把裁好的寄件單組成一份 PDF（每頁＝一張貼紙尺寸，1 位元點陣不糊），開新分頁給他印
+async function labelPdf(pages, wm, hm) {
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = x => { const u = typeof x === "string" ? enc.encode(x) : x; parts.push(u); len += u.length; };
+  const deflate = async u => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+  const pw = (wm / 25.4 * 72).toFixed(2), ph = (hm / 25.4 * 72).toFixed(2), n = pages.length, obj = (id, body) => { offs[id] = len; put(`${id} 0 obj\n`); body(); put("\nendobj\n"); };
+  put("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  obj(1, () => put("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2, () => put(`<< /Type /Pages /Count ${n} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] >>`));
+  for (let i = 0; i < n; i++) {
+    const pg = 3 + i * 3, cs = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`, img = await deflate(pages[i].bits);
+    obj(pg, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${pg + 2} 0 R >> >> /Contents ${pg + 1} 0 R >>`));
+    obj(pg + 1, () => put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(pg + 2, () => { put(`<< /Type /XObject /Subtype /Image /Width ${pages[i].W} /Height ${pages[i].H} /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /FlateDecode /Length ${img.length} >>\nstream\n`); put(img); put("\nendstream"); });
+  }
+  const xr = len, total = 3 + n * 3;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n` + offs.slice(1, total).map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts, {type: "application/pdf"});
 }
 async function localPrint(nos, btn) {
   if (IN_APP) return extOpen("#label=" + nos[0]);
-  const [wm, hm] = mySize().split("x").map(Number), imgs = []; if (btn) btn.disabled = true;
-  toast(`產生寄件單中（${nos.length} 筆）…`);
-  try {
-    for (const no of nos.slice(0, 30)) { const r = await admin("admin_myshipLabel", {orderNo: no}, {tries: 2}); for (const f of r.files) imgs.push(await fitLabel(f.b64, wm, hm)); }
-  } catch (e) { if (btn) btn.disabled = false; if (!imgs.length) return toast(e.message); toast(e.message + "（先印已完成的）"); }
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:${wm}mm ${hm}mm;margin:0}html,body{margin:0;padding:0}
-    img{display:block;width:${wm}mm;height:${hm}mm;break-after:page;page-break-after:always}img:last-child{break-after:auto;page-break-after:auto}</style></head>
-    <body>${imgs.map(u => `<img src="${u}" alt="">`).join("")}</body></html>`;
-  const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
-  document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
-  setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 5000); if (btn) btn.disabled = false; }, 400);
+  const [wm, hm] = mySize().split("x").map(Number), pages = [], w = window.open("", "_blank"); // 點擊當下先開分頁才不會被擋
+  if (btn) btn.disabled = true; toast(`產生寄件單中（${Math.min(nos.length, 30)} 筆）…`);
+  try { for (const no of nos.slice(0, 30)) { const r = await admin("admin_myshipLabel", {orderNo: no}, {tries: 2}); for (const f of r.files) pages.push(await fitLabel(f.b64, wm, hm)); } }
+  catch (e) { toast(pages.length ? e.message + "（先開已完成的）" : e.message); }
+  if (btn) btn.disabled = false;
+  if (!pages.length) { if (w) w.close(); return; }
+  const url = URL.createObjectURL(await labelPdf(pages, wm, hm));
+  if (w) w.location = url; else location.href = url;
   if (nos.length > 30) toast("一次最多 30 筆，其餘請再按一次");
 }
 async function printBatch(btn) {
