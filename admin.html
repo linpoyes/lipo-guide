@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-OFEzWpodefqFqBFHBQB2MCo0Ra0zdZJU3iGZNQSvzuE='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-TEETGpwHAnIFZCD4ChOyGFTLA7hUMACjkzJ29tXXhW8='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612251814">
+<meta name="build" content="202612251816">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -547,7 +547,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612251814"></script>
+<script src="shop-core.js?v=202612251816"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -739,7 +739,7 @@ async function quickExpense() {
       <div class="qx"><div class="seg qxtype"><button type="button" data-qxt="once" aria-pressed="${qxType !== "fixed"}">單筆費用</button><button type="button" data-qxt="fixed" aria-pressed="${qxType === "fixed"}">固定費用<small>每月自動列入</small></button></div><label class="qxamt"><span>NT$</span><input id="qxA" type="number" inputmode="numeric" placeholder="0" min="1"></label>
       <div class="f"><label for="qxI">項目</label><input id="qxI" placeholder="例如：包材、運費、文具" maxlength="40" autocomplete="off">${items.length ? `<div class="qxchips">${items.map(t => `<button type="button" data-qxi="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}</div>
       <div class="f"><label for="qxP">付款人</label><input id="qxP" value="${esc(lastPayer)}" maxlength="20" autocomplete="off">${payers.length ? `<div class="qxchips">${payers.map(t => `<button type="button" data-qxp="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}</div>
-      <div class="f2"><div class="f"><label for="qxD">${qxType === "fixed" ? "第一次扣款日（之後每月同一天）" : "日期"}</label><input id="qxD" type="date" value="${ymd(new Date())}"></div><div class="f"><label for="qxN">備註（選填）</label><input id="qxN" maxlength="100"></div></div>
+      <div class="f2"><div class="f"><label for="qxD">${qxType === "fixed" ? "每月扣款日" : "日期"}</label><input id="qxD" type="date" value="${ymd(new Date())}"></div><div class="f"><label for="qxN">備註（選填）</label><input id="qxN" maxlength="100"></div></div>
       <div class="bad" id="qxErr">${msg ? esc(msg) : ""}</div>
       <button type="button" class="btn wbtn" data-qxsave>${qxType === "fixed" ? "新增固定費用" : "登錄支出"}</button>
       ${fixed.length ? `<div class="qxfix"><b>固定費用・${fixed.filter(f => !f.to || f.to >= month).length} 項・每月 ${money(fixed.filter(f => !f.to || f.to >= month).reduce((a, f) => a + f.amount, 0))}</b>${fixed.map(f => { const stop = f.to && f.to < month, skip = f.skip.includes(month), made = expenses.some(x => x.id === `fx_${f.id}_${month.replace("-", "")}`);
