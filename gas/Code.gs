@@ -190,7 +190,7 @@ function doPost0_(e) {
       if (!fn) return out_({ ok: false, error: "unknown action" });
       if (!can_(me, a)) return out_({ ok: false, error: "此帳號沒有權限" });
       req.me = me;
-      const write = !/^admin_(all|me|users|orders|dashboard|expenses|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|pushMembers|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|withdrawals|pushReg|pushPrefs|pushTest|pushUnreg|posSales|posDay|reorder|infra|printStatus|stationStatus|printPreviewGet|printPreview)$/.test(a);
+      const write = !/^admin_(all|me|users|orders|dashboard|expenses|fixedExps|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|pushMembers|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|withdrawals|pushReg|pushPrefs|pushTest|pushUnreg|posSales|posDay|reorder|infra|printStatus|stationStatus|printPreviewGet|printPreview)$/.test(a);
       const before = write ? auditBefore_(a, req) : null;
       let out;
       try { out = Object.assign({ ok: true }, fn(req) || {}); }
@@ -983,7 +983,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    超級管理員（owner）永遠全部權限，另外獨有：帳號管理、重設他人密碼。
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
-  ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
+  ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_fixedExps", "admin_saveFixedExp", "admin_fixedExpAct", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
   ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_returnCollected", "admin_itemConsign", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
@@ -1681,7 +1681,35 @@ const ADMIN = {
       payer: String(x.payer || "").normalize("NFKC").trim().slice(0, 20) }); // 12-23 使用者：營運費用要記是誰付的
     return { id: id };
   },
-  admin_deleteExpense: r => { remove_("expenses", "id", r.id); },
+  admin_deleteExpense: r => { // 刪掉固定費用自動產生的那筆＝該月略過（不然排程會再補回來）
+    const m = /^fx_(f[0-9a-z]+)_(\d{4})(\d{2})$/.exec(String(r.id || ""));
+    if (m) { const L = fixedExps_(), f = L.find(x => x.id === m[1]); if (f) { const ym = m[2] + "-" + m[3]; if (f.skip.indexOf(ym) < 0) f.skip.push(ym); fixedExpsSave_(L); } }
+    remove_("expenses", "id", r.id);
+  },
+  // 12-25 使用者：固定支出比照門市排班表「營運費用」——固定費用從起始月份起每月自動列入（到了設定的日子由排程產生一筆支出）、可本月略過／停止
+  admin_fixedExps: () => ({ fixed: fixedExps_(), month: tpeYm_() }),
+  admin_saveFixedExp: r => {
+    const x = r.fixed || {}, amt = Math.round(Number(x.amount) || 0), L = fixedExps_();
+    if (!String(x.item || "").trim()) throw new Error("請填寫項目");
+    if (!(amt > 0)) throw new Error("金額需大於 0");
+    if (!/^\d{4}-\d{2}$/.test(String(x.from || ""))) throw new Error("請選擇起始月份");
+    const day = Math.max(1, Math.min(28, Math.round(Number(x.day) || 1))), old = L.find(f => f.id === x.id);
+    const f = { id: old ? old.id : "f" + Date.now().toString(36), item: String(x.item).trim().slice(0, 40), amount: amt, payer: String(x.payer || "").normalize("NFKC").trim().slice(0, 20),
+      day: day, from: String(x.from), to: old ? old.to : "", skip: old ? old.skip : [], note: String(x.note || "").slice(0, 100) };
+    if (old) L[L.indexOf(old)] = f; else L.push(f);
+    fixedExpsSave_(L.slice(0, 50)); return { id: f.id, made: fixedExpRun_() };
+  },
+  admin_fixedExpAct: r => {
+    const L = fixedExps_(), f = L.find(x => x.id === String(r.id || "")); if (!f) throw new Error("查無此固定費用");
+    const ym = tpeYm_(), gid = "fx_" + f.id + "_" + ym.replace("-", ""), made = rowsBy_("expenses", "id", [gid]).length > 0;
+    if (r.act === "skip") { if (f.skip.indexOf(ym) < 0) f.skip.push(ym); if (made) remove_("expenses", "id", gid); }
+    else if (r.act === "unskip") { f.skip = f.skip.filter(m => m !== ym); }
+    else if (r.act === "stop") { f.to = made ? ym : prevYm_(ym); } // 本月已列入就算到本月，否則到上個月
+    else if (r.act === "resume") { f.to = ""; }
+    else if (r.act === "delete") { L.splice(L.indexOf(f), 1); } // 已產生的支出保留（報表照舊）
+    else throw new Error("不支援的動作");
+    fixedExpsSave_(L); if (r.act === "unskip" || r.act === "resume") fixedExpRun_(); return { ok: true };
+  },
   admin_withdrawals: () => ({ withdrawals: rows_("withdrawals").map(x => ({ id: String(x.id), date: String(x.date), book: String(x.book) === "partner" ? "partner" : "consign", who: String(x.who || ""), amount: Number(x.amount) || 0, method: String(x.method || ""), note: String(x.note || ""), user: String(x.user || ""), at: String(x.at || "") })) }),
   admin_saveWithdrawal: r => {
     const x = r.withdrawal || {}, amt = Math.round(Number(x.amount) || 0), who = String(x.who || "").normalize("NFKC").trim().slice(0, 40);
@@ -3456,12 +3484,33 @@ function posAutoClose_() {
   }
   return out.length ? out.join(",") : "none";
 }
+function tpeYm_() { return Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM"); }
+function prevYm_(ym) { const [y, m] = ym.split("-").map(Number); return m === 1 ? (y - 1) + "-12" : y + "-" + ("0" + (m - 1)).slice(-2); }
+function fixedExps_() { return json_(PROPS_().getProperty("FIXED_EXP"), []).map(f => Object.assign({ to: "", skip: [] }, f, { skip: Array.isArray(f.skip) ? f.skip : [] })); }
+function fixedExpsSave_(L) { PROPS_().setProperty("FIXED_EXP", JSON.stringify(L)); }
+// 固定費用自動列入：每項從起始月份（最多回補 3 個月）到本月，到了設定的日子就產生一筆支出；id 固定（fx_<項目>_<年月>）所以重跑不會重複
+function fixedExpRun_() {
+  const L = fixedExps_(); if (!L.length) return 0;
+  const today = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd"), cur = tpeYm_(), have = {}; let n = 0;
+  rows_("expenses").forEach(x => { if (/^fx_/.test(String(x.id))) have[String(x.id)] = 1; });
+  let oldest = cur; for (let i = 0; i < 3; i++) oldest = prevYm_(oldest);
+  L.forEach(f => {
+    for (let ym = f.from > oldest ? f.from : oldest; ym <= cur; ym = (([y, m]) => m === 12 ? (y + 1) + "-01" : y + "-" + ("0" + (m + 1)).slice(-2))(ym.split("-").map(Number))) {
+      if ((f.to && ym > f.to) || f.skip.indexOf(ym) >= 0) continue;
+      const date = ym + "-" + ("0" + f.day).slice(-2), id = "fx_" + f.id + "_" + ym.replace("-", "");
+      if (date > today || have[id]) continue;
+      upsert_("expenses", "id", { id: id, date: date, item: f.item, amount: String(f.amount), note: f.note ? "固定費用・" + f.note : "固定費用", scope: "all", payer: f.payer }); n++;
+    }
+  });
+  return n;
+}
 function cron_() {
   try { migrateNoEcpay_(); migrateLogiLive_(); } catch (e) {}
   const c = CACHE_(); if (c.get("cronRan3")) return { ok: true, skipped: true }; c.put("cronRan3", "1", 900);
   const res = { ok: true, at: ts_(new Date()) };
   try { PROPS_().setProperty("CRON_AT", String(Date.now())); } catch (e) {} // 系統狀態燈號：排程最後執行時間
   try { res.msWatch = myshipWatch_(); } catch (e) { res.msWatch = String(e.message || e).slice(0, 80); }
+  try { res.fixedExp = fixedExpRun_(); } catch (e) { res.fixedExp = String(e.message || e).slice(0, 80); }
   try { expireOrders_(true); res.expire = "ok"; } catch (e) { res.expire = String(e.message || e).slice(0, 100); }
   try { CACHE_().remove("wrem"); remindWelcome_(); res.remind = "ok"; } catch (e) { res.remind = String(e.message || e).slice(0, 100); }
   try { catalogCached_(); res.warm = SB_() ? snapCron_() : "ok"; } catch (e) {} // 順便預熱型錄快取（Supabase 模式：快照超過 25 分鐘就重建）
@@ -3504,7 +3553,7 @@ const AUDIT_NAME = {
   login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_bulkProducts: "批次編輯商品", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
-  admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_sortProducts: "調整商品順序", admin_returnCollected: "退件已取回", admin_itemConsign: "品項改由老闆出貨（代售）", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_printLabels: "感熱機列印寄件單", admin_stationPush: "老闆感熱機列印寄件單", admin_printStickers: "感熱機列印條碼貼紙", admin_saveStickerLayout: "調整條碼貼紙版面", admin_savePrinter: "修改感熱機設定", admin_printTest: "感熱機測試列印", admin_printPreview: "寄件單預覽", admin_shipPaidBy: "記錄郵資付款人", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄／修改支出", admin_saveWithdrawal: "登錄提領", admin_deleteWithdrawal: "刪除提領",
+  admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_sortProducts: "調整商品順序", admin_returnCollected: "退件已取回", admin_itemConsign: "品項改由老闆出貨（代售）", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_printLabels: "感熱機列印寄件單", admin_saveFixedExp: "設定固定費用", admin_fixedExpAct: "固定費用略過／停止", admin_stationPush: "老闆感熱機列印寄件單", admin_printStickers: "感熱機列印條碼貼紙", admin_saveStickerLayout: "調整條碼貼紙版面", admin_savePrinter: "修改感熱機設定", admin_printTest: "感熱機測試列印", admin_printPreview: "寄件單預覽", admin_shipPaidBy: "記錄郵資付款人", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄／修改支出", admin_saveWithdrawal: "登錄提領", admin_deleteWithdrawal: "刪除提領",
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
   admin_setGithubToken: "設定 GitHub 權杖", admin_setLoginSecret: "設定 LINE 登入金鑰", admin_trafficPurge: "清除測試流量", admin_logiProbe: "物流連線測試",
   admin_reviewSet: "管理評價", admin_reviewDelete: "刪除評價", admin_pushSend: "LINE 推播", admin_shareAll: "重建商品分享頁" };
