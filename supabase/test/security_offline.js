@@ -483,5 +483,37 @@ console.log("== 郵局貨到付款手續費入帳（12-23：運費、代收手�
   check("代收 3,080 → 手續費 50 加進客人運費、記成本 payFee", r.ok && o.payMethod === "COD" && Number(o.shipping) === 130 && Number(o.payFee) === 50 && o.feeSrc === "postcod", o);
   check("物流成本＝郵資 80（手續費另記在金流手續費）", g.run(`logiCostOf_(rows_("orders").find(x => String(x.phone) === "0966111555"))`) === 80, 0);
 }
+console.log("== 老闆感熱機印單站、店裡感熱機限店長、固定費用（12-25 審查）");
+{
+  const g = fresh(), KB = "k".repeat(48);
+  const AD = (fn, req, me) => { try { return g.run(`ADMIN.${fn}(${JSON.stringify(Object.assign({ me: me || { user: "o", role: "owner", perms: [] } }, req))})`) || { ok: true }; } catch (e) { return { error: e.message }; } };
+  const BOSS = { user: "老闆", role: "custom", perms: ["orders", "ship"] };
+  check("印單站：沒設金鑰時一律拒絕", (g.post({ action: "station", op: "pull", key: KB }) || {}).error === "auth");
+  g.run(`PROPS_().setProperty("STATION_B_KEY", hash_(${JSON.stringify(KB)}))`);
+  check("印單站：錯的金鑰拒絕", (g.post({ action: "station", op: "pull", key: "x".repeat(48) }) || {}).error === "auth");
+  check("印單站：空金鑰拒絕", (g.post({ action: "station", op: "pull" }) || {}).error === "auth");
+  check("印單站金鑰不能當取號電腦金鑰用", (g.post({ action: "myship", op: "maint", act: "qaToken", key: KB }) || {}).error === "auth");
+  check("老闆帳號不能用店裡感熱機列印", /只限店長/.test(AD("admin_printLabels", { orderNos: ["x"] }, BOSS).error || ""));
+  check("老闆帳號不能改店裡感熱機設定／測試／貼紙", ["admin_savePrinter", "admin_printTest", "admin_printStickers"].every(f => /只限店長/.test(AD(f, { v: {}, items: [] }, BOSS).error || "")));
+  check("印單站離線時不收工作", /沒有連線/.test(AD("admin_stationPush", { jobs: [{ orderNo: "A", data: "QUJD" }] }, BOSS).error || ""));
+  let r = g.post({ action: "station", op: "pull", key: KB, ok: true, msg: "已連線" });
+  check("正確金鑰可拉工作（目前空）", r.ok && Array.isArray(r.jobs) && r.jobs.length === 0, r);
+  r = AD("admin_stationPush", { jobs: [{ orderNo: "A", data: "<script>" }, { orderNo: "B", data: "A".repeat(100000) }, { orderNo: "C", data: "QUJD" }] }, BOSS);
+  check("非 base64／過大的列印資料丟掉，只收合格的", r.queued === 1, r);
+  r = g.post({ action: "station", op: "pull", key: KB, ok: true });
+  check("拉到的工作內容正確", r.jobs.length === 1 && r.jobs[0].data === "QUJD", r);
+  g.post({ action: "station", op: "done", key: KB, id: r.jobs[0].id, ok: true });
+  check("回報完成後佇列清空", g.post({ action: "station", op: "pull", key: KB, ok: true }).jobs.length === 0);
+  check("固定費用：金額 0 擋下", /金額/.test(AD("admin_saveFixedExp", { fixed: { item: "a", amount: 0, from: "2026-12", day: 1 } }).error || ""));
+  check("固定費用：起始月份格式錯擋下", /月份/.test(AD("admin_saveFixedExp", { fixed: { item: "a", amount: 10, from: "12/2026", day: 1 } }).error || ""));
+  r = AD("admin_saveFixedExp", { fixed: { item: "<img src=x onerror=alert(1)>".repeat(5), amount: 99, from: "2026-01", day: 31 } });
+  const f = (AD("admin_fixedExps", {}).fixed || [])[0] || {};
+  check("固定費用：項目截 40 字、扣款日上限 28", f.item.length === 40 && f.day === 28, f);
+  check("固定費用：最多回補 3 個月、重跑不重複", (() => { const n1 = g.run(`rows_("expenses").filter(x => /^fx_/.test(x.id)).length`); g.run("fixedExpRun_()"); const n2 = g.run(`rows_("expenses").filter(x => /^fx_/.test(x.id)).length`); return n1 >= 1 && n1 <= 4 && n1 === n2; })());
+  check("固定費用：不存在的項目操作擋下", /查無/.test(AD("admin_fixedExpAct", { id: "nope", act: "skip" }).error || ""));
+  const can = (perms, act) => g.run(`can_(${JSON.stringify({ user: "s", role: "custom", perms })}, ${JSON.stringify(act)})`);
+  check("出貨權限不能碰固定費用、登錄支出權限可以", !can(["orders", "ship"], "admin_saveFixedExp") && can(["expense"], "admin_saveFixedExp") && can(["expense"], "admin_fixedExpAct"));
+  check("未登入不可讀固定費用", !((g.post({ action: "admin_fixedExps", token: "fake" }) || {}).fixed));
+}
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);
