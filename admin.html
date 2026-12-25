@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-G0p+K49Q76fE0x64xvrnrh6pxPrcsUn9F6IXkL22O4s='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-fVEN4DFqTVxnTRnb3DJpDTBcZ8srAwwXlaTSFodNsBY='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612250131">
+<meta name="build" content="202612250942">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -217,6 +217,7 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .seg button{border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 10px;font-weight:800;font-size:15px;text-align:left}
 .seg button small{display:block;font-size:12px;font-weight:600;color:var(--faint);margin-top:2px}
 .seg button[aria-pressed=true]{border-color:var(--red);background:rgba(215,38,30,.08)}
+.seg.mysz{grid-template-columns:repeat(3,1fr);margin:10px 0 4px}.seg.mysz button{text-align:center;font-size:14px;padding:8px 4px}
 .splitprev{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 10px}.splitprev:empty{display:none}
 .splitprev div{background:var(--wash);border-radius:10px;padding:8px 12px}.splitprev span{display:block;font-size:12px;color:var(--dim);font-weight:700}.splitprev b{font-size:20px}
 .splitprev small{grid-column:1/-1;font-size:12px;color:var(--faint);line-height:1.5}
@@ -546,7 +547,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612250131"></script>
+<script src="shop-core.js?v=202612250942"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -961,6 +962,7 @@ const noSend = o => o.status === "已取消" && (o.shipments || []).find(x => x.
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-pbatch]"); if (b) return printBatch(b);
   if (e.target.closest("[data-prnset]")) { setTab = "printer"; sessionStorage.setItem("cp-settab", "printer"); tab = "settings"; return drawApp(); }
+  const mz = e.target.closest("[data-mysz]"); if (mz) { lsSet("cp-mylbl", mz.dataset.mysz); return prnDraw(); } // 老闆的貼紙尺寸（記在這台電腦）
   const z = e.target.closest("[data-psz]"); if (z) { lsSet("cp-lblsize", z.dataset.psz); return prnDraw(); } // 尺寸記在這台裝置
   if (e.target.closest("[data-pall2]")) { const L = printable(); prnSel = prnSel && prnSel.size === L.length ? new Set() : new Set(L.map(o => o.orderNo)); return prnDraw(); }
 });
@@ -1053,7 +1055,8 @@ function prnDraw() {
   if (!prnSel) prnSel = new Set(L.filter(o => !isPrinted(o)).map(o => o.orderNo));
   [...prnSel].forEach(no => { if (!L.some(o => o.orderNo === no)) prnSel.delete(no); });
   const n = prnSel.size, sz = lblSize();
-  if (!myPrn()) { box.innerHTML = `<div class="card prncard"><div class="prnhd"><div><b>列印寄件單</b><small>用這台電腦的印表機列印</small></div></div>
+  if (!myPrn()) { box.innerHTML = `<div class="card prncard"><div class="prnhd"><div><b>列印寄件單</b><small>用這台電腦的感熱機・自動裁成貼紙大小</small></div></div>
+    <div class="seg mysz">${MY_SIZES.map(([k, t]) => `<button type="button" data-mysz="${k}" aria-pressed="${k === mySize()}">${t}</button>`).join("")}</div>
     ${L.length ? `<div class="prnlist">${L.map(o => `<label class="prnrow"><input type="checkbox" data-pck="${esc(o.orderNo)}" ${prnSel.has(o.orderNo) ? "checked" : ""}><span><b>${esc(o.name)}</b><small>${esc(o.shipMethod)}・${esc(o.orderNo)}${isPrinted(o) ? "・已印過" : ""}</small></span></label>`).join("")}</div>
       <div class="prnact"><button type="button" class="btn ghost" data-pall2>${n === L.length ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-pbatch ${n ? "" : "disabled"}>列印勾選的 ${n} 張</button></div>`
       : '<div class="note">目前沒有待寄出的寄件單</div>'}</div>`; return; }
@@ -1063,15 +1066,59 @@ function prnDraw() {
       <div class="prnact"><button type="button" class="btn ghost" data-pall2>${n === L.length ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-pbatch ${n && on ? "" : "disabled"}>列印勾選的 ${n} 張</button></div>`
       : '<div class="note">目前沒有待寄出的寄件單</div>'}</div>`;
 }
+// 12-25 老闆在自己地方：他的電腦接芯燁 XP-420B、貼紙 8×13 公分 → 瀏覽器把賣貨便 PDF 裁成貼紙大小再印（不經過店裡的取號電腦）
+// 裁法跟取號電腦 labelprint._fit 一樣：去白邊與賣貨便裁切虛線外框 → 橫的轉直 → 四邊留 2mm 等比放大 → 黑白；多張一次列印
+const MY_SIZES = [["80x130", "8×13 公分"], ["100x150", "10×15 公分"], ["80x120", "8×12 公分"]];
+const mySize = () => { const v = lsGet("cp-mylbl", "80x130"); return MY_SIZES.some(x => x[0] === v) ? v : "80x130"; };
+let pdfjsP = null;
+function loadPdfjs() { // pdf.js 3.11.174（Apache-2.0，Mozilla）自架在 vendor/pdfjs，只有要列印時才載入
+  return pdfjsP || (pdfjsP = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "vendor/pdfjs/pdf.min.js";
+    sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdfjs/pdf.worker.min.js"; ok(window.pdfjsLib); };
+    sc.onerror = () => { pdfjsP = null; no(new Error("列印元件載入失敗，請重新整理")); }; document.head.appendChild(sc); }));
+}
+async function fitLabel(b64, wm, hm) {
+  const lib = await loadPdfjs(), doc = await lib.getDocument({data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)), isEvalSupported: false}).promise;
+  const pg = await doc.getPage(1), vp = pg.getViewport({scale: 203 / 72 * 1.5});
+  const c = document.createElement("canvas"); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); await pg.render({canvasContext: x, viewport: vp}).promise;
+  const w = c.width, h = c.height, px = x.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) g[i] = px[i * 4] * .299 + px[i * 4 + 1] * .587 + px[i * 4 + 2] * .114;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let k = 0; k < w; k++) if (g[y * w + k] < 200) { if (k < x0) x0 = k; if (k > x1) x1 = k; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) throw new Error("寄件單是空白的");
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, run = (n, at) => { let best = 0, cur = 0; for (let i = 0; i < n; i++) { if (at(i) < 128) { if (++cur > best) best = cur; } else cur = 0; } return best; };
+  const rows = [], cols = [];
+  for (let y = 0; y < bh; y++) if (run(bw, i => g[(y0 + y) * w + x0 + i]) > bw * .5) rows.push(y);
+  for (let k = 0; k < bw; k++) if (run(bh, i => g[(y0 + i) * w + x0 + k]) > bh * .5) cols.push(k);
+  let cx = x0, cy = y0, cw = bw, ch = bh;
+  if (rows.length >= 2 && cols.length >= 2 && rows[rows.length - 1] - rows[0] > bh * .6 && cols[cols.length - 1] - cols[0] > bw * .6) {
+    cx = x0 + cols[0]; cy = y0 + rows[0]; cw = cols[cols.length - 1] - cols[0] + 1; ch = rows[rows.length - 1] - rows[0] + 1; }
+  const rot = cw > ch, sw = rot ? ch : cw, sh = rot ? cw : ch, R = 16, W = wm * R, H = hm * R, M = 2 * R; // 16 點／mm 輸出，印出來比 203dpi 更細
+  const sc = Math.min((W - 2 * M) / sw, (H - 2 * M) / sh), o = document.createElement("canvas"); o.width = W; o.height = H;
+  const ox = o.getContext("2d"); ox.fillStyle = "#fff"; ox.fillRect(0, 0, W, H); ox.translate(W / 2, H / 2); if (rot) ox.rotate(-Math.PI / 2);
+  ox.drawImage(c, cx, cy, cw, ch, -cw * sc / 2, -ch * sc / 2, cw * sc, ch * sc); ox.setTransform(1, 0, 0, 1, 0, 0);
+  const od = ox.getImageData(0, 0, W, H), q = od.data;
+  for (let i = 0; i < q.length; i += 4) { const v = q[i] * .299 + q[i + 1] * .587 + q[i + 2] * .114 < 160 ? 0 : 255; q[i] = q[i + 1] = q[i + 2] = v; q[i + 3] = 255; }
+  ox.putImageData(od, 0, 0); return o.toDataURL("image/png");
+}
+async function localPrint(nos, btn) {
+  if (IN_APP) return extOpen("#label=" + nos[0]);
+  const [wm, hm] = mySize().split("x").map(Number), imgs = []; if (btn) btn.disabled = true;
+  toast(`產生寄件單中（${nos.length} 筆）…`);
+  try {
+    for (const no of nos.slice(0, 30)) { const r = await admin("admin_myshipLabel", {orderNo: no}, {tries: 2}); for (const f of r.files) imgs.push(await fitLabel(f.b64, wm, hm)); }
+  } catch (e) { if (btn) btn.disabled = false; if (!imgs.length) return toast(e.message); toast(e.message + "（先印已完成的）"); }
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:${wm}mm ${hm}mm;margin:0}html,body{margin:0;padding:0}
+    img{display:block;width:${wm}mm;height:${hm}mm;break-after:page;page-break-after:always}img:last-child{break-after:auto;page-break-after:auto}</style></head>
+    <body>${imgs.map(u => `<img src="${u}" alt="">`).join("")}</body></html>`;
+  const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
+  setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 5000); if (btn) btn.disabled = false; }, 400);
+  if (nos.length > 30) toast("一次最多 30 筆，其餘請再按一次");
+}
 async function printBatch(btn) {
   const nos = [...(prnSel || [])]; if (!nos.length) return toast("請先勾選要印的寄件單");
-  if (!myPrn()) { // 老闆：每張開一個 PDF 分頁（要在點擊當下先開分頁才不會被擋），在自己電腦按列印
-    if (IN_APP) return extOpen("#label=" + nos[0]);
-    const ws = nos.slice(0, 10).map(() => window.open("", "_blank")); btn.disabled = true;
-    for (let i = 0; i < ws.length; i++) { try { const r = await admin("admin_myshipLabel", {orderNo: nos[i]}, {tries: 2}); const f = r.files[0];
-      if (ws[i]) ws[i].location = URL.createObjectURL(new Blob([Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))], {type: "application/pdf"})); } catch (e) { if (ws[i]) ws[i].close(); toast(e.message); } }
-    if (nos.length > 10) toast("一次最多開 10 張，其餘請再按一次"); btn.disabled = false; return;
-  }
+  if (!myPrn()) return localPrint(nos, btn); // 老闆：自己電腦的感熱機
   btn.disabled = true;
   try { const r = await admin("admin_printLabels", {orderNos: nos, reprint: true, size: lblSize()}); toast(`已送 ${r.queued} 筆到感熱機，約 10 秒內開始列印`); prnSel = null; setTimeout(prnRefresh, 4000); }
   catch (e) { toast(e.message); btn.disabled = false; }
@@ -1155,7 +1202,7 @@ async function previewLabel(no) {
 }
 async function printLabel(no, btn, pdf) {
   const oo = (orders || []).find(x => x.orderNo === no); if (oo && noSend(oo)) return toast("此訂單已取消，請勿寄出");
-  if (!pdf && !myPrn()) pdf = true;
+  if (!pdf && !myPrn()) return localPrint([no], btn);
   if (!pdf) { // 感熱機在線：直接排進佇列由取號電腦印 100×150；離線才退回下載 PDF
     if (!prn) await prnRefresh();
     if (prn && prn.online) { try { await admin("admin_printLabels", {orderNos: [no], reprint: true, size: lblSize()}); return toast(`已送到感熱機（${LBL_SIZES.find(x => x[0] === lblSize())[1]}），約 10 秒內印出`); } catch (e) { return toast(e.message); } }

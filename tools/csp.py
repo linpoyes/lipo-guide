@@ -42,6 +42,7 @@ PAGES = {
     "media-src": ["blob:", "data:"],
     "connect-src": API,
     "frame-src": ["'self'", "blob:"],  # 出貨單／報表列印用隱藏 iframe
+    "worker-src": ["'self'"],  # 12-25 老闆電腦列印寄件單：自架 pdf.js 的 worker（vendor/pdfjs）
     "form-action": ["https://logistics.ecpay.com.tw", "https://logistics-stage.ecpay.com.tw"],
   },
   "lipo.html": {"connect-src": API},  # 鋰電池頁（12-19 前是 index.html）；track.js 流量統計
