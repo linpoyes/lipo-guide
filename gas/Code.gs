@@ -1074,7 +1074,7 @@ function checkToken_(t) {
   }
   if (user === "1") user = p.getProperty("ADMIN_USER") || ""; // 舊快取值
   const rec = users_()[user];
-  return rec ? { user: user, role: rec.role, perms: permsOf_(rec) } : null;
+  return rec ? { user: user, role: rec.role, perms: permsOf_(rec), title: String(rec.title || "") } : null;
 }
 
 /* ───────────── 後台動作 ───────────── */
@@ -1198,7 +1198,7 @@ const ADMIN = {
     p.CheckMacValue = logiMac_(p, c); return { live: !c.stage, reply: logiPost_(c.host + "/Express/Create", p).slice(0, 200) }; },
   // 清掉某個訪客碼的流量（測試用資料）；只有管理者
   admin_trafficPurge: r => ({ removed: trafficPurge_(r.vid) }),
-  admin_users: () => { const u = users_(); return { users: Object.keys(u).map(n => ({ name: n, role: u[n].role, perms: permsOf_(u[n]),
+  admin_users: () => { const u = users_(); return { users: Object.keys(u).map(n => ({ name: n, role: u[n].role, perms: permsOf_(u[n]), title: String(u[n].title || ""),
       line: u[n].lineUid ? { name: u[n].lineName || "", pic: u[n].linePic || "", at: u[n].lineAt || "" } : null, invite: inviteOf_(n) })), roles: ROLES,
     perms: PERMS.map(g => [g[0], g[1].map(p => [p[0], p[1]])]), rolePerms: ROLE_PERMS }; },
   admin_saveUser: r => {
@@ -1221,6 +1221,8 @@ const ADMIN = {
     const u2 = users_();
     if (role === "custom") u2[name].perms = (Array.isArray(r.perms) ? r.perms : []).filter(k => PERM_KEYS.indexOf(k) >= 0); else delete u2[name].perms;
     if (ADMIN_SAVE_PENDING_ === name) u2[name].pending = true;
+    // 12-27 職稱（顯示用，例：負責人）：空白＝顯示角色名稱。使用者：老闆看到「自訂」不好看
+    if (r.title !== undefined) { const t = String(r.title || "").normalize("NFKC").replace(/[<>"'`]/g, "").trim().slice(0, 12); if (t) u2[name].title = t; else delete u2[name].title; }
     saveUsers_(u2);
     if (ADMIN_SAVE_PENDING_ === name || (isNew && !pass)) { ADMIN_SAVE_PENDING_ = ""; return Object.assign({ name: name }, ADMIN.admin_lineInvite(Object.assign({}, r, { name: name }))); } // 新帳號一律直接回邀請網址
     return { name: name };

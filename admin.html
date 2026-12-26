@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-6M8VhkdMMKE6RalUmwN3DD8+CUvhJuZe0qP5tgPAOLY='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-lhVDA7sIbWqBvA+A2x5pmw632R1vseotF2P7KPGZiOw='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612270207">
+<meta name="build" content="202612270212">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -554,7 +554,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612270207"></script>
+<script src="shop-core.js?v=202612270212"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -723,7 +723,7 @@ function drawApp() {
   if (tab === "audit") tab = "settings", setTab = "audit";
   if (!myTabs().includes(tab)) tab = myTabs()[0];
   const gs = GROUPS.map(g => [g[0], g[1], g[2].filter(t => myTabs().includes(t))]).filter(g => g[2].length), cg = gs.find(g => g[2].includes(tab)) || gs[0];
-  $("app").innerHTML = `<header class="top"><div class="wrap"><img src="badge.png?v=1" alt=""><b>赤貧軍團</b><span>${esc(data.me ? data.me.user : "")}・${ROLE_NAME[role()]}</span>
+  $("app").innerHTML = `<header class="top"><div class="wrap"><img src="badge.png?v=1" alt=""><b>赤貧軍團</b><span>${esc(data.me ? data.me.user : "")}・${esc((data.me && data.me.title) || ROLE_NAME[role()])}</span>
       <a href="shop.html" data-toshop ${APP_SHELL ? "" : 'target="_blank" rel="noopener"'}>賣場</a></div></header>
     <nav class="gnav"><div class="wrap">
       ${gs.map(([k, n, ts]) => `<button data-tab="${k === "more" ? "more" : ts.includes(tab) ? tab : ts[0]}" aria-pressed="${cg[0] === k}">${gIcon(k)}<span>${n}</span></button>`).join("")}</div></nav>
@@ -2915,7 +2915,7 @@ function drawPushBox() {
 /* ── 設定 ── */
 // 我的帳號：平常收合（使用者 11-08：改完了、怕誤觸），初始密碼時才自動展開
 function accountCard(isDefault) {
-  return `<h2>我的帳號</h2><details class="card fold" ${isDefault ? "open" : ""}><summary><span><b>${esc(data.me ? data.me.user : "")}</b><small>${ROLE_NAME[role()] || ""}</small></span><i>變更帳號密碼</i></summary>
+  return `<h2>我的帳號</h2><details class="card fold" ${isDefault ? "open" : ""}><summary><span><b>${esc(data.me ? data.me.user : "")}</b><small>${esc((data.me && data.me.title) || ROLE_NAME[role()] || "")}</small></span><i>變更帳號密碼</i></summary>
       <button type="button" class="btn lineb" id="bindMe" style="width:100%;margin-bottom:12px"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.4 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8z"/></svg>綁定我的 LINE（之後可用 LINE 登入）</button>
       ${isDefault ? '<div class="err">目前為初始密碼，請立即變更</div>' : ""}
       <div class="f"><label for="ou">帳號</label><input id="ou" value="${esc(data.me ? data.me.user : "")}" autocomplete="username"></div>
@@ -3006,6 +3006,7 @@ async function drawUsers() {
       <div class="lbind">${u.line ? `<span class="pill on">已綁定 LINE</span><button type="button" class="btn ghost" data-lunb>解除綁定</button>` : `<button type="button" class="btn lineb" data-linv>${u.invite ? "重新產生" : "產生"} LINE 授權邀請</button>`}<div class="invout" data-invout></div></div>
       ${u.role === "owner" && u.name === data.me.user ? '<div class="note">超級管理員擁有全部權限；自己的密碼請在上方「我的帳號」變更</div>' : `
       <div class="f"><label>帳號名稱</label><input data-nm value="${esc(u.name)}" autocomplete="off" placeholder="中英數字 2–20 字"></div>
+      <div class="f"><label>職稱</label><input data-ttl value="${esc(u.title || "")}" maxlength="12" autocomplete="off" placeholder="例：負責人（空白＝顯示角色名稱）"></div>
       <div class="f"><label>角色</label>${roleOpts(u.role)}</div>
       <details class="pdet" ${u.role === "custom" ? "open" : ""}><summary>調整權限</summary><div class="pgs">${grid(u)}</div></details>
       <div class="f"><label>密碼</label><input type="text" data-pw autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="輸入新密碼即可設定或重設（至少 4 碼）"><span class="note">留空＝不變更</span></div>
@@ -3054,7 +3055,7 @@ async function drawUsers() {
       c.querySelector("[data-err]").textContent = "";
       const pw = c.querySelector("[data-pw]").value.normalize("NFKC").trim();
       if (pw && pw.length < 4) throw new Error("密碼至少 4 碼");
-      await admin("admin_saveUser", {name: c.dataset.u, role: c.querySelector("[data-role]").value, perms: permsIn(c), pass: pw});
+      await admin("admin_saveUser", {name: c.dataset.u, role: c.querySelector("[data-role]").value, perms: permsIn(c), pass: pw, title: (c.querySelector("[data-ttl]") || {}).value || ""});
       const nm = c.querySelector("[data-nm]").value.normalize("NFKC").trim();
       if (nm && nm !== c.dataset.u) { await admin("admin_renameUser", {name: c.dataset.u, newName: nm}); toast("已儲存，帳號改名為「" + nm + "」"); }
       else toast(pw ? "已儲存並設定密碼" : "已儲存權限");
