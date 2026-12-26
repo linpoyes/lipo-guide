@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-9JJepwuzk0M5mswk8w/JfMB64yQasIOsDcCsHN/8E10='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-p+BQbTPtdb/6QuENMkHzWcA0jP6Rh7MhEJacKPC3gMU='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612270117">
+<meta name="build" content="202612270124">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -554,7 +554,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612270117"></script>
+<script src="shop-core.js?v=202612270124"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -700,6 +700,9 @@ async function ordersSync(force) {
   const c = lsGet("cp-adm-all", null);
   if (c && Date.now() - c.at > 180000) admin("admin_all", {}, {tries: 1}).then(d => { data = d; lsSet("cp-adm-all", {tk: token.slice(-10), at: Date.now(), d}); if (!$("modal").classList.contains("open") && ["products", "stock"].includes(tab)) drawApp(); }).catch(() => {});
 }
+// 12-27：App 從賣場點「後台」時常連點，第二下落在這裡同位置的「賣場」→ 後台開啟 2.5 秒內不理會「賣場」
+const ADM_BORN = Date.now();
+document.addEventListener("click", e => { if (e.target.closest("[data-toshop]") && Date.now() - ADM_BORN < 2500) { e.preventDefault(); e.stopPropagation(); } }, true);
 document.addEventListener("visibilitychange", () => { if (document.hidden) return; ordersSync(); if (tab === "dash" && token && dashData && Date.now() - dashAt > 300000) drawDash(); }); // 12-27：App 從背景回來、停在首頁 → 統計太舊就重抓
 window.addEventListener("focus", () => ordersSync());
 setInterval(() => { if (!document.hidden && (tab === "orders" || tab === "dash")) ordersSync(); }, 60000);
@@ -719,7 +722,7 @@ function drawApp() {
   if (!myTabs().includes(tab)) tab = myTabs()[0];
   const gs = GROUPS.map(g => [g[0], g[1], g[2].filter(t => myTabs().includes(t))]).filter(g => g[2].length), cg = gs.find(g => g[2].includes(tab)) || gs[0];
   $("app").innerHTML = `<header class="top"><div class="wrap"><img src="badge.png?v=1" alt=""><b>赤貧軍團</b><span>${esc(data.me ? data.me.user : "")}・${ROLE_NAME[role()]}</span>
-      <a href="shop.html" ${APP_SHELL ? "" : 'target="_blank" rel="noopener"'}>賣場</a></div></header>
+      <a href="shop.html" data-toshop ${APP_SHELL ? "" : 'target="_blank" rel="noopener"'}>賣場</a></div></header>
     <nav class="gnav"><div class="wrap">
       ${gs.map(([k, n, ts]) => `<button data-tab="${k === "more" ? "more" : ts.includes(tab) ? tab : ts[0]}" aria-pressed="${cg[0] === k}">${gIcon(k)}<span>${n}</span></button>`).join("")}</div></nav>
     ${cg[0] === "more" ? (tab === "more" ? "" : `<nav class="tabs"><div class="wrap subnav moreback"><button data-tab="more">‹ 更多</button><b>${TABS.find(x => x[0] === tab)[1]}</b></div></nav>`)
