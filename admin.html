@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-/n2sPuWU/9w1f9kmVbEqK1pcmWMkHUa4tm80g9GGlO8='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-dXOnhPn9G+hkOOF1EK7R8WA2c+i7M/xQZP7hIcdhPdA='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612261515">
+<meta name="build" content="202612261940">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -547,7 +547,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612261515"></script>
+<script src="shop-core.js?v=202612261940"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1980,7 +1980,7 @@ async function drawReviews() {
   };
 }
 
-/* ── LINE 分眾推播（2026-11-30）：免費方案每月 200 則，一位會員一則（附商品卡片算兩則）── */
+/* ── LINE 分眾推播（2026-11-30）：12-26 起高用量方案每月 6000 則（原免費 200 則），一位會員一則（附商品卡片算兩則）── */
 // 系統狀態（12-19 使用者：傳輸量、預估費用、伺服器、資料庫）；只有超級管理員
 const USD = 32.5; // 估算匯率
 const TBL_NAME = {traffic: "流量紀錄", products: "商品", orders: "訂單", catalog_snapshot: "賣場快照", audit: "操作紀錄", fbposts: "FB 貼文", members: "會員", invmoves: "庫存異動", reviews: "評價", carts: "購物車", purchases: "採購", logilog: "物流紀錄", linestats: "LINE 數據", fbstats: "FB 數據", shipments: "寄件", expenses: "支出", pushes: "推播紀錄"};
@@ -1995,7 +1995,7 @@ async function drawInfra() {
   const req = r.req || [], reqToday = (req[0] || {}).n || 0, rd = req.filter(x => x.n), reqAvg = rd.length ? Math.round(rd.reduce((a, x) => a + x.n, 0) / rd.length) : 0;
   const line = r.line || {limit: 0, used: 0};
   const cost = [["Supabase 資料庫運算（Micro）", 10, "本專案專用，按小時計費"], ["Supabase Pro 方案（分攤）", 25 / 4, "US$25／月，與門市報表、排班表、狗老闆 4 個專案分攤"], ["網域 pianyi.tw", 34 / 12, "約 US$34／年，自動續約"],
-    ["GitHub Pages（網站、圖片）", 0, "免費，每月 100 GB 傳輸"], ["Google Apps Script（後端）", 0, "免費，每日 2 萬次對外請求"], ["LINE 官方帳號", 0, "免費方案，每月 200 則"]];
+    ["GitHub Pages（網站、圖片）", 0, "免費，每月 100 GB 傳輸"], ["Google Apps Script（後端）", 0, "免費，每日 2 萬次對外請求"], ["LINE 官方帳號（高用量方案）", 1470 / USD, "NT$1,470／月，每月 6000 則，每月 1 號歸零"]];
   const total = cost.reduce((a, x) => a + x[1], 0);
   const days = Object.keys(t.byDay).sort().slice(-14), mx = Math.max(1, ...days.map(d => t.byDay[d]));
   main.innerHTML = `<div class="pdhead"><div><h2>系統狀態</h2><small>更新於 ${esc(String(r.at).slice(5, 16))}・費用為估算，以各平台帳單為準</small></div><button class="btn ghost sm" id="infRe">重新整理</button></div>
