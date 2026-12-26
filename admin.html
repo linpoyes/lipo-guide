@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-dXOnhPn9G+hkOOF1EK7R8WA2c+i7M/xQZP7hIcdhPdA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-Fa1kW7FZ7x8IisWoAIVfEwThthcZIFwXw0v8jFAPH3Y='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612261940">
+<meta name="build" content="202612270108">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -259,7 +259,7 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 .live i{width:9px;height:9px;border-radius:50%;background:#2C8A5E;box-shadow:0 0 0 0 rgba(31,157,99,.6);animation:livep 1.8s infinite}
 .live span{color:var(--faint);font-size:13px;font-weight:700;margin-left:auto}
 @keyframes livep{70%{box-shadow:0 0 0 8px rgba(31,157,99,0)}100%{box-shadow:0 0 0 0 rgba(31,157,99,0)}}
-.kc span .uncl{color:var(--bad);font-style:normal;font-weight:800}
+.kc span em.uncl{position:static;padding:0;border-radius:0;background:none;font-size:inherit;color:var(--bad);font-style:normal;font-weight:800} /* 12-27：.kc em 是右上角漲跌標籤（absolute），未取件的 em 要留在文字裡，否則疊在標籤上 */
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .kc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;position:relative}
 .kc small{display:block;color:var(--dim);font-size:12px;font-weight:800}
@@ -547,7 +547,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612261940"></script>
+<script src="shop-core.js?v=202612270108"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -688,14 +688,14 @@ async function ordersSync(force) {
   const c = lsGet("cp-adm-all", null);
   if (c && Date.now() - c.at > 180000) admin("admin_all", {}, {tries: 1}).then(d => { data = d; lsSet("cp-adm-all", {tk: token.slice(-10), at: Date.now(), d}); if (!$("modal").classList.contains("open") && ["products", "stock"].includes(tab)) drawApp(); }).catch(() => {});
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) ordersSync(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; ordersSync(); if (tab === "dash" && token && dashData && Date.now() - dashAt > 300000) drawDash(); }); // 12-27：App 從背景回來、停在首頁 → 統計太舊就重抓
 window.addEventListener("focus", () => ordersSync());
 setInterval(() => { if (!document.hidden && (tab === "orders" || tab === "dash")) ordersSync(); }, 60000);
 function prefetch() {
   const c = ssGetO();
   orders = c && Date.now() - c.at < 2 * 86400000 ? c.o : null; unclaimed = c ? c.u || [] : [];
   ordersP = admin("admin_orders", {}, {tries: 3}).then(ordersFresh).catch(() => {});
-  dashP = admin("admin_dashboard", {days: dashDays}, {tries: 3, timeout: 45000}).then(d => (dashData = dashData || d)).catch(() => null);
+  dashP = admin("admin_dashboard", {days: dashDays}, {tries: 3, timeout: 45000}).then(d => { if (!dashData && d) { dashData = d; dashAt = Date.now(); } return dashData || d; }).catch(() => null);
 }
 async function loadOrders() {
   if (ordersP && !orders) { const p = ordersP; ordersP = null; await p; if (orders) return; } // 預抓失敗就重抓
@@ -786,7 +786,7 @@ async function refreshDash(days) {
     const f = d && d.days === days ? d : await admin("admin_dashboard", {days}, {tries: 3, timeout: 45000});
     lsSet("cp-dash-" + days, {at: Date.now(), d: f});
     dashWarm(days);
-    if (dashDays === days) { dashData = f; if (tab === "dash") drawDash(); } }
+    if (dashDays === days) { dashData = f; dashAt = Date.now(); if (tab === "dash") drawDash(); } }
   catch (e) {} finally { dashRefreshing = 0; }
 }
 // 首頁最上面的今日重點（12-10）：點了直接到要處理的地方
@@ -800,7 +800,7 @@ function todayStrip() {
   return `<div class="tdys">${t("new", "新訂單", nNew, nNew > 0)}${t("ship", "待出貨", nShip, nShip > 0)}${t("low", "低庫存", nLow, nLow > 0)}${t("rev", "今日營業額", money(rev))}</div>`;
 }
 /* ── 儀表板（2026-11-08）：流量、轉換、會員。彙總都在後端 dashboard_ 算好，這裡只畫圖（純 SVG，不載外部套件） ── */
-let dashDays = Number(sessionStorage.getItem("cp-dash-days")) || 7, dashData = null;
+let dashDays = Number(sessionStorage.getItem("cp-dash-days")) || 7, dashData = null, dashAt = 0; // dashAt：dashData 取得時間（12-27：App 常駐背景好幾天，首頁一直顯示舊統計）
 let ppSort = lsGet("cp-pp-sort", "views") || "views"; // 商品表現排序（12-06）
 const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
 function delta(cur, prev, inverse) {
@@ -891,11 +891,13 @@ async function drawDash() {
     if (g === "low") { prodF.st = "low"; tab = "products"; } else { orderFilter = g === "ship" ? "已確認" : "新訂單"; tab = "orders"; }
     sessionStorage.setItem("cp-tab", tab); drawApp(); scrollTo(0, 0); }); }
   if (!main._pp) { main._pp = 1; main.addEventListener("click", e => { const b = e.target.closest("[data-pps]"); if (!b || b.dataset.pps === ppSort) return; ppSort = b.dataset.pps; lsSet("cp-pp-sort", ppSort); drawDash(); }); }
+  // 12-27：記憶體裡的統計超過 5 分鐘 → 照樣先畫（標「更新中」），背景重抓
+  if (dashData && dashData.days === dashDays && !dashData._old && Date.now() - dashAt > 300000) { dashData = Object.assign({}, dashData, {_old: 1}); refreshDash(dashDays); }
   // 12-10：統計要讀全部流量、Apps Script 又會卡住 → 先畫上次存的統計（標「更新中」），新的在背景算好再換上
   if (!dashData || dashData.days !== dashDays) {
     const c = lsGet("cp-dash-" + dashDays, null);
     if (c && c.d && c.d.days === dashDays) { dashData = Object.assign({}, c.d, {_old: 1}); refreshDash(dashDays); }
-    else try { dashData = (dashP && await dashP) || null; dashP = null; if (!dashData || dashData.days !== dashDays) dashData = await admin("admin_dashboard", {days: dashDays}, {tries: 3, timeout: 45000}); lsSet("cp-dash-" + dashDays, {at: Date.now(), d: dashData}); }
+    else try { dashData = (dashP && await dashP) || null; dashP = null; if (!dashData || dashData.days !== dashDays) dashData = await admin("admin_dashboard", {days: dashDays}, {tries: 3, timeout: 45000}); dashAt = Date.now(); lsSet("cp-dash-" + dashDays, {at: Date.now(), d: dashData}); }
     catch (err) { if ($("dBody")) $("dBody").innerHTML = `${todayStrip()}<div class="empty">${esc(err.message)}</div>`; return; }
   }
   if (!orders) try { await (ordersP || loadOrders()); } catch (e) {} // 未取件數在訂單資料裡

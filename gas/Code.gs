@@ -2816,6 +2816,13 @@ function myship_(req) {
     if (act === "pushUser") { if (!/^U[0-9a-f]{32}$/.test(String(req.uid || ""))) return { ok: false, error: "uid" }; return { ok: pushTo_(String(req.uid), [{ type: "text", text: String(req.msg || "").slice(0, 2000) }]) }; }
     // 12-18：取號失敗 3 次後 bot 不再重試；賣貨便重新登入後用這個把單放回待取號
     if (act === "retryOrder") { const no = String(req.orderNo || ""); if (!/^CP\d{14,16}$/.test(no)) return { ok: false, error: "orderNo" }; p.deleteProperty("MSF_" + no); p.deleteProperty("MSW_" + no); return { ok: true }; }
+    // 12-26：排程推播（使用者核准文案後排進來，cron 到時間自動發）
+    if (act === "pushSched") { const L = json_(p.getProperty("PUSH_SCHED"), []); (req.items || []).forEach(x => { if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(x.at || ""))) throw new Error("at 格式 yyyy-MM-dd HH:mm");
+        const it = { id: String(x.id || ("s" + Date.now().toString(36) + L.length)), at: String(x.at), text: String(x.text || "").slice(0, 1000), productId: String(x.productId || ""), segment: x.segment || { type: "all" }, dropIfSoldOut: x.dropIfSoldOut || null, sent: "" };
+        const i = L.findIndex(y => y.id === it.id); if (i >= 0) L[i] = it; else L.push(it); }); p.setProperty("PUSH_SCHED", JSON.stringify(L)); return { ok: true, items: L }; }
+    if (act === "pushSchedList") return { ok: true, items: json_(p.getProperty("PUSH_SCHED"), []), count: segment_({ type: "all" }).length };
+    if (act === "pushSchedDel") { const L = json_(p.getProperty("PUSH_SCHED"), []).filter(y => y.id !== String(req.id)); p.setProperty("PUSH_SCHED", JSON.stringify(L)); return { ok: true, items: L }; }
+    if (act === "pushTest") return Object.assign({ ok: true }, pushSend_({ text: pushSchedText_({ text: req.text, dropIfSoldOut: req.dropIfSoldOut }), productId: req.productId, test: true, me: { user: "排程推播" } }));
     if (act === "lineInfo") { const r = lineApi_("info"); const j = r ? JSON.parse(r.getContentText()) : {}; return { ok: true, basicId: j.basicId || "", premiumId: j.premiumId || "", name: j.displayName || "" }; } // 12-26：查官方帳號一般／專屬 ID
     if (act === "lineQuota") return { ok: true, quota: lineQuota_(), admins: json_(p.getProperty("LINE_USERS"), []).length };
     if (act === "pushConfig") { const v = String(req.value || ""); if (!/^[0-9a-f]{48}$/.test(v)) return { ok: false, error: "格式錯誤" }; PROPS_().setProperty("PUSH_SECRET", v); return { ok: true }; } // App 推播（12-22）：與 Supabase 雲端函式 apns 共用的密鑰
@@ -3522,6 +3529,7 @@ function cron_() {
   try { res.posAuto = posAutoClose_(); } catch (e) { res.posAuto = String(e.message || e).slice(0, 80); }
   try { res.fbv = syncFbVideos_(); } catch (e) { res.fbv = String(e.message || e).slice(0, 100); }
   try { res.pushDaily = pushDaily_(); } catch (e) { res.pushDaily = String(e.message || e).slice(0, 80); }
+  try { res.pushSched = pushSchedRun_(); } catch (e) { res.pushSched = String(e.message || e).slice(0, 80); }
   try { res.trRemind = remindTransfers_(); } catch (e) { res.trRemind = String(e.message || e).slice(0, 80); }
   try { res.paid = syncPaid_(); } catch (e) { res.paid = String(e.message || e).slice(0, 100); }
   try { res.fees = syncFees_(); } catch (e) { res.fees = String(e.message || e).slice(0, 100); }
@@ -4129,6 +4137,24 @@ function segment_(seg) {
   return [...new Set(set)];
 }
 const SEG_NAME_ = seg => ({ all: "全部會員", bought: "買過指定商品", inactive: (Number(seg.days) || 30) + " 天未下單", tier: "累積消費滿 $" + (Number(seg.min) || 0), birthday: "本月壽星", cart: "購物車未結帳", one: "指定會員" + (seg.label ? "・" + String(seg.label).slice(0, 30) : "") })[String(seg.type || "all")] || "全部會員";
+// 12-26 排程推播：PUSH_SCHED＝[{id, at "yyyy-MM-dd HH:mm"（台北）, text, productId, segment, dropIfSoldOut:{line, ids}, sent}]
+//   dropIfSoldOut：ids 任一已售完（stock 0）就把 line 那一行拿掉（避免寫「只剩最後幾台」卻已賣完）
+function pushSchedText_(x) {
+  let t = String(x.text || ""); const d = x.dropIfSoldOut;
+  if (d && d.line && (d.ids || []).length) { const P = rows_("products").map(product_); if (d.ids.some(id => { const q = P.find(z => z.id === id); return !q || Number(q.stock) === 0; })) t = t.split("\n").filter(l => l !== d.line).join("\n"); }
+  return t;
+}
+function pushSchedRun_() {
+  const p = PROPS_(), L = json_(p.getProperty("PUSH_SCHED"), []); if (!L.length) return "none";
+  const now = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm"); let n = 0;
+  L.forEach(x => { if (x.sent || x.at > now) return;
+    if (x.at < Utilities.formatDate(new Date(Date.now() - 6 * 3600000), "Asia/Taipei", "yyyy-MM-dd HH:mm")) { x.sent = "skip:逾時 6 小時未發"; return; } // 排程停擺太久就不補發（避免半夜才推）
+    x.sent = "sending"; p.setProperty("PUSH_SCHED", JSON.stringify(L)); // 先標記，避免重疊的排程重發
+    try { const r = pushSend_({ text: pushSchedText_(x), productId: x.productId, segment: x.segment || { type: "all" }, me: { user: "排程推播" } }); x.sent = now + " 送出 " + r.sent + " 位"; n++;
+      linePush_("【赤貧軍團】排程推播已送出\n" + x.at + "・" + r.sent + " 位\n" + String(x.text).split("\n")[0].slice(0, 40)); }
+    catch (e) { x.sent = "fail:" + String(e.message || e).slice(0, 80); linePush_("【赤貧軍團】排程推播失敗\n" + x.at + "\n" + x.sent); } });
+  p.setProperty("PUSH_SCHED", JSON.stringify(L)); return n;
+}
 function pushSend_(r) {
   const text = String(r.text || "").trim().slice(0, 1000), pid = String(r.productId || "");
   const prod = pid ? rows_("products").map(product_).find(p => p.id === pid) : null;
