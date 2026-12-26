@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-49CKEcNthc/Jr6MCGm9Ztn05VBaD04PpPG02RJW50aU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-/n2sPuWU/9w1f9kmVbEqK1pcmWMkHUa4tm80g9GGlO8='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612260907">
+<meta name="build" content="202612261515">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -547,7 +547,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612260907"></script>
+<script src="shop-core.js?v=202612261515"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2846,13 +2846,13 @@ function bindAccount() {
     lsSet("cp-default-pw", ""); await loadAll(); toast("已變更，其他裝置需重新登入"); drawApp();
   }).catch(err => $("aerr").textContent = err.message);
 }
-/* ── LINE 通知：官方帳號「赤貧軍團」@552xxfur；有新訂單／付款成功推播給已綁定的人 ── */
+/* ── LINE 通知：官方帳號「赤貧軍團」@pianyi888（一般 ID @552xxfur，連結一律用一般 ID）；有新訂單／付款成功推播給已綁定的人 ── */
 async function drawLine() {
   const box = $("lineBox"); if (!box) return;
   let r; try { r = await admin("admin_lineStatus", {}, {tries: 2}); } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   const l = r.line;
   box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <div><b style="font-size:17px">${l.tokenSet ? "官方帳號已連接" : "尚未連接"}</b><span class="note" style="display:block">赤貧軍團 @552xxfur・新訂單時推播寄件資料（可一鍵複製）</span></div>
+      <div><b style="font-size:17px">${l.tokenSet ? "官方帳號已連接" : "尚未連接"}</b><span class="note" style="display:block">赤貧軍團 @pianyi888・新訂單時推播寄件資料（可一鍵複製）</span></div>
       <span class="pill ${l.tokenSet && l.users.length ? "on" : "warn"}">${l.users.length} 人接收</span></div>
     ${l.users.length ? `<div class="list" style="margin-top:12px">${l.users.map(u => `<div class="row" style="cursor:default"><div class="info"><b>${esc(u.name || "LINE 使用者")}</b></div><button class="btn danger" data-lunb="${esc(u.id)}" style="padding:6px 10px">移除</button></div>`).join("")}</div>` : ""}
     <div id="bindArea" style="margin-top:12px"></div>
@@ -2860,7 +2860,7 @@ async function drawLine() {
   $("lBind").onclick = e => busy(e.target, async () => {
     const c = await admin("admin_lineBind");
     $("bindArea").innerHTML = `<div class="card" style="background:var(--wash);border:0;text-align:center">
-      <div class="note">1. 用 LINE 加入好友 <a href="https://line.me/R/ti/p/@552xxfur" target="_blank" rel="noopener">@552xxfur</a>　2. 傳送下面這組數字</div>
+      <div class="note">1. 用 LINE 加入好友 <a href="https://line.me/R/ti/p/@552xxfur" target="_blank" rel="noopener">@pianyi888</a>　2. 傳送下面這組數字</div>
       <div style="font-size:40px;font-weight:900;letter-spacing:.2em;margin:6px 0">${c.code}</div><div class="note">10 分鐘內有效，綁定後自動顯示在上方</div></div>`;
     let n = 0; const t = setInterval(async () => { n++; const s2 = await admin("admin_lineStatus").catch(() => null);
       if ((s2 && s2.line.users.length > l.users.length) || n > 60) { clearInterval(t); if (s2 && s2.line.users.length > l.users.length) { toast("已綁定"); drawLine(); } } }, 5000);

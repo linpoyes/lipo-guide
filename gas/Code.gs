@@ -2809,12 +2809,14 @@ function myship_(req) {
     if (act === "qaToken") { const u = Object.keys(users_()).find(k => users_()[k].role === "owner"); if (!u) return { ok: false, error: "no owner" };
       const t = Utilities.getUuid() + Utilities.getUuid(); p.setProperty("SESS_" + hash_(t), (Date.now() + 3600000) + "|" + u); return { ok: true, token: t }; }
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
+    if (act === "loginOk") { p.deleteProperty("MYSHIP_ALERT"); return { ok: true }; } // 12-26 bot 偵測到重新登入：清掉賣貨便紅燈
     if (act === "stationKey") { const k = String(req.newKey || ""); if (k.length < 32) return { ok: false, error: "key" }; p.setProperty("STATION_B_KEY", hash_(k)); return { ok: true }; } // 12-25 老闆感熱機專用金鑰
     // 12-14：維運確認訊息（推給管理者 LINE，吃 1 則額度）
     // 12-18：維運代發 LINE 給單一會員（例如物流異常致歉）；吃 1 則額度
     if (act === "pushUser") { if (!/^U[0-9a-f]{32}$/.test(String(req.uid || ""))) return { ok: false, error: "uid" }; return { ok: pushTo_(String(req.uid), [{ type: "text", text: String(req.msg || "").slice(0, 2000) }]) }; }
     // 12-18：取號失敗 3 次後 bot 不再重試；賣貨便重新登入後用這個把單放回待取號
     if (act === "retryOrder") { const no = String(req.orderNo || ""); if (!/^CP\d{14,16}$/.test(no)) return { ok: false, error: "orderNo" }; p.deleteProperty("MSF_" + no); p.deleteProperty("MSW_" + no); return { ok: true }; }
+    if (act === "lineInfo") { const r = lineApi_("info"); const j = r ? JSON.parse(r.getContentText()) : {}; return { ok: true, basicId: j.basicId || "", premiumId: j.premiumId || "", name: j.displayName || "" }; } // 12-26：查官方帳號一般／專屬 ID
     if (act === "lineQuota") return { ok: true, quota: lineQuota_(), admins: json_(p.getProperty("LINE_USERS"), []).length };
     if (act === "pushConfig") { const v = String(req.value || ""); if (!/^[0-9a-f]{48}$/.test(v)) return { ok: false, error: "格式錯誤" }; PROPS_().setProperty("PUSH_SECRET", v); return { ok: true }; } // App 推播（12-22）：與 Supabase 雲端函式 apns 共用的密鑰
     if (act === "mailConfig") { const k = String(req.value || ""); if (!/^re_[A-Za-z0-9_]{20,}$/.test(k)) return { ok: false, error: "格式錯誤" }; PROPS_().setProperty("RESEND_KEY", k); return { ok: true }; } // 12-24：月報寄信（Resend，noreply@pianyi.tw）
