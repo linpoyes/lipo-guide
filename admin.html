@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-3wwrGqhWH2MiNylQEt/1XSS3werqEHJLXdh+2d6qG1g='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-9JJepwuzk0M5mswk8w/JfMB64yQasIOsDcCsHN/8E10='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612270110">
+<meta name="build" content="202612270117">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -259,6 +259,12 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 .live i{width:9px;height:9px;border-radius:50%;background:#2C8A5E;box-shadow:0 0 0 0 rgba(31,157,99,.6);animation:livep 1.8s infinite}
 .live span{color:var(--faint);font-size:13px;font-weight:700;margin-left:auto}
 @keyframes livep{70%{box-shadow:0 0 0 8px rgba(31,157,99,0)}100%{box-shadow:0 0 0 0 rgba(31,157,99,0)}}
+.shptag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:800;line-height:18px;vertical-align:2px;background:var(--wash);color:var(--dim)}.shptag.b{background:rgba(201,54,44,.1);color:var(--red)}
+.shpf{align-items:center}.shpf>span{font-size:13px;font-weight:800;color:var(--dim);margin-right:2px}
+.list.osel .row{display:flex;align-items:center;gap:10px}.oselck{flex:none;width:24px;height:24px;border:2px solid var(--line);border-radius:7px;background:var(--card)}.oselck.on{background:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 4px var(--card)}
+.osbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:12px;box-shadow:0 -4px 16px rgba(0,0,0,.08)}.osbar>span{margin-right:auto;font-weight:700}.osmask{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--dim)}
+.shpbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}.shphd{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.shphd small{color:var(--dim);font-size:12px}
+.shpseg{display:flex;flex-wrap:wrap;gap:6px}.shpseg button{border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;min-height:36px}.shpseg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.shpbox .wbtn{margin-top:10px;width:100%}
 .prnsum{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:28px}.prnsum::-webkit-details-marker{display:none}.prnsum::after{content:"";width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}details.prncard[open]>.prnsum::after{transform:rotate(-135deg);margin-top:4px}.prnsum>span{margin-left:auto;font-size:13px;color:var(--dim)}.prnsum em{font-style:normal;color:var(--bad);font-weight:800}details.prncard[open]>.prnsum{margin-bottom:10px}
 .kc span em.uncl{position:static;padding:0;border-radius:0;background:none;font-size:inherit;color:var(--bad);font-style:normal;font-weight:800} /* 12-27：.kc em 是右上角漲跌標籤（absolute），未取件的 em 要留在文字裡，否則疊在標籤上 */
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
@@ -548,7 +554,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612270110"></script>
+<script src="shop-core.js?v=202612270117"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -589,6 +595,11 @@ const has = p => role() === "owner" || ((data && data.me && data.me.perms) || []
 const TAB_PERM = {more: "", purch: "report", dash: "dash", orders: "orders", products: "products", videos: "videos", codes: "codes", push: "push", report: "report", stock: "inventory", recv: "inventory", count: "stocktake", reorder: "inventory", moves: "inventory", pos: "pos", possales: "pos", posday: "pos"};
 const myTabs = () => TABS.map(t => t[0]).filter(k => k === "audit" || k === "infra" ? role() === "owner" : !TAB_PERM[k] || has(TAB_PERM[k]));
 let data = null, orders = null, unclaimed = [], tab = sessionStorage.getItem("cp-tab") || "dash", orderFilter = "新訂單";
+// 12-27 出貨人：o.shipper 空白＝自動（有代售品項＝老闆出、全合售＝我出）；boss／me／u:<帳號名>（夥伴）。shippers＝後端給的夥伴帳號名單
+let shippers = [], shipF = sessionStorage.getItem("cp-shipf") || "全部", oSel = null, oSelMask = false;
+const shipOf = o => { const v = String(o.shipper || ""); if (v === "boss") return {k: "boss", n: "老闆", m: 1}; if (v === "me") return {k: "me", n: "我", m: 1}; if (v.startsWith("u:")) return {k: v, n: v.slice(2), m: 1};
+  return (o.items || []).some(i => String(i.supplier || "").trim()) ? {k: "boss", n: "老闆", m: 0} : {k: "me", n: "我", m: 0}; };
+const isMixed = o => (o.items || []).some(i => String(i.supplier || "").trim()) && (o.items || []).some(i => !String(i.supplier || "").trim() && !/~/.test(String(i.id)));
 const STATUSES = ["新訂單", "已確認", "已出貨", "已完成", "已取消"];
 // 12-20 使用者：7-11 取貨付款的新訂單由 Mac 自動到賣貨便取號；按「已確認」會讓它跳過取號 → 這類訂單不提供「已確認」，只顯示說明（後端也擋）
 // 12-20 使用者：待對帳清單 — 郵局寄送（匯款）未付款的訂單；客人回報後五碼的排前面，核對存摺後按「已入帳」
@@ -678,7 +689,7 @@ try { localStorage.removeItem("cp-orders"); } catch (e) {} // 12-24 曾短暫存
 // 12-24 使用者：載入慢（Apps Script 每次約 3～5 秒）→ 訂單先用這次開啟期間上次的資料畫出來，背景抓到新的再自動更新（只存在已登入的後台裝置，登出即清除）
 let ordersAt = 0;
 function ordersFresh(r) {
-  orders = r.orders; unclaimed = r.unclaimed || []; ordersAt = Date.now(); ssSetO({at: Date.now(), o: orders, u: unclaimed});
+  orders = r.orders; unclaimed = r.unclaimed || []; shippers = r.shippers || shippers; ordersAt = Date.now(); ssSetO({at: Date.now(), o: orders, u: unclaimed, s: shippers});
   if (tab === "orders" && !$("modal").classList.contains("open") && document.body.contains($("main"))) drawOrders();
 }
 // 12-24 使用者：網頁版跟手機不同步 → 後台開著時，回到 App／分頁就重抓訂單（30 秒內抓過不重抓），停在訂單或首頁每分鐘自動更新
@@ -694,13 +705,13 @@ window.addEventListener("focus", () => ordersSync());
 setInterval(() => { if (!document.hidden && (tab === "orders" || tab === "dash")) ordersSync(); }, 60000);
 function prefetch() {
   const c = ssGetO();
-  orders = c && Date.now() - c.at < 2 * 86400000 ? c.o : null; unclaimed = c ? c.u || [] : [];
+  orders = c && Date.now() - c.at < 2 * 86400000 ? c.o : null; unclaimed = c ? c.u || [] : []; shippers = c && c.s || [];
   ordersP = admin("admin_orders", {}, {tries: 3}).then(ordersFresh).catch(() => {});
   dashP = admin("admin_dashboard", {days: dashDays}, {tries: 3, timeout: 45000}).then(d => { if (!dashData && d) { dashData = d; dashAt = Date.now(); } return dashData || d; }).catch(() => null);
 }
 async function loadOrders() {
   if (ordersP && !orders) { const p = ordersP; ordersP = null; await p; if (orders) return; } // 預抓失敗就重抓
-  const r = await admin("admin_orders", {}, {tries: 3}); orders = r.orders; unclaimed = r.unclaimed || []; ordersAt = Date.now(); ssSetO({at: Date.now(), o: orders, u: unclaimed});
+  const r = await admin("admin_orders", {}, {tries: 3}); orders = r.orders; unclaimed = r.unclaimed || []; shippers = r.shippers || shippers; ordersAt = Date.now(); ssSetO({at: Date.now(), o: orders, u: unclaimed, s: shippers});
 }
 
 function drawApp() {
@@ -991,8 +1002,11 @@ async function drawOrders() {
   const valid = orders.filter(o => o.status !== "已取消");
   const todayOrders = valid.filter(o => o.createdAt.startsWith(today));
   const web = orders.filter(o => o.channel !== "pos"); // 門市收銀的單在「門市」分頁看
-  const list = orderFilter === "全部" ? web : web.filter(o => stOf(o) === orderFilter);
-  main.innerHTML = `<h2>訂單 <button class="btn ghost" id="reload">重新整理</button></h2>
+  const byStat = orderFilter === "全部" ? web : web.filter(o => stOf(o) === orderFilter);
+  const shOpts = ["全部", ...new Set(byStat.map(o => shipOf(o).n))];
+  if (!shOpts.includes(shipF)) shipF = "全部";
+  const list = shipF === "全部" ? byStat : byStat.filter(o => shipOf(o).n === shipF);
+  main.innerHTML = `<h2>訂單 <span class="h2btns"><button class="btn ghost" id="oselBtn">${oSel ? "取消選取" : "選取"}</button><button class="btn ghost" id="reload">重新整理</button></span></h2>
     <div class="stats"><div><small>待處理</small><b>${orders.filter(o => o.status === "新訂單").length}</b></div>
       <div><small>今日訂單</small><b>${todayOrders.length}</b></div><div><small>今日營業額</small><b>${money(todayOrders.reduce((s, o) => s + o.total, 0))}</b></div></div>
     ${transferCard(web)}
@@ -1000,12 +1014,18 @@ async function drawOrders() {
     ${(() => { const pend = orders.filter(o => (o.status === "新訂單" || o.status === "已確認") && o.payStatus === "paid" && (o.shipments || []).length); return has("ship") && pend.length && data.settings.logiOn && data.settings.logiOn !== "FALSE" ?
       `<div class="card shipq"><div><b>待寄件 ${pend.length} 筆</b><small>${pend.reduce((a, o) => a + o.shipments.length, 0)} 件寄件單已建立，可一次列印</small></div><button class="btn ink" data-pall>批次列印託運單</button></div>` : ""; })()}
     <div class="filters">${["新訂單", "已確認", "已出貨", "已完成", "未取貨", "已取消", "全部"].filter(s => s !== "未取貨" || web.some(o => o.noPick)).map(s => `<button data-f="${s}" aria-pressed="${orderFilter === s}">${s} ${s === "全部" ? web.length : web.filter(o => stOf(o) === s).length}</button>`).join("")}</div>
-    <div class="list">${list.length ? list.map(o => `<button class="row" data-o="${esc(o.orderNo)}">
-      <div class="info"><b>${esc(o.name)}　${esc(o.phone)}${splitTag(o)}${myshipWait(o) ? '<span class="npbadge awb">自動取號中</span>' : ""}${noSend(o) ? '<span class="npbadge">已取消・請勿寄出</span>' : ""}${o.noPick ? '<span class="npbadge">未取貨</span>' : o.noPickN ? `<span class="npbadge">曾未取貨 ${o.noPickN} 次</span>` : ""}${(r => r && !r.retAt ? '<span class="prebadge">退件待取回</span>' : "")(retOf(o))}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
+    ${shOpts.length > 2 ? `<div class="filters shpf"><span>出貨</span>${shOpts.map(n => `<button data-shf="${esc(n)}" aria-pressed="${shipF === n}">${n === "全部" ? "全部" : esc(n) + "出"} ${n === "全部" ? byStat.length : byStat.filter(o => shipOf(o).n === n).length}</button>`).join("")}</div>` : ""}
+    <div class="list${oSel ? " osel" : ""}">${list.length ? list.map(o => `<button class="row" data-o="${esc(o.orderNo)}">${oSel ? `<span class="oselck${oSel.has(o.orderNo) ? " on" : ""}"></span>` : ""}
+      <div class="info"><b>${esc(o.name)}　${esc(o.phone)}<span class="shptag${shipOf(o).k === "boss" ? " b" : ""}">${esc(shipOf(o).n)}出</span>${splitTag(o)}${myshipWait(o) ? '<span class="npbadge awb">自動取號中</span>' : ""}${noSend(o) ? '<span class="npbadge">已取消・請勿寄出</span>' : ""}${o.noPick ? '<span class="npbadge">未取貨</span>' : o.noPickN ? `<span class="npbadge">曾未取貨 ${o.noPickN} 次</span>` : ""}${(r => r && !r.retAt ? '<span class="prebadge">退件待取回</span>' : "")(retOf(o))}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
       <div class="right"><b>${money(o.total)}</b><br><span class="pill ${o.noPick ? "np" : o.status === "新訂單" ? "new" : o.status === "已取消" ? "off" : "on"}">${esc(stOf(o))}</span></div></button>`).join("") : '<div class="empty">尚無訂單</div>'}</div>`;
   $("reload").onclick = e => busy(e.target, async () => { await loadOrders(); drawOrders(); });
   main.querySelector(".filters").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { orderFilter = b.dataset.f; drawOrders(); } };
-  main.querySelector(".list").onclick = e => { const b = e.target.closest("[data-o]"); if (b) openOrder(b.dataset.o); };
+  main.querySelector(".list").onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return;
+    if (oSel) { const no = b.dataset.o; oSel.has(no) ? oSel.delete(no) : oSel.add(no); b.querySelector(".oselck").classList.toggle("on", oSel.has(no)); oselBar(list); return; }
+    openOrder(b.dataset.o); };
+  const sf = main.querySelector(".shpf"); if (sf) sf.onclick = e => { const b = e.target.closest("[data-shf]"); if (b) { shipF = b.dataset.shf; sessionStorage.setItem("cp-shipf", shipF); drawOrders(); } };
+  $("oselBtn").onclick = () => { oSel = oSel ? null : new Set(); drawOrders(); };
+  oselBar(list);
   if (has("ship")) prnRefresh();
   const pa = main.querySelector("[data-pall]");
   if (pa) pa.onclick = () => { // 交貨便與黑貓是不同列印頁：各開一個分頁（先開空白頁再送表單，避免被擋）
@@ -1372,7 +1392,7 @@ function orderCardData(o, mask) {
   if (o.pointsUsed) lines.push(["積分折抵", -o.pointsUsed]);
   lines.push(["運費", o.shipping || 0]);
   return {no: o.orderNo, at: String(o.createdAt).slice(0, 16), st: stOf(o), name: mask ? String(o.name).slice(0, 1) + "○" + String(o.name).slice(2) : o.name, ph, ship: o.shipMethod, addr, pay, codes,
-    items: o.items.map(i => ({n: i.name.replace(/\s*[｜|]\s*/g, " "), q: i.qty, t: i.total != null ? i.total : i.price * i.qty})), lines, total: o.total, note: o.note || ""};
+    items: o.items.map(i => ({n: i.name.replace(/\s*[｜|]\s*/g, " "), q: i.qty, t: i.total != null ? i.total : i.price * i.qty})), lines, total: o.total, note: o.note || "", shipper: o.channel === "pos" ? "" : shipOf(o).n};
 }
 function orderCardHtml(d) {
   const m = n => (n < 0 ? "−" : "") + money(Math.abs(n));
@@ -1389,10 +1409,10 @@ function orderText(d) {
     ...(d.codes.length ? ["寄件代碼：" + d.codes.join("、")] : []), "付款：" + d.pay, "", ...d.items.map(i => `・${i.n} ×${i.q}　${money(i.t)}`),
     ...d.lines.map(([k, v]) => `${k}：${k === "運費" && !v ? "免運" : (v < 0 ? "−" : "") + money(Math.abs(v))}`), "應付金額：" + money(d.total)].join("\n");
 }
-async function orderPng(d) { // 用 canvas 畫一張直式明細圖（不靠外部套件）
+async function orderPng(d, asCanvas) { // 用 canvas 畫一張直式明細圖（不靠外部套件）；asCanvas＝給合併 PDF 用
   const W = 900, P = 48, F = "PingFang TC, Noto Sans TC, sans-serif", c = document.createElement("canvas"), x = c.getContext("2d");
   const wrap = (t, w, font) => { x.font = font; const out = []; let cur = ""; for (const tk of String(t).match(/[A-Za-z0-9À-ÿ.\/+-]+|\s+|./gu) || []) { if (x.measureText(cur + tk).width > w && cur.trim()) { out.push(cur.trimEnd()); cur = tk.trimStart(); } else cur += tk; } if (cur) out.push(cur); return out.length ? out : [""]; }; // 英文單字不拆開
-  const kv = [["訂單編號", d.no], ["下單時間", d.at.replace("T", " ")], ["收件人", d.name], ["手機", d.ph], ["寄送", d.ship + (d.addr ? "　" + d.addr : "")], ...(d.codes.length ? [["寄件代碼", d.codes.join("、")]] : []), ["付款", d.pay], ...(d.note ? [["備註", d.note]] : [])];
+  const kv = [["訂單編號", d.no], ["下單時間", d.at.replace("T", " ")], ["收件人", d.name], ["手機", d.ph], ["寄送", d.ship + (d.addr ? "　" + d.addr : "")], ...(d.codes.length ? [["寄件代碼", d.codes.join("、")]] : []), ["付款", d.pay], ...(d.shipper ? [["出貨人", d.shipper]] : []), ...(d.note ? [["備註", d.note]] : [])];
   const rows = []; let h = 190;
   kv.forEach(([k, v]) => { const ls = wrap(v, W - P * 2 - 170, `500 28px ${F}`); rows.push(["kv", k, ls]); h += ls.length * 40 + 14; });
   h += 30; d.items.forEach(i => { const ls = wrap(i.n, W - P * 2 - 200, `500 28px ${F}`); rows.push(["it", ls, "× " + i.q, money(i.t)]); h += ls.length * 38 + 44; });
@@ -1410,7 +1430,64 @@ async function orderPng(d) { // 用 canvas 畫一張直式明細圖（不靠外�
   d.lines.forEach(([k, v]) => { x.fillStyle = "#575D69"; x.font = `500 26px ${F}`; x.fillText(k, P, y); x.textAlign = "right"; x.fillText(k === "運費" && !v ? "免運" : (v < 0 ? "−" : "") + money(Math.abs(v)), W - P, y); x.textAlign = "left"; y += 44; });
   y += 20; x.fillStyle = "#17181D"; x.font = `800 32px ${F}`; x.fillText("應付金額", P, y); x.fillStyle = "#C9362C"; x.font = `900 44px ${F}`; x.textAlign = "right"; x.fillText(money(d.total), W - P, y + 4); x.textAlign = "left";
   x.fillStyle = "#9A9590"; x.font = `500 22px ${F}`; x.textAlign = "center"; x.fillText("赤貧軍團・桃園市桃園區福林街 31 號・pianyi.tw", W / 2, h - 36); x.textAlign = "left";
+  if (asCanvas) return c;
   return new Promise(r => c.toBlob(r, "image/png"));
+}
+// 12-27 使用者：訂單要發給夥伴 → 訂單頁「選取」可複選，產生一個 PDF：第 1 頁撿貨總表、之後每張訂單一頁（同訂單預覽的明細圖）
+function oselBar(list) {
+  let bar = $("oselBar"); if (!oSel) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement("div"); bar.id = "oselBar"; bar.className = "selbar2 osbar"; $("main").appendChild(bar); }
+  const n = oSel.size, all = list.length && list.every(o => oSel.has(o.orderNo));
+  bar.innerHTML = `<span>已選 <b>${n}</b> 筆</span><label class="osmask"><input type="checkbox" data-osmask ${oSelMask ? "checked" : ""}>隱藏個資</label>
+    <button type="button" class="btn ghost" data-osall>${all ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-ospdf ${n ? "" : "disabled"}>分享 PDF</button>`;
+  bar.onclick = e => {
+    if (e.target.closest("[data-osmask]")) { oSelMask = e.target.checked; return; }
+    if (e.target.closest("[data-osall]")) { if (all) oSel.clear(); else list.forEach(o => oSel.add(o.orderNo)); return drawOrders(); }
+    const b = e.target.closest("[data-ospdf]"); if (!b) return;
+    const sel = orders.filter(o => oSel.has(o.orderNo));
+    busy(b, async () => {
+      const blob = await ordersPdf(sel, oSelMask), day = new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"}).slice(5).replace("-", "");
+      const file = new File([blob], `出貨清單_${day}_${sel.length}筆.pdf`, {type: "application/pdf"});
+      if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: file.name}); } catch (err) { if (err.name !== "AbortError") throw err; } return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.target = "_blank"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast("已產生 PDF");
+    }).catch(err => toast(err.message));
+  };
+}
+async function ordersPdf(list, mask) {
+  const F = "PingFang TC, Noto Sans TC, sans-serif", W = 900, P = 48;
+  // 第 1 頁：撿貨總表（品項加總）＋訂單一覽
+  const pick = {}; list.forEach(o => (o.items || []).forEach(i => { const k = i.name.replace(/\s*[｜|]\s*/g, " "); pick[k] = (pick[k] || 0) + (Number(i.qty) || 0); }));
+  const pk = Object.entries(pick).sort((a, b) => b[1] - a[1]);
+  const c = document.createElement("canvas"), x = c.getContext("2d"), H = Math.max(1273, 240 + pk.length * 46 + 120 + list.length * 92 + 120);
+  c.width = W; c.height = H; x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.fillStyle = "#17181D"; x.fillRect(0, 0, W, 130);
+  x.fillStyle = "#fff"; x.font = `800 42px ${F}`; x.fillText("赤貧軍團・出貨清單", P, 70);
+  x.font = `500 24px ${F}`; x.fillStyle = "#cfcac0"; x.fillText(`${new Date().toLocaleString("zh-TW", {timeZone: "Asia/Taipei", hour12: false}).slice(0, -3)}・共 ${list.length} 筆`, P, 108);
+  const cut = (t, w, font) => { x.font = font; let u = String(t); while (u && x.measureText(u).width > w) u = u.slice(0, -1); return u === String(t) ? u : u.slice(0, -1) + "…"; };
+  let y = 190; x.fillStyle = "#17181D"; x.font = `800 30px ${F}`; x.fillText("撿貨總表", P, y); y += 20;
+  pk.forEach(([n, q]) => { y += 46; x.fillStyle = "#17181D"; x.fillText(cut(n, W - P * 2 - 120, `500 26px ${F}`), P + 44, y); x.font = `800 28px ${F}`; x.textAlign = "right"; x.fillText("× " + q, W - P, y); x.textAlign = "left";
+    x.strokeStyle = "#17181D"; x.lineWidth = 2; x.strokeRect(P, y - 24, 26, 26); });
+  y += 70; x.font = `800 30px ${F}`; x.fillText("訂單一覽", P, y); y += 14;
+  list.forEach((o, i) => { const d = orderCardData(o, mask); y += 46; x.fillStyle = "#17181D"; x.font = `700 26px ${F}`; x.fillText(`${i + 1}. ${d.name}`, P, y);
+    x.font = `500 22px ${F}`; x.fillStyle = "#575D69"; x.textAlign = "right"; x.fillText(`${shipOf(o).n}出・${money(d.total)}`, W - P, y); x.textAlign = "left";
+    y += 34; x.fillText(cut(`#${d.no.slice(-6)}・${d.ship.replace(/（.*$/, "")}${d.codes.length ? "・" + d.codes.join("、") : ""}`, W - P * 2, `500 22px ${F}`), P + 30, y); y += 12; });
+  const pages = [c]; for (const o of list) pages.push(await orderPng(orderCardData(o, mask), true));
+  // 組 PDF：A4 直式，每頁一張圖（JPEG），太長就等比縮到頁內
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = u => { u = typeof u === "string" ? enc.encode(u) : u; parts.push(u); len += u.length; };
+  const obj = (id, body) => { offs[id] = len; put(`${id} 0 obj\n`); body(); put("\nendobj\n"); };
+  const PW = 595.28, PH = 841.89, M = 24, n = pages.length;
+  put("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n"); obj(1, () => put("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2, () => put(`<< /Type /Pages /Count ${n} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] >>`));
+  for (let i = 0; i < n; i++) {
+    const cv = pages[i], jpg = new Uint8Array(await (await new Promise(r => cv.toBlob(r, "image/jpeg", 0.88))).arrayBuffer());
+    const sc = Math.min((PW - M * 2) / cv.width, (PH - M * 2) / cv.height), w = cv.width * sc, h = cv.height * sc, cs = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${((PW - w) / 2).toFixed(2)} ${(PH - M - h).toFixed(2)} cm /Im0 Do Q`, pg = 3 + i * 3;
+    obj(pg, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${pg + 2} 0 R >> >> /Contents ${pg + 1} 0 R >>`));
+    obj(pg + 1, () => put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(pg + 2, () => { put(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); put(jpg); put("\nendstream"); });
+  }
+  const xr = len, total = 3 + n * 3;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n` + offs.slice(1, total).map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts, {type: "application/pdf"});
 }
 function orderPreview(o) {
   const draw = () => { const d = orderCardData(o, opMask);
@@ -1465,6 +1542,9 @@ function openOrder(no) {
       ${o.pointsUsed ? `<tr><td>積分折抵 ${o.pointsUsed} 點</td><td>−${money(o.pointsUsed)}</td></tr>` : ""}
       <tr><td>運費（${o.packages || 1} 個包裹）</td><td>${o.shipping ? money(o.shipping) : "免運"}</td></tr>
       <tr><td><b>應付金額</b></td><td><b style="color:var(--red);font-size:18px">${money(o.total)}</b></td></tr></table>
+    ${has("ship") && o.channel !== "pos" ? (sh => `<div class="shpbox"><div class="shphd"><b>出貨人</b><small>${sh.m ? "手動指定" : "自動：" + (sh.k === "boss" ? "含代售商品" : "全部是合售商品")}</small></div>
+      <div class="shpseg">${[["", `自動（${(o.items || []).some(i => String(i.supplier || "").trim()) ? "老闆" : "我"}）`], ["boss", "老闆"], ["me", "我"], ...shippers.map(n => ["u:" + n, n])].map(([v, t]) => `<button type="button" data-shset="${esc(v)}" aria-pressed="${String(o.shipper || "") === v}">${esc(t)}</button>`).join("")}</div>
+      ${isMixed(o) && o.status !== "已取消" ? '<button type="button" class="btn ghost wbtn" data-consall>整單改由老闆出貨（合售品項全改代售）</button>' : ""}</div>`)(shipOf(o)) : ""}
     ${has("ship") ? logiBlock(o) + trackBlock(o) : ""}
     ${shipBlock(o)}
     ${(o.logi || []).length ? `<div class="ship"><div class="hd"><span>物流紀錄</span></div><ol class="lgl">${o.logi.map(x => `<li${/未取|退/.test(x.st) ? ' class="bad"' : ""}><time>${esc(x.at.replace("-", "/"))}</time><span>${esc(x.st)}</span></li>`).join("")}</ol></div>` : ""}
@@ -1508,6 +1588,12 @@ function openOrder(no) {
     const cp = e.target.closest("[data-cp]");
     if (cp) { copyText(cp.dataset.cp).then(() => { cp.classList.add("done"); cp.querySelector("i").textContent = "已複製"; }); return; }
     if (e.target.closest("[data-cpall]")) { copyText(shipFields(o).filter(([, v]) => v).map(([k, v]) => `${k}：${v}`).join("\n")).then(() => toast("已複製寄件資料")); return; }
+    const ss = e.target.closest("[data-shset]");
+    if (ss) return busy(ss, async () => { const r = await admin("admin_setShipper", {orderNo: o.orderNo, value: ss.dataset.shset}, {tries: 1}); o.shipper = r.shipper; ssSetO({at: Date.now(), o: orders, u: unclaimed, s: shippers}); openOrder(no); toast("出貨人：" + shipOf(o).n); }).catch(err => toast(err.message));
+    const ca = e.target.closest("[data-consall]");
+    if (ca) { if (ca.dataset.confirm !== "1") { ca.dataset.confirm = "1"; ca.textContent = "確定整單改代售、由老闆出貨？再按一次"; return; }
+      return busy(ca, async () => { const r = await admin("admin_consignAll", {orderNo: o.orderNo}, {tries: 1}); o.items = r.items; o.shipper = ""; openOrder(no);
+        toast(r.back ? `已改代售 ${r.n} 項，合售庫存加回 ${r.back} 件` : `已改代售 ${r.n} 項`); admin("admin_all", {}, {tries: 2}).then(d => { data = d; }).catch(() => {}); }).catch(err => toast(err.message)); }
     const ic = e.target.closest("[data-icons]");
     if (ic) { if (ic.dataset.confirm !== "1") { ic.dataset.confirm = "1"; ic.textContent = "確定改成代售？再按一次"; return; }
       // 12-22：改完先立刻重畫（原本先 await loadAll()，慢或失敗時畫面停在舊的、按鈕還在，像沒反應；再按就「已是代售」）
