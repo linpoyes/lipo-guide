@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-lhVDA7sIbWqBvA+A2x5pmw632R1vseotF2P7KPGZiOw='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-mbtHeCbeHtB5CcHW3RV5WJdrLLkkhpxFARsLW7UY1y8='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612270212">
+<meta name="build" content="202612270214">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -554,7 +554,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612270212"></script>
+<script src="shop-core.js?v=202612270214"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1548,7 +1548,7 @@ function openOrder(no) {
       <tr><td>運費（${o.packages || 1} 個包裹）</td><td>${o.shipping ? money(o.shipping) : "免運"}</td></tr>
       <tr><td><b>應付金額</b></td><td><b style="color:var(--red);font-size:18px">${money(o.total)}</b></td></tr></table>
     ${has("ship") && o.channel !== "pos" ? (sh => `<div class="shpbox"><div class="shphd"><b>出貨人</b><small>${sh.m ? "手動指定" : "自動：" + (sh.k === "boss" ? "含代售商品" : "全部是合售商品")}</small></div>
-      <div class="shpseg">${[["", `自動（${(o.items || []).some(i => String(i.supplier || "").trim()) ? BOSS_NAME : ME_NAME}）`], ["boss", BOSS_NAME], ["me", ME_NAME], ...shippers.map(n => ["u:" + n, n])].map(([v, t]) => `<button type="button" data-shset="${esc(v)}" aria-pressed="${String(o.shipper || "") === v}">${esc(t)}</button>`).join("")}</div>
+      <div class="shpseg">${[["", `自動（${(o.items || []).some(i => String(i.supplier || "").trim()) ? BOSS_NAME : ME_NAME}）`], ["boss", BOSS_NAME], ["me", ME_NAME], ...shippers.filter(n => n !== BOSS_NAME && n !== ME_NAME).map(n => ["u:" + n, n])] /* 12-27 老闆帳號改名「拉霸豪」，不要跟固定選項重複 */.map(([v, t]) => `<button type="button" data-shset="${esc(v)}" aria-pressed="${String(o.shipper || "") === v}">${esc(t)}</button>`).join("")}</div>
       ${isMixed(o) && o.status !== "已取消" ? `<button type="button" class="btn ghost wbtn" data-consall>整單改由${BOSS_NAME}出貨（合售品項全改代售）</button>` : ""}</div>`)(shipOf(o)) : ""}
     ${has("ship") ? logiBlock(o) + trackBlock(o) : ""}
     ${shipBlock(o)}
