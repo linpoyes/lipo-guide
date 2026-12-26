@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-4VJB22ftHS9yrCYFbZrcrvQjbvVI3g8UGHP9Mioo4zQ='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-6M8VhkdMMKE6RalUmwN3DD8+CUvhJuZe0qP5tgPAOLY='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="build" content="202612270206">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
@@ -597,10 +597,10 @@ const myTabs = () => TABS.map(t => t[0]).filter(k => k === "audit" || k === "inf
 let data = null, orders = null, unclaimed = [], tab = sessionStorage.getItem("cp-tab") || "dash", orderFilter = "新訂單";
 // 12-27 出貨人：o.shipper 空白＝自動（有代售品項＝老闆出、全合售＝我出）；boss／me／u:<帳號名>（夥伴）。shippers＝後端給的夥伴帳號名單
 // 12-27：「我」對老闆的帳號來說是他自己，會誤會 → 合售出貨人一律顯示固定稱呼（不管誰登入都一樣，PDF 也一樣）
-const ME_NAME = "店長";
+const ME_NAME = "伯彥", BOSS_NAME = "拉霸豪"; // 12-27 使用者指定
 let shippers = [], shipF = sessionStorage.getItem("cp-shipf") || "全部", oSel = null, oSelMask = false;
-const shipOf = o => { const v = String(o.shipper || ""); if (v === "boss") return {k: "boss", n: "老闆", m: 1}; if (v === "me") return {k: "me", n: ME_NAME, m: 1}; if (v.startsWith("u:")) return {k: v, n: v.slice(2), m: 1};
-  return (o.items || []).some(i => String(i.supplier || "").trim()) ? {k: "boss", n: "老闆", m: 0} : {k: "me", n: ME_NAME, m: 0}; };
+const shipOf = o => { const v = String(o.shipper || ""); if (v === "boss") return {k: "boss", n: BOSS_NAME, m: 1}; if (v === "me") return {k: "me", n: ME_NAME, m: 1}; if (v.startsWith("u:")) return {k: v, n: v.slice(2), m: 1};
+  return (o.items || []).some(i => String(i.supplier || "").trim()) ? {k: "boss", n: BOSS_NAME, m: 0} : {k: "me", n: ME_NAME, m: 0}; };
 const isMixed = o => (o.items || []).some(i => String(i.supplier || "").trim()) && (o.items || []).some(i => !String(i.supplier || "").trim() && !/~/.test(String(i.id)));
 const STATUSES = ["新訂單", "已確認", "已出貨", "已完成", "已取消"];
 // 12-20 使用者：7-11 取貨付款的新訂單由 Mac 自動到賣貨便取號；按「已確認」會讓它跳過取號 → 這類訂單不提供「已確認」，只顯示說明（後端也擋）
@@ -1548,8 +1548,8 @@ function openOrder(no) {
       <tr><td>運費（${o.packages || 1} 個包裹）</td><td>${o.shipping ? money(o.shipping) : "免運"}</td></tr>
       <tr><td><b>應付金額</b></td><td><b style="color:var(--red);font-size:18px">${money(o.total)}</b></td></tr></table>
     ${has("ship") && o.channel !== "pos" ? (sh => `<div class="shpbox"><div class="shphd"><b>出貨人</b><small>${sh.m ? "手動指定" : "自動：" + (sh.k === "boss" ? "含代售商品" : "全部是合售商品")}</small></div>
-      <div class="shpseg">${[["", `自動（${(o.items || []).some(i => String(i.supplier || "").trim()) ? "老闆" : ME_NAME}）`], ["boss", "老闆"], ["me", ME_NAME], ...shippers.map(n => ["u:" + n, n])].map(([v, t]) => `<button type="button" data-shset="${esc(v)}" aria-pressed="${String(o.shipper || "") === v}">${esc(t)}</button>`).join("")}</div>
-      ${isMixed(o) && o.status !== "已取消" ? '<button type="button" class="btn ghost wbtn" data-consall>整單改由老闆出貨（合售品項全改代售）</button>' : ""}</div>`)(shipOf(o)) : ""}
+      <div class="shpseg">${[["", `自動（${(o.items || []).some(i => String(i.supplier || "").trim()) ? BOSS_NAME : ME_NAME}）`], ["boss", BOSS_NAME], ["me", ME_NAME], ...shippers.map(n => ["u:" + n, n])].map(([v, t]) => `<button type="button" data-shset="${esc(v)}" aria-pressed="${String(o.shipper || "") === v}">${esc(t)}</button>`).join("")}</div>
+      ${isMixed(o) && o.status !== "已取消" ? `<button type="button" class="btn ghost wbtn" data-consall>整單改由${BOSS_NAME}出貨（合售品項全改代售）</button>` : ""}</div>`)(shipOf(o)) : ""}
     ${has("ship") ? logiBlock(o) + trackBlock(o) : ""}
     ${shipBlock(o)}
     ${(o.logi || []).length ? `<div class="ship"><div class="hd"><span>物流紀錄</span></div><ol class="lgl">${o.logi.map(x => `<li${/未取|退/.test(x.st) ? ' class="bad"' : ""}><time>${esc(x.at.replace("-", "/"))}</time><span>${esc(x.st)}</span></li>`).join("")}</ol></div>` : ""}
@@ -1596,7 +1596,7 @@ function openOrder(no) {
     const ss = e.target.closest("[data-shset]");
     if (ss) return busy(ss, async () => { const r = await admin("admin_setShipper", {orderNo: o.orderNo, value: ss.dataset.shset}, {tries: 1}); o.shipper = r.shipper; ssSetO({at: Date.now(), o: orders, u: unclaimed, s: shippers}); openOrder(no); toast("出貨人：" + shipOf(o).n); }).catch(err => toast(err.message));
     const ca = e.target.closest("[data-consall]");
-    if (ca) { if (ca.dataset.confirm !== "1") { ca.dataset.confirm = "1"; ca.textContent = "確定整單改代售、由老闆出貨？再按一次"; return; }
+    if (ca) { if (ca.dataset.confirm !== "1") { ca.dataset.confirm = "1"; ca.textContent = `確定整單改代售、由${BOSS_NAME}出貨？再按一次`; return; }
       return busy(ca, async () => { const r = await admin("admin_consignAll", {orderNo: o.orderNo}, {tries: 1}); o.items = r.items; o.shipper = ""; openOrder(no);
         toast(r.back ? `已改代售 ${r.n} 項，合售庫存加回 ${r.back} 件` : `已改代售 ${r.n} 項`); admin("admin_all", {}, {tries: 2}).then(d => { data = d; }).catch(() => {}); }).catch(err => toast(err.message)); }
     const ic = e.target.closest("[data-icons]");
