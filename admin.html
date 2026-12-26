@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-7sVJkNExrlGmxMlp1rzsfbtr13RXkl3nflMRbuiKanY='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-49CKEcNthc/Jr6MCGm9Ztn05VBaD04PpPG02RJW50aU='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612260905">
+<meta name="build" content="202612260907">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -547,7 +547,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612260905"></script>
+<script src="shop-core.js?v=202612260907"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1385,7 +1385,7 @@ function orderText(d) {
 }
 async function orderPng(d) { // 用 canvas 畫一張直式明細圖（不靠外部套件）
   const W = 900, P = 48, F = "PingFang TC, Noto Sans TC, sans-serif", c = document.createElement("canvas"), x = c.getContext("2d");
-  const wrap = (t, w, font) => { x.font = font; const out = []; let cur = ""; for (const ch of String(t)) { if (x.measureText(cur + ch).width > w && cur) { out.push(cur); cur = ch; } else cur += ch; } if (cur) out.push(cur); return out.length ? out : [""]; };
+  const wrap = (t, w, font) => { x.font = font; const out = []; let cur = ""; for (const tk of String(t).match(/[A-Za-z0-9À-ÿ.\/+-]+|\s+|./gu) || []) { if (x.measureText(cur + tk).width > w && cur.trim()) { out.push(cur.trimEnd()); cur = tk.trimStart(); } else cur += tk; } if (cur) out.push(cur); return out.length ? out : [""]; }; // 英文單字不拆開
   const kv = [["訂單編號", d.no], ["下單時間", d.at.replace("T", " ")], ["收件人", d.name], ["手機", d.ph], ["寄送", d.ship + (d.addr ? "　" + d.addr : "")], ...(d.codes.length ? [["寄件代碼", d.codes.join("、")]] : []), ["付款", d.pay], ...(d.note ? [["備註", d.note]] : [])];
   const rows = []; let h = 190;
   kv.forEach(([k, v]) => { const ls = wrap(v, W - P * 2 - 170, `500 28px ${F}`); rows.push(["kv", k, ls]); h += ls.length * 40 + 14; });
