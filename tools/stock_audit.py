@@ -5,13 +5,13 @@
 import json, subprocess, os
 def q(sql): return json.loads(subprocess.run([os.path.expanduser("~/.chipin-work/q.sh"), sql], capture_output=True, text=True).stdout)
 P = {p["id"]: p for p in q("select id,name,stock,supplier,\"splitMode\" from products")}
-PU = q("select \"productId\",item,qty,arrivals,book from purchases")
+PU = q("select \"productId\",item,qty,arrivals,book,\"poNo\" from purchases")
 O = q("select \"orderNo\",status,items,\"preHold\" from orders")
 arr, sold = {}, {}
 for u in PU:
     if not u["productId"] or u["book"] != "partner": continue
     a = u["arrivals"]; a = json.loads(a) if isinstance(a, str) else (a or [])
-    arr.setdefault(u["productId"], []).append(sum(int(z["qty"]) for z in a))
+    arr.setdefault(u["productId"], {}).setdefault(u.get("poNo") or u["item"], []).append(sum(int(z["qty"]) for z in a))
 for o in O:
     if o["status"] == "已取消": continue
     it = o["items"]; it = json.loads(it) if isinstance(it, str) else (it or [])
@@ -23,9 +23,9 @@ for o in O:
 bad = 0
 for pid, p in P.items():
     con = (p["supplier"] or "") != "" and p["splitMode"] == "commission"; st = int(p["stock"] or -1)
-    A = arr.get(pid, []); s = sold.get(pid, 0)
-    if not A and (con or (st < 0 and not s)): continue
-    exp = (min(A) if len(A) > 1 else sum(A)) - s
+    G = arr.get(pid, {}); s = sold.get(pid, 0)
+    if not G and (con or (st < 0 and not s)): continue
+    exp = sum(min(v) for v in G.values()) - s  # 12-27：同一張採購單內多品項對同商品（拖車頭＋拖板）取最小＝組數；不同採購單相加
     if st == exp: continue
     if con: print(f"[正常・貨未到算代售] {p['name'][:40]}  系統 {st}"); continue
     bad += 1; print(f"★ 不一致 {p['name'][:40]}  到貨−合售賣出＝{exp}  系統 {st}")
