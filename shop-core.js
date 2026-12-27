@@ -64,7 +64,7 @@ async function loadCatalog(opt = {}) {
   return api(null, opt);
 }
 
-const money = n => "$" + Math.round(n).toLocaleString("en-US");
+const money = n => (Math.round(n) < 0 ? "−$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US"); // 12-27：負數顯示 −$6,740（原本 $-6,740）
 
 // 限時特價（2026-11-30）：salePrice 在 saleStart～saleEnd（台北時間 yyyy-MM-dd HH:mm）之間生效，與後端 onSale_ 一致
 const tpe = s => s ? Date.parse(String(s).replace(" ", "T") + (String(s).length <= 16 ? ":00" : "") + "+08:00") || 0 : 0;

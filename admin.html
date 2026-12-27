@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-UfqXQlaDxT7RPKSlA0I60Avxz1Knxa/xT6Xc93zOFKA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-8ZV0QOfromUPirNuQo9TowPLPptn7VtmQmAPJnLvnaE='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612271632">
+<meta name="build" content="202612271756">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -266,6 +266,10 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 .shpbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}.shphd{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.shphd small{color:var(--dim);font-size:12px}
 .shpseg{display:flex;flex-wrap:wrap;gap:6px}.shpseg button{border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;min-height:36px}.shpseg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.shpbox .wbtn{margin-top:10px;width:100%}
 #prnBox:empty{min-height:58px;margin:12px 0}
+.pipe{margin-bottom:12px}.pipeh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}.pipeh b{font-size:20px;font-weight:900}.pipeh small{color:var(--dim);font-size:12px}
+.pipeg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}.pipet{border-radius:12px;padding:10px;border:1px solid var(--line)}.pipet small{display:block;font-size:12px;font-weight:800;color:var(--dim)}.pipet b{display:block;font-size:19px;font-weight:900;margin:2px 0}.pipet i{display:block;font-style:normal;font-size:11px;color:var(--faint);line-height:1.35}
+.pipet.ok{background:rgba(31,122,74,.08);border-color:rgba(31,122,74,.25)}.pipet.mid{background:rgba(201,140,30,.1);border-color:rgba(201,140,30,.3)}.pipet.lo{background:var(--wash)}
+@media (max-width:420px){.pipeg{grid-template-columns:1fr}.pipet{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:baseline}.pipet small{grid-column:1}.pipet b{grid-column:2;text-align:right;margin:0}.pipet i{grid-column:1/-1}}
 .prnsum{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:28px}.prnsum::-webkit-details-marker{display:none}.prnsum::after{content:"";width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}details.prncard[open]>.prnsum::after{transform:rotate(-135deg);margin-top:4px}.prnsum>span{margin-left:auto;font-size:13px;color:var(--dim)}.prnsum em{font-style:normal;color:var(--bad);font-weight:800}details.prncard[open]>#prnBox:empty{min-height:58px;margin:12px 0}
 .prnsum{margin-bottom:10px}
 .kc span em.uncl{position:static;padding:0;border-radius:0;background:none;font-size:inherit;color:var(--bad);font-style:normal;font-weight:800} /* 12-27：.kc em 是右上角漲跌標籤（absolute），未取件的 em 要留在文字裡，否則疊在標籤上 */
@@ -556,7 +560,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612271632"></script>
+<script src="shop-core.js?v=202612271756"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2772,6 +2776,19 @@ function rfold(k, title, sub, html) {
 // 卡片裡的商品明細表也收起來（摘要數字留在外面）
 const rfTables = html => String(html).replace(/<div class="tscroll"><table class="otable rt">[\s\S]*?<\/table><\/div>/g, m => `<details class="fold rsub"><summary><span><b>商品明細</b></span><i class="rfa" aria-hidden="true"></i></summary>${m}</details>`);
 const payerOf = x => x.auto ? "系統" : x.payer || "未填付款人";
+// 12-27 使用者：合售這幾天出貨很多，報表金額卻沒動 → 7-11 貨到付款要客人取件才算已付款。最上面直接列三段：已收款／等取件／待出貨（本期間、依帳別、不含運費）
+function pipeCard(book, r) {
+  const isC = i => i.supplier && i.splitMode === "commission", mine = i => book === "consign" ? isC(i) : !isC(i);
+  const L = (orders || []).filter(o => o.channel !== "pos" && o.status !== "已取消" && String(o.createdAt).slice(0, 10) >= r.from && String(o.createdAt).slice(0, 10) <= r.to);
+  const seg = {paid: [0, 0, 0], ship: [0, 0, 0], wait: [0, 0, 0]};
+  L.forEach(o => { const it = (o.items || []).filter(i => mine(i) && !/~/.test(String(i.id))); if (!it.length) return;
+    const k = o.payStatus === "paid" ? "paid" : (o.status === "已出貨" || o.status === "已完成") ? "ship" : "wait";
+    seg[k][0]++; seg[k][1] += it.reduce((a, i) => a + (Number(i.qty) || 0), 0); seg[k][2] += it.reduce((a, i) => a + (Number(i.total) || 0), 0); });
+  const all = seg.paid[2] + seg.ship[2] + seg.wait[2], box = (k, t, sub, cls) => `<div class="pipet ${cls}"><small>${t}</small><b>${money(seg[k][2])}</b><i>${seg[k][0]} 筆・${seg[k][1]} 件・${sub}</i></div>`;
+  return `<div class="card pipe"><div class="pipeh"><b>本期營業額 ${money(all)}</b><small>${book === "consign" ? "代售" : "合售"}商品・不含運費</small></div>
+    <div class="pipeg">${box("paid", "✅ 已收款", "客人已取件付款", "ok")}${box("ship", "🚚 等客人取件", "已出貨、還沒付款", "mid")}${box("wait", "📦 待出貨", "已下單、還沒寄", "lo")}</div>
+    <span class="note">下面的成交、淨利只算「已收款」；客人取件後自動計入</span></div>`;
+}
 async function drawReport() {
   const main = $("main");
   if (!orders || !expenses || !purchases || !withdrawals) main.innerHTML = '<h2>報表</h2><div class="card">' + cpLoader("報表載入中") + '</div>'; // 12-19：訂單已載入但支出／採購還沒到時原本沒有載入畫面
@@ -2831,7 +2848,6 @@ async function drawReport() {
     ${rpt.range === "custom" ? `<div class="f2" style="margin-bottom:10px"><div class="f"><label for="rf">開始</label><input id="rf" type="date" value="${rpt.from}"></div><div class="f"><label for="rt">結束</label><input id="rt" type="date" value="${rpt.to}"></div></div>` : ""}
     <div class="note" style="margin-bottom:8px">${dfmt(r.from)} ～ ${dfmt(r.to)}・${rpt.withUnpaid ? "含未付款訂單（僅供參考，未收款不出貨）" : "只算已付款"}・排除已取消</div>
     ${(n => n ? `<div class="card" style="margin-bottom:10px;padding:10px 14px;border-color:var(--warn)"><b>${n} 筆手續費為估算</b><span class="note" style="display:block">尚未取得綠界實際扣款金額，系統每 30 分鐘自動向綠界查詢後更新</span></div>` : "")(r.os.filter(o => o.payFee && o.feeSrc !== "ecpay" && /^(Credit|ATM)/.test(o.payMethod)).length)}
-    ${!rpt.withUnpaid && r.unpaid.length ? `<div class="card" style="margin-bottom:10px;padding:10px 14px"><b>待付款 ${r.unpaid.length} 筆・${money(r.unpaid.reduce((a, o) => a + o.total, 0))}</b><span class="note" style="display:block">尚未收款、未出貨，不列入營收與拆帳；收款後自動計入</span></div>` : ""}
     ${(() => { const thru = String(data.settings.payoutThru || ""), web = (orders || []).filter(o => o.channel !== "pos" && o.payStatus === "paid" && o.status !== "已取消" && o.payMethod !== "Transfer");
       const net = o => o.total - (o.shipping || 0), day = o => String(o.paidAt || o.createdAt).slice(0, 10), S2 = L => L.reduce((a, o) => a + net(o), 0);
       const done = thru ? web.filter(o => day(o) <= thru) : [], wait = web.filter(o => !thru || day(o) > thru);
@@ -2840,6 +2856,7 @@ async function drawReport() {
       const S = x => x.reduce((a, o) => a + (Number(o.total) || 0), 0);
       return rfold("payto", "收款去向", `老闆帳戶 ${money(S(boss))}・我方 ${money(S(mine))}`, payToCard(boss, mine)); })()}
     <div class="seg bookseg" id="bookSeg"><button type="button" data-book="partner" aria-pressed="${rpt.book === "partner"}">合售帳<small>合售資金進貨</small></button><button type="button" data-book="consign" aria-pressed="${rpt.book === "consign"}">代售帳<small>貨主商品・抽成</small></button></div>
+    ${pipeCard(rpt.book, r)}
     ${rpt.book === "consign" ? `
     <div class="stats"><div><small>零售價合計</small><b>${money(S(cl, "retailAmt"))}</b></div><div><small>活動折扣</small><b>−${money(S(cl, "promo"))}</b></div><div><small>實收金額</small><b>${money(S(cl, "net"))}</b></div></div>
     <div class="stats">${CONSIGN_FEE ? `<div><small>分潤</small><b>${money(S(cl, "fee"))}</b></div>` : ""}<div><small>應付貨主</small><b>${money(S(cl, "payable"))}</b></div><div><small>件數</small><b>${S(cl, "qty")}</b></div></div>
