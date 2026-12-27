@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-jaZEoQZh6wc4LpFuSiGF1XJYghyihuF7Qf9ebK6NgwU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-UfqXQlaDxT7RPKSlA0I60Avxz1Knxa/xT6Xc93zOFKA='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612271617">
+<meta name="build" content="202612271632">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -556,7 +556,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612271617"></script>
+<script src="shop-core.js?v=202612271632"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -714,7 +714,7 @@ function prefetch() {
   const c = ssGetO();
   orders = c && Date.now() - c.at < 2 * 86400000 ? c.o : null; unclaimed = c ? c.u || [] : []; shippers = c && c.s || [];
   ordersP = admin("admin_orders", {}, {tries: 3}).then(ordersFresh).catch(() => {});
-  dashP = admin("admin_dashboard", {days: dashDays}, {tries: 3, timeout: 45000}).then(d => { if (!dashData && d) { dashData = d; dashAt = Date.now(); } return dashData || d; }).catch(() => null);
+  dashP = admin("admin_dashboard", {days: dashDays}, {tries: 3, timeout: 45000}).then(d => { if (d && (!dashData || dashData._old)) { dashData = d; dashAt = Date.now(); } return d; }).catch(() => null); // 12-27：一定回傳伺服器的新資料（舊程式回傳手上的舊統計，refreshDash 又把它存成新的 → 首頁統計從 12/21 起沒換過）
 }
 async function loadOrders() {
   if (ordersP && !orders) { const p = ordersP; ordersP = null; await p; if (orders) return; } // 預抓失敗就重抓
