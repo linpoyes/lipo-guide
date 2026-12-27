@@ -12,7 +12,7 @@
  */
 
 const SHEETS = {
-  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly", "i18n", "cvsBig"],
+  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly", "i18n", "cvsBig", "kit"],
   videos:   ["id", "title", "src", "poster", "productId", "active", "sort", "updatedAt", "kind"],
   codes:    ["code", "type", "value", "minSpend", "startAt", "endAt", "limit", "used", "active", "note", "member"],
   orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState", "channel", "staff", "cashIn", "refOrder", "splitOf", "payAcct", "shipper"],
@@ -339,6 +339,7 @@ function product_(r) {
     // 限時特價：salePrice 在 saleStart～saleEnd（台北時間 yyyy-MM-dd HH:mm，空白＝不限）之間生效
     salePrice: Number(r.salePrice) || 0, saleStart: String(r.saleStart || ""), saleEnd: String(r.saleEnd || ""),
     related: String(r.related || "").split(",").map(x => x.trim()).filter(Boolean), // 搭配推薦（手動指定的商品編號）
+    kit: String(r.kit || "").split(",").map(x => x.trim()).filter(x => /^p[0-9a-z]{1,20}$/.test(x)), // 12-27 套裝內容：買 1 組＝各單品扣 1（例：工程五兄弟）
     // 預購收單（2026-12-03）：preorderOpen＝缺貨中／庫存不足時仍可下單（到貨後出貨）；preorderEta＝預計到貨（自由文字，例：12 月中）
     preorderOpen: bool_(r.preorderOpen), preorderEta: String(r.preorderEta || "").trim(),
     // 比例（12-03 規格篩選）：後台可填；空白時從品名／說明的「1:64」自動帶出（舊商品不必回填）。scaleAuto＝目前是自動帶出的
@@ -533,6 +534,7 @@ function migrateCvsFree_() {
   const p = PROPS_(); if (p.getProperty("MIG_CVSFREE")) return; p.setProperty("MIG_CVSFREE", "1");
   setSetting_("shipFeeCvs", "0"); setSetting_("shipBarOn", "TRUE"); setSetting_("shipBar", "7-11 取貨免運");
 }
+function kitFill_(all) { const by = {}; all.forEach(p => by[p.id] = p); all.forEach(p => { if (p.kit && p.kit.length) p.stock = kitStock_(p, by); }); return all; }
 function catalog_() {
   migrateNoEcpay_(); migrateCvs38_();
   migrateCloseOrders_();
@@ -548,7 +550,7 @@ function catalog_() {
   const s = getSettings_();
   return {
     ok: true,
-    products: withExtras_(withViews_(withSold_(rows_("products").map(product_).filter(p => p.active && !p.storeOnly))).sort(bySort)).map(p => { delete p.cost; delete p.splitMode; delete p.costBy; delete p.supplier; delete p.commission; delete p.dims; delete p.weight; delete p.barcode; delete p.storeOnly; return p; }),
+    products: withExtras_(withViews_(withSold_(kitFill_(rows_("products").map(product_)).filter(p => p.active && !p.storeOnly))).sort(bySort)).map(p => { delete p.cost; delete p.splitMode; delete p.costBy; delete p.supplier; delete p.commission; delete p.dims; delete p.weight; delete p.barcode; delete p.storeOnly; return p; }),
     videos: rows_("videos").map(video_).filter(v => v.active && v.src).sort(bySort),
     settings: { ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, shipFeeCvs: s.shipFeeCvs, shipFeeCvsBig: s.shipFeeCvsBig, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
       bundles: bundlesOn_(), gift: (g => g && { min: g.min, text: g.text, pid: g.pid, end: g.end })(giftCfg_()), fbPixelId: String(s.fbPixelId || "").replace(/\D/g, "").slice(0, 20), invoiceOn: bool_(s.invoiceOn), refOn: bool_(s.refOn) },
@@ -670,6 +672,9 @@ function quote_(items, codeStr, shipMethod, mem, usePoints, homePay) {
   items = qo.map(id => ({ id: id, qty: qm[id] }));
   const prods = {};
   rowsBy_("products", "id", (items || []).map(it => String(it && it.id))).map(product_).forEach(p => prods[p.id] = p); // 只讀購物車裡的商品（1000 項時不必整張讀）
+  { const kids = [].concat(...Object.values(prods).map(p => p.kit || [])).filter(id => !prods[id]), kp = {};
+    if (kids.length) rowsBy_("products", "id", kids).map(product_).forEach(p => kp[p.id] = p);
+    Object.values(prods).forEach(p => { if (p.kit && p.kit.length) p.stock = kitStock_(p, Object.assign({}, prods, kp)); }); } // 套裝庫存＝組成單品中最少的
   const lines = [], errors = [];
   let subtotal = 0, tierSaving = 0;
   (items || []).forEach(it => {
@@ -683,7 +688,7 @@ function quote_(items, codeStr, shipMethod, mem, usePoints, homePay) {
     if (p.preorder && !pre) errors.push(p.name + " 即將開賣，尚未開放訂購");
     // 供貨商與抽成在下單當下記進訂單（之後改商品設定不影響舊單的報表）
     lines.push(Object.assign({ id: p.id, name: p.name, qty: qty, retail: Number(p.price) || 0, price: effPrice_(p), unit: u, total: u * qty, supplier: p.supplier, commission: p.commission, cost: p.cost, splitMode: p.splitMode, costBy: p.costBy },
-      pre ? { pre: true, eta: p.preorderEta } : {}));
+      pre ? { pre: true, eta: p.preorderEta } : {}, p.kit && p.kit.length ? { kit: p.kit.slice() } : {}));
     subtotal += u * qty;
     tierSaving += (effPrice_(p) - u) * qty;
   });
@@ -758,6 +763,20 @@ function checkName_(n) {
   if (/^[\u4e00-\u9fff]+$/.test(n)) return n.length >= 2 && n.length <= 5 ? "" : "中文姓名需 2–5 字";
   if (/^[A-Za-z][A-Za-z .]*$/.test(n)) { const l = n.replace(/[ .]/g, "").length; return l >= 4 && l <= 10 ? "" : "英文姓名需 4–10 個字母"; }
   return "姓名請填寫與證件相同的中文或英文，不可有符號";
+}
+function itemConsignLocked_(r) {
+    const o = rows_("orders").find(x => String(x.orderNo) === String(r.orderNo)); if (!o) throw new Error("查無訂單");
+    const items = json_(o.items, []), it = items.find(i => String(i.id) === String(r.itemId) && !String(i.supplier || "").trim());
+    if (!it) throw new Error("此品項已是代售或不存在");
+    Object.assign(it, { supplier: "赤貧軍團(老闆)", commission: 5, splitMode: "commission", costBy: "owner" });
+    setOrderField_(String(o.orderNo), { items: JSON.stringify(items) });
+    let back = 0;
+    if (String(o.status) !== "已取消" && String(o.restocked) !== "TRUE" && String(o.preHold) !== "1") {
+      const pr = rowsBy_("products", "id", [String(it.id)])[0], st = pr ? Number(pr.stock) : -1;
+      if (pr && st >= 0 && !String(pr.supplier || "").trim()) { back = Number(it.qty) || 0; setCell_("products", pr, "stock", String(st + back));
+        try { invLog_([{ productId: it.id, name: it.name, delta: back, after: st + back, type: "手動修改", ref: o.orderNo, note: "改由老闆庫存出貨（算代售），合售庫存退回", user: (r.me || {}).user || "" }]); } catch (e) {} }
+    }
+    dropCatalog_(); return { items: items, back: back };
 }
 function placeOrder_(req) {
   const c = req.customer || {};
@@ -846,8 +865,13 @@ function placeOrder_(req) {
     // 金額分配：品項沿用整車試算的單價（多件優惠照整車件數）；套組、折扣碼、積分依序從第一包扣起（扣不完才往下一包），運費每包各算；
     // 折扣碼、推薦人、滿額贈只記在第一張（取消第一張才會退回入會禮，避免重複退）
     let rb = q.bundleDiscount || 0, rc = q.codeDiscount || 0, rp = q.pointsDiscount || 0;
+    // 12-27 使用者：一張單只要有代售商品，整張都算代售（老闆出貨、記代售帳）；合售品項改代售快照、不扣合售庫存（跟後台「整單改由老闆出貨」相同）
+    const conv = {};
     const made = parts.map((g, k) => {
       const ls = g.items.map(x => { const l = q.lines.find(y => y.id === x.id); return x.part ? partLine_(l, x.part, x.qty) : Object.assign({}, l, { qty: x.qty, total: l.unit * x.qty }); });
+      if (ls.some(l => String(l.supplier || "").trim() && l.splitMode === "commission")) ls.forEach(l => {
+        if (String(l.supplier || "").trim() || /~/.test(String(l.id))) return;
+        Object.assign(l, { supplier: "赤貧軍團(老闆)", commission: 5, splitMode: "commission", costBy: "owner", mixConv: 1 }); if (!l.pre) conv[l.id] = (conv[l.id] || 0) + l.qty; });
       const sub = ls.reduce((a, l) => a + l.total, 0), tier = ls.reduce((a, l) => a + (l.price - l.unit) * l.qty, 0);
       const b = Math.min(rb, sub); rb -= b; const cd = Math.min(rc, sub - b); rc -= cd; const pt = Math.min(rp, sub - b - cd); rp -= pt;
       const total = sub - b - cd + g.ship - pt;
@@ -863,10 +887,10 @@ function placeOrder_(req) {
     });
     if (!q.split) made[0].total = q.total; // 沒拆單：照原本整張的金額（含郵局多箱）
     // 扣庫存（-1 = 不限量）；預購行（pre）不扣，到貨時 preRelease_ 再扣
-    const stockL = q.lines.filter(x => !x.pre).concat(q.gift && q.gift.id ? [{ id: q.gift.id, qty: 1 }] : []);
+    const stockL = kitExpand_(q.lines.filter(x => !x.pre)).concat(q.gift && q.gift.id ? [{ id: q.gift.id, qty: 1 }] : []); // 套裝換算成單品
     const invL = [];
     rowsBy_("products", "id", stockL.map(l => l.id)).forEach(r => {
-      const l = { id: String(r.id), qty: stockL.filter(x => x.id === String(r.id)).reduce((a, x) => a + x.qty, 0) }; if (!l.qty) return;
+      const l = { id: String(r.id), qty: stockL.filter(x => x.id === String(r.id)).reduce((a, x) => a + x.qty, 0) - (conv[String(r.id)] || 0) }; if (!(l.qty > 0)) return;
       if (l && r.stock !== "" && Number(r.stock) >= 0) { const nv = Math.max(0, Number(r.stock) - l.qty); setCell_("products", r, "stock", String(nv));
         invL.push({ productId: String(r.id), name: String(r.name), delta: nv - Number(r.stock), after: nv, type: "網路訂單", ref: orderNo, user: "顧客" }); }
     });
@@ -1294,6 +1318,7 @@ const ADMIN = {
       group: String(p.group || "").normalize("NFKC").trim().slice(0, 40), groupLabel: String(p.groupLabel || "").normalize("NFKC").trim().slice(0, 20),
       salePrice: String(Math.max(0, Number(p.salePrice) || 0)), saleStart: tpeStr_(p.saleStart), saleEnd: tpeStr_(p.saleEnd),
       related: (Array.isArray(p.related) ? p.related : []).map(String).filter(x => /^p[0-9a-z]+$/.test(x) && x !== id).slice(0, 8).join(","),
+      kit: (p.kit === undefined ? String((rowsBy_("products", "id", [id])[0] || {}).kit || "").split(",") : Array.isArray(p.kit) ? p.kit : String(p.kit || "").split(",")).map(x => String(x).trim()).filter(x => /^p[0-9a-z]{1,20}$/.test(x) && x !== id).slice(0, 12).join(","),
       preorderOpen: p.preorderOpen ? "TRUE" : "FALSE", preorderEta: String(p.preorderEta || "").normalize("NFKC").trim().slice(0, 20),
       scale: scale_(p.scale),
       barcode: bc, storeOnly: p.storeOnly === undefined ? undefined : (p.storeOnly ? "TRUE" : "FALSE"),
@@ -1329,20 +1354,10 @@ const ADMIN = {
     let back = 0, items = null; ids.forEach(id => { const x = ADMIN.admin_itemConsign({ orderNo: o.orderNo, itemId: id, me: r.me }); back += x.back; items = x.items; });
     setOrderField_(String(o.orderNo), { shipper: "" }); return { items: items, back: back, n: ids.length };
   },
-  admin_itemConsign: r => {
-    const o = rows_("orders").find(x => String(x.orderNo) === String(r.orderNo)); if (!o) throw new Error("查無訂單");
-    const items = json_(o.items, []), it = items.find(i => String(i.id) === String(r.itemId) && !String(i.supplier || "").trim());
-    if (!it) throw new Error("此品項已是代售或不存在");
-    Object.assign(it, { supplier: "赤貧軍團(老闆)", commission: 5, splitMode: "commission", costBy: "owner" });
-    setOrderField_(String(o.orderNo), { items: JSON.stringify(items) });
-    let back = 0;
-    if (String(o.status) !== "已取消" && String(o.restocked) !== "TRUE" && String(o.preHold) !== "1") {
-      const pr = rowsBy_("products", "id", [String(it.id)])[0], st = pr ? Number(pr.stock) : -1;
-      if (pr && st >= 0 && !String(pr.supplier || "").trim()) { back = Number(it.qty) || 0; setCell_("products", pr, "stock", String(st + back));
-        try { invLog_([{ productId: it.id, name: it.name, delta: back, after: st + back, type: "手動修改", ref: o.orderNo, note: "改由老闆庫存出貨（算代售），合售庫存退回", user: (r.me || {}).user || "" }]); } catch (e) {} }
-    }
-    dropCatalog_(); return { items: items, back: back };
-  },
+  admin_itemConsign: r => { // 12-27：連按兩個品項會兩支同時讀舊 items 互蓋（庫存退了、品項沒改到）→ 排隊執行
+    const lk = LockService.getScriptLock(); if (!lk.tryLock(20000)) throw new Error("系統忙碌，請稍後再試");
+    try { return itemConsignLocked_(r); } finally { lk.releaseLock(); } },
+
   // 系統儀表板（12-19 使用者：傳輸量、預估費用、伺服器、資料庫）：只有超級管理員（不在 PERMS）
   admin_infra: () => {
     const out = { at: ts_(new Date()) }, c = CacheService.getScriptCache();
@@ -1863,7 +1878,7 @@ const ADMIN = {
     upsert_("reviews", "id", { id: String(v.id), hidden: r.hidden ? "TRUE" : "FALSE", reply: String(r.reply === undefined ? v.reply || "" : r.reply).slice(0, 300) }); dropCatalog_(); },
   admin_reviewDelete: r => { remove_("reviews", "id", r.id); dropCatalog_(); },
   admin_pushPreview: r => ({ count: segment_(r.segment || {}).length, quota: lineQuota_() }),
-  admin_pushSend: r => pushSend_(r),
+  admin_pushSend: r => lineSegPush_(r),
   // 12-19 使用者：要能單獨傳給某一位會員 → 會員清單（好友才收得到）附最近訂單收件人／手機末三碼方便認人
   admin_pushMembers: () => {
     const last = {}; rows_("orders").forEach(o => { if (!o.lineUid) return; const u = String(o.lineUid); if (!last[u] || String(o.createdAt) > last[u].at) last[u] = { at: String(o.createdAt), nm: String(o.name || ""), ph: String(o.phone || "").slice(-3), n: 0 }; });
@@ -2840,7 +2855,8 @@ function myship_(req) {
         const i = L.findIndex(y => y.id === it.id); if (i >= 0) L[i] = it; else L.push(it); }); p.setProperty("PUSH_SCHED", JSON.stringify(L)); return { ok: true, items: L }; }
     if (act === "pushSchedList") return { ok: true, items: json_(p.getProperty("PUSH_SCHED"), []), count: segment_({ type: "all" }).length };
     if (act === "pushSchedDel") { const L = json_(p.getProperty("PUSH_SCHED"), []).filter(y => y.id !== String(req.id)); p.setProperty("PUSH_SCHED", JSON.stringify(L)); return { ok: true, items: L }; }
-    if (act === "pushTest") return Object.assign({ ok: true }, pushSend_({ text: pushSchedText_({ text: req.text, dropIfSoldOut: req.dropIfSoldOut }), productId: req.productId, test: true, me: { user: "排程推播" } }));
+    if (act === "pushTest") return Object.assign({ ok: true }, lineSegPush_({ text: pushSchedText_({ text: req.text, dropIfSoldOut: req.dropIfSoldOut }), productId: req.productId, test: true, me: { user: "排程推播" } }));
+    if (act === "dailyNow") { const d = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd"), m = dailySummary_(d); return { ok: true, title: m[0], body: m[1], sent: req.send ? appPush_("daily", m[0], m[1], "admin.html") : 0 }; } // 12-27：預覽／立即推每日摘要
     if (act === "lineInfo") { const r = lineApi_("info"); const j = r ? JSON.parse(r.getContentText()) : {}; return { ok: true, basicId: j.basicId || "", premiumId: j.premiumId || "", name: j.displayName || "" }; } // 12-26：查官方帳號一般／專屬 ID
     if (act === "lineQuota") return { ok: true, quota: lineQuota_(), admins: json_(p.getProperty("LINE_USERS"), []).length };
     if (act === "pushConfig") { const v = String(req.value || ""); if (!/^[0-9a-f]{48}$/.test(v)) return { ok: false, error: "格式錯誤" }; PROPS_().setProperty("PUSH_SECRET", v); return { ok: true }; } // App 推播（12-22）：與 Supabase 雲端函式 apns 共用的密鑰
@@ -3053,7 +3069,10 @@ function adjustCode_(code, sign) {
   if (cr) setCell_("codes", cr, "used", String(Math.max(0, (Number(cr.used) || 0) + sign)));
 }
 // 實際扣過庫存的品項：一般品項＋已到貨配貨（alloc）的預購品項；未到貨的預購品項從沒扣過，取消時不可加回
-const stockLines_ = items => (items || []).filter(i => !i.pre || i.alloc);
+// 12-27 套裝（kit）：訂單品項快照記 kit＝組成的單品編號；庫存一律換算成單品（套裝本身不管庫存）
+const kitExpand_ = lines => { const out = []; (lines || []).forEach(l => { const k = Array.isArray(l.kit) ? l.kit : []; if (k.length) k.forEach(id => out.push({ id: id, qty: Number(l.qty) || 0 })); else out.push(l); }); return out; };
+const kitStock_ = (p, byId) => { if (!p.kit || !p.kit.length) return p.stock; const ss = p.kit.map(id => byId[id] ? byId[id].stock : -1).filter(x => x >= 0); return ss.length ? Math.min.apply(null, ss) : -1; };
+const stockLines_ = items => kitExpand_((items || []).filter(i => !i.pre || i.alloc));
 function releaseOrder_(o) {
   if (String(o.restocked) === "TRUE") return;
   adjustStock_(stockLines_(json_(o.items, [])), +1, String(o.orderNo)); adjustCode_(String(o.code || ""), -1);
@@ -4168,12 +4187,13 @@ function pushSchedRun_() {
   L.forEach(x => { if (x.sent || x.at > now) return;
     if (x.at < Utilities.formatDate(new Date(Date.now() - 6 * 3600000), "Asia/Taipei", "yyyy-MM-dd HH:mm")) { x.sent = "skip:逾時 6 小時未發"; return; } // 排程停擺太久就不補發（避免半夜才推）
     x.sent = "sending"; p.setProperty("PUSH_SCHED", JSON.stringify(L)); // 先標記，避免重疊的排程重發
-    try { const r = pushSend_({ text: pushSchedText_(x), productId: x.productId, segment: x.segment || { type: "all" }, me: { user: "排程推播" } }); x.sent = now + " 送出 " + r.sent + " 位"; n++;
+    try { const r = lineSegPush_({ text: pushSchedText_(x), productId: x.productId, segment: x.segment || { type: "all" }, me: { user: "排程推播" } }); x.sent = now + " 送出 " + r.sent + " 位"; n++;
       linePush_("【赤貧軍團】排程推播已送出\n" + x.at + "・" + r.sent + " 位\n" + String(x.text).split("\n")[0].slice(0, 40)); }
     catch (e) { x.sent = "fail:" + String(e.message || e).slice(0, 80); linePush_("【赤貧軍團】排程推播失敗\n" + x.at + "\n" + x.sent); } });
   p.setProperty("PUSH_SCHED", JSON.stringify(L)); return n;
 }
-function pushSend_(r) {
+// 12-27：原名 pushSend_，跟 Push.gs 的 App 推播 pushSend_(tokens…) 撞名；Push.gs 後載入把它蓋掉 → 12-22 起 LINE 分眾推播、排程推播都沒送出。所有 .gs 共用全域，函式名不可重複
+function lineSegPush_(r) {
   const text = String(r.text || "").trim().slice(0, 1000), pid = String(r.productId || "");
   const prod = pid ? rows_("products").map(product_).find(p => p.id === pid) : null;
   if (!text && !prod) throw new Error("請輸入訊息內容或選擇商品");

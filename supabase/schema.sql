@@ -42,7 +42,8 @@ create table if not exists public.products (
   "scale" text default '',
   "barcode" text default '',
   "storeOnly" text default '',
-  "i18n" json
+  "i18n" json,
+  "kit" text default ''
 );
 create index if not exists products_active_idx on public.products ("active");
 create index if not exists products_group_idx on public.products ("group");

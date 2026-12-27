@@ -424,6 +424,21 @@ console.log("== 一件分兩包（12-23：1/24 拖車頭 2/3、拖板 1/3，各�
   q = g.post({ action: "quote", items: [{ id: "p24set", qty: 1 }, { id: "pb2", qty: 1 }], shipMethod: "7-11 店到店" }).quote;
   check("拖車組＋小車：小車併進其中一包，不多開包裹", q.packages === 3 || q.packages === 2, q.packages);
 }
+console.log("== 套裝扣單品庫存（12-27：工程五兄弟）");
+{
+  const g = fresh();
+  const P = (id, stock, extra) => `upsert_("products", "id", Object.assign({ id: "${id}", name: "${id}", category: "car", price: 750, images: '["media/wnf/g00.jpg"]', tiers: "[]", stock: ${stock}, active: "TRUE", cvsOk: "TRUE", cvsPer: "6", preorder: "FALSE" }, ${extra || "{}"}));`;
+  g.run(P("pk1", 3) + P("pk2", 1) + P("pk3", -1) + P("pkset", -1, '{ price: 3800, cvsPer: "1", kit: "pk1,pk2,pk3" }'));
+  let q = g.post({ action: "quote", items: [{ id: "pkset", qty: 2 }], shipMethod: "7-11 店到店" }).quote;
+  check("單品只剩 1 → 套裝買 2 組被擋", q.errors.some(e => /庫存不足/.test(e)), q.errors);
+  const r = g.post({ action: "order", clientId: "pk" + Math.random(), items: [{ id: "pkset", qty: 1 }], customer: { name: "王小明", phone: "0988777001", shipMethod: "7-11 店到店", address: "7-11 福龍門市（店號 259002）桃園市" } });
+  const st = () => g.run(`["pk1","pk2","pk3","pkset"].map(id => rows_("products").find(p => p.id === id).stock).join(",")`);
+  check("買 1 組：每個單品各扣 1（不限量的不動）", r.ok && st() === "2,0,-1,-1", st());
+  check("訂單品項記下套裝內容", JSON.stringify(g.run(`JSON.parse(rows_("orders").find(o => o.orderNo === ${JSON.stringify("")} || o.phone === "0988777001").items)[0].kit`)) === '["pk1","pk2","pk3"]', 0);
+  check("單品賣完 → 型錄的套裝也顯示 0", g.run(`catalog_().products.find(p => p.id === "pkset").stock`) === 0, g.run(`catalog_().products.find(p => p.id === "pkset").stock`));
+  g.run(`releaseOrder_(rows_("orders").find(o => o.phone === "0988777001"))`);
+  check("取消：每個單品各加回 1", st() === "3,1,-1,-1", st());
+}
 console.log("== 郵局自動取號（12-23）");
 {
   const g = fresh();

@@ -35,14 +35,26 @@ function pushOrder_(orderNo, kind, title) {
     appPush_(kind, title + " $" + Number(o.total).toLocaleString(), pushOrderLine_(o), "admin.html#order=" + o.orderNo); } catch (e) {}
 }
 // 每日摘要：21:00 後第一次排程送一次
+// 12-27 使用者：21:00 摘要要再優化 → 一則看完今天重點：營業額與筆數／合售、代售各多少／今天客人取件入帳／待出貨、等取件／本月累計與上月同期比
+function dailySummary_(day) {
+  const os = rows_("orders").filter(o => String(o.status) !== "已取消"), d10 = o => String(o.createdAt).slice(0, 10), m$ = n => "$" + Math.round(n).toLocaleString();
+  const today = os.filter(o => d10(o) === day), rev = today.reduce((a, o) => a + (Number(o.total) || 0), 0);
+  let part = 0, cons = 0; today.forEach(o => json_(o.items, []).forEach(i => { const t = Number(i.total) || 0; if (String(i.supplier || "").trim() && i.splitMode === "commission") cons += t; else part += t; }));
+  const paidT = os.filter(o => String(o.channel) !== "pos" && String(o.payStatus) === "paid" && String(o.paidAt || "").slice(0, 10) === day), paidAmt = paidT.reduce((a, o) => a + (Number(o.total) || 0), 0);
+  const web = os.filter(o => String(o.channel) !== "pos"), nWait = web.filter(o => /^(新訂單|已確認)$/.test(String(o.status))).length;
+  const nPick = web.filter(o => String(o.status) === "已出貨" && String(o.payStatus) !== "paid").length;
+  const ym = day.slice(0, 7), dd = day.slice(8), lm = (([y, m]) => m === 1 ? (y - 1) + "-12" : y + "-" + ("0" + (m - 1)).slice(-2))(ym.split("-").map(Number));
+  const mtd = os.filter(o => d10(o).slice(0, 7) === ym && d10(o).slice(8) <= dd).reduce((a, o) => a + (Number(o.total) || 0), 0);
+  const lmtd = os.filter(o => d10(o).slice(0, 7) === lm && d10(o).slice(8) <= dd).reduce((a, o) => a + (Number(o.total) || 0), 0);
+  const cmp = lmtd > 0 ? "（比上月同期 " + (mtd >= lmtd ? "+" : "−") + Math.abs(Math.round((mtd - lmtd) / lmtd * 100)) + "%）" : "";
+  return ["今日營業 " + m$(rev) + "・" + today.length + " 筆",
+    ["合售 " + m$(part) + "｜代售 " + m$(cons), "今日取件入帳 " + m$(paidAmt) + "（" + paidT.length + " 筆）", "待出貨 " + nWait + "・等客人取件 " + nPick, "本月累計 " + m$(mtd) + cmp].join("\n")];
+}
 function pushDaily_() {
   const now = new Date(), day = Utilities.formatDate(now, "Asia/Taipei", "yyyy-MM-dd"), p = PROPS_();
   if (Number(Utilities.formatDate(now, "Asia/Taipei", "H")) < 21 || p.getProperty("PUSHDAY") === day) return "skip";
   p.setProperty("PUSHDAY", day);
-  const os = rows_("orders").filter(o => String(o.status) !== "已取消"), today = os.filter(o => String(o.createdAt).slice(0, 10) === day);
-  const rev = today.reduce((a, o) => a + (Number(o.total) || 0), 0), web = today.filter(o => String(o.channel) !== "pos").length;
-  const nNew = os.filter(o => String(o.channel) !== "pos" && String(o.status) === "新訂單").length, nShip = os.filter(o => String(o.channel) !== "pos" && String(o.status) === "已確認").length;
-  return appPush_("daily", "今日營業摘要 $" + rev.toLocaleString(), "訂單 " + today.length + " 筆（網路 " + web + "・門市 " + (today.length - web) + "）・待確認 " + nNew + "・待出貨 " + nShip, "admin.html");
+  return appPush_("daily", ...dailySummary_(day), "admin.html");
 }
 
 const PUSH_ADMIN = {
