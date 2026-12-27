@@ -176,19 +176,25 @@ async function busy(btn, fn) {
 }
 
 // 自動換新版（同 index.html）：手機與 LINE 內建瀏覽器會暫存舊頁面，開頁時不經快取比對線上 build，不同就重載一次。
-(async () => {
+// 12-27：iOS App 常駐背景好幾天都不會重開頁 → 使用者一直看到舊版（出貨人重複列出拉霸豪）。回到前景時也檢查（最多每分鐘一次）；
+//        正在打字或開著後台視窗就先不換，避免打一半的資料不見
+let cpBuildAt = 0;
+async function cpBuildCheck(resume) {
   try {
     const mine = (document.querySelector('meta[name="build"]') || {}).content;
-    if (!mine) return;
+    if (!mine || (resume && Date.now() - cpBuildAt < 60000)) return; cpBuildAt = Date.now();
     const res = await fetch(location.pathname + "?_=" + Date.now(), {cache: "no-store"});
     const live = ((await res.text()).match(/<meta name="build" content="(\d+)"/) || [])[1];
     if (!live || live === mine) return;
+    if (resume) { const a = document.activeElement; if ((a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector("#modal.open")) return; }
     const k = "cp-reload-" + location.pathname + live;
     if (sessionStorage.getItem(k)) return;
     sessionStorage.setItem(k, "1");
     location.replace(location.pathname + "?v=" + live + location.hash);
   } catch (e) {}
-})();
+}
+cpBuildCheck(false);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) cpBuildCheck(true); });
 
 // （2026-12-03 安全審查：圖片已全部自架在 media/，移除雲端硬碟 lh3 失敗改走 drive.google.com 縮圖的重試）
 
