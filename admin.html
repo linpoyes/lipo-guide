@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-xcPC/aNpyCSks+/gYO94ZmIuQ6nwVKf5xo8YnZsEHWA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-jaZEoQZh6wc4LpFuSiGF1XJYghyihuF7Qf9ebK6NgwU='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612271540">
+<meta name="build" content="202612271617">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -556,7 +556,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612271540"></script>
+<script src="shop-core.js?v=202612271617"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1253,6 +1253,16 @@ async function copyText(t) {
 /* 出貨單（A4／可直接貼箱）：收件資料大字、品項勾選欄、包裹數；用隱藏 iframe 列印，不跳新視窗 */
 // LINE／FB／IG 內建瀏覽器不支援列印（window.print 沒反應）→ 改用 Safari／Chrome 開同一頁再印（LINE 認 ?openExternalBrowser=1）
 const IN_APP = /\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent);
+// 12-27 使用者：App 裡按「列印出貨單」沒反應 → App 的網頁元件不支援 window.print()；App 建置 7 起有原生列印外掛（Printer），
+// 把整份列印用 HTML 交給 App（AirPrint／存 PDF）。電腦與 Safari 照舊用 iframe 列印。外掛一律從 window.Capacitor.Plugins 取（registerPlugin 代理呼叫不到原生）
+function framePrint(fr) {
+  const P = APP_SHELL && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Printer;
+  if (P) { const d = fr.contentDocument, html = "<!doctype html>" + d.documentElement.outerHTML;
+    P.printHtml({html, name: d.title || "赤貧軍團"}).catch(e => { if (!/cancel/i.test(String(e && e.message || e))) toast("列印失敗：" + (e && e.message || e)); });
+    setTimeout(() => fr.remove(), 1500); return; }
+  if (APP_SHELL) { toast("這個版本的 App 不能列印，請到 TestFlight 更新 App"); fr.remove(); return; }
+  fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 3000);
+}
 if (/ChipinApp\//.test(navigator.userAgent)) document.documentElement.classList.add("appview"); // iOS App（12-06）
 function extOpen(hash) { toast("LINE 內無法列印，改用瀏覽器開啟"); setTimeout(() => { location.href = location.pathname + "?openExternalBrowser=1" + (hash || ""); }, 600); }
 // 賣貨便官方寄件單 PDF（10×14cm）：印出來貼包裹，直接到 7-11 櫃台寄
@@ -1388,7 +1398,7 @@ function printSlip(o) {
   <footer><span>赤貧軍團・桃園市桃園區福林街 31 號・pianyi.tw</span></footer></div></body></html>`;
   const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
   document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
-  const go = () => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 3000); };
+  const go = () => { framePrint(fr); };
   const img = fr.contentDocument.querySelector("img"); if (img && !img.complete) { img.onload = img.onerror = () => setTimeout(go, 100); } else setTimeout(go, 300);
 }
 // 12-26 使用者：訂單要能預覽、分享、列印 → 一張乾淨的訂單明細卡。分享＝產生圖片（LINE 可直接傳），不支援就分享文字或複製；
@@ -1519,7 +1529,7 @@ function orderPreview(o) {
       const css = [...document.querySelectorAll("style")].map(x => x.textContent).join("\n").match(/\.opc[^{]*\{[^}]*\}/g) || [];
       const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"; document.body.appendChild(fr);
       fr.contentDocument.open(); fr.contentDocument.write(`<!doctype html><html><head><meta charset="utf-8"><title>訂單 ${esc(d.no)}</title><style>@page{size:A5;margin:10mm}body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#000;--card:#fff;--line:#ccc;--dim:#555;--text:#000;--red:#000;--ink:#000}${css.join("")}.opc{border:0;box-shadow:none;max-width:none}</style></head><body>${orderCardHtml(d)}</body></html>`); fr.contentDocument.close();
-      const go = () => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 3000); };
+      const go = () => { framePrint(fr); };
       const im = fr.contentDocument.querySelector("img"); if (im && !im.complete) im.onload = im.onerror = () => setTimeout(go, 100); else setTimeout(go, 300); return; }
     const sh = e.target.closest("[data-opshare]");
     if (sh) return busy(sh, async () => {
@@ -2377,7 +2387,7 @@ function printPickup(all) {
   if (IN_APP) return toast("LINE 內無法列印，請用瀏覽器開啟後台");
   const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
   document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(pickupHtml(all)); fr.contentDocument.close();
-  setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 3000); }, 300);
+  setTimeout(() => { framePrint(fr); }, 300);
 }
 // 採購明細：每張採購單＝品項、數量、單價；到貨可分批登錄（日期＋數量），自動算已到貨／未到貨與金額
 const BOOK_NAME = {partner: "合售", consign: "代售"};
@@ -2731,7 +2741,7 @@ function printReport(r) {
   <footer><span>赤貧軍團・桃園市桃園區福林街 31 號</span><span>${title}・${dfmt(r.from)} ～ ${dfmt(r.to)}</span></footer></div></body></html>`;
   const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
   document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
-  const go = () => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 3000); };
+  const go = () => { framePrint(fr); };
   const img = fr.contentDocument.querySelector("img"); if (img && !img.complete) { img.onload = img.onerror = () => setTimeout(go, 100); } else setTimeout(go, 300);
 }
 // 賣貨便撥款狀況（12-18 使用者對帳：已收款要對得上撥款）：設定「已撥款至」日期，該日（含）以前取件付款的訂單算已撥款
@@ -3676,7 +3686,7 @@ function printLabels(list, withPrice) {
   </style><body>${list.map(p => `<div class="lb"><div class="nm">${esc(invName(p))}</div>${withPrice ? `<div class="pr">${money(p.price)}</div>` : ""}<div class="bc">${barcode128(p.barcode, 34)}</div><div class="cd">${esc(p.barcode)}</div></div>`).join("")}</body></html>`;
   const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
   document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
-  setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 3000); }, 300);
+  setTimeout(() => { framePrint(fr); }, 300);
 }
 
 /* ── 點貨入庫：刷一下 +1，可改數量；草稿存本機（關掉頁面不會不見） ── */
@@ -3993,7 +4003,7 @@ function printReceipt(d) {
     <div class="hr"></div><div class="c">謝謝光臨・便宜治百病<br>pianyi.tw</div></body></html>`;
   const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
   document.body.appendChild(fr); fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
-  setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 3000); }, 300);
+  setTimeout(() => { framePrint(fr); }, 300);
 }
 const todayTpe = () => new Date().toLocaleString("sv-SE", {timeZone: "Asia/Taipei"}).slice(0, 10);
 let posDate = "";
