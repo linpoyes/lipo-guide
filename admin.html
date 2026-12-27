@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-mbtHeCbeHtB5CcHW3RV5WJdrLLkkhpxFARsLW7UY1y8='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-xcPC/aNpyCSks+/gYO94ZmIuQ6nwVKf5xo8YnZsEHWA='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612271150">
+<meta name="build" content="202612271540">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -265,7 +265,9 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 .osbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:12px;box-shadow:0 -4px 16px rgba(0,0,0,.08)}.osbar>span{margin-right:auto;font-weight:700}.osmask{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--dim)}
 .shpbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}.shphd{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.shphd small{color:var(--dim);font-size:12px}
 .shpseg{display:flex;flex-wrap:wrap;gap:6px}.shpseg button{border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;min-height:36px}.shpseg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.shpbox .wbtn{margin-top:10px;width:100%}
-.prnsum{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:28px}.prnsum::-webkit-details-marker{display:none}.prnsum::after{content:"";width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}details.prncard[open]>.prnsum::after{transform:rotate(-135deg);margin-top:4px}.prnsum>span{margin-left:auto;font-size:13px;color:var(--dim)}.prnsum em{font-style:normal;color:var(--bad);font-weight:800}details.prncard[open]>.prnsum{margin-bottom:10px}
+#prnBox:empty{min-height:58px;margin:12px 0}
+.prnsum{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:28px}.prnsum::-webkit-details-marker{display:none}.prnsum::after{content:"";width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}details.prncard[open]>.prnsum::after{transform:rotate(-135deg);margin-top:4px}.prnsum>span{margin-left:auto;font-size:13px;color:var(--dim)}.prnsum em{font-style:normal;color:var(--bad);font-weight:800}details.prncard[open]>#prnBox:empty{min-height:58px;margin:12px 0}
+.prnsum{margin-bottom:10px}
 .kc span em.uncl{position:static;padding:0;border-radius:0;background:none;font-size:inherit;color:var(--bad);font-style:normal;font-weight:800} /* 12-27：.kc em 是右上角漲跌標籤（absolute），未取件的 em 要留在文字裡，否則疊在標籤上 */
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .kc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;position:relative}
@@ -554,7 +556,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612271150"></script>
+<script src="shop-core.js?v=202612271540"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -692,7 +694,7 @@ try { localStorage.removeItem("cp-orders"); } catch (e) {} // 12-24 曾短暫存
 let ordersAt = 0;
 function ordersFresh(r) {
   orders = r.orders; unclaimed = r.unclaimed || []; shippers = r.shippers || shippers; ordersAt = Date.now(); ssSetO({at: Date.now(), o: orders, u: unclaimed, s: shippers});
-  if (tab === "orders" && !$("modal").classList.contains("open") && document.body.contains($("main"))) drawOrders();
+  if (tab === "orders" && !$("modal").classList.contains("open") && document.body.contains($("main"))) { const sy = scrollY; drawOrders(); requestAnimationFrame(() => scrollTo(0, sy)); }
 }
 // 12-24 使用者：網頁版跟手機不同步 → 後台開著時，回到 App／分頁就重抓訂單（30 秒內抓過不重抓），停在訂單或首頁每分鐘自動更新
 let ordersSyncing = false;
@@ -1011,6 +1013,7 @@ async function drawOrders() {
   const shOpts = ["全部", ...new Set(byStat.map(o => shipOf(o).n))];
   if (!shOpts.includes(shipF)) shipF = "全部";
   const list = shipF === "全部" ? byStat : byStat.filter(o => shipOf(o).n === shipF);
+  const oldPrn = $("prnBox"); // 12-27：重畫時沿用原本的感熱機區塊（不先清空再長回來，畫面才不會跳）
   main.innerHTML = `<h2>訂單 <span class="h2btns"><button class="btn ghost" id="oselBtn">${oSel ? "取消選取" : "選取"}</button><button class="btn ghost" id="reload">重新整理</button></span></h2>
     <div class="stats"><div><small>待處理</small><b>${orders.filter(o => o.status === "新訂單").length}</b></div>
       <div><small>今日訂單</small><b>${todayOrders.length}</b></div><div><small>今日營業額</small><b>${money(todayOrders.reduce((s, o) => s + o.total, 0))}</b></div></div>
@@ -1031,6 +1034,7 @@ async function drawOrders() {
   const sf = main.querySelector(".shpf"); if (sf) sf.onclick = e => { const b = e.target.closest("[data-shf]"); if (b) { shipF = b.dataset.shf; sessionStorage.setItem("cp-shipf", shipF); drawOrders(); } };
   $("oselBtn").onclick = () => { oSel = oSel ? null : new Set(); drawOrders(); };
   oselBar(list);
+  { const np = $("prnBox"); if (oldPrn && np && oldPrn !== np && oldPrn.firstChild) np.replaceWith(oldPrn); }
   if (has("ship")) prnRefresh();
   const pa = main.querySelector("[data-pall]");
   if (pa) pa.onclick = () => { // 交貨便與黑貓是不同列印頁：各開一個分頁（先開空白頁再送表單，避免被擋）
@@ -1099,18 +1103,24 @@ function prnDraw() {
   [...prnSel].forEach(no => { if (!L.some(o => o.orderNo === no)) prnSel.delete(no); });
   const n = prnSel.size, sz = lblSize();
   // 12-27 使用者：每次進訂單都跳出感熱機 → 改成一行收合（展開狀態記在 cp-prnopen），未列印張數顯示在收合列
-  const unp = L.filter(o => !isPrinted(o)).length, opn = lsGet("cp-prnopen", false) ? " open" : "";
+  const unp = L.filter(o => !isPrinted(o)).length;
   if (!box._tg) { box._tg = 1; box.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("details.prncard")) lsSet("cp-prnopen", e.target.open); }, true); }
-  if (!myPrn()) { box.innerHTML = `<details class="card prncard"${opn}><summary class="prnsum"><b>我的感熱機 <span class="prndot ${stn && stn.online ? "on" : ""}"></span>${stn && stn.online ? "已連線" : "未連線"}</b><span>${unp ? `<em>未列印 ${unp} 張</em>` : "沒有待列印"}</span></summary><div class="prnhd"><div><small>${stn && stn.online ? `按列印直接印出${stn.queue ? `・列印中 ${stn.queue} 筆` : ""}` : "印單小程式沒有執行：按列印會改開 PDF"}</small></div></div>
+  if (!myPrn()) { prnPut(box, `<details class="card prncard"><summary class="prnsum"><b>我的感熱機 <span class="prndot ${stn && stn.online ? "on" : ""}"></span>${stn && stn.online ? "已連線" : "未連線"}</b><span>${unp ? `<em>未列印 ${unp} 張</em>` : "沒有待列印"}</span></summary><div class="prnhd"><div><small>${stn && stn.online ? `按列印直接印出${stn.queue ? `・列印中 ${stn.queue} 筆` : ""}` : "印單小程式沒有執行：按列印會改開 PDF"}</small></div></div>
     <div class="seg mysz">${MY_SIZES.map(([k, t]) => `<button type="button" data-mysz="${k}" aria-pressed="${k === mySize()}">${t}</button>`).join("")}</div>
     ${L.length ? `<div class="prnlist">${L.map(o => `<label class="prnrow"><input type="checkbox" data-pck="${esc(o.orderNo)}" ${prnSel.has(o.orderNo) ? "checked" : ""}><span><b>${esc(o.name)}</b><small>${esc(o.shipMethod)}・${esc(o.orderNo)}${isPrinted(o) ? "・已印過" : ""}</small></span></label>`).join("")}</div>
       <div class="prnact"><button type="button" class="btn ghost" data-pall2>${n === L.length ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-pbatch ${n ? "" : "disabled"}>列印勾選的 ${n} 張</button></div>`
-      : '<div class="note">目前沒有待寄出的寄件單</div>'}</details>`; return; }
-  box.innerHTML = `<details class="card prncard"${opn}><summary class="prnsum"><b>感熱機 <span class="prndot ${on ? "on" : ""}"></span>${on ? "已連線" : "離線"}</b><span>${unp ? `<em>未列印 ${unp} 張</em>` : "沒有待列印"}</span></summary><div class="prnhd"><button type="button" class="btn ghost prnset" data-prnset>設定</button><div>
+      : '<div class="note">目前沒有待寄出的寄件單</div>'}</details>`); return; }
+  prnPut(box, `<details class="card prncard"><summary class="prnsum"><b>感熱機 <span class="prndot ${on ? "on" : ""}"></span>${on ? "已連線" : "離線"}</b><span>${unp ? `<em>未列印 ${unp} 張</em>` : "沒有待列印"}</span></summary><div class="prnhd"><button type="button" class="btn ghost prnset" data-prnset>設定</button><div>
     <small>${on ? `${esc(String(prn.host || "").split("／")[0])}${prn.queue ? `・列印中 ${prn.queue} 筆` : ""}` : "請確認取號電腦開著、感熱機 USB 已接上並開機"}・${data.settings.labelAuto === "TRUE" ? "取號後自動列印" : "手動列印"}</small></div></div>
     ${L.length ? `<div class="prnlist">${L.map(o => `<label class="prnrow"><input type="checkbox" data-pck="${esc(o.orderNo)}" ${prnSel.has(o.orderNo) ? "checked" : ""}><span><b>${esc(o.name)}</b><small>${esc(o.shipMethod)}・${(o.shipments || []).filter(x => x.auto && x.label).length} 張・${isPrinted(o) ? "已印過" : '<em>未列印</em>'}</small></span></label>`).join("")}</div>
       <div class="prnact"><button type="button" class="btn ghost" data-pall2>${n === L.length ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-pbatch ${n && on ? "" : "disabled"}>列印勾選的 ${n} 張</button></div>`
-      : '<div class="note">目前沒有待寄出的寄件單</div>'}</details>`;
+      : '<div class="note">目前沒有待寄出的寄件單</div>'}</details>`);
+}
+// 12-27 使用者：感熱機一下開一下關、版面很不穩 → 外框（details）只建一次、展開狀態只看使用者點擊；之後更新只換裡面的內容
+function prnPut(box, html) {
+  const t = document.createElement("div"); t.innerHTML = html; const nd = t.firstElementChild, cur = box.querySelector("details.prncard");
+  if (cur) { cur.innerHTML = nd.innerHTML; return; }
+  nd.open = !!lsGet("cp-prnopen", false); box.innerHTML = ""; box.appendChild(nd);
 }
 // 12-25 老闆在自己地方：他的電腦接芯燁 XP-420B、貼紙 8×13 公分 → 瀏覽器把賣貨便 PDF 裁成貼紙大小再印（不經過店裡的取號電腦）
 // 裁法跟取號電腦 labelprint._fit 一樣：去白邊與賣貨便裁切虛線外框 → 橫的轉直 → 四邊留 2mm 等比放大 → 黑白；多張一次列印
