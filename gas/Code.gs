@@ -1411,9 +1411,13 @@ const ADMIN = {
   admin_sortProducts: r => {
     const ids = [...new Set((r.ids || []).map(String))].filter(x => /^p[0-9a-z]{1,20}$/.test(x)).slice(0, 2000);
     if (!ids.length) throw new Error("沒有商品");
-    const rows = rowsBy_("products", "id", ids), byId = {}; rows.forEach(x => byId[String(x.id)] = x); let n = 0;
-    ids.forEach((id, i) => { const row = byId[id]; if (row && String(row.sort) !== String(i + 1)) { setCell_("products", row, "sort", String(i + 1)); n++; } });
-    dropCatalog_(); return { changed: n };
+    // 12-29：商品多了以後 rowsBy_ 把一百多個編號塞進網址 → 「超過上限：UrlFetch URL 長度」儲存失敗；而且逐筆 setCell_ 一筆一次 UrlFetch。
+    //   改成讀全部商品（一次 RPC）＋有變動的整批 upsert（只送 id、sort，一次 POST）
+    const byId = {}; rows_("products").forEach(x => byId[String(x.id)] = x);
+    const ch = ids.map((id, i) => ({ id: id, sort: String(i + 1), row: byId[id] })).filter(x => x.row && String(x.row.sort) !== x.sort);
+    if (ch.length && SB_()) { for (let i = 0; i < ch.length; i += 200) sb_("post", "products?on_conflict=id", ch.slice(i, i + 200).map(x => dbRow_("products", { id: x.id, sort: x.sort })), "resolution=merge-duplicates,return=minimal"); dbFlush_("products"); }
+    else ch.forEach(x => setCell_("products", x.row, "sort", x.sort));
+    dropCatalog_(); return { changed: ch.length };
   },
   admin_bulkProducts: r => {
     const ids = [...new Set((r.ids || []).map(String))].filter(x => /^p[0-9a-z]{1,20}$/.test(x)).slice(0, 300);

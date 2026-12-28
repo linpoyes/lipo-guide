@@ -225,7 +225,9 @@ function rowsBy_(k, col, vals) {
   vals = (Array.isArray(vals) ? vals : [vals]).map(String);
   if (!SB_() || DBC_[k]) return rows_(k).filter(r => vals.indexOf(String(r[col])) >= 0);
   if (!vals.length) return [];
-  return (sb_("get", k + "?select=*&order=_seq.asc&" + sbIn_(col, vals), undefined, "") || []).map(r => fromDb_(k, r));
+  const q = sbIn_(col, vals);
+  if (q.length > 1500) return rows_(k).filter(r => vals.indexOf(String(r[col])) >= 0); // 12-29：編號太多網址會超過 UrlFetch 上限（排序儲存失敗）→ 改讀全表再篩
+  return (sb_("get", k + "?select=*&order=_seq.asc&" + q, undefined, "") || []).map(r => fromDb_(k, r));
 }
 function upsert_(k, keyCol, obj) {
   if (!SB_()) return sheetUpsert_(k, keyCol, obj);
