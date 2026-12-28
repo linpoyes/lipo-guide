@@ -4206,7 +4206,7 @@ function pushSchedRun_() {
   const p = PROPS_(), L = json_(p.getProperty("PUSH_SCHED"), []); if (!L.length) return "none";
   const now = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm"); let n = 0;
   L.forEach(x => { if (x.sent || x.at > now) return;
-    if (x.at < Utilities.formatDate(new Date(Date.now() - 6 * 3600000), "Asia/Taipei", "yyyy-MM-dd HH:mm")) { x.sent = "skip:逾時 6 小時未發"; return; } // 排程停擺太久就不補發（避免半夜才推）
+    if (x.at < Utilities.formatDate(new Date(Date.now() - 3600000), "Asia/Taipei", "yyyy-MM-dd HH:mm")) { x.sent = "skip:逾時 1 小時未發"; return; } // 12-28 使用者：停擺錯過的排程不自動補發（原 6 小時），恢復後再由人決定
     x.sent = "sending"; p.setProperty("PUSH_SCHED", JSON.stringify(L)); // 先標記，避免重疊的排程重發
     try { const r = lineSegPush_({ text: pushSchedText_(x), productId: x.productId, segment: x.segment || { type: "all" }, me: { user: "排程推播" } }); x.sent = now + " 送出 " + r.sent + " 位"; n++;
       linePush_("【赤貧軍團】排程推播已送出\n" + x.at + "・" + r.sent + " 位\n" + String(x.text).split("\n")[0].slice(0, 40)); }
