@@ -59,6 +59,11 @@ function LOCK_() {
   return { waitLock: ms => { l.waitLock(ms); flush(); }, tryLock: ms => { const ok = l.tryLock(ms); if (ok) flush(); return ok; }, releaseLock: () => l.releaseLock(), hasLock: () => l.hasLock() };
 }
 const STG_BLOCK_ = /api\.line\.me\/v2\/bot\/(message|richmenu|user)|api-data\.line\.me|api\.line\.me\/liff\/|api\.github\.com|graph\.facebook\.com|ecpay\.com\.tw\/(Express|Cashier\/AioCheckOut)|functions\/v1\/apns/;
+// 12-28 額度事故：每次 UrlFetch 記一筆（台北日期），後台「系統狀態」與燈號顯示；Apps Script 一般帳號每日上限約 2 萬次
+const UF_LIMIT = 20000;
+function ufCount_(n) { try { const c = CacheService.getScriptCache(), k = "uf:" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd"), v = (Number(c.get(k)) || 0) + (n || 1); c.put(k, String(v), 172800);
+  if (v >= UF_LIMIT * 0.8 && !c.get(k + ":warn")) { c.put(k + ":warn", "1", 86400); try { appPush_("alert", "系統額度快用完", "今天對外連線已用 " + v + "／" + UF_LIMIT + "，用完後下單與後台會停擺到隔天", "admin.html"); } catch (e) {} } } catch (e) {} }
+function ufToday_() { try { return Number(CacheService.getScriptCache().get("uf:" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd"))) || 0; } catch (e) { return 0; } }
 const UF_ = {
   fetch: (url, opt) => {
     const m = String((opt && opt.method) || "get").toLowerCase();
@@ -70,7 +75,7 @@ const UF_ = {
       } catch (e) {}
       return { getResponseCode: () => 200, getContentText: () => "{}", getBlob: () => Utilities.newBlob(""), getHeaders: () => ({}) };
     }
-    return opt === undefined ? UrlFetchApp.fetch(url) : UrlFetchApp.fetch(url, opt);
+    ufCount_(1); return opt === undefined ? UrlFetchApp.fetch(url) : UrlFetchApp.fetch(url, opt);
   },
 };
 
@@ -153,7 +158,7 @@ function sb0_(method, path, body, prefer, retry) {
   let last = "";
   for (let i = 0; i < tries; i++) {
     let r;
-    try { r = UrlFetchApp.fetch(c.url + "/rest/v1/" + path, opt); } catch (e) { last = String(e.message || e); Utilities.sleep(400 * (i + 1)); continue; }
+    try { ufCount_(1); r = UrlFetchApp.fetch(c.url + "/rest/v1/" + path, opt); } catch (e) { last = String(e.message || e); Utilities.sleep(400 * (i + 1)); continue; }
     const code = r.getResponseCode(), t = r.getContentText();
     if (code < 300) return t ? JSON.parse(t) : null;
     last = code + " " + t.slice(0, 200);
@@ -185,7 +190,8 @@ const dbRow_ = (k, obj) => { const o = {}; SHEETS[k].forEach(c => { if (obj[c] !
 
 // 本次執行的讀取快取（同一個請求常常讀同一張表好幾次）；寫入該表或取得鎖時清掉。回傳複本，呼叫端改了也不會污染快取
 let DBC_ = {};
-function dbFlush_(k) { if (k) delete DBC_[k]; else DBC_ = {}; }
+// 12-28：設定有快取（settingsV1），寫入 settings 就清掉
+function dbFlush_(k) { if (k === "orders") { try { CacheService.getScriptCache().putAll({ msDirtyC: "1", msDirtyP: "1" }, 21600); } catch (e) {} } if (!k || k === "settings") { try { SETTINGS_ROWS_ = null; CacheService.getScriptCache().remove("settingsV1"); } catch (e) {} } if (k) delete DBC_[k]; else DBC_ = {}; }
 function sbAll_(k) { return (sbRpc_("rows_json", { p_table: k }) || []).map(r => fromDb_(k, r)); }
 // 一次平行讀好幾張表（UrlFetchApp.fetchAll），放進本次執行快取；失敗的表之後照常逐張讀
 function dbPrefetch_(tables) {
@@ -194,7 +200,7 @@ function dbPrefetch_(tables) {
   const c = sbCfg_(), t0 = Date.now();
   const reqs = need.map(k => ({ url: c.url + "/rest/v1/rpc/rows_json", method: "post", contentType: "application/json", muteHttpExceptions: true,
     headers: { apikey: c.key, Authorization: "Bearer " + c.key }, payload: JSON.stringify({ p_table: k }) }));
-  try { UrlFetchApp.fetchAll(reqs).forEach((r, i) => { if (r.getResponseCode() < 300) DBC_[need[i]] = (JSON.parse(r.getContentText()) || []).map(x => fromDb_(need[i], x)); }); } catch (e) {}
+  try { ufCount_(reqs.length); UrlFetchApp.fetchAll(reqs).forEach((r, i) => { if (r.getResponseCode() < 300) DBC_[need[i]] = (JSON.parse(r.getContentText()) || []).map(x => fromDb_(need[i], x)); }); } catch (e) {}
   SB_STAT_.n += need.length; SB_STAT_.ms += Date.now() - t0;
 }
 // 各動作會用到的表（進入點先平行讀）

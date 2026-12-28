@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-8ZV0QOfromUPirNuQo9TowPLPptn7VtmQmAPJnLvnaE='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-aRDKWrKG3m2OqfO3i0uOZy2GWAAOPTXFmFxs/Kj9WqQ='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612272305">
+<meta name="build" content="202612280918">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -560,7 +560,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612272305"></script>
+<script src="shop-core.js?v=202612280918"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2128,8 +2128,10 @@ async function drawInfra() {
       <div class="card"><h3 class="pdt">網站傳輸量（近 30 天）</h3><div class="ibig">${t.views.toLocaleString()}<small> 次瀏覽・${t.visitors.toLocaleString()} 位訪客</small></div>
         <div class="note">估算傳輸約 ${estGB.toFixed(2)} GB／每月 100 GB</div>${bar(estGB, 100)}
         <div class="ispark">${days.map(d => `<i style="height:${Math.max(4, t.byDay[d] / mx * 100)}%" title="${d}：${t.byDay[d]}"></i>`).join("")}</div><div class="note">近 14 天每日瀏覽</div></div>
-      <div class="card"><h3 class="pdt">伺服器（Apps Script）</h3><div class="ibig">${reqToday.toLocaleString()}<small> 次請求（今天）</small></div>${bar(reqToday, 20000)}
-        <div class="note">${reqAvg ? `近 7 天平均每日 ${reqAvg.toLocaleString()} 次・` : ""}每日上限約 2 萬次</div></div>
+      <div class="card"><h3 class="pdt">伺服器每日額度（對外連線）</h3>${(u => `<div class="ibig">${u.today.toLocaleString()}<small>／${u.limit.toLocaleString()}（${Math.round(u.today / u.limit * 100)}%）</small></div>${bar(u.today, u.limit)}
+        <div class="note">每讀寫一次資料庫算一次；用完後下單、後台、自動取號會停擺到隔天，用到 80% 會推 App 通知${u.days.slice(1).some(x => x.n) ? "<br>近幾天：" + u.days.slice(1).filter(x => x.n).map(x => x.d.slice(4, 6) + "/" + x.d.slice(6) + " " + x.n.toLocaleString()).join("・") : ""}</div>`)(r.uf || {today: 0, limit: 20000, days: []})}</div>
+      <div class="card"><h3 class="pdt">伺服器請求（Apps Script）</h3><div class="ibig">${reqToday.toLocaleString()}<small> 次請求（今天）</small></div>
+        <div class="note">${reqAvg ? `近 7 天平均每日 ${reqAvg.toLocaleString()} 次` : ""}</div></div>
       <div class="card"><h3 class="pdt">網站與圖片空間（GitHub）</h3><div class="ibig">${MB(repoB)}<small>／1 GB</small></div>${repoB != null ? bar(repoB, 1073741824) : ""}
         <div class="note">商品圖片、影片、分享頁</div></div>
       <div class="card"><h3 class="pdt">LINE 訊息額度（本月）</h3><div class="ibig">${line.used}<small>／${line.limit > 0 ? line.limit : "不限"} 則</small></div>${line.limit > 0 ? bar(line.used, line.limit) : ""}

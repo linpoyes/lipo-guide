@@ -222,16 +222,28 @@ function cell_(v) {
   }
   return v;
 }
+// 12-28：額度事故——感熱機每 6 秒 printPull 都讀兩次設定（各一次 UrlFetch 到 Supabase），一天 2.8 萬次，超過 Apps Script 每日 UrlFetch 上限 → 全站「系統忙碌」。
+//   設定改放快取 2 分鐘（寫入 settings 時 dbFlush_ 會清掉），同一次執行也只讀一次
+let SETTINGS_ROWS_ = null;
+function settingsRows_() {
+  if (!SB_()) return rows_("settings"); // 試算表模式不需要（沒有 UrlFetch）
+  if (SETTINGS_ROWS_) return SETTINGS_ROWS_;
+  const c = CacheService.getScriptCache(), hit = c.get("settingsV1");
+  if (hit) try { return (SETTINGS_ROWS_ = JSON.parse(hit)); } catch (e) {}
+  const rows = rows_("settings").map(r => ({ key: String(r.key), value: r.value }));
+  try { const j = JSON.stringify(rows); if (j.length < 90000) c.put("settingsV1", j, 120); } catch (e) {}
+  return (SETTINGS_ROWS_ = rows);
+}
 function getSettings_() {
   const s = Object.assign({}, DEFAULT_SETTINGS);
-  rows_("settings").forEach(r => s[r.key] = r.value);
+  settingsRows_().forEach(r => s[r.key] = r.value);
   s.shipFee = Number(s.shipFee) || 0;
   s.shipFeeCvs = Number(s.shipFeeCvs) || 0; s.shipFeeCvsBig = Number(s.shipFeeCvsBig) || 0;
   s.ordersOpen = bool_(s.ordersOpen);
   s.freeShipOver = Number(s.freeShipOver) || 0;
   return s;
 }
-function setSetting_(key, value) { upsert_("settings", "key", { key: key, value: String(value) }); }
+function setSetting_(key, value) { upsert_("settings", "key", { key: key, value: String(value) }); SETTINGS_ROWS_ = null; }
 
 const bool_ = v => v === true || String(v).toUpperCase() === "TRUE" || v === "1";
 const json_ = (v, d) => { try { return v ? JSON.parse(v) : d; } catch (e) { return d; } };
@@ -1361,6 +1373,7 @@ const ADMIN = {
   // 系統儀表板（12-19 使用者：傳輸量、預估費用、伺服器、資料庫）：只有超級管理員（不在 PERMS）
   admin_infra: () => {
     const out = { at: ts_(new Date()) }, c = CacheService.getScriptCache();
+    out.uf = { today: ufToday_(), limit: UF_LIMIT, days: [0, 1, 2, 3, 4, 5, 6].map(i => { const d = Utilities.formatDate(new Date(Date.now() - i * 86400000), "Asia/Taipei", "yyyyMMdd"); return { d: d, n: Number(c.get("uf:" + d)) || 0 }; }) };
     try { out.db = SB_() ? sbRpc_("infra_stats", {}) : null; } catch (e) { out.db = null; }
     try { const r = UrlFetchApp.fetch("https://api.github.com/repos/linpoyes/lipo-guide", { headers: { Authorization: "Bearer " + PROPS_().getProperty("GH_TOKEN"), "User-Agent": "chipin" }, muteHttpExceptions: true });
       out.repoKB = r.getResponseCode() === 200 ? Number(JSON.parse(r.getContentText()).size) || 0 : null; } catch (e) { out.repoKB = null; }
@@ -2753,7 +2766,12 @@ function shipLines_(o) {
    注意：賣貨便取號後不能取消，4 天內沒寄出會自動取消；客人在賣場取消的單，不寄就好。 */
 const MYSHIP_KEY_HASH = "fcd2566c4655f9f95aafc658452f78083a3f240a5e821d5b58955c574284a371";
 // 賣貨便待取號清單（12-06 抽出，離線測試可直接驗；條件不變）
-function myshipPending_() {
+// 12-28 使用者：沒單時取號也在燒額度 → 訂單表有寫入才標記 msDirty（dbFlush_）；沒標記且 30 分鐘內完整查過、當時是空的 → 直接回空，不讀訂單
+function msQuiet_(t) { if (!SB_()) return false; const c = CacheService.getScriptCache(); return !c.get("msDirty" + t) && !!c.get("msFull" + t); } // t＝C 賣貨便／P 郵局
+function msBegin_(t) { if (SB_()) CacheService.getScriptCache().remove("msDirty" + t); } // 先清記號再讀：讀的期間有新訂單寫入會重新標記
+function msDone_(t, empty) { if (!SB_()) return; const c = CacheService.getScriptCache(); if (empty) c.put("msFull" + t, "1", 1800); else c.remove("msFull" + t); }
+function myshipPending_() { if (msQuiet_("C")) return []; msBegin_("C"); const L = myshipPending0_(); msDone_("C", !L.length); return L; }
+function myshipPending0_() {
   const p = PROPS_(), since = Date.now() - 10 * 86400000;
   // 預購單（preHold＝1）等到貨才取號：賣貨便取號後 4 天沒寄就自動取消，不能先取號；到貨（preRelease_）後以到貨時間 preAt 起算
   return rows_("orders").filter(o => String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.status) === "新訂單" && String(o.preHold) !== "1" &&
@@ -2763,7 +2781,8 @@ function myshipPending_() {
 /* 郵局自動取號（12-23 使用者：郵局也要自動取號，跟賣貨便放在一起）：同一台 Mac 的取號程式操作 EZPost 郵寄便「單筆寄件」。
    先匯款的單＝標記已付款後才取號（沒付錢不建單）；郵局貨到付款要寄件人的郵局帳戶（POST_COD_ACCT，未設定前 homeCod 關閉）。
    託運單只保留 30 天（EZPost 規定），所以寄件期限＝取號後 30 天。 */
-function postPending_() {
+function postPending_() { if (msQuiet_("P")) return []; msBegin_("P"); const L = postPending0_(); msDone_("P", !L.length); return L; }
+function postPending0_() {
   const p = PROPS_(), since = Date.now() - 10 * 86400000, acct = p.getProperty("POST_COD_ACCT") || "";
   return rows_("orders").filter(o => String(o.shipMethod) === SHIP_HOME && /^(新訂單|已確認)$/.test(String(o.status)) && String(o.preHold) !== "1" &&
     postNeed_(o) > 0 && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
@@ -3433,6 +3452,8 @@ function health_() {
   // 9 系統排程（每 15 分鐘）
   const ca = Number(p.getProperty("CRON_AT") || 0);
   add("cron", "系統排程", !ca ? "y" : now - ca > 3600000 ? "r" : now - ca > 1800000 ? "y" : "g", ca ? "最後執行 " + ago(ca) : "等待第一次執行");
+  { const u = ufToday_(), pc = Math.round(u / UF_LIMIT * 100); // 12-28：Apps Script 每日對外連線額度（用完全站停擺到隔天）
+    add("quota", "系統每日額度", pc >= 90 ? "r" : pc >= 70 ? "y" : "g", "今天已用 " + u.toLocaleString() + "／" + UF_LIMIT.toLocaleString() + "（" + pc + "%）"); }
   return out;
 }
 /* 拆單監看（12-23 使用者：「拆單監控放進自動取號裡」）：同批（splitOf）要寄的每張（7-11、取貨付款、非預購、未取消）都要取到號。
