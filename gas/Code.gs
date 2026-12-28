@@ -251,9 +251,11 @@ function scale_(t) { const m = String(t || "").normalize("NFKC").match(/(?:^|[^\
 // ── 庫存系統 helper（2026-12-06）──
 // 條碼：只留英數與 -（掃描槍有時會帶空白或換行），最長 32
 const barcodeClean_ = v => String(v || "").normalize("NFKC").replace(/[^0-9A-Za-z-]/g, "").slice(0, 32);
-const barcodeOwner_ = (bc, exceptId) => rows_("products").find(x => String(x.barcode || "").trim() === bc && String(x.id) !== String(exceptId));
+// 12-28 使用者：有原廠條碼的商品直接用盒子上的條碼，只有配件才印 → 一個商品可有兩個條碼「店內碼,原廠碼」（第一個是印貼紙用），已印的店內碼貼紙繼續有效
+const barcodeList_ = v => String(v || "").split(/[,\s]+/).map(barcodeClean_).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
+const barcodeOwner_ = (bc, exceptId) => rows_("products").find(x => barcodeList_(x.barcode).indexOf(bc) >= 0 && String(x.id) !== String(exceptId));
 function nextStoreBarcode_(taken) { // 店內條碼 EAN-13：「20」＋10 碼亂數＋檢查碼（12-24 使用者：不要連號，比較不規則）；taken＝這次已用掉的號碼
-  const used = new Set(rows_("products").map(x => String(x.barcode || "")).concat(taken || []));
+  const used = new Set([].concat(...rows_("products").map(x => barcodeList_(x.barcode))).concat(taken || []));
   for (let i = 0; i < 50; i++) { let d = "20"; for (let k = 0; k < 10; k++) d += Math.floor(Math.random() * 10); const b = ean13_(d); if (!used.has(b)) return b; }
   throw new Error("產生條碼失敗，請再試一次");
 }
@@ -1181,7 +1183,7 @@ const ADMIN = {
   admin_printStickers: r => {
     stationOnly_(r.me);
     if (!printerOnline_()) throw new Error("感熱機離線：請確認取號電腦開著、感熱機 USB 已接上並開機");
-    const items = (Array.isArray(r.items) ? r.items : []).slice(0, 60).map(x => ({ name: String(x.name || "").normalize("NFKC").slice(0, 40), barcode: String(x.barcode || "").replace(/[^0-9A-Za-z-]/g, "").slice(0, 20), price: Math.max(0, Math.round(Number(x.price) || 0)), qty: Math.max(1, Math.min(200, Math.floor(Number(x.qty) || 1))) })).filter(x => x.barcode);
+    const items = (Array.isArray(r.items) ? r.items : []).slice(0, 60).map(x => ({ name: String(x.name || "").normalize("NFKC").slice(0, 40), barcode: (barcodeList_(x.barcode)[0] || "").slice(0, 20), price: Math.max(0, Math.round(Number(x.price) || 0)), qty: Math.max(1, Math.min(200, Math.floor(Number(x.qty) || 1))) })).filter(x => x.barcode);
     if (!items.length) throw new Error("沒有可列印的條碼");
     const f = String(r.fields || getSettings_().stickerFields || "name,price,barcode,digits").split(",").filter(x => ["name", "price", "barcode", "digits"].indexOf(x) >= 0);
     const lay = r.layout ? stickerLayout_(r.layout) : json_(getSettings_().stickerLayout, null); // 版面編輯器「印一張試試」帶目前拖拉的版面
@@ -1316,7 +1318,7 @@ const ADMIN = {
     if (!String(p.supplier || "").trim() && !p.storeOnly && (p.stock === "" || p.stock === null || p.stock === undefined || Number(p.stock) < 0)) throw new Error("合售商品請依實際到貨數量填寫庫存；貨還沒到請先設為代售");
     const old = rowsBy_("products", "id", [id])[0];
     let bc;
-    if (p.barcode !== undefined) { bc = barcodeClean_(p.barcode); if (bc && barcodeOwner_(bc, id)) throw new Error("條碼 " + bc + " 已被「" + barcodeOwner_(bc, id).name + "」使用"); }
+    if (p.barcode !== undefined) { const L = barcodeList_(p.barcode); L.forEach(c => { if (barcodeOwner_(c, id)) throw new Error("條碼 " + c + " 已被「" + barcodeOwner_(c, id).name + "」使用"); }); bc = L.join(","); }
     if (!old && !bc) bc = nextStoreBarcode_(); // 12-24 使用者：新增商品自動產生店內條碼
     upsert_("products", "id", {
       id: id, name: p.name, category: p.category || "", price: String(Number(p.price) || 0),
@@ -1450,13 +1452,13 @@ const ADMIN = {
     image: (p.images || [])[0] || "", active: p.active, storeOnly: p.storeOnly, supplier: p.supplier, group: p.group, groupLabel: p.groupLabel, preorder: p.preorder })) }),
   admin_invLookup: r => {
     const c = barcodeClean_(r.code); if (!c) return { found: false };
-    const rows = rows_("products").filter(x => !isConsign_(x)), hit = rows.find(x => String(x.barcode || "").trim() === c) || rows.find(x => String(x.id) === c.toLowerCase());
+    const rows = rows_("products").filter(x => !isConsign_(x)), hit = rows.find(x => barcodeList_(x.barcode).indexOf(c) >= 0) || rows.find(x => String(x.id) === c.toLowerCase());
     return hit ? { found: true, item: (p => ({ id: p.id, name: p.name, barcode: p.barcode, stock: p.stock, price: p.price, image: (p.images || [])[0] || "", active: p.active, storeOnly: p.storeOnly }))(product_(hit)) } : { found: false, code: c };
   },
   admin_barcodeSet: r => {
-    const id = String(r.id || ""), bc = barcodeClean_(r.barcode), row = rowsBy_("products", "id", [id])[0];
+    const id = String(r.id || ""), L = barcodeList_(r.barcode), bc = L.join(","), row = rowsBy_("products", "id", [id])[0];
     if (!row) throw new Error("找不到商品");
-    if (bc && barcodeOwner_(bc, id)) throw new Error("條碼 " + bc + " 已被「" + barcodeOwner_(bc, id).name + "」使用");
+    L.forEach(c => { if (barcodeOwner_(c, id)) throw new Error("條碼 " + c + " 已被「" + barcodeOwner_(c, id).name + "」使用"); });
     setCell_("products", row, "barcode", bc); return { id: id, barcode: bc };
   },
   // 店內碼：EAN-13，20 開頭（GS1 保留給店內自用，不會跟原廠條碼撞）＋10 碼流水號＋檢查碼

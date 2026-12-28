@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-cljKk/13usTZF6sMxjzfmUhQ0SZfYhmdIPV6W22R+LQ='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-GYHIXYmXskg/Fz2GwX8lbJxA5wieztQ/TT2mDdH3zfw='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612281037">
+<meta name="build" content="202612281051">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -561,7 +561,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612281037"></script>
+<script src="shop-core.js?v=202612281051"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1858,7 +1858,7 @@ function editProduct(id, tpl) {
           <input type="number" inputmode="numeric" data-tp="${i}" value="${t.price}" placeholder="每件價格" aria-label="每件價格">
           <span>${zhe(t.price, Number(p.price)) || ""}</span><button data-trm="${i}" aria-label="刪除">×</button></div>`).join("")}</div>
         <button class="btn ghost" data-tadd style="align-self:flex-start">＋ 新增級距</button><span class="note">例：2 件以上每件 $900、3 件以上每件 $850</span></div>
-      <div class="f2"><div class="f"><label for="pbc">條碼（選填）</label><input id="pbc" inputmode="text" autocomplete="off" maxlength="32" value="${esc(p.barcode || "")}" placeholder="請掃描或輸入商品條碼"></div>
+      <div class="f2"><div class="f"><label for="pbc">條碼（選填，兩個用逗號隔開）</label><input id="pbc" inputmode="text" autocomplete="off" maxlength="60" value="${esc(p.barcode || "")}" placeholder="請掃描或輸入商品條碼"></div>
         <label class="check" style="align-self:end"><input type="checkbox" id="pso" ${p.storeOnly ? "checked" : ""}>門市限定（不上網路賣場）</label></div>
       <label class="sub">限時特價</label>
       <div class="f"><label for="psp">特價</label><input id="psp" type="number" inputmode="numeric" min="0" value="${p.salePrice || ""}" placeholder="未設定"></div>
@@ -1880,7 +1880,7 @@ function editProduct(id, tpl) {
   const read = () => {
     p.name = $("pn").value.trim(); p.category = $("pc").value; p.price = Number($("pp").value) || 0; p.listPrice = Number($("pl").value) || 0;
     p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; { const sz = SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz); p.cvsOk = sz[2] !== 0; p.cvsPer = sz[2]; p.cvsBig = sz[0] === "B"; p.homePer = sz[0] === "X" || sz[0] === "L" ? 1 : sz[0] === "D" ? 0.5 : 0; } // 12-23 使用者：1/18 拖車頭跟拖板要分開寄、1/24 頭板跟砂石斗放不進同一箱 → 走郵局時「特大」「大」每件一箱、「分兩包」一件兩箱（homePer 0.5）；中、小、配件跟著同箱 p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked; p.preorderOpen = $("ppoo").checked; p.preorderEta = $("ppoe").value.trim(); p.scale = $("psc").value.trim();
-    p.barcode = $("pbc").value.normalize("NFKC").replace(/[^0-9A-Za-z-]/g, ""); p.storeOnly = $("pso").checked;
+    p.barcode = bcList($("pbc").value).join(","); // 12-28：可填「店內碼,原廠碼」，不可把逗號濾掉（會黏成一串） p.storeOnly = $("pso").checked;
     p.cost = Number($("pco").value) || 0; p.splitMode = p.supplier ? "commission" : ($("psm").querySelector('[aria-pressed="true"]') || {dataset: {sm: "profit"}}).dataset.sm; // 有貨主＝代售，一律銷售抽成 p.costBy = $("pcb").value;
     { const d = boxDims(), kg = Number($("pkg").value) || 0, bj = boxJudge(d, kg); // 有原盒尺寸就以它為準，覆蓋手動尺寸
       if (bj) { p.cvsOk = bj.cvs > 0; p.cvsPer = bj.cvs; p.cvsBig = false; p.homePer = bj.cvs <= 1 ? 1 : 0; }
@@ -3432,7 +3432,8 @@ function lockBody(on) {
 let invItems = null;
 async function invLoad(force) { if (!invItems || force) invItems = (await admin("admin_invList")).items; return invItems; }
 const bcClean = v => String(v || "").normalize("NFKC").replace(/[^0-9A-Za-z-]/g, "").slice(0, 32);
-const invByCode = code => { const c = bcClean(code); return c && (invItems.find(p => p.barcode === c) || invItems.find(p => p.id === c.toLowerCase())); };
+const bcList = v => String(v || "").split(/[,\s]+/).map(bcClean).filter(Boolean); // 12-28：條碼欄可存「店內碼,原廠碼」，第一個印貼紙
+const invByCode = code => { const c = bcClean(code); return c && (invItems.find(p => bcList(p.barcode).includes(c)) || invItems.find(p => p.id === c.toLowerCase())); };
 const invName = p => String(p.name).replace(/\s*[｜|]\s*/g, " ");
 const stockTxt = s => s < 0 ? "不限" : String(s);
 const invThumb = p => p.image ? `<img src="${esc(imgUrl(p.image, 120))}" alt="" loading="lazy">` : "<i></i>";
@@ -3542,7 +3543,7 @@ function stockSheetRows() {
   const isC = p => p.supplier && p.splitMode === "commission";
   return (data.products || []).filter(p => p.stock >= 0 && (shBook === "all" || (shBook === "partner" ? !isC(p) : isC(p))))
     .sort((a, b) => catName(a.category).localeCompare(catName(b.category), "zh-Hant") || invName(a).localeCompare(invName(b), "zh-Hant"))
-    .map(p => ({cat: catName(p.category), name: invName(p), bc: p.barcode || "", stock: p.stock, book: isC(p) ? "代售" : "合售", active: p.active, price: p.price}));
+    .map(p => ({cat: catName(p.category), name: invName(p), bc: bcList(p.barcode)[0] || "", stock: p.stock, book: isC(p) ? "代售" : "合售", active: p.active, price: p.price}));
 }
 function stockSheet() {
   const draw = () => { const R = stockSheetRows(), tot = R.reduce((a, x) => a + x.stock, 0);
@@ -3630,20 +3631,22 @@ async function drawStock() {
 function barcodeEdit(p) {
   $("mPanel").innerHTML = `<div class="mh"><b>${esc(invName(p))}</b><button type="button" class="btn ghost" data-mclose>關閉</button></div>
     <div class="note">庫存 ${stockTxt(p.stock)}・售價 ${money(p.price)}</div>
-    <div class="f"><label for="bcIn">條碼</label>${scanBox("bcIn", "刷原廠條碼或輸入")}</div>
-    <div class="btns"><button type="button" class="btn ghost" data-bcgen ${p.barcode ? "disabled" : ""}>產生店內條碼</button><button type="button" class="btn ghost" data-bclabel ${p.barcode ? "" : "disabled"}>列印貼紙</button><button type="button" class="btn" data-bcsave>儲存</button></div>
+    <div class="f"><label for="bcIn">原廠條碼（盒子上的）</label>${scanBox("bcIn", "刷盒子上的條碼")}</div>
+    <div class="f"><label for="bcStore">店內條碼（印貼紙用）</label><input id="bcStore" inputmode="numeric" autocomplete="off" maxlength="32"></div>
+    <div class="btns"><button type="button" class="btn ghost" data-bcgen ${bcList(p.barcode).some(c => /^20\d{11}$/.test(c)) ? "disabled" : ""}>產生店內條碼</button><button type="button" class="btn ghost" data-bclabel ${p.barcode ? "" : "disabled"}>列印貼紙</button><button type="button" class="btn" data-bcsave>儲存</button></div>
     <button type="button" class="btn ghost wbtn" data-bcmoves>看這個商品的庫存異動</button>`;
-  openModal(); $("bcIn").value = p.barcode || "";
+  const isStore = c => /^20\d{11}$/.test(c), L0 = bcList(p.barcode);
+  openModal(); $("bcIn").value = L0.find(c => !isStore(c)) || ""; $("bcStore").value = L0.find(isStore) || "";
   $("bcIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("mPanel").querySelector("[data-bcsave]").click(); } });
-  $("mPanel").querySelector("[data-cam]").onclick = () => camOpen(v => { barcodeEdit(Object.assign({}, p, {barcode: bcClean(v)})); }, false);
+  $("mPanel").querySelector("[data-cam]").onclick = () => camOpen(v => { barcodeEdit(Object.assign({}, p, {barcode: bcList(p.barcode).filter(c => /^20\d{11}$/.test(c)).concat(bcClean(v)).join(",")})); }, false);
   $("mPanel").onclick = async e => {
     if (e.target.closest("[data-mclose]")) return closeModal();
     if (e.target.closest("[data-bcmoves]")) { closeModal(); movesFor = p.id; tab = "moves"; sessionStorage.setItem("cp-tab", tab); return drawApp(); }
     if (e.target.closest("[data-bclabel]")) { closeModal(); return labelDialog([p]); }
-    const g = e.target.closest("[data-bcgen]"); if (g) { g.disabled = true; try { const r = await admin("admin_barcodeAssign", {ids: [p.id]}); $("bcIn").value = r.assigned[p.id] || ""; await invLoad(true); toast("已產生店內條碼"); } catch (er) { toast(er.message); g.disabled = false; } return; }
+    const g = e.target.closest("[data-bcgen]"); if (g) { g.disabled = true; try { const r = await admin("admin_barcodeAssign", {ids: [p.id]}); $("bcStore").value = r.assigned[p.id] || ""; await invLoad(true); toast("已產生店內條碼"); } catch (er) { toast(er.message); g.disabled = false; } return; }
     const sv = e.target.closest("[data-bcsave]"); if (!sv) return;
     sv.disabled = true;
-    try { await admin("admin_barcodeSet", {id: p.id, barcode: bcClean($("bcIn").value)}); await invLoad(true); toast("條碼已儲存"); closeModal(); if (tab === "stock") drawStock(); }
+    try { await admin("admin_barcodeSet", {id: p.id, barcode: [bcClean($("bcStore").value), bcClean($("bcIn").value)].filter(Boolean).join(",")}); await invLoad(true); toast("條碼已儲存"); closeModal(); if (tab === "stock") drawStock(); }
     catch (er) { toast(er.message); sv.disabled = false; }
   };
 }
@@ -3860,8 +3863,8 @@ async function drawRecv() {
 // 刷到不認得的條碼：指定給某個商品（第一次刷原廠條碼時用），之後就認得了
 function unknownCode(code, then) {
   if (!code) return;
-  pickItem(invItems.filter(p => !p.barcode), async p => {
-    try { await admin("admin_barcodeSet", {id: p.id, barcode: code}); await invLoad(true); toast("條碼已設定給 " + invName(p)); then(invItems.find(x => x.id === p.id)); }
+  pickItem(invItems.filter(p => bcList(p.barcode).length < 2), async p => {
+    try { await admin("admin_barcodeSet", {id: p.id, barcode: bcList(p.barcode).filter(c => /^20\d{11}$/.test(c)).concat(code).join(",")}); await invLoad(true); toast("條碼已設定給 " + invName(p)); then(invItems.find(x => x.id === p.id)); }
     catch (er) { toast(er.message); }
   }, "新條碼 " + code + "：設定給哪個商品？");
 }
