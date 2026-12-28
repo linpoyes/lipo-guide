@@ -1790,12 +1790,13 @@ const ADMIN = {
     else throw new Error("不支援的動作");
     fixedExpsSave_(L); if (r.act === "unskip" || r.act === "resume") fixedExpRun_(); return { ok: true };
   },
-  admin_withdrawals: () => ({ withdrawals: rows_("withdrawals").map(x => ({ id: String(x.id), date: String(x.date), book: String(x.book) === "partner" ? "partner" : "consign", who: String(x.who || ""), amount: Number(x.amount) || 0, method: String(x.method || ""), note: String(x.note || ""), user: String(x.user || ""), at: String(x.at || "") })) }),
+  admin_withdrawals: () => ({ withdrawals: rows_("withdrawals").map(x => ({ id: String(x.id), date: String(x.date), book: ["partner", "invest"].indexOf(String(x.book)) >= 0 ? String(x.book) : "consign", who: String(x.who || ""), amount: Number(x.amount) || 0, method: String(x.method || ""), note: String(x.note || ""), user: String(x.user || ""), at: String(x.at || "") })) }),
   admin_saveWithdrawal: r => {
     const x = r.withdrawal || {}, amt = Math.round(Number(x.amount) || 0), who = String(x.who || "").normalize("NFKC").trim().slice(0, 40);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || ""))) throw new Error("請選擇日期");
-    if (["consign", "partner"].indexOf(String(x.book)) < 0) throw new Error("請選擇帳別");
-    if (!who) throw new Error(x.book === "consign" ? "請選擇貨主" : "請填寫提領人");
+    // 12-28 使用者：資金概況新增「增資」→ 同一張表 book=invest（合夥人再投入的錢，加進資金餘額）
+    if (["consign", "partner", "invest"].indexOf(String(x.book)) < 0) throw new Error("請選擇帳別");
+    if (!who) throw new Error(x.book === "consign" ? "請選擇貨主" : x.book === "invest" ? "請填寫出資人" : "請填寫提領人");
     if (!(amt > 0) || amt > 10000000) throw new Error("金額需大於 0");
     const id = /^w[0-9a-z]{4,20}$/.test(String(x.id || "")) ? String(x.id) : "w" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
     upsert_("withdrawals", "id", { id: id, date: x.date, book: x.book, who: who, amount: String(amt), method: ["現金", "匯款"].indexOf(String(x.method)) >= 0 ? String(x.method) : "現金",
