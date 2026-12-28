@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-aRDKWrKG3m2OqfO3i0uOZy2GWAAOPTXFmFxs/Kj9WqQ='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-AcM1Z5BId0mnsp7Fyc1/gaGCChYVTJND7Pu6/roqXd0='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612280931">
+<meta name="build" content="202612280937">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -560,7 +560,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612280931"></script>
+<script src="shop-core.js?v=202612280937"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2250,7 +2250,29 @@ function rptRange() {
 /* 拆帳（使用者 2026-11-08 定）：淨利＝成交金額 − 金流手續費 − 所有支出，再依各商品的「我方分潤 %」拆分，其餘歸貨主。
    成交金額＝商品（扣折扣碼與積分折抵）＋向客人收的運費；支出＝金流手續費＋物流費＋其他支出（報表下方登錄）。
    每張訂單的運費、手續費、物流費依品項金額比例攤到品項；其他支出依期間內各品項成交金額比例攤（指定貨主的只攤該貨主）。 */
-let expenses = null, purchases = null, withdrawals = null;
+let expenses = null, purchases = null, withdrawals = null, usage = null;
+// 12-28 使用者：伺服器、資料庫費用每月算進合售，使用量也要放進報表與月報 → 費用走固定費用（每月自動記支出），用量來自後端每天的紀錄（admin_usage）
+const SYS_COST_ITEMS = /Supabase|資料庫|伺服器|網域|訊息費用|LINE 官方/;
+function usageRows(r) {
+  const M = (usage && usage.months) || {}, ms = [];
+  let [y, mo] = r.from.slice(0, 7).split("-").map(Number); const end = r.to.slice(0, 7); // 不用 Date／toISOString（台灣午夜換成 UTC 會跑到前一個月）
+  for (let ym = r.from.slice(0, 7); ym <= end && ms.length < 24; ) { ms.push(ym); mo++; if (mo > 12) { mo = 1; y++; } ym = y + "-" + String(mo).padStart(2, "0"); }
+  return ms.map(ym => { const u = M[ym.replace("-", "")] || {}, dv = Object.values(u.days || {}).map(Number).filter(Boolean);
+    const cost = (expenses || []).filter(x => String(x.date).slice(0, 7) === ym && SYS_COST_ITEMS.test(x.item));
+    return {ym, db: u.dbMax || u.dbLast || 0, ufAvg: dv.length ? Math.round(dv.reduce((a, b) => a + b, 0) / dv.length) : 0, ufMax: dv.length ? Math.max(...dv) : 0, ufDays: dv.length,
+      line: u.lineUsed || 0, lineLimit: u.lineLimit || 0, repo: u.repoKB || 0, cost, costSum: cost.reduce((a, x) => a + x.amount, 0)}; });
+}
+const fmtMB = b => b ? (b >= 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : (b / 1048576).toFixed(1) + " MB") : "—";
+function usageCard(r) {
+  const U = usageRows(r);
+  return `${U.map(u => `<div class="card rcard"><h3 class="rh">${u.ym.replace("-", " 年 ")} 月<span class="pill on">系統費用 ${money(u.costSum)}</span></h3>
+    <div class="rgrid"><div><small>資料庫大小</small><b>${fmtMB(u.db)}</b><i>Supabase，方案上限 8 GB</i></div>
+      <div><small>每日對外連線</small><b>${u.ufDays ? u.ufAvg.toLocaleString() : "—"}</b><i>${u.ufDays ? `平均／最高 ${u.ufMax.toLocaleString()}（上限 ${((usage && usage.limit) || 20000).toLocaleString()}）・記錄 ${u.ufDays} 天` : "12/28 起開始記錄"}</i></div>
+      <div><small>LINE 訊息</small><b>${u.line ? u.line.toLocaleString() : "—"}</b><i>${u.lineLimit ? "本月額度 " + u.lineLimit.toLocaleString() + " 則" : ""}</i></div>
+      <div><small>網站空間</small><b>${u.repo ? fmtMB(u.repo * 1024) : "—"}</b><i>GitHub，上限 1 GB</i></div></div>
+    ${u.cost.length ? `<div class="tscroll"><table class="otable rt"><tr><th>費用項目</th><th>金額</th></tr>${u.cost.map(x => `<tr><td>${esc(x.item)}</td><td>${money(x.amount)}</td></tr>`).join("")}<tr class="tot"><td>合計</td><td>${money(u.costSum)}</td></tr></table></div>` : '<div class="note">這個月還沒有系統費用（固定費用每月自動列入）</div>'}
+    </div>`).join("")}<span class="note">系統費用已含在合售帳「營運費用」裡，這裡只是分開列出；用量每天由系統自動記錄一次</span>`;
+}
 function feeSection(r) {
   const F = feeData(r), m = money;
   const card = (k, v, sub) => `<div><small>${k}</small><b>${v}</b>${sub ? `<i>${sub}</i>` : ""}</div>`;
@@ -2723,6 +2745,7 @@ function printReport(r) {
       <section><h2>採購明細<span>全部期間</span></h2>${tbl(["採購日期", "品項", "採購數量", "進貨單價", "採購金額", "已到貨", "未到貨", "未到貨金額"], pur.map(x => `<tr><td>${esc(dfmt(x.date, 1))}</td><td>${esc(x.item)}</td><td>${x.qty}</td><td>${m(x.unitCost)}</td><td>${m(x.qty * x.unitCost)}</td><td>${got(x)}</td><td>${x.qty - got(x)}</td><td>${m((x.qty - got(x)) * x.unitCost)}</td></tr>`),
         pur.length ? ["合計", "", pur.reduce((a, x) => a + x.qty, 0), "", m(pur.reduce((a, x) => a + x.qty * x.unitCost, 0)), pur.reduce((a, x) => a + got(x), 0), pur.reduce((a, x) => a + x.qty - got(x), 0), m(F.owed)] : null)}</section>
       <section><h2>營運費用</h2>${tbl(["日期", "項目", "金額"], exp.map(x => `<tr><td>${esc(dfmt(x.date, 1))}</td><td>${esc(x.item)}${x.note ? `（${esc(x.note)}）` : ""}</td><td>${m(x.amount)}</td></tr>`).concat([`<tr><td>本期</td><td>金流手續費</td><td>${m(S(pl, "pf"))}</td></tr>`, `<tr><td>本期</td><td>物流費（運費已向顧客收取並抵付）</td><td>${m(S(pl, "logi"))}</td></tr>`]))}</section>
+      <section><h2>系統用量與費用</h2>${tbl(["月份", "資料庫", "每日對外連線（平均／最高）", "LINE 訊息", "網站空間", "系統費用"], usageRows(r).map(u => `<tr><td>${esc(u.ym)}</td><td>${fmtMB(u.db)}</td><td>${u.ufDays ? u.ufAvg.toLocaleString() + "／" + u.ufMax.toLocaleString() : "—"}</td><td>${u.line ? u.line.toLocaleString() + " 則" : "—"}</td><td>${u.repo ? fmtMB(u.repo * 1024) : "—"}</td><td>${m(u.costSum)}</td></tr>`))}<p class="memo">系統費用（伺服器、資料庫、網域、LINE）已含在營運費用；用量每天自動記錄一次。</p></section>
       <section><h2>訂單明細</h2>${tbl(["日期", "訂單編號", "商品", "付款", "金額"], pos.map(o => `<tr><td>${esc(dfmt(o.createdAt.slice(0, 10), 1))}</td><td>${esc(o.orderNo)}</td><td>${esc(o.items.filter(i => !(i.supplier && i.splitMode === "commission")).map(i => short(i.name) + "×" + i.qty).join("、"))}</td><td>${o.payStatus === "paid" ? "已收款" : "未收款"}</td><td>${m(o.total)}</td></tr>`))}</section>
       <div class="sign"><div>合售人</div><div>合售人</div><div>日期</div></div>`;
   }
@@ -2799,6 +2822,7 @@ async function drawReport() {
   if (!expenses) { try { expenses = (await admin("admin_expenses", {}, {tries: 2})).expenses; } catch (e) { expenses = []; } }
   if (!purchases) { try { purchases = (await admin("admin_purchases", {}, {tries: 2})).purchases; } catch (e) { purchases = []; } }
   if (!withdrawals) { try { withdrawals = (await admin("admin_withdrawals", {}, {tries: 2})).withdrawals; } catch (e) { withdrawals = []; } }
+  if (!usage) { try { usage = await admin("admin_usage", {}, {tries: 2}); } catch (e) { usage = {months: {}}; } }
   if (!document.body.contains(main)) return;
   const r = rptCompute(), S = r.sum, canExp = has("expense");
   const sumW = b => { const W = (withdrawals || []).filter(x => x.book === b); return W.length ? W.length + " 筆・" + money(W.reduce((a, x) => a + x.amount, 0)) : "尚無提領"; };
@@ -2876,6 +2900,7 @@ async function drawReport() {
     ${supRows.trim() && r.sup.some(g => g.lines.some(l => l.mode !== "commission")) ? rfold("psup", "淨利分成商品", r.sup.filter(g => g.lines.some(l => l.mode !== "commission")).length + " 位貨主", rfTables(supRows)) : ""}
     ${rfold("pdisc", "活動折扣明細", sumD(pl), discCard(pl))}
     ${rfold("pfee", "費用明細", "金流手續費・物流費・未取件", feeSection(r))}
+    ${rfold("pusage", "系統用量與費用", (u => u.length ? u.map(x => x.ym.slice(5) + " 月 " + money(x.costSum)).join("・") : "")(usageRows(r)), usageCard(r))}
     ${rfold("pexp", "營運費用（其他支出）", r.exp.length ? r.exp.length + " 筆・" + money(r.exp.reduce((a, x) => a + x.amount, 0)) : "此期間沒有", expRows)}`}`;
   if (!main._rf) { main._rf = 1; main.addEventListener("toggle", e => { const d = e.target; if (!d.dataset || !d.dataset.rf) return;
     const st = lsGet("cp-rfold", {}) || {}; if (d.open) st[d.dataset.rf] = 1; else delete st[d.dataset.rf]; lsSet("cp-rfold", st); }, true); }

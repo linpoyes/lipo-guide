@@ -1019,7 +1019,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    超級管理員（owner）永遠全部權限，另外獨有：帳號管理、重設他人密碼。
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
-  ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_fixedExps", "admin_saveFixedExp", "admin_fixedExpAct", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
+  ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals", "admin_usage"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_fixedExps", "admin_saveFixedExp", "admin_fixedExpAct", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
   ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
@@ -1734,6 +1734,7 @@ const ADMIN = {
   },
   // 12-25 使用者：固定支出比照門市排班表「營運費用」——固定費用從起始月份起每月自動列入（到了設定的日子由排程產生一筆支出）、可本月略過／停止
   admin_fixedExps: () => ({ fixed: fixedExps_(), month: tpeYm_() }),
+  admin_usage: () => ({ months: usageMonths_(), today: ufToday_(), limit: UF_LIMIT }), // 12-28 報表「系統用量與費用」
   admin_saveFixedExp: r => {
     const x = r.fixed || {}, amt = Math.round(Number(x.amount) || 0), L = fixedExps_();
     if (!String(x.item || "").trim()) throw new Error("請填寫項目");
@@ -3553,6 +3554,25 @@ function posAutoClose_() {
 }
 function tpeYm_() { return Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM"); }
 function prevYm_(ym) { const [y, m] = ym.split("-").map(Number); return m === 1 ? (y - 1) + "-12" : y + "-" + ("0" + (m - 1)).slice(-2); }
+// 12-28 使用者：伺服器、資料庫費用每月算進合售，使用量也要放進報表（含月報）。
+//   每天一次（排程）記下：前一天的對外連線次數、資料庫大小、LINE 本月則數、網站空間 → 指令碼屬性 USAGE_yyyyMM。
+//   自動化原則：一天只跑一次、約 4 次 UrlFetch（infra_stats、GitHub、LINE 額度 2）
+function usageSnap_() {
+  const c = CacheService.getScriptCache(), today = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd");
+  if (c.get("usnap:" + today)) return "skip"; c.put("usnap:" + today, "1", 90000);
+  const p = PROPS_(), y = Utilities.formatDate(new Date(Date.now() - 86400000), "Asia/Taipei", "yyyyMMdd"), now = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMM");
+  const ym = y.slice(0, 6), u = json_(p.getProperty("USAGE_" + ym), { days: {} }); u.days = u.days || {};
+  const uf = Number(c.get("uf:" + y)); if (uf) u.days[y.slice(6)] = uf;
+  const cur = ym === now ? u : json_(p.getProperty("USAGE_" + now), { days: {} });
+  try { const db = SB_() ? sbRpc_("infra_stats", {}) : null; if (db && db.db_bytes) { cur.dbLast = Number(db.db_bytes); cur.dbMax = Math.max(Number(cur.dbMax) || 0, cur.dbLast); } } catch (e) {}
+  try { const q = lineQuota_(); if (q && q.limit) { cur.lineUsed = q.used; cur.lineLimit = q.limit; } } catch (e) {}
+  try { const r = UF_.fetch("https://api.github.com/repos/" + GH_REPO, { headers: { Authorization: "Bearer " + p.getProperty("GH_TOKEN"), "User-Agent": "chipin" }, muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) cur.repoKB = Number(JSON.parse(r.getContentText()).size) || 0; } catch (e) {}
+  cur.at = ts_(new Date());
+  p.setProperty("USAGE_" + ym, JSON.stringify(u)); if (cur !== u) p.setProperty("USAGE_" + now, JSON.stringify(cur));
+  return "ok";
+}
+function usageMonths_() { const all = PROPS_().getProperties(), out = {}; Object.keys(all).filter(k => /^USAGE_\d{6}$/.test(k)).forEach(k => out[k.slice(6)] = json_(all[k], {})); return out; }
 function fixedExps_() { return json_(PROPS_().getProperty("FIXED_EXP"), []).map(f => Object.assign({ to: "", skip: [] }, f, { skip: Array.isArray(f.skip) ? f.skip : [] })); }
 function fixedExpsSave_(L) { PROPS_().setProperty("FIXED_EXP", JSON.stringify(L)); }
 // 固定費用自動列入：每項從起始月份（最多回補 3 個月）到本月，到了設定的日子就產生一筆支出；id 固定（fx_<項目>_<年月>）所以重跑不會重複
@@ -3577,6 +3597,7 @@ function cron_() {
   const res = { ok: true, at: ts_(new Date()) };
   try { PROPS_().setProperty("CRON_AT", String(Date.now())); } catch (e) {} // 系統狀態燈號：排程最後執行時間
   try { res.msWatch = myshipWatch_(); } catch (e) { res.msWatch = String(e.message || e).slice(0, 80); }
+  try { res.usage = usageSnap_(); } catch (e) { res.usage = String(e.message || e).slice(0, 80); }
   try { res.fixedExp = fixedExpRun_(); } catch (e) { res.fixedExp = String(e.message || e).slice(0, 80); }
   try { expireOrders_(true); res.expire = "ok"; } catch (e) { res.expire = String(e.message || e).slice(0, 100); }
   try { CACHE_().remove("wrem"); remindWelcome_(); res.remind = "ok"; } catch (e) { res.remind = String(e.message || e).slice(0, 100); }
