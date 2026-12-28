@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-iHzokM2qgTlgPAAkGu8WwU/colMIWyUwSYg7nNL4Hwo='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-TfLPWPeOFRUPr99tZ/sIMLYzNsYKTjumA3gS35CZi7c='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612281410">
+<meta name="build" content="202612282310">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -573,7 +573,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612281410"></script>
+<script src="shop-core.js?v=202612282310"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2456,7 +2456,7 @@ function purchaseCard(book) {
   // 12-19：每張採購單一列：付款方式（已付清／貨到付款，可切換）、金額、已付、待付
   const pos = [...new Set(list.map(x => x.poNo).filter(Boolean))].map(po => { const L = list.filter(x => x.poNo === po), amt = L.reduce((a, x) => a + x.qty * x.unitCost, 0), paid = L.reduce((a, x) => a + paidOf(x), 0), cod = L.some(x => x.pay === "cod");
     const gotA = L.reduce((a, x) => a + Math.min(x.qty, purGot(x)) * x.unitCost, 0);
-    return `<div class="posum" data-po="${esc(po)}" role="button" tabindex="0"><div><b>${esc(po)}</b><small>${esc(L[0].date)}・${L.length} 項・${money(amt)}・已到貨 ${money(gotA)}</small></div><div class="poright"><span>已付 <b>${money(paid)}</b>${amt - paid ? `・待付 <b class="warnc">${money(amt - paid)}</b>${cod && gotA ? `（已到貨未付 ${money(gotA)}）` : ""}` : ""}</span>
+    return `<div class="posum" data-po="${esc(po)}" role="button" tabindex="0"><div><b>${esc(po)}</b><small>${esc(L[0].date)}・${L[0].vendor ? esc(L[0].vendor) + "・" : ""}${L.length} 項・${money(amt)}・已到貨 ${money(gotA)}</small></div><div class="poright"><span>已付 <b>${money(paid)}</b>${amt - paid ? `・待付 <b class="warnc">${money(amt - paid)}</b>${cod && gotA ? `（已到貨未付 ${money(gotA)}）` : ""}` : ""}</span>
       ${can ? `<div class="seg posg"><button type="button" data-popay="${esc(po)}" data-v="paid" aria-pressed="${!cod}">已付清</button><button type="button" data-popay="${esc(po)}" data-v="cod" aria-pressed="${cod}">貨到付款</button></div>` : `<i class="bk">${cod ? "貨到付款" : "已付清"}</i>`}</div></div>`; }).join("");
   const bySub = !book && list.length ? ["partner", "consign"].map(b => { const L = list.filter(x => x.book === b); return L.length ? `<span>${BOOK_NAME[b]} ${L.length} 項・${money(L.reduce((a, x) => a + x.qty * x.unitCost, 0))}（未到 ${money(L.reduce((a, x) => a + (x.qty - arrived(x)) * x.unitCost, 0))}）</span>` : ""; }).join("") : "";
   const nPick = list.filter(x => pk[x.id] && x.qty - arrived(x) > 0).length;

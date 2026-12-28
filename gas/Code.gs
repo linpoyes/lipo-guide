@@ -1817,7 +1817,10 @@ const ADMIN = {
       .filter(a => /^\d{4}-\d{2}-\d{2}$/.test(a.date) && a.qty > 0).slice(0, 50);
     if (arr.reduce((t, a) => t + a.qty, 0) > qty) throw new Error("到貨數量超過採購數量");
     const id = x.id || "b" + Date.now().toString(36);
-    upsert_("purchases", "id", { id: id, date: x.date, vendor: String(x.vendor || "").trim().slice(0, 40), item: String(x.item).trim().slice(0, 60), productId: String(x.productId || "").slice(0, 20),
+    // 12-28 使用者：報表採購明細照採購單號分卡片，手動登錄的沒有單號就看不到 → 新的（或舊的沒單號）自動給「PO＋日期＋6 碼」
+    const old = x.id ? rowsBy_("purchases", "id", [String(x.id)])[0] : null, po = String((old && old.poNo) || x.poNo || "").trim().slice(0, 30) ||
+      "PO" + String(x.date).slice(2).replace(/-/g, "") + Utilities.getUuid().replace(/[^A-Za-z0-9]/g, "").slice(0, 6).toUpperCase();
+    upsert_("purchases", "id", { id: id, poNo: po, date: x.date, vendor: String(x.vendor || "").trim().slice(0, 40), item: String(x.item).trim().slice(0, 60), productId: String(x.productId || "").slice(0, 20),
       qty: String(qty), unitCost: String(unit), arrivals: JSON.stringify(arr), note: String(x.note || "").slice(0, 100), updatedAt: ts_(new Date()), book: x.book === "consign" ? "consign" : "partner", pay: x.pay === "cod" ? "cod" : "paid" });
     return { id: id };
   },
