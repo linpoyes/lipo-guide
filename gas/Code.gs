@@ -4306,6 +4306,11 @@ function lineSegPush_(r) {
   let sent = 0;
   for (let i = 0; i < to.length; i += 500) { const chunk = to.slice(i, i + 500), res = lineApi_("message/multicast", { to: chunk, messages: msgs }); if (res && res.getResponseCode() === 200) sent += chunk.length; }
   upsert_("pushes", "id", { id: "m" + Date.now().toString(36), at: ts_(new Date()), by: r.me.user, segment: SEG_NAME_(r.segment || {}) + (prod ? "・" + prod.name : ""), count: String(sent), text: text.slice(0, 300) });
+  // 12-28 使用者：程式傳給單一客人的訊息在 OA 聊天室看不到 → 同時複製一份到操作者的 LINE（沒綁就用管理通知的第一位）
+  if (sent && String((r.segment || {}).type) === "one" && text) try {
+    const me = users_()[r.me.user] || {}, cc = me.lineUid || (json_(PROPS_().getProperty("LINE_USERS"), [])[0] || {}).id, who = (rows_("members").find(x => String(x.uid) === to[0]) || {}).name || "客人";
+    if (cc && cc !== to[0]) pushTo_(cc, [{ type: "text", text: "【副本】已傳給 " + who + "：\n\n" + text }]);
+  } catch (e) {}
   return { sent: sent, quota: lineQuota_() };
 }
 

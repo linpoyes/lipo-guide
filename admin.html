@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-0N9UWRdfcO6gIbl/NILJqlNeP65qy90IZIBAE1RpVtY='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612281130">
+<meta name="build" content="202612281346">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -559,6 +559,12 @@ details[open]>summary .rfa{transform:rotate(-135deg);margin-bottom:-4px}
 details.rsub{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}details.rsub>summary b{font-size:14px}
 .paysum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.paysum span{display:flex;gap:6px;align-items:baseline;padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--dim)}.paysum b{color:var(--text)}
 details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
+/* 12-28 使用者：商品編輯右上角 × 按不到 → 全螢幕時標題列要讓出 iPhone 狀態列／動態島；其他從下方彈出的視窗也不可頂到狀態列；× 放大到 44px */
+.modal.pedit .phead{padding-top:calc(14px + env(safe-area-inset-top))}
+.panel{max-height:calc(100dvh - env(safe-area-inset-top) - 10px)}
+.modal.pedit .panel{max-height:100dvh}
+.panel .x,.phead .x,.bchd .x{min-width:44px;min-height:44px}
+@media (min-width:700px){.modal.pedit .panel{max-height:94vh}.modal.pedit .phead{padding-top:14px}}
 </style>
 </head>
 <body>
@@ -567,7 +573,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612281130"></script>
+<script src="shop-core.js?v=202612281346"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
