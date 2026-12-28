@@ -989,6 +989,8 @@ function customerOrderNotice_(orderNo) {
     lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: text.slice(0, 4900) }] });
   } catch (e) {}
 }
+// 匯款資訊裡的【銀行名】＝可選的匯入帳戶（去掉「銀行」兩字；後台入帳按鈕 trAccts、賣場 transferBox 同規則）
+function transferAccts_() { return [...String(getSettings_().bankInfo || "").matchAll(/【([^】]{1,12})】/g)].map(x => x[1].replace(/銀行$/, "")); }
 // 客人回報轉帳後五碼：訂單編號＋下單時的 clientId，或本人的會員權杖
 function transferReport_(req) {
   const o = rows_("orders").find(x => String(x.orderNo) === String(req.no || ""));
@@ -997,7 +999,7 @@ function transferReport_(req) {
   const v = String(req.last5 || "").normalize("NFKC").replace(/\D/g, "");
   if (!/^\d{5}$/.test(v)) return { ok: false, error: "請輸入轉帳帳號後五碼" };
   // 12-28 使用者：後五碼也要知道匯到哪個帳戶（匯款資訊有兩個以上【銀行】時客人要選）→ 存成 payRef「12345｜玉山」
-  const accts = [...String(getSettings_().bankInfo || "").matchAll(/【([^】]{1,12})】/g)].map(x => x[1].replace(/銀行$/, "")), acct = String(req.acct || "").normalize("NFKC").trim();
+  const accts = transferAccts_(), acct = String(req.acct || "").normalize("NFKC").trim();
   if (accts.length > 1 && accts.indexOf(acct) < 0) return { ok: false, error: "請選擇匯入的帳戶" };
   const ref = v + (accts.indexOf(acct) >= 0 ? "｜" + acct : "");
   if (String(o.payMethod) !== "Transfer" || String(o.payStatus) === "paid" || String(o.status) === "已取消") return { ok: false, error: "此訂單不需回報" };
@@ -3226,6 +3228,16 @@ function lineEvent_(ev) {
     if (rr && rr.getResponseCode() === 200) try { PROPS_().setProperty("FOL_" + hash_(uid).replace(/[^A-Za-z0-9]/g, "").slice(0, 16), JSON.stringify({ uid: uid, t: Date.now() })); } catch (e) {}
     return;
   }
+  // 12-28 使用者：LINE 回覆後五碼也要知道匯到哪個帳戶 → 確認訊息附快速回覆按鈕（postback tacc=單號|帳戶），點了把 payRef 補成「12345｜玉山」
+  if (ev.type === "postback" && ev.postback && /^tacc=/.test(String(ev.postback.data || ""))) {
+    const [no, acct] = String(ev.postback.data).slice(5).split("|"), accts = transferAccts_();
+    const o = rows_("orders").find(x => String(x.orderNo) === no && String(x.lineUid) === uid && String(x.payMethod) === "Transfer" && String(x.payStatus) !== "paid" && String(x.status) !== "已取消");
+    if (!o || accts.indexOf(acct) < 0 || !/^\d{5}/.test(String(o.payRef || ""))) return;
+    const ref = String(o.payRef).slice(0, 5) + "｜" + acct;
+    const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "已記錄：匯入" + acct + "（後五碼 " + ref.slice(0, 5) + "），確認入帳後儘速寄出，謝謝。" }] });
+    if (rr && rr.getResponseCode() === 200) { setOrderField_(no, { payRef: ref }); sysLog_(String(o.name), "customer", "回報轉帳", no + "・匯入" + acct + "（LINE 按鈕）", no); }
+    return;
+  }
   // 12-20：客人在官方帳號直接回覆匯款帳號後五碼（郵局寄送＝先匯款）→ 記到他最近一張待付款的匯款單，回覆確認（reply 不吃額度）並通知管理者
   if (ev.type === "message" && ev.message && ev.message.type === "text") {
     const m5 = String(ev.message.text).normalize("NFKC").replace(/[\s-]/g, "").match(/^(?:後五碼|末五碼|帳號後五碼|後5碼)?[:：]?(\d{5})$/);
@@ -3233,7 +3245,10 @@ function lineEvent_(ev) {
       const o = rows_("orders").filter(x => String(x.lineUid) === uid && String(x.payMethod) === "Transfer" && String(x.payStatus) !== "paid" && String(x.status) !== "已取消")
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
       if (o) {
-        const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "【赤貧軍團】已收到您的匯款資訊\n訂單編號：" + o.orderNo + "\n帳號後五碼：" + m5[1] + "\n金額：NT$" + Number(o.total).toLocaleString() + "\n\n我們確認入帳後將儘速以郵局寄出，寄出時會再通知您郵件號碼，謝謝。" }] });
+        const accts = transferAccts_(), ask = accts.length > 1;
+        const msg = { type: "text", text: "【赤貧軍團】已收到您的匯款資訊\n訂單編號：" + o.orderNo + "\n帳號後五碼：" + m5[1] + "\n金額：NT$" + Number(o.total).toLocaleString() + "\n\n" + (ask ? "請點下方按鈕告訴我們匯到哪個帳戶 👇" : "我們確認入帳後將儘速以郵局寄出，寄出時會再通知您郵件號碼，謝謝。") };
+        if (ask) msg.quickReply = { items: accts.slice(0, 13).map(a => ({ type: "action", action: { type: "postback", label: a.slice(0, 20), data: "tacc=" + o.orderNo + "|" + a, displayText: "匯入" + a } })) };
+        const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [msg] });
         if (rr && rr.getResponseCode() === 200) {
           setOrderField_(String(o.orderNo), { payRef: m5[1] });
           sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・後五碼 " + m5[1] + "・$" + o.total + "（LINE 回覆）", String(o.orderNo));
