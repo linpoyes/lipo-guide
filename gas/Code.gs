@@ -1028,7 +1028,7 @@ const PERMS = [
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
                 ["reviews", "評價管理", ["admin_reviews", "admin_reviewSet", "admin_reviewDelete"]], ["push", "LINE 推播", ["admin_pushPreview", "admin_pushSend", "admin_pushLog", "admin_pushMembers"]]]],
   // 庫存系統（12-06）：點貨與條碼＝查條碼、入庫、產生店內條碼、看異動；盤點＝建立／完成盤點單（完成時依實際數量調整庫存）
-  ["庫存", [["inventory", "點貨與條碼", ["admin_printStickers", "admin_saveStickerLayout", "admin_invList", "admin_invLookup", "admin_invReceive", "admin_invMoves", "admin_barcodeAssign", "admin_barcodeSet", "admin_reorder", "admin_importPurchases"]],
+  ["庫存", [["inventory", "點貨與條碼", ["admin_purchaseArrive", "admin_printStickers", "admin_saveStickerLayout", "admin_invList", "admin_invLookup", "admin_invReceive", "admin_invMoves", "admin_barcodeAssign", "admin_barcodeSet", "admin_reorder", "admin_importPurchases"]],
            ["stocktake", "盤點", ["admin_invList", "admin_invLookup", "admin_invMoves", "admin_stocktakes", "admin_stocktakeGet", "admin_stocktakeSave", "admin_stocktakeFinish", "admin_stocktakeDelete"]]]],
   // 門市收銀（12-06）：結帳、退貨、看當天銷售、日結
   ["門市", [["pos", "收銀", ["admin_invList", "admin_invLookup", "admin_posSale", "admin_posReturn", "admin_posSales", "admin_posDay", "admin_posClose"]]]],
@@ -1473,6 +1473,18 @@ const ADMIN = {
   },
   // 點貨入庫：lines＝[{id, qty}]；不限量（-1）的商品第一次入庫＝直接變成實際數量（使用者 12-06：代售品貨到才建庫存）
   // applyPurchase＝同時登記到採購單的到貨（依日期先後，填到該商品還沒到齊的採購單）
+  // 12-28 點貨：訂貨單上還沒建成商品的品項（未連結商品）也要能登記到貨 → 只記到該筆採購的 arrivals（不動庫存）
+  admin_purchaseArrive: r => {
+    const lines = (Array.isArray(r.lines) ? r.lines : []).map(l => ({ id: String(l.id || ""), qty: Math.floor(Number(l.qty)) })).filter(l => l.id && l.qty >= 1 && l.qty <= 9999).slice(0, 100);
+    if (!lines.length) throw new Error("沒有要登記的到貨");
+    const today = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd"), lock = LOCK_(); lock.waitLock(30000);
+    try { const rows = rowsBy_("purchases", "id", lines.map(l => l.id)), out = [];
+      lines.forEach(l => { const x = rows.find(y => String(y.id) === l.id); if (!x) throw new Error("找不到採購單品項");
+        const arr = json_(x.arrivals, []), rem = (Number(x.qty) || 0) - arr.reduce((a, y) => a + (Number(y.qty) || 0), 0), take = Math.min(rem, l.qty); if (take <= 0) return;
+        arr.push({ date: today, qty: take }); upsert_("purchases", "id", { id: l.id, arrivals: JSON.stringify(arr), updatedAt: new Date().toISOString() }); out.push({ id: l.id, item: x.item, qty: take, left: rem - take }); });
+      dbFlush_("purchases"); return { lines: out };
+    } finally { lock.releaseLock(); }
+  },
   admin_invReceive: r => {
     const lines = (r.lines || []).map(l => ({ id: String(l.id || ""), qty: Math.floor(Number(l.qty)) })).filter(l => l.id);
     if (!lines.length) throw new Error("沒有要入庫的商品");
@@ -3644,7 +3656,7 @@ function cron_() {
    商品、設定、訂單狀態、權限這幾類會比對修改前後，寫出「售價 1200→1100」這種差異。
    非超級管理員做了敏感動作（刪除、付款狀態、權限、金流物流設定）會即時推 LINE 給管理者。 */
 const AUDIT_NAME = {
-  login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_bulkProducts: "批次編輯商品", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
+  login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_purchaseArrive: "登記到貨（未建商品）", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_bulkProducts: "批次編輯商品", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
   admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_sortProducts: "調整商品順序", admin_returnCollected: "退件已取回", admin_itemConsign: "品項改由老闆出貨（代售）", admin_setShipper: "設定出貨人", admin_consignAll: "整單改由老闆出貨（代售）", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_printLabels: "感熱機列印寄件單", admin_saveFixedExp: "設定固定費用", admin_fixedExpAct: "固定費用略過／停止", admin_stationPush: "老闆感熱機列印寄件單", admin_printStickers: "感熱機列印條碼貼紙", admin_saveStickerLayout: "調整條碼貼紙版面", admin_savePrinter: "修改感熱機設定", admin_printTest: "感熱機測試列印", admin_printPreview: "寄件單預覽", admin_shipPaidBy: "記錄郵資付款人", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄／修改支出", admin_saveWithdrawal: "登錄提領", admin_deleteWithdrawal: "刪除提領",
