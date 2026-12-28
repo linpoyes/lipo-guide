@@ -1186,7 +1186,7 @@ const ADMIN = {
     const f = String(r.fields || getSettings_().stickerFields || "name,price,barcode,digits").split(",").filter(x => ["name", "price", "barcode", "digits"].indexOf(x) >= 0);
     const lay = r.layout ? stickerLayout_(r.layout) : json_(getSettings_().stickerLayout, null); // 版面編輯器「印一張試試」帶目前拖拉的版面
     const so = String(getSettings_().stickerOffset || "0,0").split(",").map(Number);
-    const q = printQ_(); q.push({ no: "ST" + Date.now().toString(36), kind: "sticker", items: items, fields: f.join(","), layout: lay, off: so, at: Date.now(), by: r.me.user });
+    const q = printQ_(); q.push({ no: "ST" + Date.now().toString(36), kind: "sticker", items: items, fields: f.join(","), layout: lay, off: so, spec: stickerSpec_(), at: Date.now(), by: r.me.user });
     PROPS_().setProperty("PRINTQ", JSON.stringify(q.slice(-40)));
     return { queued: items.reduce((a, x) => a + x.qty, 0) };
   },
@@ -1197,16 +1197,18 @@ const ADMIN = {
     if ("labelAuto" in v) setSetting_("labelAuto", v.labelAuto ? "TRUE" : "FALSE");
     if ("labelSize" in v) setSetting_("labelSize", labelSize_(v.labelSize));
     if ("labelOffset" in v) setSetting_("labelOffset", n((v.labelOffset || [])[0], -40, 40) + "," + n((v.labelOffset || [])[1], -40, 40));
+    // 12-28：貼紙尺寸寫死又用猜的（間隙 0.5 公分被當成 0.5mm／2mm）→ 跳張、越印越偏浪費一堆紙。改成實量後填在設定，列印與換紙校正都用這組
+    if ("stickerSpec" in v) setSetting_("stickerSpec", n((v.stickerSpec || [])[0], 15, 60) + "," + n((v.stickerSpec || [])[1], 1, 10));
     if ("stickerOffset" in v) setSetting_("stickerOffset", n((v.stickerOffset || [])[0], -40, 40) + "," + n((v.stickerOffset || [])[1], -40, 40));
     if ("stickerFields" in v) setSetting_("stickerFields", ["name", "price", "barcode", "digits"].filter(k => (v.stickerFields || []).indexOf(k) >= 0 || k === "barcode").join(","));
     return {};
   },
   // 測試列印／校正：寄件單測試框（含位置微調）、條碼貼紙測試、10×15 校正（窄紙不要校正，會把機器設定弄亂）
-  admin_printTest: r => {
+  admin_printTest: r => { // what：label 測試框／calib 10×15 校正／stkcal 貼紙換紙校正（用設定的貼紙高度＋間隙）
     stationOnly_(r.me);
     if (!printerOnline_()) throw new Error("感熱機離線：請確認取號電腦開著、感熱機 USB 已接上並開機");
-    const what = ["label", "calib"].indexOf(r.what) >= 0 ? r.what : "label";
-    const q = printQ_(); q.push({ no: "TS" + Date.now().toString(36), kind: what === "calib" ? "calib" : "test", size: labelSize_(r.size), at: Date.now(), by: r.me.user });
+    const what = ["label", "calib", "stkcal"].indexOf(r.what) >= 0 ? r.what : "label";
+    const q = printQ_(); q.push({ no: "TS" + Date.now().toString(36), kind: what === "label" ? "test" : what, size: labelSize_(r.size), spec: stickerSpec_(), at: Date.now(), by: r.me.user });
     PROPS_().setProperty("PRINTQ", JSON.stringify(q.slice(-40))); return {};
   },
   // 12-24 使用者：列印前預覽 → 請取號電腦用跟感熱機一樣的裁切／轉向／微調產生圖片，後台輪詢拿圖
@@ -3557,6 +3559,7 @@ function prevYm_(ym) { const [y, m] = ym.split("-").map(Number); return m === 1 
 // 12-28 使用者：伺服器、資料庫費用每月算進合售，使用量也要放進報表（含月報）。
 //   每天一次（排程）記下：前一天的對外連線次數、資料庫大小、LINE 本月則數、網站空間 → 指令碼屬性 USAGE_yyyyMM。
 //   自動化原則：一天只跑一次、約 4 次 UrlFetch（infra_stats、GitHub、LINE 額度 2）
+function stickerSpec_() { const a = String(getSettings_().stickerSpec || "30,5").split(",").map(Number); return [a[0] >= 15 && a[0] <= 60 ? a[0] : 30, a[1] >= 1 && a[1] <= 10 ? a[1] : 5]; } // [高 mm, 間隙 mm]，寬固定 40
 function usageSnap_() {
   const c = CacheService.getScriptCache(), today = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd");
   if (c.get("usnap:" + today)) return "skip"; c.put("usnap:" + today, "1", 90000);

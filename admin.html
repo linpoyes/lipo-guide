@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-MMZTQZRgzoHamAYjuXxQurVqOC0uq8dXyUW2GhLtXrg='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-cljKk/13usTZF6sMxjzfmUhQ0SZfYhmdIPV6W22R+LQ='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612281012">
+<meta name="build" content="202612281037">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -561,7 +561,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612281012"></script>
+<script src="shop-core.js?v=202612281037"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -3662,7 +3662,11 @@ function printerSettings(s) {
         <span class="note">正數＝往右／往下。先存檔再按「印測試框」，外框四邊離紙邊一樣寬就是正的。</span></div>
       <div class="btns"><button type="button" class="btn ghost" data-pstest>印測試框</button><button type="button" class="btn ghost" data-pscal>校正紙張</button></div>
       <span class="note">換紙或出紙不準時按「校正紙張」（只限 10×15 白色底紙；窄紙或藍色底紙不要校正）。</span></div>
-    <div class="card"><h4 class="ph4 first">條碼貼紙（40×30）</h4>
+    <div class="card"><h4 class="ph4 first">條碼貼紙</h4>
+      <div class="field"><span>貼紙尺寸（換紙時用尺量，單位 mm）</span>
+        <div class="psoff"><div class="pssp"><span>高度</span><input type="number" id="psSH" step="1" min="15" max="60" value="${(String(data.settings.stickerSpec || "30,5").split(",")[0])}" inputmode="numeric"></div><div class="pssp"><span>間隙</span><input type="number" id="psSG" step="1" min="1" max="10" value="${(String(data.settings.stickerSpec || "30,5").split(",")[1])}" inputmode="numeric"></div></div>
+        <span class="note">寬 40mm 固定；0.5 公分＝5mm</span></div>
+      <button type="button" class="btn ghost wbtn" data-psstkcal>換紙校正（會走 2～3 張）</button>
       <div class="field"><span>貼紙內容</span><div class="lbf">${[["name", "品名"], ["price", "價格"], ["barcode", "條碼"], ["digits", "條碼數字"]].map(([k, t]) => `<label class="check"><input type="checkbox" data-psf="${k}" ${sf.includes(k) ? "checked" : ""} ${k === "barcode" ? "disabled" : ""}>${t}</label>`).join("")}</div></div>
       <div class="field"><span>貼紙位置微調（整張一起移，單位 mm）</span>
         <div class="psoff"><div class="pssp"><span>左右</span><button type="button" class="btn ghost" data-pstep="psSX" data-d="-0.5">－</button><input type="number" id="psSX" step="0.5" min="-5" max="5" value="${so[0] / 8 || 0}" inputmode="decimal"><button type="button" class="btn ghost" data-pstep="psSX" data-d="0.5">＋</button></div><div class="pssp"><span>上下</span><button type="button" class="btn ghost" data-pstep="psSY" data-d="-0.5">－</button><input type="number" id="psSY" step="0.5" min="-5" max="5" value="${so[1] / 8 || 0}" inputmode="decimal"><button type="button" class="btn ghost" data-pstep="psSY" data-d="0.5">＋</button></div></div>
@@ -3690,13 +3694,16 @@ async function printerSettingsBind() {
   const st0 = () => { const el = $("psStat"); if (el && prn) el.innerHTML = prn.online ? `<b style="color:var(--ok)">● 已連線</b>・${esc(String(prn.host || "").split("／")[0])}` : '<b style="color:#C9362C">● 離線</b>'; };
   if (!prn) { const c = lsGet("cp-prn", null); if (c) prn = c.d; } st0();
   prnRefresh().then(() => { const el = $("psStat"); if (el) el.innerHTML = prn && prn.online ? `<b style="color:var(--ok)">● 已連線</b>・${esc(String(prn.host || "").split("／")[0])}` : '<b style="color:#C9362C">● 離線</b>・請確認取號電腦開著、感熱機 USB 已接上並開機'; });
-  const val = () => ({labelAuto: $("psAuto").checked, labelSize: $("psSize").value, labelOffset: [Math.round(Number($("psX").value || 0) * 8), Math.round(Number($("psY").value || 0) * 8)], stickerOffset: [Math.round(Number($("psSX").value || 0) * 8), Math.round(Number($("psSY").value || 0) * 8)], stickerFields: [...m.querySelectorAll("[data-psf]")].filter(x => x.checked).map(x => x.dataset.psf)});
-  const save = async () => { const v = val(); await admin("admin_savePrinter", {v}); Object.assign(data.settings, {labelAuto: v.labelAuto ? "TRUE" : "FALSE", labelSize: v.labelSize, labelOffset: v.labelOffset.join(","), stickerOffset: v.stickerOffset.join(","), stickerFields: v.stickerFields.concat(v.stickerFields.includes("barcode") ? [] : ["barcode"]).join(",")}); };
+  const val = () => ({labelAuto: $("psAuto").checked, labelSize: $("psSize").value, labelOffset: [Math.round(Number($("psX").value || 0) * 8), Math.round(Number($("psY").value || 0) * 8)], stickerOffset: [Math.round(Number($("psSX").value || 0) * 8), Math.round(Number($("psSY").value || 0) * 8)], stickerSpec: [Math.round(Number($("psSH").value) || 30), Math.round(Number($("psSG").value) || 5)], stickerFields: [...m.querySelectorAll("[data-psf]")].filter(x => x.checked).map(x => x.dataset.psf)});
+  const save = async () => { const v = val(); await admin("admin_savePrinter", {v}); Object.assign(data.settings, {labelAuto: v.labelAuto ? "TRUE" : "FALSE", labelSize: v.labelSize, labelOffset: v.labelOffset.join(","), stickerOffset: v.stickerOffset.join(","), stickerSpec: v.stickerSpec.join(","), stickerFields: v.stickerFields.concat(v.stickerFields.includes("barcode") ? [] : ["barcode"]).join(",")}); };
   m.onclick = e => {
     const sv = e.target.closest("[data-pssave]"); if (sv) return busy(sv, async () => { await save(); toast("感熱機設定已儲存"); });
     const t = e.target.closest("[data-pstest]"); if (t) return busy(t, async () => { await save(); await admin("admin_printTest", {what: "label", size: $("psSize").value}); toast("已存檔並送出測試框，約 10 秒內印出"); });
     const c = e.target.closest("[data-pscal]"); if (c) { if (c.dataset.ok !== "1") { c.dataset.ok = "1"; c.textContent = "確認校正（會走 2～3 張紙）"; setTimeout(() => { c.dataset.ok = ""; c.textContent = "校正紙張"; }, 4000); return; }
       return busy(c, async () => { await admin("admin_printTest", {what: "calib", size: "100x150"}); toast("已送出校正，感熱機會走幾張紙"); }); }
+    const sc = e.target.closest("[data-psstkcal]"); // 12-28：換紙後先校正（用填的尺寸），機器才會每張自己對齊
+    if (sc) { if (sc.dataset.ok !== "1") { sc.dataset.ok = "1"; sc.textContent = `確認校正 ${$("psSH").value}mm＋間隙 ${$("psSG").value}mm`; setTimeout(() => { sc.dataset.ok = ""; sc.textContent = "換紙校正（會走 2～3 張）"; }, 4000); return; }
+      return busy(sc, async () => { await save(); await admin("admin_printTest", {what: "stkcal"}); toast("已送出校正，感熱機會走幾張紙後停在貼紙縫"); }); }
     if (e.target.closest("[data-pslay]")) return stickerEditor(null);
     const pz = e.target.closest("[data-pssz]"); if (pz) { $("psSize").value = pz.dataset.pssz; m.querySelectorAll("[data-pssz]").forEach(b => b.setAttribute("aria-pressed", b === pz)); return; }
     const stp = e.target.closest("[data-pstep]"); if (stp) { const i = $(stp.dataset.pstep); i.value = Math.max(-5, Math.min(5, Math.round((Number(i.value || 0) + Number(stp.dataset.d)) * 2) / 2)); stkPreview(); return; }
