@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-0N9UWRdfcO6gIbl/NILJqlNeP65qy90IZIBAE1RpVtY='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-iHzokM2qgTlgPAAkGu8WwU/colMIWyUwSYg7nNL4Hwo='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612281346">
+<meta name="build" content="202612281410">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -573,7 +573,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612281346"></script>
+<script src="shop-core.js?v=202612281410"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -724,7 +724,7 @@ async function ordersSync(force) {
   if (!token || ordersSyncing || (!force && Date.now() - ordersAt < 30000)) return; ordersSyncing = true;
   try { ordersFresh(await admin("admin_orders", {}, {tries: 1})); } catch (e) {} finally { ordersSyncing = false; }
   const c = lsGet("cp-adm-all", null);
-  if (c && Date.now() - c.at > 180000) admin("admin_all", {}, {tries: 1}).then(d => { data = d; lsSet("cp-adm-all", {tk: token.slice(-10), at: Date.now(), d}); if (!$("modal").classList.contains("open") && ["products", "stock"].includes(tab)) drawApp(); }).catch(() => {});
+  if (c && Date.now() - c.at > 180000) admin("admin_all", {}, {tries: 1}).then(d => { data = d; lsSet("cp-adm-all", {tk: token.slice(-10), at: Date.now(), d}); if (!$("modal").classList.contains("open") && ["products", "stock"].includes(tab) && !document.activeElement.matches("input,textarea,select")) { const sy = scrollY; drawApp(); requestAnimationFrame(() => scrollTo(0, sy)); } }).catch(() => {});
 }
 // 12-27：App 從賣場點「後台」時常連點，第二下落在這裡同位置的「賣場」→ 後台開啟 2.5 秒內不理會「賣場」
 const ADM_BORN = Date.now();
@@ -3644,6 +3644,7 @@ function stockSheet() {
 async function drawStock() {
   const main = $("main"); main.innerHTML = '<h2>庫存</h2><div class="card">' + cpLoader("載入中") + '</div>';
   try { await invLoad(true); } catch (e) { main.innerHTML = `<h2>庫存</h2><div class="card bad">${esc(e.message)}</div>`; return; }
+  if (!document.body.contains(main)) return; // 12-28 使用者：操作快時畫面跟不上 → 載入期間已切到別頁就不再畫
   if (!["all", "low", "zero"].includes(stockF)) stockF = "all";
   const F = {all: p => true, low: p => p.stock > 0 && p.stock <= 2, zero: p => p.stock === 0};
   const hit = p => !stockQ || (p.name + " " + p.barcode).toLowerCase().includes(stockQ.toLowerCase());
@@ -3841,12 +3842,14 @@ let recvPick = {};
 async function drawRecv() {
   const main = $("main"); main.innerHTML = '<h2>點貨</h2><div class="card">' + cpLoader("載入中") + '</div>';
   try { await invLoad(true); } catch (e) { main.innerHTML = `<h2>點貨</h2><div class="card bad">${esc(e.message)}</div>`; return; }
+  if (!document.body.contains(main)) return; // 12-28 使用者：操作快時畫面跟不上 → 載入期間已切到別頁就不再畫
   recv = recv.filter(l => invItems.some(p => p.id === l.id));
   let pos = [];
   try { const ps = (await admin("admin_purchases", {}, {tries: 2})).purchases || []; const g = {};
     ps.forEach(x => { const got = (x.arrivals || []).reduce((a, r) => a + (Number(r.qty) || 0), 0), left = x.qty - got; if (left <= 0) return; const k = x.poNo || x.note || x.date;
       (g[k] = g[k] || {k, date: x.date, vendor: x.vendor, items: []}).items.push({id: x.id, pid: x.productId, name: x.item, qty: x.qty, got, left}); });
     pos = Object.values(g).sort((a, b) => String(b.date).localeCompare(String(a.date))); } catch (e) {}
+  if (!document.body.contains(main)) return;
   let po = pos.find(x => x.k === lsGet("cp-recv-pok", "")) || pos[0] || null;
   const P = id => invItems.find(p => p.id === id);
   const nm = (p, fallback) => { const [base, ...v] = String(p ? p.name : fallback).split(/\s*[｜|]\s*/); return `<b>${esc(base)}</b>${v.length ? `<em class="vpill">${esc(v.join(" "))}</em>` : ""}`; };
@@ -3908,9 +3911,11 @@ let stake = null; // 目前開著的盤點單 {id, scope, note, lines:{id: count
 async function drawCount() {
   const main = $("main"); main.innerHTML = '<h2>盤點</h2><div class="card">' + cpLoader("載入中") + '</div>';
   try { await invLoad(true); } catch (e) { main.innerHTML = `<h2>盤點</h2><div class="card bad">${esc(e.message)}</div>`; return; }
+  if (!document.body.contains(main)) return; // 12-28 使用者：操作快時畫面跟不上 → 載入期間已切到別頁就不再畫
   if (stake) return drawStake();
   let list = [];
   try { list = (await admin("admin_stocktakes")).list; } catch (e) { toast(e.message); }
+  if (!document.body.contains(main)) return;
   const cats = [["", "全部商品"]].concat(CATEGORIES.filter(([k]) => invItems.some(p => p.category === k)));
   main.innerHTML = `<h2>盤點</h2><div class="card"><div class="f2"><div class="f"><label for="stScope">盤點範圍</label><select id="stScope">${cats.map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select></div>
       <div class="f"><label for="stNote">備註（選填）</label><input id="stNote" maxlength="100"></div></div><button type="button" class="btn wbtn" id="stNew">開始新盤點</button></div>
@@ -3999,6 +4004,7 @@ let roDays = Number(lsGet("cp-ro-days", 30)) || 30, roCover = Number(lsGet("cp-r
 async function drawReorder() {
   const main = $("main"); main.innerHTML = '<h2>補貨建議</h2><div class="card">' + cpLoader("計算中") + '</div>';
   try { roData = await admin("admin_reorder", {days: roDays, cover: roCover}); } catch (e) { main.innerHTML = `<h2>補貨建議</h2><div class="card bad">${esc(e.message)}</div>`; return; }
+  if (!document.body.contains(main)) return;
   roQty = {}; roData.items.forEach(x => { if (x.suggest > 0) roQty[x.id] = x.suggest; });
   const L = roData.items, need = L.filter(x => x.suggest > 0);
   const draw = () => {
@@ -4063,6 +4069,7 @@ const posTotals = () => { const sub = pos.lines.reduce((a, l) => a + posUnit(l) 
 async function drawPos() {
   const main = $("main"); main.innerHTML = '<h2>收銀</h2><div class="card">' + cpLoader("載入中") + '</div>';
   try { await invLoad(true); } catch (e) { main.innerHTML = `<h2>收銀</h2><div class="card bad">${esc(e.message)}</div>`; return; }
+  if (!document.body.contains(main)) return; // 12-28 使用者：操作快時畫面跟不上 → 載入期間已切到別頁就不再畫
   pos.lines = pos.lines.filter(l => invItems.some(p => p.id === l.id));
   const draw = () => {
     const t = posTotals(), cash = pos.pay === "Cash", cin = Math.round(Number(pos.cashIn) || 0), chg = cin - t.total;
