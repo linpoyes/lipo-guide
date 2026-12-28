@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-AcM1Z5BId0mnsp7Fyc1/gaGCChYVTJND7Pu6/roqXd0='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-IZ2MKtgTmingZ1gy9+m2djooom2BqhKU/Yio92oMXyU='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612280937">
+<meta name="build" content="202612280944">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -270,6 +270,7 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 .pipeg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}.pipet{border-radius:12px;padding:10px;border:1px solid var(--line)}.pipet small{display:block;font-size:12px;font-weight:800;color:var(--dim)}.pipet b{display:block;font-size:19px;font-weight:900;margin:2px 0}.pipet i{display:block;font-style:normal;font-size:11px;color:var(--faint);line-height:1.35}
 .pipet.ok{background:rgba(31,122,74,.08);border-color:rgba(31,122,74,.25)}.pipet.mid{background:rgba(201,140,30,.1);border-color:rgba(201,140,30,.3)}.pipet.lo{background:var(--wash)}
 @media (max-width:420px){.pipeg{grid-template-columns:1fr}.pipet{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:baseline}.pipet small{grid-column:1}.pipet b{grid-column:2;text-align:right;margin:0}.pipet i{grid-column:1/-1}}
+.shlist{margin:8px 0 12px}.shcat{font-size:12px;font-weight:800;color:var(--dim);margin:12px 0 4px;letter-spacing:.05em}.shrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.shrow>div{flex:1;min-width:0}.shrow b{display:block;font-size:15px;line-height:1.35}.shrow small{display:block;color:var(--faint);font-size:12px;margin-top:2px;font-family:Menlo,monospace}.shrow em{flex:none;font-style:normal;font-weight:900;font-size:22px;min-width:36px;text-align:right}.shrow em.z{color:var(--bad)}
 .prnsum{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:28px}.prnsum::-webkit-details-marker{display:none}.prnsum::after{content:"";width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}details.prncard[open]>.prnsum::after{transform:rotate(-135deg);margin-top:4px}.prnsum>span{margin-left:auto;font-size:13px;color:var(--dim)}.prnsum em{font-style:normal;color:var(--bad);font-weight:800}details.prncard[open]>#prnBox:empty{min-height:58px;margin:12px 0}
 .prnsum{margin-bottom:10px}
 .kc span em.uncl{position:static;padding:0;border-radius:0;background:none;font-size:inherit;color:var(--bad);font-style:normal;font-weight:800} /* 12-27：.kc em 是右上角漲跌標籤（absolute），未取件的 em 要留在文字裡，否則疊在標籤上 */
@@ -560,7 +561,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612280937"></script>
+<script src="shop-core.js?v=202612280944"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -3535,6 +3536,49 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target &&
 
 /* ── 庫存與條碼 ── */
 let stockF = sessionStorage.getItem("cp-stockf") || "all", stockQ = "", stockSel = new Set();
+// 12-28 使用者：庫存表讓夥伴直接對貨、可輸出 → 依分類排好，系統庫存＋空白「實點／差異」欄；列印 A4（App 走 framePrint）或匯出 CSV
+let shBook = "all";
+function stockSheetRows() {
+  const isC = p => p.supplier && p.splitMode === "commission";
+  return (data.products || []).filter(p => p.stock >= 0 && (shBook === "all" || (shBook === "partner" ? !isC(p) : isC(p))))
+    .sort((a, b) => catName(a.category).localeCompare(catName(b.category), "zh-Hant") || invName(a).localeCompare(invName(b), "zh-Hant"))
+    .map(p => ({cat: catName(p.category), name: invName(p), bc: p.barcode || "", stock: p.stock, book: isC(p) ? "代售" : "合售", active: p.active}));
+}
+function stockSheet() {
+  const draw = () => { const R = stockSheetRows(), tot = R.reduce((a, x) => a + x.stock, 0);
+    $("mPanel").innerHTML = `<div class="mh"><b>庫存表</b><button class="x" data-x>×</button></div>
+      <div class="pills">${[["all", "全部"], ["partner", "合售"], ["consign", "代售"]].map(([k, n]) => `<button type="button" data-shb="${k}" aria-pressed="${shBook === k}">${n}</button>`).join("")}</div>
+      <div class="note">${R.length} 項・合計 ${tot} 件・只列有庫存數的商品（不限量的不列）</div>
+      <div class="shlist">${R.map((x, i) => `${i === 0 || R[i - 1].cat !== x.cat ? `<div class="shcat">${esc(x.cat)}</div>` : ""}<div class="shrow"><div><b>${esc(x.name)}</b><small>${x.bc ? esc(x.bc) + "・" : ""}${x.book}${x.active ? "" : "・未上架"}</small></div><em class="${x.stock === 0 ? "z" : ""}">${x.stock}</em></div>`).join("")}</div>
+      <div class="btns"><button type="button" class="btn ghost" data-shcsv>匯出 Excel（CSV）</button><button type="button" class="btn ink" data-shprint>列印庫存表</button></div>`; };
+  openModal(); draw();
+  $("mPanel").onclick = e => {
+    if (e.target.closest("[data-x]")) return closeModal();
+    const b = e.target.closest("[data-shb]"); if (b) { shBook = b.dataset.shb; return draw(); }
+    const R = stockSheetRows(), day = new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"}), bookN = {all: "全部", partner: "合售", consign: "代售"}[shBook];
+    if (e.target.closest("[data-shcsv]")) {
+      const q = v => { v = String(v); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+$/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
+      const csv = "\ufeff" + [["分類", "品名", "條碼", "帳別", "系統庫存", "實點", "差異"], ...R.map(x => [x.cat, x.name, x.bc ? "\t" + x.bc : "", x.book, x.stock, "", ""])].map(r => r.map(q).join(",")).join("\r\n");
+      const file = new File([csv], `赤貧軍團庫存表_${bookN}_${day}.csv`, {type: "text/csv"});
+      if (navigator.canShare && navigator.canShare({files: [file]})) return navigator.share({files: [file], title: file.name}).catch(() => {});
+      const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); return;
+    }
+    if (e.target.closest("[data-shprint]")) {
+      if (IN_APP) return extOpen("#tab=stock");
+      const rows = R.map((x, i) => `<tr><td>${i + 1}</td><td class="l">${esc(x.cat)}</td><td class="l">${esc(x.name)}</td><td class="l mono">${esc(x.bc)}</td><td>${x.book}</td><td><b>${x.stock}</b></td><td></td><td></td></tr>`).join("");
+      const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"; document.body.appendChild(fr);
+      fr.contentDocument.open(); fr.contentDocument.write(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>赤貧軍團庫存表_${bookN}_${day}</title><style>
+        @page{size:A4;margin:10mm}body{font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#000;margin:0;font-size:11px}
+        h1{font-size:18px;margin:0 0 2px}.sub{color:#444;margin-bottom:8px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:5px 6px;text-align:center}
+        th{background:#eee}.l{text-align:left}.mono{font-family:Menlo,monospace;font-size:10px}td:nth-child(7),td:nth-child(8){width:14mm}tr{page-break-inside:avoid}
+        .sign{display:flex;gap:20mm;margin-top:10mm}.sign div{flex:1;border-top:1px solid #000;padding-top:3px;text-align:center}</style>
+        <h1>赤貧軍團 庫存表（${bookN}）</h1><div class="sub">${day}・${R.length} 項・合計 ${R.reduce((a, x) => a + x.stock, 0)} 件・實點填實際數量，差異＝實點 − 系統庫存</div>
+        <table><thead><tr><th>#</th><th class="l">分類</th><th class="l">品名</th><th class="l">條碼</th><th>帳別</th><th>系統庫存</th><th>實點</th><th>差異</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="sign"><div>點貨人</div><div>確認人</div><div>日期</div></div></html>`); fr.contentDocument.close();
+      setTimeout(() => framePrint(fr), 400);
+    }
+  };
+}
 async function drawStock() {
   const main = $("main"); main.innerHTML = '<h2>庫存與條碼</h2><div class="card">' + cpLoader("載入中") + '</div>';
   try { await invLoad(true); } catch (e) { main.innerHTML = `<h2>庫存與條碼</h2><div class="card bad">${esc(e.message)}</div>`; return; }
@@ -3549,12 +3593,13 @@ async function drawStock() {
       <button type="button" class="btn ghost" data-assign ${n ? "" : "disabled"}>產生店內條碼</button><button type="button" class="btn" data-labels ${n ? "" : "disabled"}>列印條碼貼紙</button>`;
   };
   const cnt = k => invItems.filter(p => k === "nobc" ? !p.barcode : k === "track" ? p.stock >= 0 : k === "unl" ? p.stock < 0 : k === "store" ? p.storeOnly : k === "low" ? p.stock >= 0 && p.stock <= 2 : true).length;
-  main.innerHTML = `<h2>庫存與條碼</h2>
+  main.innerHTML = `<h2>庫存與條碼 <button type="button" class="btn ink" id="shOpen">庫存表</button></h2>
     <div class="card">${scanBox("stScan", "刷條碼或輸入品名查詢")}
       <div class="pills" id="stockFl">${[["all", "全部"], ["track", "有庫存數"], ["unl", "不限量"], ["low", "低庫存"], ["nobc", "未設條碼"], ["store", "門市限定"]].map(([k, n]) => `<button type="button" data-sf="${k}" aria-pressed="${stockF === k}">${n}<small>${cnt(k)}</small></button>`).join("")}</div>
       <input id="stockQ" type="search" placeholder="篩選品名或條碼" autocomplete="off" value="${esc(stockQ)}"></div>
     <div class="selbar" id="stockBar"></div><div class="list" id="stockList"></div>`;
   draw();
+  $("shOpen").onclick = () => stockSheet();
   bindScan("stScan", p => barcodeEdit(p));
   $("stockQ").oninput = e => { stockQ = e.target.value; draw(); };
   $("stockFl").onclick = e => { const b = e.target.closest("[data-sf]"); if (!b) return; stockF = b.dataset.sf; sessionStorage.setItem("cp-stockf", stockF); $("stockFl").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); };
