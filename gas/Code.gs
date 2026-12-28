@@ -190,12 +190,12 @@ function doPost0_(e) {
       if (!fn) return out_({ ok: false, error: "unknown action" });
       if (!can_(me, a)) return out_({ ok: false, error: "此帳號沒有權限" });
       req.me = me;
-      const write = !/^admin_(all|me|users|orders|dashboard|expenses|fixedExps|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|pushMembers|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|withdrawals|pushReg|pushPrefs|pushTest|pushUnreg|posSales|posDay|reorder|infra|printStatus|stationStatus|printPreviewGet|printPreview)$/.test(a);
+      const write = !(a === "admin_ezLogin" && req.code === undefined) && !/^admin_(all|me|users|orders|dashboard|expenses|fixedExps|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|pushMembers|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|withdrawals|pushReg|pushPrefs|pushTest|pushUnreg|posSales|posDay|reorder|infra|printStatus|stationStatus|printPreviewGet|printPreview)$/.test(a);
       const before = write ? auditBefore_(a, req) : null;
       let out;
       try { out = Object.assign({ ok: true }, fn(req) || {}); }
       catch (err) { if (write) audit_(me, a, req, before, String(err && err.message || err)); throw err; }
-      if (write) { if (!/^admin_logiPrint/.test(a)) dropCatalog_(false, a); audit_(me, a, req, before, "", out); } // 後台有寫入就讓型錄快取失效＋記錄
+      if (write) { if (!/^admin_(logiPrint|ezLogin)/.test(a)) dropCatalog_(false, a); audit_(me, a, req, before, "", out); } // 後台有寫入就讓型錄快取失效＋記錄
       return out_(out);
     }
     return out_({ ok: false, error: "unknown action" });
@@ -1027,7 +1027,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
   ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals", "admin_usage"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_fixedExps", "admin_saveFixedExp", "admin_fixedExpAct", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
-  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
+  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_ezLogin", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
@@ -1211,6 +1211,16 @@ const ADMIN = {
     return {};
   },
   // 測試列印／校正：寄件單測試框（含位置微調）、條碼貼紙測試、10×15 校正（窄紙不要校正，會把機器設定弄亂）
+  // 12-28 郵局半自動登入（後台／App）：讀目前的驗證碼圖與狀態；code＝送出驗證碼、refresh＝換一張、want＝沒有郵局單也要現在登入（取號電腦下一輪處理）
+  admin_ezLogin: r => {
+    stationOnly_(r.me);
+    const ck = CACHE_();
+    if (r.code !== undefined) { const c = String(r.code || "").normalize("NFKC").replace(/\s/g, ""); if (!/^[0-9A-Za-z]{3,8}$/.test(c)) throw new Error("請輸入圖上的驗證碼"); ck.put("ezcode", c, 300); }
+    if (r.refresh) ck.put("ezrefresh", "1", 300);
+    if (r.want) ck.put("ezwant", "1", 900);
+    const cap = json_(ck.get("ezcap"), null), out = PROPS_().getProperty("POST_EZ_OUT");
+    return { cap: cap, waiting: !!ck.get("ezcode"), want: !!ck.get("ezwant"), loggedOut: !!out };
+  },
   admin_printTest: r => { // what：label 測試框／calib 10×15 校正／stkcal 貼紙換紙校正（用設定的貼紙高度＋間隙）
     stationOnly_(r.me);
     if (!printerOnline_()) throw new Error("感熱機離線：請確認取號電腦開著、感熱機 USB 已接上並開機");
@@ -2858,7 +2868,17 @@ function myship_(req) {
   }
   p.setProperty("MYSHIP_SEEN", String(Date.now()));
   const find = no => rowsBy_("orders", "orderNo", [String(no || "")])[0];
-  if (req.op === "postPending") return { ok: true, orders: postPending_().map(postOrder_) };
+  if (req.op === "postPending") return { ok: true, orders: postPending_().map(postOrder_), ezWant: !!CACHE_().get("ezwant") };
+  // 12-28 使用者：郵局 EZPost 半自動登入 —— 驗證碼只能人看：取號電腦填好帳密後把驗證碼圖傳上來（ezCap），後台／App 顯示給店長輸入（admin_ezLogin），
+  //   取號電腦每 4 秒來拿（ezCapPoll），送出後回報結果（ezCapDone）。圖與碼只放快取（10 分鐘／5 分鐘），不落資料庫
+  if (req.op === "ezCap") {
+    const ck = CACHE_(), png = String(req.png || ""); if (!/^[A-Za-z0-9+/=]{100,90000}$/.test(png)) return { ok: false, error: "驗證碼圖片格式不符" };
+    ck.put("ezcap", JSON.stringify({ png: png, at: Date.now(), err: String(req.err || "").slice(0, 80), n: Number(req.n) || 0 }), 600); ck.remove("ezcode"); ck.remove("ezrefresh"); ck.remove("ezwant");
+    if (!ck.get("ezcapPush")) { ck.put("ezcapPush", "1", 1800); appPush_("alert", "郵局需要登入", (Number(req.n) ? "有 " + Number(req.n) + " 張郵局訂單等待取號・" : "") + "點這裡輸入驗證碼，系統自動登入", "admin.html#ezlogin"); }
+    return { ok: true };
+  }
+  if (req.op === "ezCapPoll") { const ck = CACHE_(), c = ck.get("ezcode"); if (c) { ck.remove("ezcode"); return { ok: true, code: c }; } if (ck.get("ezrefresh")) { ck.remove("ezrefresh"); return { ok: true, refresh: true }; } return { ok: true }; }
+  if (req.op === "ezCapDone") { const ck = CACHE_(), cur = json_(ck.get("ezcap"), {}); ck.put("ezcap", JSON.stringify({ at: Date.now(), done: true, ok: !!req.ok, err: String(req.msg || "").slice(0, 80), n: cur.n || 0 }), 600); ck.remove("ezcapPush"); return { ok: true }; }
   if (req.op === "pending") {
     const list = myshipPending_();
     return { ok: true, orders: list.map(o => {
@@ -3442,8 +3462,8 @@ function health_() {
   else add("login", "賣貨便登入", "g", done ? "正常・最後取號 " + ago(done) : "正常");
   // 2b 郵局 EZPost：每天會被登出；有郵局單在等才是紅燈，沒有單只是黃燈提示
   const ezOut = Number(p.getProperty("POST_EZ_OUT") || 0), postWait = postPending_().length;
-  if (ezOut && postWait) add("post", "郵局 EZPost", "r", postWait + " 張郵局訂單等待取號・請在賣貨便專用 Chrome 登入 EZPost");
-  else if (ezOut) add("post", "郵局 EZPost", "y", "未登入・" + ago(ezOut) + "被登出・有郵局訂單時才需要登入");
+  if (ezOut && postWait) add("post", "郵局 EZPost", "r", postWait + " 張郵局訂單等待取號・點這裡輸入驗證碼登入", "ezlogin");
+  else if (ezOut) add("post", "郵局 EZPost", "y", "未登入・" + ago(ezOut) + "被登出・有郵局訂單時才需要登入", "ezlogin");
   else add("post", "郵局 EZPost", "g", postWait ? postWait + " 張郵局訂單取號中" : "登入中");
   // 2c 感熱機（12-24）：printd 每 6 秒回報；取號電腦在線但感熱機沒接＝黃燈（手動印單不受影響）
   const pr = json_(p.getProperty("PRINTER"), null), prLive = pr && now - pr.at < 90000;
@@ -3661,7 +3681,7 @@ function cron_() {
    商品、設定、訂單狀態、權限這幾類會比對修改前後，寫出「售價 1200→1100」這種差異。
    非超級管理員做了敏感動作（刪除、付款狀態、權限、金流物流設定）會即時推 LINE 給管理者。 */
 const AUDIT_NAME = {
-  login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_purchaseArrive: "登記到貨（未建商品）", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_bulkProducts: "批次編輯商品", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
+  login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_ezLogin: "郵局登入（輸入驗證碼）", admin_purchaseArrive: "登記到貨（未建商品）", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_bulkProducts: "批次編輯商品", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
   admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
   admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_sortProducts: "調整商品順序", admin_returnCollected: "退件已取回", admin_itemConsign: "品項改由老闆出貨（代售）", admin_setShipper: "設定出貨人", admin_consignAll: "整單改由老闆出貨（代售）", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_printLabels: "感熱機列印寄件單", admin_saveFixedExp: "設定固定費用", admin_fixedExpAct: "固定費用略過／停止", admin_stationPush: "老闆感熱機列印寄件單", admin_printStickers: "感熱機列印條碼貼紙", admin_saveStickerLayout: "調整條碼貼紙版面", admin_savePrinter: "修改感熱機設定", admin_printTest: "感熱機測試列印", admin_printPreview: "寄件單預覽", admin_shipPaidBy: "記錄郵資付款人", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄／修改支出", admin_saveWithdrawal: "登錄提領", admin_deleteWithdrawal: "刪除提領",
@@ -3727,6 +3747,7 @@ function auditDetail_(a, r, b, out) {
     case "admin_upload": return [String(r.name || "") + "（" + String(r.mime || "") + "）", ""];
     case "admin_saveEcpay": return ["金鑰／模式（內容不記錄）", ""];
     case "loginFail": return ["帳號「" + String(r.user || "") + "」", ""];
+    case "admin_ezLogin": return ["送出驗證碼", ""];
     default: { const t = r.id || r.orderNo || r.code || r.name || ""; return [t ? String(t) : "", String(t)]; }
   }
 }
