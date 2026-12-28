@@ -996,16 +996,21 @@ function transferReport_(req) {
   if (!o || !((req.cid && String(o.clientId) === String(req.cid)) || (mem && String(o.lineUid) === mem.uid))) return { ok: false, error: "查無訂單" };
   const v = String(req.last5 || "").normalize("NFKC").replace(/\D/g, "");
   if (!/^\d{5}$/.test(v)) return { ok: false, error: "請輸入轉帳帳號後五碼" };
+  // 12-28 使用者：後五碼也要知道匯到哪個帳戶（匯款資訊有兩個以上【銀行】時客人要選）→ 存成 payRef「12345｜玉山」
+  const accts = [...String(getSettings_().bankInfo || "").matchAll(/【([^】]{1,12})】/g)].map(x => x[1].replace(/銀行$/, "")), acct = String(req.acct || "").normalize("NFKC").trim();
+  if (accts.length > 1 && accts.indexOf(acct) < 0) return { ok: false, error: "請選擇匯入的帳戶" };
+  const ref = v + (accts.indexOf(acct) >= 0 ? "｜" + acct : "");
   if (String(o.payMethod) !== "Transfer" || String(o.payStatus) === "paid" || String(o.status) === "已取消") return { ok: false, error: "此訂單不需回報" };
   const ck = CACHE_(), k = "trep:" + o.orderNo, n = Number(ck.get(k) || 0);
   if (n >= 5) return { ok: false, error: "回報次數過多，請透過 LINE 與我們聯絡" };
   ck.put(k, String(n + 1), 3600);
-  setOrderField_(String(o.orderNo), { payRef: v });
-  sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・後五碼 " + v + "・$" + o.total, String(o.orderNo));
-  appPush_("pay", "匯款回報 $" + Number(o.total).toLocaleString(), o.name + "・後五碼 " + v + "・確認入帳後請標記已付款", "admin.html#order=" + o.orderNo);
-  linePush_(["【赤貧軍團】轉帳回報", "訂單編號：" + o.orderNo, "收件人：" + o.name, "金額：$" + Number(o.total).toLocaleString(), "帳號後五碼：" + v,
+  setOrderField_(String(o.orderNo), { payRef: ref });
+  const at = ref.indexOf("｜") > 0 ? "・匯入" + acct : "";
+  sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・後五碼 " + v + at + "・$" + o.total, String(o.orderNo));
+  appPush_("pay", "匯款回報 $" + Number(o.total).toLocaleString(), o.name + "・後五碼 " + v + at + "・確認入帳後請標記已付款", "admin.html#order=" + o.orderNo);
+  linePush_(["【赤貧軍團】轉帳回報", "訂單編號：" + o.orderNo, "收件人：" + o.name, "金額：$" + Number(o.total).toLocaleString(), "帳號後五碼：" + v + (at ? "（匯入" + acct + "）" : ""),
     "確認入帳後請到後台標記已付款：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].join("\n"), "pay");
-  return { ok: true, payRef: v };
+  return { ok: true, payRef: ref };
 }
 
 /* ───────────── 後台登入 ───────────── */

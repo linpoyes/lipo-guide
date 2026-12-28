@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-A04U0twDFDxATv+nULZUn8p7eDZgUWB8ezE6tRsVqvU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-tl7itgWIzD6gP4mX+sfmL9fTYFMa2UO57DlxI3WG3D0='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612281111">
+<meta name="build" content="202612281112">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -563,7 +563,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612281111"></script>
+<script src="shop-core.js?v=202612281112"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -619,8 +619,8 @@ function transferCard(web) {
   const L = web.filter(o => o.payMethod === "Transfer" && o.payStatus !== "paid" && o.status !== "已取消").sort((a, b) => (!!b.payRef - !!a.payRef) || String(a.createdAt).localeCompare(String(b.createdAt)));
   if (!L.length) return "";
   return `<div class="card trcard"><div class="trh"><b>待對帳</b><small>郵局寄送的匯款訂單・${L.length} 筆・合計 ${money(L.reduce((a, o) => a + o.total, 0))}</small></div>
-    ${L.map(o => `<div class="trrow"><div><b>${money(o.total)}</b><span>${esc(o.name)}・${esc(o.orderNo)}</span><small>${o.payRef ? `後五碼 <em>${esc(o.payRef)}</em>` : '<i>尚未回報後五碼</i>'}・期限 ${esc(trDue(o))}</small></div>
-      ${has("pay") ? `<div class="tracc"><small>匯入帳戶</small>${trAccts().map(a => `<button type="button" class="btn sm ${o.payRef ? "ink" : "ghost"}" data-trpaid="${esc(o.orderNo)}" data-acct="${esc(a)}">${esc(a)}</button>`).join("")}</div>` : ""}</div>`).join("")}</div>`;
+    ${L.map(o => `<div class="trrow"><div><b>${money(o.total)}</b><span>${esc(o.name)}・${esc(o.orderNo)}</span><small>${o.payRef ? `後五碼 <em>${esc(o.payRef.split("｜")[0])}</em>${o.payRef.split("｜")[1] ? `・匯入 <em>${esc(o.payRef.split("｜")[1])}</em>` : ""}` : '<i>尚未回報後五碼</i>'}・期限 ${esc(trDue(o))}</small></div>
+      ${has("pay") ? `<div class="tracc"><small>匯入帳戶</small>${trAccts().map(a => `<button type="button" class="btn sm ${o.payRef && (!o.payRef.split("｜")[1] || o.payRef.split("｜")[1] === a) ? "ink" : "ghost"}" data-trpaid="${esc(o.orderNo)}" data-acct="${esc(a)}">${esc(a)}</button>`).join("")}</div>` : ""}</div>`).join("")}</div>`;
 }
 // 12-24 使用者：入帳時選是匯到哪個帳戶 → 從「匯款帳戶資訊」的【銀行名】抓選項（沒有就給「已入帳」）
 const trAccts = () => { const m = [...String(data.settings.bankInfo || "").matchAll(/【([^】]{1,12})】/g)].map(x => x[1].replace(/銀行$/, "")); return m.length ? m : ["已入帳"]; };
@@ -1561,7 +1561,7 @@ function openOrder(no) {
     <dl class="kv"><dt>手機</dt><dd><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></dd>${o.line ? `<dt>LINE</dt><dd>${esc(o.line)}</dd>` : ""}
       <dt>寄送</dt><dd>${esc(o.shipMethod)}${addr ? `<br><span style="color:var(--dim)">${esc(addr.replace(/^7-11 /, ""))}</span>` : ""}</dd>${o.note ? `<dt>備註</dt><dd>${esc(o.note)}</dd>` : ""}
       <dt>付款</dt><dd>${o.payStatus === "paid" ? "已付款" : o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}${o.payMethod ? `（${payName(o.payMethod, o)}）` : ""}${o.paidAt ? `　${esc(o.paidAt)}` : ""}${o.payMethod === "Transfer" ? `<br><small>款項在老闆帳戶${o.payAcct ? `（${esc(o.payAcct)}）` : ""}${o.payRef ? `・後五碼 ${esc(o.payRef)}` : ""}</small>` : ""}</dd>
-      ${o.payRef ? `<dt>轉帳後五碼</dt><dd><b>${esc(o.payRef)}</b>（客人回報）</dd>` : ""}
+      ${o.payRef ? `<dt>轉帳後五碼</dt><dd><b>${esc(o.payRef.split("｜")[0])}</b>${o.payRef.split("｜")[1] ? `・匯入 <b>${esc(o.payRef.split("｜")[1])}</b>` : ""}（客人回報）</dd>` : ""}
       ${o.payFee ? `<dt>金流手續費</dt><dd>${money(o.payFee)}${o.feeSrc === "ecpay" ? "（綠界實扣）" : "（估算）"}</dd>` : ""}
       ${o.vaAccount ? `<dt>虛擬帳號</dt><dd>${esc(o.vaBank)}－${esc(o.vaAccount)}（期限 ${esc(o.vaExpire)}）</dd>` : ""}</dl>
     ${o.preHold === "1" && o.status !== "已取消" ? `<div class="prebox"><div><b>預購・待到貨</b><small>商品全部到貨後自動配貨並通知客人；7-11 自動取號會等到貨才進行</small></div>${has("ship") ? '<button type="button" class="btn ink" data-prerel style="flex:none">預購到貨・開始出貨</button>' : ""}</div>` : o.preAt ? `<div class="prebox done"><div><b>預購已到貨</b><small>${esc(o.preAt.slice(0, 16))} 配貨</small></div></div>` : ""}
