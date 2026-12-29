@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-DYmv9zhZ1+r3094ChEIf1I9/3FnduXSA4DBRR9Lk2zM='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-gmhN683lkzbmu1646GwuYFI3nJMERLk3qKqwAFNJGng='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612291220">
+<meta name="build" content="202612291228">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -581,7 +581,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612291220"></script>
+<script src="shop-core.js?v=202612291228"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1828,6 +1828,16 @@ function relChips(p, q, sel) {
   const list = !many ? others : others.filter(x => sel.includes(x.id)).concat(ql ? others.filter(x => !sel.includes(x.id) && (x.name + " " + x.id + " " + (x.brand || "")).toLowerCase().includes(ql)).slice(0, 40) : []);
   return list.map(x => `<button type="button" data-rel="${esc(x.id)}" aria-pressed="${sel.includes(x.id)}">${esc(x.name.replace(/\s*[｜|]\s*/g, " ") || x.name)}</button>`).join("") || `<span class="note">${many ? "輸入關鍵字搜尋商品" : "沒有其他商品"}</span>`;
 }
+document.addEventListener("change", e => { if (e.target.id === "pplace" && $("pafter")) $("pafter").hidden = e.target.value !== "after"; });
+// 新商品的排序值：放在某個位置＝取前後兩個商品排序值的中間（小數），不必動到其他商品
+function placeSort(where, cat, afterId) {
+  const L = data.products.slice().sort((a, b) => a.sort - b.sort), mx = L.length ? L[L.length - 1].sort : 0;
+  if (where === "top") return (L.length ? L[0].sort : 1) - 1;
+  if (where === "end") return mx + 1;
+  const i = where === "after" ? L.findIndex(x => x.id === afterId) : L.map(x => x.category).lastIndexOf(cat);
+  if (i < 0) return mx + 1;
+  return i === L.length - 1 ? mx + 1 : (Number(L[i].sort) + Number(L[i + 1].sort)) / 2;
+}
 function editProduct(id, tpl) {
   const src = id ? data.products.find(p => p.id === id) : null;
   // 12-19：新商品預設代售（老闆的貨；合售要到貨才改），避免「合售商品要填庫存」擋住存檔
@@ -1858,6 +1868,8 @@ function editProduct(id, tpl) {
 
       <div class="f2"><div class="f"><label for="pp">售價<i class="req">*</i></label><div class="pfx"><span>NT$</span><input id="pp" type="number" inputmode="numeric" placeholder="請輸入售價" value="${esc(p.price)}"></div></div>
         <div class="f"><label for="pc">分類</label><select id="pc">${CATEGORIES.map(([k, n]) => `<option value="${k}" ${p.category === k ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
+      ${id ? "" : `<div class="f"><label for="pplace">放在賣場哪裡</label><select id="pplace"><option value="cat">同分類的最後面</option><option value="top">最前面</option><option value="end">最後面</option><option value="after">指定商品的後面…</option></select>
+        <select id="pafter" hidden>${data.products.slice().sort((a, b) => a.sort - b.sort).map(x => `<option value="${esc(x.id)}">${esc(catName(x.category))}・${esc(x.name.replace(/\s*[｜|]\s*/g, " ").slice(0, 30))}</option>`).join("")}</select></div>`}
       <div class="f"><label for="pd">商品介紹</label><textarea id="pd" placeholder="請輸入商品特色、比例、內容物與使用說明">${esc(p.desc)}</textarea></div></section>
       <section class="psec" id="ps3"><h4><i>3</i><span>庫存與寄送<small>可售數量與 7-11 包裹尺寸</small></span></h4>
       <div class="f"><label for="ps">庫存</label><input id="ps" type="number" inputmode="numeric" placeholder="不限量" value="${p.stock < 0 ? "" : esc(p.stock)}"><span class="note">合售商品請填實際到貨數量；代售商品留空表示不限量；填 0 表示售完。</span></div>
@@ -1929,6 +1941,7 @@ function editProduct(id, tpl) {
     r.textContent = bj ? "→ " + bj.text : ""; r.classList.toggle("bad", !!bj && !bj.ok); $("pszf").hidden = !!bj; };
   const read = () => {
     p.name = $("pn").value.trim(); p.category = $("pc").value; p.price = Number($("pp").value) || 0; p.listPrice = Number($("pl").value) || 0;
+    if (!id && $("pplace")) p.sort = placeSort($("pplace").value, p.category, $("pafter").value); // 12-29 老闆上架：新商品直接放到指定位置（預設同分類最後面），不用再去調整順序
     p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; { const sz = SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz); p.cvsOk = sz[2] !== 0; p.cvsPer = sz[2]; p.cvsBig = sz[0] === "B"; p.homePer = sz[0] === "X" || sz[0] === "L" ? 1 : sz[0] === "D" ? 0.5 : 0; } // 12-23 使用者：1/18 拖車頭跟拖板要分開寄、1/24 頭板跟砂石斗放不進同一箱 → 走郵局時「特大」「大」每件一箱、「分兩包」一件兩箱（homePer 0.5）；中、小、配件跟著同箱 p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked; p.preorderOpen = $("ppoo").checked; p.preorderEta = $("ppoe").value.trim(); p.scale = $("psc").value.trim();
     p.barcode = bcList($("pbc").value).join(","); // 12-28：可填「店內碼,原廠碼」，不可把逗號濾掉（會黏成一串） p.storeOnly = $("pso").checked;
     p.cost = Number($("pco").value) || 0; p.splitMode = p.supplier ? "commission" : ($("psm").querySelector('[aria-pressed="true"]') || {dataset: {sm: "profit"}}).dataset.sm; // 有貨主＝代售，一律銷售抽成 p.costBy = $("pcb").value;
