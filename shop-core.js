@@ -13,6 +13,13 @@ const catName = id => (CATEGORIES.find(c => c[0] === id) || [, "其他"])[1];
 
 // Apps Script /exec 會間歇回 404 或 HTML（冷啟動、併發），所以：
 // 一定要解析得出 JSON 才算成功；tries > 1 只給冪等的動作用。
+// 12-29 使用者：額度爆了客人按不下去 → 後端回「系統維護中…」時，頁面頂端固定一條維護公告（瀏覽商品照常，下單／登入暫停）
+function cpMaint(msg) {
+  if (document.getElementById("cpMaint")) return;
+  const d = document.createElement("div"); d.id = "cpMaint"; d.setAttribute("role", "alert");
+  d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:9999;background:#C9362C;color:#fff;font:700 15px/1.4 -apple-system,'PingFang TC',sans-serif;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.25)";
+  d.textContent = "🛠 " + msg + "　商品可以先逛、加入購物車，恢復後再結帳"; document.body.appendChild(d);
+}
 async function api(body, {tries = 1, timeout} = {}) {
   // 12-10：Apps Script 會隨機卡住不回應（正常 2–4 秒）。可重試的請求每次最多等 25 秒就重來，不要卡 60 秒；呼叫端有指定 timeout（如儀表板）照指定
   if (!timeout) timeout = tries > 1 ? 25000 : 60000;
@@ -25,7 +32,7 @@ async function api(body, {tries = 1, timeout} = {}) {
         : await fetch(API + "?action=catalog&_=" + Date.now(), {signal: ctl.signal});
       clearTimeout(t);
       const data = JSON.parse(await res.text());
-      if (data.ok === false && data.error) { const e = new Error(data.error); e.server = true; throw e; }
+      if (data.ok === false && data.error) { if (/^系統維護中/.test(data.error)) cpMaint(data.error); const e = new Error(data.error); e.server = true; throw e; }
       return data;
     } catch (e) {
       last = e;

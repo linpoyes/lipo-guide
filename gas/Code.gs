@@ -124,6 +124,8 @@ function doGet0_(e) {
   return out_({ ok: false, error: "unknown action" });
 }
 
+// 12-29：Google 每日額度用完時給客人看的訊息（額度約早上 9:30 重置）
+function maintMsg_() { const h = Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H")); return "系統維護中，預計" + (h < 9 ? "今天" : "明天") + "早上 9:30 恢復，造成不便敬請見諒 🙏"; }
 function doPost0_(e) {
   // 7-11 電子地圖選完門市後，會把門市資料以表單 POST 回這裡（?cb=711），轉交回賣場
   if (e.parameter && e.parameter.cb === "711") return storeReturn_(e.parameter);
@@ -135,6 +137,7 @@ function doPost0_(e) {
   if (e.parameter && e.parameter.cb === "logi") return logiReply_(e.parameter);
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: "格式錯誤" }); }
+  { const qa = String(req.action || ""); if (qa && qa !== "track" && qa.indexOf("admin_") !== 0 && qa !== "myship" && CacheService.getScriptCache().get("quotaOut")) return out_({ ok: false, error: maintMsg_() }); } // 額度用完期間：客人端動作直接回維護中
   try {
     const a = req.action;
     if (a === "quote") { // 公開試算：品項不回傳成本、貨主、分潤
@@ -202,6 +205,8 @@ function doPost0_(e) {
   } catch (err) {
     // 安全審查 2026-12-03：資料庫／外部服務的原始錯誤（含網址、回應內容）不回給前端，只記在執行紀錄
     const m = String(err && err.message || err);
+    // 12-29 使用者：額度爆了客人按不下去 → 偵測到 Google 每日額度用完，回「系統維護中」，10 分鐘內同類請求直接回、不再白跑
+    if (/too many times|invoked too many|單日叫用|次數過多/i.test(m)) { try { CacheService.getScriptCache().put("quotaOut", "1", 600); } catch (e) {} return out_({ ok: false, error: maintMsg_() }); }
     if (/^資料庫錯誤|https?:\/\/|Exception|TypeError|ReferenceError|Cannot read/.test(m)) { console.error(m); return out_({ ok: false, error: "系統忙碌，請稍後再試" }); }
     return out_({ ok: false, error: m });
   }
