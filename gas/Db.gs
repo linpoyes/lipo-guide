@@ -61,7 +61,9 @@ function LOCK_() {
 const STG_BLOCK_ = /api\.line\.me\/v2\/bot\/(message|richmenu|user)|api-data\.line\.me|api\.line\.me\/liff\/|api\.github\.com|graph\.facebook\.com|ecpay\.com\.tw\/(Express|Cashier\/AioCheckOut)|functions\/v1\/apns/;
 // 12-28 額度事故：每次 UrlFetch 記一筆（台北日期），後台「系統狀態」與燈號顯示；Apps Script 一般帳號每日上限約 2 萬次
 const UF_LIMIT = 20000;
+let CUR_ACT_ = "?"; // 12-29：額度依功能統計（ufa:HH 快取），找出誰在吃額度
 function ufCount_(n) { try { const c = CacheService.getScriptCache(), k = "uf:" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd"), v = (Number(c.get(k)) || 0) + (n || 1); c.put(k, String(v), 172800);
+  try { const hk = "ufa:" + Utilities.formatDate(new Date(), "Asia/Taipei", "HH"), h = json_(c.get(hk), {}); h[CUR_ACT_] = (h[CUR_ACT_] || 0) + (n || 1); c.put(hk, JSON.stringify(h), 90000); } catch (e) {}
   if (v >= UF_LIMIT * 0.8 && !c.get(k + ":warn")) { c.put(k + ":warn", "1", 86400); try { appPush_("alert", "系統額度快用完", "今天對外連線已用 " + v + "／" + UF_LIMIT + "，用完後下單與後台會停擺到隔天", "admin.html"); } catch (e) {} } } catch (e) {} }
 function ufToday_() { try { return Number(CacheService.getScriptCache().get("uf:" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd"))) || 0; } catch (e) { return 0; } }
 const UF_ = {
@@ -553,6 +555,7 @@ function reqCount_(e, m) {
   try {
     let a = (e.parameter && (e.parameter.cb ? "cb:" + e.parameter.cb : e.parameter.action)) || "";
     if (!a && m === "P") { const t = String((e.postData && e.postData.contents) || ""), x = t.match(/"action"\s*:\s*"([^"]{1,40})"/); a = x ? x[1] : "?"; const o = t.match(/"op"\s*:\s*"([^"]{1,20})"/); if (o) a += ":" + o[1]; }
+    CUR_ACT_ = m + " " + a;
     const c = CacheService.getScriptCache(), k = "rq:" + Utilities.formatDate(new Date(), "Asia/Taipei", "HH:mm"), v = JSON.parse(c.get(k) || "{}");
     v[m + " " + a] = (v[m + " " + a] || 0) + 1; c.put(k, JSON.stringify(v), 1200);
     const dk = "rqd:" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd"); c.put(dk, String((Number(c.get(dk)) || 0) + 1), 90000); // 12-19 系統儀表板：當日請求數
