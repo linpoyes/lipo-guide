@@ -38,7 +38,7 @@
   window.cpTrack = (t, o) => {
     set(localStorage, "cp-sid-at", String(Date.now()));
     q.push(Object.assign({t, page, at: Date.now()}, o || {}));
-    if (!timer) timer = setTimeout(flush, 4000);
+    if (!timer) timer = setTimeout(flush, 15000); // 12-29 額度：4 秒→15 秒一批
   };
   addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
   addEventListener("pagehide", flush);

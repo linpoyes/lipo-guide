@@ -2466,9 +2466,14 @@ function track_(req) {
             clip(req.src, 20), clip(req.ref, 60), clip(req.dev, 6), clip(req.os, 10)]; // 公式注入防護在 appendRows_（試算表模式）
   });
   if (!rows.length) return { ok: true };
+  // 12-29 額度：影片爆紅，流量紀錄一批一次 UrlFetch 佔了一半額度 → 先存快取，滿 80 列或超過 3 分鐘才一次寫進資料庫
   const lock = LOCK_();
   if (!lock.tryLock(8000)) return { ok: true };
-  try { trafficAppend_(rows); } finally { lock.releaseLock(); }
+  try {
+    const buf = json_(cache.get("trkbuf"), { at: now, rows: [] }); buf.rows = buf.rows.concat(rows);
+    if (buf.rows.length >= 80 || now - (buf.at || now) > 180000) { trafficAppend_(buf.rows); cache.remove("trkbuf"); }
+    else cache.put("trkbuf", JSON.stringify(buf), 900);
+  } finally { lock.releaseLock(); }
   return { ok: true };
 }
 function memberLog_(rec, isLogin) {
@@ -2969,6 +2974,12 @@ function myship_(req) {
     if (act === "fbComments") { const id = String(req.id || ""); if (!/^[\d_]+$/.test(id)) return { ok: false, error: "id" };
       return { ok: true, comments: (fbApi_(id + "/comments?limit=100&filter=stream&fields=" + encodeURIComponent("id,message,created_time,from,comment_count,comments.limit(5){from,message}")).data || []).map(c => ({ id: c.id, at: c.created_time, from: (c.from || {}).name || "", msg: String(c.message || "").slice(0, 100), replies: ((c.comments || {}).data || []).map(r => ((r.from || {}).name || "") + "：" + String(r.message || "").slice(0, 60)) })) }; }
     if (act === "fbDelete") return { ok: true, r: fbPost_(String(req.id), {}, "delete") };
+    // 12-29 使用者：影片爆了、私訊太多 → 用 API 讀對話與回覆（需權杖有 pages_messaging；只能回 24 小時內有互動的客人＝messaging_type RESPONSE）
+    if (act === "fbConvs") { const r = fbApi_(pid + "/conversations?platform=messenger&limit=" + Math.min(100, Number(req.limit) || 50) + "&fields=" + encodeURIComponent("id,updated_time,participants,messages.limit(4){message,from,created_time}"));
+      return { ok: true, convs: (r.data || []).map(c => ({ id: c.id, at: c.updated_time, who: ((c.participants || {}).data || []).filter(x => x.id !== pid).map(x => ({ id: x.id, name: x.name }))[0] || null,
+        msgs: ((c.messages || {}).data || []).map(m => ({ at: m.created_time, from: (m.from || {}).id === pid ? "page" : "user", text: String(m.message || "").slice(0, 200) })) })) }; }
+    if (act === "fbSend") { const to = String(req.to || ""), text = String(req.text || "").slice(0, 1900); if (!/^\d+$/.test(to) || !text) return { ok: false, error: "參數" };
+      return { ok: true, r: fbPost_("me/messages", { recipient: JSON.stringify({ id: to }), messaging_type: "RESPONSE", message: JSON.stringify({ text: text }) }) }; }
     if (act === "fbPost") { // 一次一篇（避免逾時重試造成重複）；ts 省略＝立即發
       const m = []; (req.images || []).slice(0, 6).forEach(u => m.push(fbPost_(pid + "/photos", { url: u, published: "false", temporary: req.ts ? "true" : "false" }).id));
       const pl = { message: String(req.message || "") }; if (req.ts) { pl.published = "false"; pl.scheduled_publish_time = String(req.ts); }
@@ -3247,6 +3258,16 @@ function lineEvent_(ev) {
     return;
   }
   // 12-28 使用者：LINE 回覆後五碼也要知道匯到哪個帳戶 → 確認訊息附快速回覆按鈕（postback tacc=單號|帳戶），點了把 payRef 補成「12345｜玉山」
+  // 12-29 使用者：預購（CC110）要知道客人想要哪個顏色、到貨用官方 LINE 通知 → 推播裡的顏色按鈕（postback rs=商品編號）直接登記到貨通知，跟商品頁「到貨通知我」同一張表
+  if (ev.type === "postback" && ev.postback && /^rs=p[0-9a-z]{1,20}$/.test(String(ev.postback.data || ""))) {
+    const pidr = String(ev.postback.data).slice(3), p = rows_("products").map(product_).find(x => x.id === pidr); if (!p) return;
+    if (!memRate_(uid, "rs", 30)) return;
+    const mem = rows_("members").find(x => String(x.uid) === uid) || {}, rid = hash_(uid + ":" + p.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
+    const label = p.groupLabel || String(p.name).replace(/^.*[｜|]\s*/, "");
+    const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "已幫你登記「" + label + "」✅\n到貨會用 LINE 第一時間通知你下單～\n想要其他顏色也可以再點一次喔！" }] });
+    if (rr && rr.getResponseCode() === 200) upsert_("restock", "id", { id: rid, productId: p.id, uid: uid, name: String(mem.name || ""), at: ts_(new Date()), notifiedAt: "" });
+    return;
+  }
   if (ev.type === "postback" && ev.postback && /^tacc=/.test(String(ev.postback.data || ""))) {
     const [no, acct] = String(ev.postback.data).slice(5).split("|"), accts = transferAccts_();
     const o = rows_("orders").find(x => String(x.orderNo) === no && String(x.lineUid) === uid && String(x.payMethod) === "Transfer" && String(x.payStatus) !== "paid" && String(x.status) !== "已取消");
@@ -3672,6 +3693,7 @@ function cron_() {
   const res = { ok: true, at: ts_(new Date()) };
   try { PROPS_().setProperty("CRON_AT", String(Date.now())); } catch (e) {} // 系統狀態燈號：排程最後執行時間
   try { res.msWatch = myshipWatch_(); } catch (e) { res.msWatch = String(e.message || e).slice(0, 80); }
+  try { const c = CACHE_(), b = json_(c.get("trkbuf"), null); if (b && b.rows && b.rows.length) { const lk = LOCK_(); if (lk.tryLock(5000)) try { const b2 = json_(c.get("trkbuf"), null); if (b2 && b2.rows.length) { trafficAppend_(b2.rows); c.remove("trkbuf"); } } finally { lk.releaseLock(); } } } catch (e) {} // 12-29 流量緩衝沒滿也要寫進去
   try { res.usage = usageSnap_(); } catch (e) { res.usage = String(e.message || e).slice(0, 80); }
   try { res.fixedExp = fixedExpRun_(); } catch (e) { res.fixedExp = String(e.message || e).slice(0, 80); }
   try { expireOrders_(true); res.expire = "ok"; } catch (e) { res.expire = String(e.message || e).slice(0, 100); }
@@ -4311,12 +4333,24 @@ function pushSchedRun_() {
   p.setProperty("PUSH_SCHED", JSON.stringify(L)); return n;
 }
 // 12-27：原名 pushSend_，跟 Push.gs 的 App 推播 pushSend_(tokens…) 撞名；Push.gs 後載入把它蓋掉 → 12-22 起 LINE 分眾推播、排程推播都沒送出。所有 .gs 共用全域，函式名不可重複
+// 12-29：同款各色「點顏色登記到貨通知」卡片：商品圖＋售價＋每色一顆 postback 按鈕（rs=商品編號）＋看商品頁
+function pickFlex_(prod) {
+  const L = rows_("products").map(product_).filter(x => prod.group ? x.group === prod.group : x.id === prod.id).sort((a, b) => a.sort - b.sort);
+  const img = (fbImgUrl_((prod.images || [])[0] || "")), url = "https://pianyi.tw/p/" + prod.id + ".html";
+  const btn = x => ({ type: "button", style: "secondary", height: "sm", action: { type: "postback", label: (x.groupLabel || x.name.replace(/^.*[｜|]\s*/, "")).slice(0, 20), data: "rs=" + x.id, displayText: "我要登記 " + (x.groupLabel || "") } });
+  const rows = []; for (let i = 0; i < L.length; i += 2) rows.push({ type: "box", layout: "horizontal", spacing: "sm", contents: L.slice(i, i + 2).map(btn) });
+  return { type: "flex", altText: "選顏色登記到貨通知：" + (prod.group || prod.name), contents: { type: "bubble",
+    hero: img ? { type: "image", url: img, size: "full", aspectRatio: "1:1", aspectMode: "cover", action: { type: "uri", uri: url } } : undefined,
+    body: { type: "box", layout: "vertical", spacing: "sm", contents: [{ type: "text", text: String(prod.group || prod.name).slice(0, 60), weight: "bold", wrap: true, size: "md" },
+      { type: "text", text: "NT$" + Number(prod.price).toLocaleString() + "・點顏色登記，到貨通知你", size: "sm", color: "#C9362C", wrap: true }] },
+    footer: { type: "box", layout: "vertical", spacing: "sm", contents: rows.concat([{ type: "button", style: "link", height: "sm", action: { type: "uri", label: "看商品頁", uri: url } }]) } } };
+}
 function lineSegPush_(r) {
   const text = String(r.text || "").trim().slice(0, 1000), pid = String(r.productId || "");
   const prod = pid ? rows_("products").map(product_).find(p => p.id === pid) : null;
   if (!text && !prod) throw new Error("請輸入訊息內容或選擇商品");
   const msgs = []; if (text) msgs.push({ type: "text", text: "【赤貧軍團】" + text });
-  if (prod) msgs.push(productFlex_(prod, "推薦商品", "", "push"));
+  if (prod && r.pick) msgs.push(pickFlex_(prod)); else if (prod) msgs.push(productFlex_(prod, "推薦商品", "", "push"));
   if (r.test) { const me = users_()[r.me.user] || {}, to = me.lineUid || (json_(PROPS_().getProperty("LINE_USERS"), [])[0] || {}).id;
     if (!to) throw new Error("請先在「我的帳號」綁定 LINE"); if (!pushTo_(to, msgs)) throw new Error("傳送失敗，請確認 LINE 設定"); return { sent: 1, test: true }; }
   const to = segment_(r.segment || {}); if (!to.length) throw new Error("沒有符合條件的會員");
