@@ -3695,6 +3695,15 @@ function cron_() {
   try { PROPS_().setProperty("CRON_AT", String(Date.now())); } catch (e) {} // 系統狀態燈號：排程最後執行時間
   try { res.msWatch = myshipWatch_(); } catch (e) { res.msWatch = String(e.message || e).slice(0, 80); }
   try { const c = CACHE_(), b = json_(c.get("trkbuf"), null); if (b && b.rows && b.rows.length) { const lk = LOCK_(); if (lk.tryLock(5000)) try { const b2 = json_(c.get("trkbuf"), null); if (b2 && b2.rows.length) { trafficAppend_(b2.rows); c.remove("trkbuf"); } } finally { lk.releaseLock(); } } } catch (e) {} // 12-29 流量緩衝沒滿也要寫進去
+  // 12-29：額度超過 85% 時排程只做必要的（過期訂單、排程推播、到貨通知），其餘留到明天，保留額度給客人下單
+  // Google 的額度是「第一次呼叫後 24 小時」才重置（不是半夜），我們的計數半夜歸零 → 前一天超過 85% 的話，早上 10 點前也維持節省模式
+  const ufY = Number(CacheService.getScriptCache().get("uf:" + Utilities.formatDate(new Date(Date.now() - 86400000), "Asia/Taipei", "yyyyMMdd"))) || 0, hr = Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H"));
+  if (ufToday_() > UF_LIMIT * 0.85 || (hr < 10 && ufY > UF_LIMIT * 0.85)) {
+    try { expireOrders_(true); res.expire = "ok"; } catch (e) {}
+    try { res.pushSched = pushSchedRun_(); } catch (e) {}
+    try { res.restock = restockNotify_(); } catch (e) {}
+    res.saver = "額度節省模式"; return res;
+  }
   try { res.usage = usageSnap_(); } catch (e) { res.usage = String(e.message || e).slice(0, 80); }
   try { res.fixedExp = fixedExpRun_(); } catch (e) { res.fixedExp = String(e.message || e).slice(0, 80); }
   try { expireOrders_(true); res.expire = "ok"; } catch (e) { res.expire = String(e.message || e).slice(0, 100); }

@@ -45,7 +45,7 @@ PAGES = {
     "worker-src": ["'self'"],  # 12-25 老闆電腦列印寄件單：自架 pdf.js 的 worker（vendor/pdfjs）
     "form-action": ["https://logistics.ecpay.com.tw", "https://logistics-stage.ecpay.com.tw"],
   },
-  "lipo.html": {"connect-src": API},  # 鋰電池頁（12-19 前是 index.html）；track.js 流量統計
+  "lipo.html": {"connect-src": API + ["https://flbeejzexavjescmonlr.supabase.co"]},  # 12-29 track.js 改送 Supabase Edge Function  # 鋰電池頁（12-19 前是 index.html）；track.js 流量統計
   "policy.html": {"form-action": ["'none'"]},
 }
 PAGES["index.html"] = PAGES["shop.html"]  # 12-19 首頁＝賣場（deploy.sh 從 shop.html 複製）

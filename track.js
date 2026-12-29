@@ -1,11 +1,11 @@
-// 流量追蹤（2026-11-08）：shop.html／index.html 載入，事件批次送到 Apps Script（action:"track"），後台「儀表板」彙總。
+// 流量追蹤（2026-11-08）：shop.html／index.html 載入，事件批次送到 Edge Function track（12-29 前是 Apps Script action:"track"），後台「儀表板」彙總。
 // 不收個資：vid＝這台瀏覽器的隨機碼、sid＝工作階段（30 分鐘沒動作換新）。自動化瀏覽器（截圖測試、爬蟲）不送。
 (() => {
   const noop = () => {};
   window.cpTrack = noop;
   if (navigator.webdriver || /bot|crawl|spider|preview/i.test(navigator.userAgent)) return;
   try { if (localStorage.getItem("cp-notrack")) return; } catch (e) {} // 登入過後台的裝置＝自己人，不算流量
-  const API = "https://script.google.com/macros/s/AKfycbxtUHvT661QSFsB8ACP0QSMq-8PCR9GIxFzXRFzArl4vswAy2YBd5ZbaSIrfGtcKls/exec";
+  const API = "https://flbeejzexavjescmonlr.supabase.co/functions/v1/track"; // 12-29 改送 Supabase Edge Function（supabase/functions/track），不再吃 Apps Script 每日額度
   const rnd = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   const get = (st, k) => { try { return st.getItem(k); } catch (e) { return null; } };
   const set = (st, k, v) => { try { st.setItem(k, v); } catch (e) {} };
@@ -38,7 +38,7 @@
   window.cpTrack = (t, o) => {
     set(localStorage, "cp-sid-at", String(Date.now()));
     q.push(Object.assign({t, page, at: Date.now()}, o || {}));
-    if (!timer) timer = setTimeout(flush, 15000); // 12-29 額度：4 秒→15 秒一批
+    if (!timer) timer = setTimeout(flush, 8000); // 12-29 搬到 Edge Function 後不吃 Apps Script 額度，8 秒一批
   };
   addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
   addEventListener("pagehide", flush);
