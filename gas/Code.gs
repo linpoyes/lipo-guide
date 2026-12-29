@@ -3265,7 +3265,7 @@ function lineEvent_(ev) {
     const mem = rows_("members").find(x => String(x.uid) === uid) || {}, rid = hash_(uid + ":" + p.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
     const label = p.groupLabel || String(p.name).replace(/^.*[｜|]\s*/, "");
     const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "已幫你登記「" + label + "」✅\n到貨會用 LINE 第一時間通知你下單～\n想要其他顏色也可以再點一次喔！" }] });
-    if (rr && rr.getResponseCode() === 200) upsert_("restock", "id", { id: rid, productId: p.id, uid: uid, name: String(mem.name || ""), at: ts_(new Date()), notifiedAt: "" });
+    if (rr && rr.getResponseCode() === 200) { const isNew = !rowsBy_("restock", "id", [rid]).length; upsert_("restock", "id", { id: rid, productId: p.id, uid: uid, name: String(mem.name || ""), at: ts_(new Date()), notifiedAt: "" }); if (isNew) restockNotice_(p, uid, String(mem.name || ""), false); }
     return;
   }
   if (ev.type === "postback" && ev.postback && /^tacc=/.test(String(ev.postback.data || ""))) {
@@ -3999,7 +3999,9 @@ function withExtras_(list) {
     ids.forEach(a => ids.forEach(b => { if (a !== b) { pair[a] = pair[a] || {}; pair[a][b] = (pair[a][b] || 0) + 1; } })); });
   // 12-19 使用者：評價數量夠了再開放顯示（reviewShow）；關閉時照常收集，只是賣場不顯示
   const showRv = String(getSettings_().reviewShow) === "TRUE";
+  const rsC = {}; try { rows_("restock").forEach(r => { if (!String(r.notifiedAt || "")) rsC[String(r.productId)] = (rsC[String(r.productId)] || 0) + 1; }); } catch (e) {} // 12-29 預購登記人數（賣場預購橫幅顯示）
   list.forEach(p => {
+    if (p.preorder) p.rsN = rsC[p.id] || 0;
     const r = showRv ? (rv[gkey_(p)] || []) : [].sort((a, b) => a.at < b.at ? 1 : -1);
     p.rating = r.length ? { avg: Math.round(r.reduce((a, x) => a + x.stars, 0) / r.length * 10) / 10, n: r.length } : null;
     p.reviews = r.slice(0, 8).map(x => ({ name: maskName_(x.name), stars: x.stars, text: x.text.slice(0, 300), at: x.at.slice(0, 10), reply: x.reply }));
@@ -4022,13 +4024,23 @@ function memRate_(uid, kind, n) {
   const c = CACHE_(), k = "mr:" + kind + ":" + hash_(uid).slice(0, 16), v = Number(c.get(k) || 0);
   if (v >= n) return false; c.put(k, String(v + 1), 3600); return true;
 }
+// 12-29 使用者：預購登記要有通知 → 客人收到 LINE 確認（商品頁登記才推；推播按鈕登記已用 reply 回覆）、店長收到 App 推播（含各款目前人數）
+function restockNotice_(p, uid, name, pushCustomer) {
+  const label = p.groupLabel || String(p.name).replace(/^.*[｜|]\s*/, "");
+  if (pushCustomer) try { pushTo_(uid, [{ type: "text", text: "【赤貧軍團】已幫你登記「" + (p.group || p.name).slice(0, 30) + "・" + label + "」✅\n到貨會用 LINE 第一時間通知你下單，請留意訊息喔～" }]); } catch (e) {}
+  try { const sib = rows_("products").map(product_).filter(x => p.group ? x.group === p.group : x.id === p.id), ids = sib.map(x => x.id), R = rows_("restock").filter(r => ids.indexOf(String(r.productId)) >= 0 && !String(r.notifiedAt || ""));
+    const cnt = sib.map(x => (x.groupLabel || x.name.slice(-4)) + " " + R.filter(r => String(r.productId) === x.id).length).filter(t => !/ 0$/.test(t)).join("・");
+    appPush_("order", "預購登記 " + label, (name || "客人") + "・目前 " + cnt + "（共 " + R.length + "）", "admin.html"); } catch (e) {}
+}
 function restockSub_(req) {
   const m = memberOf_(req.memberToken); if (!m) return { ok: false, error: "請先以 LINE 登入", needLogin: true };
   if (!memRate_(m.uid, "rs", 30)) return { ok: false, error: "操作過於頻繁，請稍後再試" };
   if (!m.friend) return { ok: false, error: "請先加入赤貧軍團官方帳號好友" };
   const p = rows_("products").map(product_).find(x => x.id === String(req.productId || "")); if (!p) return { ok: false, error: "查無商品" };
   const id = hash_(m.uid + ":" + p.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
+  const isNew = !rowsBy_("restock", "id", [id]).length;
   upsert_("restock", "id", { id: id, productId: p.id, uid: m.uid, name: m.name || "", at: ts_(new Date()), notifiedAt: "" });
+  if (isNew) restockNotice_(p, m.uid, m.name || "", true);
   return { ok: true };
 }
 function restockNotify_() {
