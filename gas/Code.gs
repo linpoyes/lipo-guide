@@ -190,7 +190,7 @@ function doPost0_(e) {
       if (!fn) return out_({ ok: false, error: "unknown action" });
       if (!can_(me, a)) return out_({ ok: false, error: "此帳號沒有權限" });
       req.me = me;
-      const write = !(a === "admin_ezLogin" && req.code === undefined) && !/^admin_(all|me|users|orders|dashboard|expenses|fixedExps|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|pushMembers|invList|invLookup|invMoves|stocktakes|stocktakeGet|purchases|withdrawals|pushReg|pushPrefs|pushTest|pushUnreg|posSales|posDay|reorder|infra|printStatus|stationStatus|printPreviewGet|printPreview)$/.test(a);
+      const write = !(a === "admin_ezLogin" && req.code === undefined) && !/^admin_(all|me|users|orders|dashboard|expenses|fixedExps|ecpayStatus|lineStatus|logiStatus|audit|reviews|pushPreview|pushLog|pushMembers|invList|invLookup|restockList|invMoves|stocktakes|stocktakeGet|purchases|withdrawals|pushReg|pushPrefs|pushTest|pushUnreg|posSales|posDay|reorder|infra|printStatus|stationStatus|printPreviewGet|printPreview)$/.test(a);
       const before = write ? auditBefore_(a, req) : null;
       let out;
       try { out = Object.assign({ ok: true }, fn(req) || {}); }
@@ -1031,7 +1031,7 @@ const PERMS = [
   ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals", "admin_usage"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_fixedExps", "admin_saveFixedExp", "admin_fixedExpAct", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
   ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_postSent", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_ezLogin", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
-  ["商品與行銷", [["products", "商品", ["admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
+  ["商品與行銷", [["products", "商品", ["admin_restockList", "admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
                 ["reviews", "評價管理", ["admin_reviews", "admin_reviewSet", "admin_reviewDelete"]], ["push", "LINE 推播", ["admin_pushPreview", "admin_pushSend", "admin_pushLog", "admin_pushMembers"]]]],
   // 庫存系統（12-06）：點貨與條碼＝查條碼、入庫、產生店內條碼、看異動；盤點＝建立／完成盤點單（完成時依實際數量調整庫存）
@@ -1495,6 +1495,11 @@ const ADMIN = {
   // 點貨入庫：lines＝[{id, qty}]；不限量（-1）的商品第一次入庫＝直接變成實際數量（使用者 12-06：代售品貨到才建庫存）
   // applyPurchase＝同時登記到採購單的到貨（依日期先後，填到該商品還沒到齊的採購單）
   // 12-28 點貨：訂貨單上還沒建成商品的品項（未連結商品）也要能登記到貨 → 只記到該筆採購的 arrivals（不動庫存）
+  // 12-29 使用者：預購介面看數據 → 到貨通知／預購登記明細（含已通知），依商品群組彙總在前端做
+  admin_restockList: () => { const P = {}; rows_("products").map(product_).forEach(p => P[p.id] = p);
+    return { list: rows_("restock").filter(r => P[String(r.productId)]).map(r => { const p = P[String(r.productId)];
+      return { pid: p.id, group: p.group || p.name, label: p.groupLabel || String(p.name).replace(/^.*[｜|]\s*/, ""), img: (p.images || [])[0] || "", price: p.price, cost: Number(p.cost) || 0, stock: p.stock, preorder: !!p.preorder,
+        name: String(r.name || ""), at: String(r.at || ""), notified: String(r.notifiedAt || "") }; }) }; },
   admin_purchaseArrive: r => {
     const lines = (Array.isArray(r.lines) ? r.lines : []).map(l => ({ id: String(l.id || ""), qty: Math.floor(Number(l.qty)) })).filter(l => l.id && l.qty >= 1 && l.qty <= 9999).slice(0, 100);
     if (!lines.length) throw new Error("沒有要登記的到貨");
