@@ -778,6 +778,26 @@ function checkName_(n) {
   if (/^[A-Za-z][A-Za-z .]*$/.test(n)) { const l = n.replace(/[ .]/g, "").length; return l >= 4 && l <= 10 ? "" : "英文姓名需 4–10 個字母"; }
   return "姓名請填寫與證件相同的中文或英文，不可有符號";
 }
+function partnerAllLocked_(no, me) {
+  const o = rows_("orders").find(x => String(x.orderNo) === no); if (!o) return {};
+  const items = json_(o.items, []), C = items.filter(i => String(i.supplier || "").trim() && !/~/.test(String(i.id)));
+  if (!C.length) return { converted: 0 };
+  const live = String(o.status) !== "已取消" && String(o.restocked) !== "TRUE" && String(o.preHold) !== "1", taken = [], bought = [];
+  const P = {}; rowsBy_("products", "id", C.map(i => String(i.id))).forEach(p => P[String(p.id)] = p);
+  C.forEach(it => {
+    const pr = P[String(it.id)], st = pr ? Number(pr.stock) : -1, partnerStock = pr && st >= 0 && !String(pr.supplier || "").trim();
+    Object.assign(it, { supplier: "", commission: 0, splitMode: "profit", costBy: "us" });
+    if (pr && Number(pr.cost)) it.cost = Number(pr.cost);
+    if (live && partnerStock) { const q = Number(it.qty) || 0, nv = st - q; setCell_("products", pr, "stock", String(nv)); taken.push(it.name);
+      try { invLog_([{ productId: it.id, name: it.name, delta: -q, after: nv, type: "手動修改", ref: no, note: "出貨人改伯彥（整單合售），扣合售庫存", user: (me || {}).user || "" }]); } catch (e) {} }
+    else if (live) { bought.push(it);
+      upsert_("purchases", "id", { id: "b" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), poNo: "PO" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMdd") + "BOSS" + no.slice(-4), date: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd"),
+        vendor: "拉霸豪（老闆）", item: String(it.name).slice(0, 60), productId: String(it.id), qty: String(Number(it.qty) || 1), unitCost: String(Number(it.cost) || 0),
+        arrivals: JSON.stringify([{ date: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd"), qty: Number(it.qty) || 1 }]), note: "訂單 " + no + " 出貨人改伯彥，向老闆拿貨（未結帳）", updatedAt: ts_(new Date()), book: "partner", pay: "cod" }); }
+  });
+  setOrderField_(no, { items: JSON.stringify(items) });
+  dropCatalog_(); return { converted: C.length, taken: taken, bought: bought.map(i => i.name) };
+}
 function itemConsignLocked_(r) {
     const o = rows_("orders").find(x => String(x.orderNo) === String(r.orderNo)); if (!o) throw new Error("查無訂單");
     const items = json_(o.items, []), it = items.find(i => String(i.id) === String(r.itemId) && !String(i.supplier || "").trim());
@@ -1378,7 +1398,10 @@ const ADMIN = {
     const o = rows_("orders").find(x => String(x.orderNo) === String(r.orderNo)); if (!o) throw new Error("查無訂單");
     const v = String(r.value || ""), U = users_();
     if (!(v === "" || v === "boss" || v === "me" || (/^u:/.test(v) && U[v.slice(2)]))) throw new Error("出貨人不存在");
-    setOrderField_(String(o.orderNo), { shipper: v }); return { shipper: v };
+    setOrderField_(String(o.orderNo), { shipper: v });
+    // 12-29 使用者：出貨人改成我（伯彥）＝整單改合售 —— 代售品項改合售；合售有庫存的扣合售庫存（記異動）；只有老闆有的貨（不限量代售品）記一筆向老闆拿貨的採購（未結帳）
+    if (v === "me") { const lk = LockService.getScriptLock(); if (lk.tryLock(20000)) try { return Object.assign({ shipper: v }, partnerAllLocked_(String(o.orderNo), r.me)); } finally { lk.releaseLock(); } }
+    return { shipper: v };
   },
   // 12-27 混合單一鍵改由老闆出貨：合售品項全部改代售（同 admin_itemConsign，合售庫存退回），出貨人回到自動（＝老闆）
   admin_consignAll: r => {
