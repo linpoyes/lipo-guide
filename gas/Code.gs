@@ -1056,7 +1056,7 @@ const PERMS = [
   ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals", "admin_usage"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_fixedExps", "admin_saveFixedExp", "admin_fixedExpAct", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
   ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_postSent", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_ezLogin", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
-  ["商品與行銷", [["products", "商品", ["admin_restockList", "admin_restockPickPush", "admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
+  ["商品與行銷", [["products", "商品", ["admin_restockList", "admin_restockPickPush", "admin_restockEdit", "admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
                 ["reviews", "評價管理", ["admin_reviews", "admin_reviewSet", "admin_reviewDelete"]], ["push", "LINE 推播", ["admin_pushPreview", "admin_pushSend", "admin_pushLog", "admin_pushMembers"]]]],
   // 庫存系統（12-06）：點貨與條碼＝查條碼、入庫、產生店內條碼、看異動；盤點＝建立／完成盤點單（完成時依實際數量調整庫存）
@@ -1530,6 +1530,15 @@ const ADMIN = {
       return { pid: p.id, group: p.group || p.name, label: p.groupLabel || String(p.name).replace(/^.*[｜|]\s*/, ""), img: (p.images || [])[0] || "", price: p.price, cost: Number(p.cost) || 0, stock: p.stock, preorder: !!p.preorder,
         name: String(r.name || ""), at: String(r.at || ""), notified: String(r.notifiedAt || ""), u: String(r.uid || "") }; }) }; },
   // 12-29 使用者：後台預購可以搜尋客人、發改規格通知 → 傳「目前登記的款式＋可點選改款式的卡片」給這位客人（一則推播＋你的 LINE 收副本）
+  // 12-29 使用者：後台預購要能幫客人增減款式 → on=true 加登記、false 取消（只動尚未通知的；同 id 規則 hash(uid:pid)）
+  admin_restockEdit: r => {
+    const uid = String(r.uid || ""), p = rows_("products").map(product_).find(x => x.id === String(r.pid || "")); if (!/^U[0-9a-f]{32}$/.test(uid) || !p) throw new Error("參數錯誤");
+    const id = hash_(uid + ":" + p.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 16), old = rowsBy_("restock", "id", [id])[0];
+    if (r.on) { if (!old || String(old.notifiedAt || "")) { const nm = (rows_("restock").find(x => String(x.uid) === uid && x.name) || {}).name || (rows_("members").find(x => String(x.uid) === uid) || {}).name || "";
+        upsert_("restock", "id", { id: id, productId: p.id, uid: uid, name: String(nm), at: ts_(new Date()), notifiedAt: "" }); } }
+    else if (old && !String(old.notifiedAt || "")) remove_("restock", "id", id);
+    return { ok: true };
+  },
   admin_restockPickPush: r => {
     const uid = String(r.uid || ""), P = rows_("products").map(product_), p = P.find(x => x.id === String(r.pid || "")); if (!/^U[0-9a-f]{32}$/.test(uid) || !p) throw new Error("參數錯誤");
     const sib = P.filter(x => p.group ? x.group === p.group : x.id === p.id), mine = rows_("restock").filter(x => String(x.uid) === uid && sib.some(s => s.id === String(x.productId)) && !String(x.notifiedAt || ""));

@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-EUV7n+kroYpz5ch1k62jRJFT/Tm2UTGgsWRg2onwKPA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-wlVMpeZR2u2x3rs9IBAr/0W9Y2fnQObLoFyVRtLTtFs='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612292329">
+<meta name="build" content="202612292353">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -467,6 +467,7 @@ details.fold[open] summary i{color:var(--faint)}
 .ordbtn{display:grid;grid-template-columns:repeat(2,42px);gap:4px;flex:none}.ordbtn button{min-width:42px!important;height:30px!important;padding:0;font-size:13px!important;font-weight:800}
 .ordbar{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));display:flex;gap:8px;margin-top:12px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:5}.ordbar .btn{flex:1;min-width:0;padding-left:6px;padding-right:6px}.ordbar .ordsel{flex:none;align-self:center;font-weight:800;font-size:14px;color:var(--red)}
 .catchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.catchips button{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-weight:700;font-size:14px;color:var(--text)}.catchips button[aria-pressed="true"]{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--card));color:var(--red)}.conssum{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-top:6px}.conssum span{font-weight:700}#pfit button{font-size:13px}
+.prechips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.prechips button{min-height:30px;padding:0 10px;border-radius:15px;border:1.5px solid var(--line);background:var(--bg);font:inherit;font-size:12px;font-weight:700;color:var(--dim)}.prechips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 .preq{width:100%;margin:8px 0;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.prerow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.prerow>div{flex:1;min-width:0}.prerow b{display:block;font-size:15px}.prerow small{color:var(--dim);font-size:12px}.prerow .btn{flex:none;min-height:38px;font-size:13px;padding:0 10px}
 .prehd{display:flex;align-items:center;gap:12px;margin-bottom:10px}.prehd img{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#fff;flex:none}.prehd b{display:block;font-size:16px;line-height:1.3}.prehd small{color:var(--dim);font-size:13px}.prebars{display:flex;flex-direction:column;gap:6px;margin:10px 0 6px}.pbr{display:grid;grid-template-columns:56px 1fr 30px 64px;align-items:center;gap:8px}.pbr span{font-weight:700;font-size:14px}.pbr i{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.pbr em{display:block;height:100%;background:var(--red);border-radius:6px}.pbr b{text-align:right;font-size:16px}.pbr small{color:var(--dim);font-size:12px;text-align:right}
 .prnshp{font-style:normal;font-size:12px;font-weight:800;padding:1px 8px;border-radius:10px;margin-left:6px;background:var(--ink);color:#fff;vertical-align:1px}.prnshp.boss{background:var(--red)}
@@ -584,7 +585,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612292329"></script>
+<script src="shop-core.js?v=202612292353"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -4113,11 +4114,21 @@ function drawPreorders0() { // 只用手上的 preData 重畫（搜尋客人時�
           <input type="search" class="preq" data-preq placeholder="搜尋客人 LINE 名稱" value="${esc(preQ)}" autocomplete="off">
           <div class="prelist">${(() => { const by = {}; g.rows.filter(r => !r.notified).forEach(r => { (by[r.u || r.name] = by[r.u || r.name] || {name: r.name, u: r.u, labels: [], at: r.at}).labels.push(r.label); });
             const ppl = Object.values(by).filter(x => !preQ || String(x.name).toLowerCase().includes(preQ.toLowerCase())).sort((a, b) => b.at.localeCompare(a.at));
-            return ppl.map(x => `<div class="prerow"><div><b>${esc(x.name || "—")}</b><small>${esc(x.labels.join("、"))}・${esc(x.at.slice(5, 16))}</small></div>${x.u ? `<button type="button" class="btn ghost" data-prepick="${esc(x.u)}" data-pid="${esc(g.rows[0].pid)}">傳改款式卡片</button>` : ""}</div>`).join("") || '<div class="note">找不到這位客人</div>'; })()}</div></details>
+            const opts = Object.values(g.labels);
+            return ppl.map(x => `<div class="prerow"><div><b>${esc(x.name || "—")}</b><small>${esc(x.labels.join("、"))}・${esc(x.at.slice(5, 16))}</small>
+              ${x.u ? `<div class="prechips">${opts.map(o => `<button type="button" data-preed="${esc(x.u)}" data-pid="${esc(o.pid)}" aria-pressed="${x.labels.includes(o.label)}">${esc(o.label)}</button>`).join("")}</div>` : ""}</div>
+              ${x.u ? `<button type="button" class="btn ghost" data-prepick="${esc(x.u)}" data-pid="${esc(g.rows[0].pid)}">傳改款式卡片</button>` : ""}</div>`).join("") || '<div class="note">找不到這位客人</div>'; })()}</div>
+          <div class="note">點顏色＝幫客人加登記／取消（深色＝已登記）；改完可按「傳改款式卡片」讓客人看到最新的</div></details>
         <div class="btns"><button type="button" class="btn ghost" data-precsv="${gi}">匯出 Excel</button></div></div>`; }).join("") : '<div class="card"><b>目前沒有預購登記</b><div class="note">商品設成「缺貨中・敬請期待」，客人就能在商品頁或 LINE 推播登記到貨通知</div></div>'}
     ${past.length ? `<details class="fold"><summary><span><b>已到貨、通知完成</b><small>${past.length} 款</small></span></summary>${past.map(g => `<div class="note">${esc(g.group)}・通知 ${g.rows.length} 人・最後登記 ${esc(g.last.slice(5, 10))}</div>`).join("")}</details>` : ""}`;
   main.oninput = e => { const q = e.target.closest("[data-preq]"); if (!q) return; preQ = q.value.trim(); clearTimeout(drawPreorders.t); drawPreorders.t = setTimeout(() => { const y = scrollY; drawPreorders0(); scrollTo(0, y); const i = document.querySelector("[data-preq]"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
   main.onclick = e => {
+    const ed = e.target.closest("[data-preed]"); // 12-29：幫客人增減款式
+    if (ed) return busy(ed, async () => { const on = ed.getAttribute("aria-pressed") !== "true"; await admin("admin_restockEdit", {uid: ed.dataset.preed, pid: ed.dataset.pid, on});
+      const p0 = preData.find(r => r.pid === ed.dataset.pid) || {}, nm = (preData.find(r => r.u === ed.dataset.preed) || {}).name || "";
+      if (on) preData.push(Object.assign({}, p0, {u: ed.dataset.preed, name: nm, at: new Date().toLocaleString("sv-SE", {timeZone: "Asia/Taipei"}).slice(0, 19), notified: ""}));
+      else preData = preData.filter(r => !(r.u === ed.dataset.preed && r.pid === ed.dataset.pid && !r.notified));
+      const y = scrollY; drawPreorders0(); scrollTo(0, y); toast(on ? "已加登記" : "已取消登記"); }).catch(er => toast(er.message));
     const pk = e.target.closest("[data-prepick]"); if (pk) { if (pk.dataset.sure !== "1") { pk.dataset.sure = "1"; pk.textContent = "確定傳送？"; setTimeout(() => { if (pk.isConnected) { pk.dataset.sure = ""; pk.textContent = "傳改款式卡片"; } }, 4000); return; }
       return busy(pk, async () => { await admin("admin_restockPickPush", {uid: pk.dataset.prepick, pid: pk.dataset.pid}); pk.textContent = "已傳送 ✓"; pk.disabled = true; toast("已傳給客人，你的 LINE 有副本"); }).catch(er => toast(er.message)); }
     const b = e.target.closest("[data-precsv]"); if (!b) return; const g = L[Number(b.dataset.precsv)];
