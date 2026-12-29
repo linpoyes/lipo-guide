@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-gmhN683lkzbmu1646GwuYFI3nJMERLk3qKqwAFNJGng='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-BJyG9DpQqMCYGMWtmAicNF7Jtdu7K58tdgUL2ugS5BQ='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612291228">
+<meta name="build" content="202612291318">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -581,7 +581,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612291228"></script>
+<script src="shop-core.js?v=202612291318"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1268,6 +1268,7 @@ function trackBlock(o) {
     ${auto.map((x, i) => `<div class="trk2"><b>${esc(x.no)}</b><button class="btn ghost" data-copy="${esc(x.no)}">複製</button></div>
       ${i === auto.length - 1 ? `<div class="btns" style="margin-top:8px"><button class="btn ink" data-label>列印寄件單${auto.length > 1 ? `（${auto.length} 張）` : ""}</button><button class="btn ghost" data-print>列印出貨單</button></div><div class="prnhint">${auto.some(x => x.printedAt) ? `已用感熱機列印（${esc(String(auto.filter(x => x.printedAt).pop().printedAt).slice(5, 16))}）・` : ""}<button type="button" class="lnk" data-labelprev>預覽寄件單</button>・<button type="button" class="lnk" data-labelpdf>下載 PDF</button></div>` : ""}
     <span class="note" style="display:block;margin-top:4px">${esc(x.st || "待寄件")}${x.due && !/已寄件|送達|取件|退|異常/.test(x.st || "") ? `・請於 ${esc(x.due)} 前至${x.sub === "POST" ? "郵局櫃檯" : " 7-11 "}寄出` : ""}</span>
+    ${x.sub === "POST" && i === auto.length - 1 && auto.some(y => y.sub === "POST" && !y.sentAt) ? `<button class="btn wbtn" data-postsent style="margin-top:8px">郵局已寄出・通知客人</button>` : ""}
     ${x.sub === "POST" ? `<div class="postpay"><span>郵資 ${money(Number(x.cost) || 80)}・誰付</span>${shipPayers(x.paidBy).map(n => `<button type="button" data-spay="${esc(n)}" data-sno="${esc(x.no)}" aria-pressed="${x.paidBy === n}">${esc(n)}</button>`).join("")}<button type="button" data-spay="?" data-sno="${esc(x.no)}">其他</button></div>` : ""}`).join("")}</div></div>`;
   return `<div class="ship"><div class="hd"><span>${cvs ? "賣貨便寄件代碼" : o.shipMethod === "郵局寄送" ? "郵件號碼" : "黑貓託運單號"}</span></div>
     <div class="trk"><input id="trkIn" value="${esc(list.map(x => x.no).join(" "))}" placeholder="${cvs ? "賣貨便寄件代碼" : "託運單號"}（多件以空白分隔）" autocomplete="off">
@@ -1631,6 +1632,8 @@ function openOrder(no) {
     if (pr) { if (pr.dataset.confirm !== "1") { pr.dataset.confirm = "1"; pr.textContent = "確認已到貨（會扣庫存）"; return; }
       return busy(pr, async () => { await admin("admin_preRelease", {orderNo: o.orderNo}, {tries: 1}); await loadOrders(); toast("已轉為待出貨"); openOrder(no); drawOrders(); }).catch(err => toast(err.message)); }
     const lb = e.target.closest("[data-label]"); if (lb) return printLabel(o.orderNo, lb);
+    const ps = e.target.closest("[data-postsent]"); // 12-29：郵局沒有自動貨態，寄出後按這裡改已出貨並 LINE 通知郵件號碼
+    if (ps) return busy(ps, async () => { const r = await admin("admin_postSent", {orderNo: o.orderNo}, {tries: 1}); o.shipments = r.shipments; o.status = r.status; toast(r.notified ? "已改為已出貨，並已 LINE 通知客人郵件號碼" : "已改為已出貨"); openOrder(no); drawOrders(); }).catch(err => toast(err.message));
     const lpdf = e.target.closest("[data-labelpdf]"); if (lpdf) return printLabel(o.orderNo, lpdf, true);
     if (e.target.closest("[data-labelprev]")) return previewLabel(o.orderNo);
     const cpb = e.target.closest("[data-copy]"); if (cpb) return copyText(cpb.dataset.copy).then(() => toast("已複製"));
