@@ -333,6 +333,8 @@ function catalogCached_() {
   if (SB_()) {
     const s = snapRead_();
     if (s && !s.dirty && Date.now() - Date.parse(s.built_at) < 3600000) return snapMerge_(s);
+    // 12-29 額度：爆紅時後台每次存檔、每筆預購登記都讓型錄重建（一次約 8～10 次 UrlFetch）→ 舊快照 10 分鐘內不重建（額度超過 85% 時 30 分鐘）
+    if (s && Date.now() - Date.parse(s.built_at) < (ufToday_() > UF_LIMIT * 0.85 ? 1800000 : 600000)) return snapMerge_(s);
     // 同時很多人要重建時只讓一個做，其他人先拿舊快照（60 秒內）
     if (s && c.get("catBuild")) return snapMerge_(s);
     c.put("catBuild", "1", 60);
