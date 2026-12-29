@@ -1056,7 +1056,7 @@ const PERMS = [
   ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals", "admin_usage"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_fixedExps", "admin_saveFixedExp", "admin_fixedExpAct", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
   ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_postSent", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_ezLogin", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
-  ["商品與行銷", [["products", "商品", ["admin_restockList", "admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
+  ["商品與行銷", [["products", "商品", ["admin_restockList", "admin_restockPickPush", "admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
                 ["reviews", "評價管理", ["admin_reviews", "admin_reviewSet", "admin_reviewDelete"]], ["push", "LINE 推播", ["admin_pushPreview", "admin_pushSend", "admin_pushLog", "admin_pushMembers"]]]],
   // 庫存系統（12-06）：點貨與條碼＝查條碼、入庫、產生店內條碼、看異動；盤點＝建立／完成盤點單（完成時依實際數量調整庫存）
@@ -1528,7 +1528,15 @@ const ADMIN = {
   admin_restockList: () => { const P = {}; rows_("products").map(product_).forEach(p => P[p.id] = p);
     return { list: rows_("restock").filter(r => P[String(r.productId)]).map(r => { const p = P[String(r.productId)];
       return { pid: p.id, group: p.group || p.name, label: p.groupLabel || String(p.name).replace(/^.*[｜|]\s*/, ""), img: (p.images || [])[0] || "", price: p.price, cost: Number(p.cost) || 0, stock: p.stock, preorder: !!p.preorder,
-        name: String(r.name || ""), at: String(r.at || ""), notified: String(r.notifiedAt || "") }; }) }; },
+        name: String(r.name || ""), at: String(r.at || ""), notified: String(r.notifiedAt || ""), u: String(r.uid || "") }; }) }; },
+  // 12-29 使用者：後台預購可以搜尋客人、發改規格通知 → 傳「目前登記的款式＋可點選改款式的卡片」給這位客人（一則推播＋你的 LINE 收副本）
+  admin_restockPickPush: r => {
+    const uid = String(r.uid || ""), P = rows_("products").map(product_), p = P.find(x => x.id === String(r.pid || "")); if (!/^U[0-9a-f]{32}$/.test(uid) || !p) throw new Error("參數錯誤");
+    const sib = P.filter(x => p.group ? x.group === p.group : x.id === p.id), mine = rows_("restock").filter(x => String(x.uid) === uid && sib.some(s => s.id === String(x.productId)) && !String(x.notifiedAt || ""));
+    const cur = mine.map(x => (sib.find(s => s.id === String(x.productId)) || {}).groupLabel || "").filter(Boolean).join("、") || "（尚未登記）", who = String((mine[0] || {}).name || "");
+    const text = "你好～這裡是赤貧軍團🙂\n你目前登記的「" + String(p.group || p.name).slice(0, 30) + "」是：" + cur + "\n想改的話，直接點下面卡片上的新款式，系統會問你「改成這個」還是「兩個都要」，選一下就完成囉！";
+    return lineSegPush_({ text: text, productId: sib[0].id, pick: true, segment: { type: "one", uid: uid }, me: r.me, _who: who });
+  },
   admin_purchaseArrive: r => {
     const lines = (Array.isArray(r.lines) ? r.lines : []).map(l => ({ id: String(l.id || ""), qty: Math.floor(Number(l.qty)) })).filter(l => l.id && l.qty >= 1 && l.qty <= 9999).slice(0, 100);
     if (!lines.length) throw new Error("沒有要登記的到貨");
@@ -2962,6 +2970,7 @@ function myship_(req) {
     if (act === "qaToken") { const u = Object.keys(users_()).find(k => users_()[k].role === "owner"); if (!u) return { ok: false, error: "no owner" };
       const t = Utilities.getUuid() + Utilities.getUuid(); p.setProperty("SESS_" + hash_(t), (Date.now() + 3600000) + "|" + u); return { ok: true, token: t }; }
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
+    if (act === "quotaState") return { ok: true, uf: ufToday_(), out: !!CacheService.getScriptCache().get("quotaOut") }; // 12-29 不用 UrlFetch 的額度查詢（監看用）
     if (act === "ufStats") { const c = CacheService.getScriptCache(), now = Date.now(), ks = [0, 1, 2].map(i => "ufa:" + Utilities.formatDate(new Date(now - i * 3600000), "Asia/Taipei", "HH")), g = c.getAll(ks), out = {}; ks.forEach(k => { if (g[k]) out[k.slice(4)] = JSON.parse(g[k]); }); return { ok: true, stats: out }; }
     if (act === "loginOk") { p.deleteProperty("MYSHIP_ALERT"); return { ok: true }; } // 12-26 bot 偵測到重新登入：清掉賣貨便紅燈
     if (act === "stationKey") { const k = String(req.newKey || ""); if (k.length < 32) return { ok: false, error: "key" }; p.setProperty("STATION_B_KEY", hash_(k)); return { ok: true }; } // 12-25 老闆感熱機專用金鑰
@@ -3294,13 +3303,26 @@ function lineEvent_(ev) {
   }
   // 12-28 使用者：LINE 回覆後五碼也要知道匯到哪個帳戶 → 確認訊息附快速回覆按鈕（postback tacc=單號|帳戶），點了把 payRef 補成「12345｜玉山」
   // 12-29 使用者：預購（CC110）要知道客人想要哪個顏色、到貨用官方 LINE 通知 → 推播裡的顏色按鈕（postback rs=商品編號）直接登記到貨通知，跟商品頁「到貨通知我」同一張表
-  if (ev.type === "postback" && ev.postback && /^rs=p[0-9a-z]{1,20}$/.test(String(ev.postback.data || ""))) {
-    const pidr = String(ev.postback.data).slice(3), p = rows_("products").map(product_).find(x => x.id === pidr); if (!p) return;
+  // 12-29 使用者：客人要能自己改顏色 → 已登記同款別的顏色時，先問「改成這個（取消原本的）」或「兩個都要」；rsx＝改、rs2＝都要
+  if (ev.type === "postback" && ev.postback && /^rs[x2]?=p[0-9a-z]{1,20}$/.test(String(ev.postback.data || ""))) {
+    const dat = String(ev.postback.data), mode = dat[2] === "=" ? "" : dat[2], pidr = dat.slice(dat.indexOf("=") + 1), P = rows_("products").map(product_), p = P.find(x => x.id === pidr); if (!p) return;
     if (!memRate_(uid, "rs", 30)) return;
     const mem = rows_("members").find(x => String(x.uid) === uid) || {}, rid = hash_(uid + ":" + p.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
-    const label = p.groupLabel || String(p.name).replace(/^.*[｜|]\s*/, "");
-    const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "已幫你登記「" + label + "」✅\n到貨會用 LINE 第一時間通知你下單～\n想要其他顏色也可以再點一次喔！" }] });
-    if (rr && rr.getResponseCode() === 200) { const isNew = !rowsBy_("restock", "id", [rid]).length; upsert_("restock", "id", { id: rid, productId: p.id, uid: uid, name: String(mem.name || ""), at: ts_(new Date()), notifiedAt: "" }); if (isNew) restockNotice_(p, uid, String(mem.name || ""), false); }
+    const lab = x => x.groupLabel || String(x.name).replace(/^.*[｜|]\s*/, ""), label = lab(p);
+    const sib = P.filter(x => p.group ? x.group === p.group : x.id === p.id).map(x => x.id);
+    const mine = rows_("restock").filter(r => String(r.uid) === uid && sib.indexOf(String(r.productId)) >= 0 && !String(r.notifiedAt || ""));
+    const same = mine.find(r => String(r.productId) === p.id), others = mine.filter(r => String(r.productId) !== p.id), othersTxt = others.map(r => lab(P.find(x => x.id === String(r.productId)) || {})).join("、");
+    const reply = (text, qr) => lineApi_("message/reply", { replyToken: ev.replyToken, messages: [Object.assign({ type: "text", text: text }, qr ? { quickReply: { items: qr } } : {})] });
+    if (same && !mode) { reply("你已經登記「" + label + "」囉 ✅" + (others.length ? "（另外也登記了：" + othersTxt + "）" : "") + "\n到貨會用 LINE 第一時間通知你～"); return; }
+    if (others.length && !mode) {
+      reply("你之前登記的是「" + othersTxt + "」\n要改成「" + label + "」，還是兩個都要？", [
+        { type: "action", action: { type: "postback", label: ("改成" + label).slice(0, 20), data: "rsx=" + p.id, displayText: "改成" + label } },
+        { type: "action", action: { type: "postback", label: "兩個都要", data: "rs2=" + p.id, displayText: "兩個都要" } }]); return; }
+    const rr = reply(mode === "x" ? "已幫你改成「" + label + "」✅（已取消：" + othersTxt + "）\n到貨會用 LINE 第一時間通知你～" : "已幫你登記「" + label + "」✅\n到貨會用 LINE 第一時間通知你下單～\n想改顏色，直接點其他顏色就可以喔！");
+    if (rr && rr.getResponseCode() === 200) {
+      if (mode === "x") others.forEach(r => { try { remove_("restock", "id", String(r.id)); } catch (e) {} });
+      if (!same) { upsert_("restock", "id", { id: rid, productId: p.id, uid: uid, name: String(mem.name || ""), at: ts_(new Date()), notifiedAt: "" }); restockNotice_(p, uid, String(mem.name || ""), false); }
+    }
     return;
   }
   if (ev.type === "postback" && ev.postback && /^tacc=/.test(String(ev.postback.data || ""))) {
