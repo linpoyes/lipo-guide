@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-Mk27Pnm9Afb3CfclSIGqrzR1EVltfnYjIueW7tR49kc='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-R7VRikiMF4F8dJ8PxJFOQFkXvUi5P7MQM8F2/S4I1oM='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612290833">
+<meta name="build" content="202612291217">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -581,7 +581,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612290833"></script>
+<script src="shop-core.js?v=202612291217"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -4161,13 +4161,14 @@ async function drawPos() {
   $("posList").onclick = e => {
     const q = e.target.closest("[data-pq]"); if (q) { const l = pos.lines.find(x => x.id === q.dataset.pq); l.qty = Math.max(1, Math.min(999, l.qty + Number(q.dataset.d))); posSave(); return draw(); }
     const d = e.target.closest("[data-pdel]"); if (d) { pos.lines = pos.lines.filter(x => x.id !== d.dataset.pdel); posSave(); return draw(); }
-    const pp = e.target.closest("[data-pp]"); if (pp) { const l = pos.lines.find(x => x.id === pp.dataset.pp), p = invItems.find(x => x.id === l.id);
+    const pp = e.target.closest("[data-pp]"); if (pp) { const l = pos.lines.find(x => x.id === pp.dataset.pp), p = invItems.find(x => x.id === l.id), cost = Math.round(Number(((data.products || []).find(x => x.id === l.id) || {}).cost) || 0); // 12-29 使用者：會用成本價賣給老闆 → 一鍵帶入成本
       $("mPanel").innerHTML = `<div class="mh"><b>${esc(invName(p))}</b><button type="button" class="btn ghost" data-mclose>關閉</button></div><div class="note">售價 ${money(l.auto)}</div>
         <div class="f"><label for="ppIn">這次的單價</label><input id="ppIn" class="bigin" type="number" inputmode="numeric" min="0" value="${posUnit(l)}"></div>
-        <div class="btns"><button type="button" class="btn ghost" data-ppreset>恢復售價</button><button type="button" class="btn" data-ppok>確定</button></div>`;
+        <div class="btns">${cost ? `<button type="button" class="btn ghost" data-ppcost>成本價 ${money(cost)}</button>` : ""}<button type="button" class="btn ghost" data-ppreset>恢復售價</button><button type="button" class="btn" data-ppok>確定</button></div>`;
       openModal();
       $("mPanel").onclick = ev => { if (ev.target.closest("[data-mclose]")) return closeModal();
         if (ev.target.closest("[data-ppreset]")) { l.price = ""; posSave(); closeModal(); return draw(); }
+        if (ev.target.closest("[data-ppcost]")) { l.price = String(cost); posSave(); closeModal(); return draw(); }
         if (ev.target.closest("[data-ppok]")) { const v = Math.round(Number($("ppIn").value)); if (!(v >= 0)) return toast("請填單價"); l.price = v === l.auto ? "" : String(v); posSave(); closeModal(); draw(); } }; }
   };
   const pay = async force => {
