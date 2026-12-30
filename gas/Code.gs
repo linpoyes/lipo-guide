@@ -40,7 +40,7 @@ const SHEETS = {
   // 後台操作紀錄（2026-11-09 使用者：超級管理員要看得到每個人的每個動作）
   audit:    ["ts", "user", "role", "action", "detail", "target"],
   // 2026-11-30 新功能：到貨通知訂閱、會員購物車（提醒用）、商品評價、LINE 分眾推播紀錄
-  restock:  ["id", "productId", "uid", "name", "at", "notifiedAt"],
+  restock:  ["id", "productId", "uid", "name", "at", "notifiedAt", "kind"],
   // 庫存系統（2026-12-06）：每次庫存加減一筆（進貨／盤點／網路訂單／取消退回／手動修改…）；盤點單 lines＝[{id,counted,sys,diff}]
   invmoves: ["id", "at", "productId", "name", "delta", "after", "type", "ref", "note", "user"],
   stocktakes: ["id", "at", "status", "scope", "user", "note", "lines", "doneAt", "doneBy"],
@@ -1560,14 +1560,14 @@ const ADMIN = {
   admin_restockList: () => { const P = {}; rows_("products").map(product_).forEach(p => P[p.id] = p);
     return { list: rows_("restock").filter(r => P[String(r.productId)]).map(r => { const p = P[String(r.productId)];
       return { pid: p.id, group: p.group || p.name, label: p.groupLabel || String(p.name).replace(/^.*[｜|]\s*/, ""), img: (p.images || [])[0] || "", price: p.price, cost: Number(p.cost) || 0, stock: p.stock, preorder: !!p.preorder,
-        name: String(r.name || ""), at: String(r.at || ""), notified: String(r.notifiedAt || ""), u: String(r.uid || "") }; }) }; },
+        name: String(r.name || ""), at: String(r.at || ""), notified: String(r.notifiedAt || ""), u: String(r.uid || ""), kind: String(r.kind || "") || (p.preorder ? "pre" : "") }; }) }; },
   // 12-29 使用者：後台預購可以搜尋客人、發改規格通知 → 傳「目前登記的款式＋可點選改款式的卡片」給這位客人（一則推播＋你的 LINE 收副本）
   // 12-29 使用者：後台預購要能幫客人增減款式 → on=true 加登記、false 取消（只動尚未通知的；同 id 規則 hash(uid:pid)）
   admin_restockEdit: r => {
     const uid = String(r.uid || ""), p = rows_("products").map(product_).find(x => x.id === String(r.pid || "")); if (!/^U[0-9a-f]{32}$/.test(uid) || !p) throw new Error("參數錯誤");
     const id = hash_(uid + ":" + p.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 16), old = rowsBy_("restock", "id", [id])[0];
     if (r.on) { if (!old || String(old.notifiedAt || "")) { const nm = (rows_("restock").find(x => String(x.uid) === uid && x.name) || {}).name || (rows_("members").find(x => String(x.uid) === uid) || {}).name || "";
-        upsert_("restock", "id", { id: id, productId: p.id, uid: uid, name: String(nm), at: ts_(new Date()), notifiedAt: "" }); } }
+        upsert_("restock", "id", { id: id, productId: p.id, uid: uid, name: String(nm), at: ts_(new Date()), notifiedAt: "", kind: p.preorder ? "pre" : "" }); } }
     else if (old && !String(old.notifiedAt || "")) remove_("restock", "id", id);
     return { ok: true };
   },
@@ -3443,7 +3443,7 @@ function lineEvent_(ev) {
     const rr = reply(mode === "x" ? "已幫你改成「" + label + "」✅（已取消：" + othersTxt + "）\n到貨會用 LINE 第一時間通知你～" : "已幫你登記「" + label + "」✅\n到貨會用 LINE 第一時間通知你下單～\n想改顏色，直接點其他顏色就可以喔！");
     if (rr && rr.getResponseCode() === 200) {
       if (mode === "x") others.forEach(r => { try { remove_("restock", "id", String(r.id)); } catch (e) {} });
-      if (!same) { upsert_("restock", "id", { id: rid, productId: p.id, uid: uid, name: String(mem.name || ""), at: ts_(new Date()), notifiedAt: "" }); restockNotice_(p, uid, String(mem.name || ""), false); }
+      if (!same) { upsert_("restock", "id", { id: rid, productId: p.id, uid: uid, name: String(mem.name || ""), at: ts_(new Date()), notifiedAt: "", kind: p.preorder ? "pre" : "" }); restockNotice_(p, uid, String(mem.name || ""), false); }
     }
     return;
   }
@@ -4230,7 +4230,7 @@ function restockSub_(req) {
   const p = rows_("products").map(product_).find(x => x.id === String(req.productId || "")); if (!p) return { ok: false, error: "查無商品" };
   const id = hash_(m.uid + ":" + p.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
   const isNew = !rowsBy_("restock", "id", [id]).length;
-  upsert_("restock", "id", { id: id, productId: p.id, uid: m.uid, name: m.name || "", at: ts_(new Date()), notifiedAt: "" });
+  upsert_("restock", "id", { id: id, productId: p.id, uid: m.uid, name: m.name || "", at: ts_(new Date()), notifiedAt: "", kind: p.preorder ? "pre" : "" });
   if (isNew) restockNotice_(p, m.uid, m.name || "", true);
   return { ok: true };
 }
@@ -4242,7 +4242,9 @@ function restockNotify_() {
   rows_("restock").forEach(r => {
     const p = prods[String(r.productId)]; if (r.notifiedAt || !p || !p.active || p.preorder || p.stock === 0) return;
     upsert_("restock", "id", { id: String(r.id), notifiedAt: ts_(new Date()) });
-    if (pushTo_(String(r.uid), [productFlex_(p, "到貨通知", "您關注的商品已可訂購，數量有限，歡迎選購。", "restock")])) n++;
+    // 12-30 使用者：補貨通知與預購通知要區分 → 登記時記 kind（pre＝預購登記），到貨訊息不同
+    const pre = String(r.kind) === "pre";
+    if (pushTo_(String(r.uid), [productFlex_(p, pre ? "預購到貨" : "補貨通知", pre ? "您預購登記的商品已到貨，現貨可下單，數量有限，請盡早訂購。" : "您關注的商品已補貨，現貨可下單，數量有限，歡迎選購。", "restock")])) n++;
   });
   return n;
 }

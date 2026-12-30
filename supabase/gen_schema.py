@@ -24,7 +24,7 @@ T = {
   "purchases": ("id", "id date vendor item productId qty:n unitCost:n arrivals:j note updatedAt poNo book pay"),
   "logilog":  (None, "ts orderNo id code msg"),
   "audit":    (None, "ts user role action detail target"),
-  "restock":  ("id", "id productId uid name at notifiedAt"),
+  "restock":  ("id", "id productId uid name at notifiedAt kind"),
   "carts":    ("uid", "uid items:j at remindedAt"),
   "reviews":  ("id", "id orderNo productId uid name stars:n text at hidden reply"),
   "pushes":   ("id", "id at by segment count:n text"),
