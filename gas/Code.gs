@@ -1179,7 +1179,8 @@ const ADMIN = {
     const k = "dash:" + (Number(r.days) || 7), c = CACHE_(), hit = c.get(k); if (hit) try { return JSON.parse(hit); } catch (e) {}
     const d = dashboard_(r); try { const s = JSON.stringify(d); if (s.length < 95000) c.put(k, s, 300); } catch (e) {} return d;
   },
-  admin_health: () => ({ items: health_() }),
+  admin_health: r => { const c = CACHE_(), hit = !r.fresh && c.get("admHealth"); if (hit) return { items: JSON.parse(hit), cached: true }; // 12-30 載入加速：45 秒內直接用
+    const items = health_(); try { c.put("admHealth", JSON.stringify(items), 45); } catch (e) {} return { items: items }; },
   // LINE 授權（只有超級管理員；不在任何權限項目）：產生一次性邀請連結、解除綁定
   admin_lineInvite: r => {
     const name = String(r.name || ""); if (!users_()[name]) throw new Error("查無此帳號");
@@ -1348,10 +1349,12 @@ const ADMIN = {
     if (u[name].role === "owner" && Object.keys(u).filter(n => u[n].role === "owner").length < 2) throw new Error("至少要保留一個超級管理員");
     delete u[name]; saveUsers_(u); revokeUser_(name);
   },
-  admin_orders: () => { expireOrders_(true); const all = rows_("orders"), np = noPickMap_(all);
+  // 12-30 使用者：後台載入慢 → 量測 admin_orders 5.5 秒，其中強制檢查過期 1.2 秒、物流紀錄 0.7 秒：過期改 10 分鐘一次（排程也會跑），物流時間軸快取 3 分鐘
+  admin_orders: () => { expireOrders_(false); const all = rows_("orders"), np = noPickMap_(all);
     // 物流紀錄（12-16 使用者：未取貨也要看得到物流狀態）：操作紀錄裡的「賣貨便取號」「物流狀態」依訂單整理成時間軸
-    const lg = {}; try { rowsBy_("audit", "action", ["賣貨便取號", "物流狀態"]).forEach(a => { const no = String(a.target || ""); if (!no) return;
-      const d = String(a.detail || "").split("・"); (lg[no] = lg[no] || []).push({ at: String(a.ts).slice(5, 16), st: a.action === "賣貨便取號" ? "取號 " + (d[1] || "") : (d[1] || "").slice(0, 20) }); }); } catch (e) {}
+    const cLg = CACHE_(), hitLg = json_(cLg.get("admLogi"), null);
+    const lg = hitLg || {}; if (!hitLg) try { rowsBy_("audit", "action", ["賣貨便取號", "物流狀態"]).forEach(a => { const no = String(a.target || ""); if (!no) return;
+      const d = String(a.detail || "").split("・"); (lg[no] = lg[no] || []).push({ at: String(a.ts).slice(5, 16), st: a.action === "賣貨便取號" ? "取號 " + (d[1] || "") : (d[1] || "").slice(0, 20) }); }); ; try { const j = JSON.stringify(lg); if (j.length < 90000) cLg.put("admLogi", j, 180); } catch (e) {} } catch (e) {}
     return {
     orders: all.map(o => ({ noPick: noPickOf_(o), noPickN: np(o), logi: (lg[String(o.orderNo)] || []).sort((a, b) => a.at < b.at ? -1 : 1),
       orderNo: String(o.orderNo), createdAt: String(o.createdAt), name: String(o.name), phone: String(o.phone),
@@ -3080,6 +3083,11 @@ function myship_(req) {
       if (req.test) { const r = UrlFetchApp.fetch("https://api.line.me/v2/bot/channel/webhook/test", { method: "post", contentType: "application/json", headers: h, payload: "{}", muteHttpExceptions: true }); return { ok: true, res: r.getContentText().slice(0, 200) }; }
       const r = UrlFetchApp.fetch("https://api.line.me/v2/bot/channel/webhook/endpoint", { headers: h, muteHttpExceptions: true }); return { ok: true, res: r.getContentText().slice(0, 300) }; }
     if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
+    if (act === "prof") { const T = {}, tm = (k, f) => { const t = Date.now(); const r = f(); T[k] = Date.now() - t; return r; };
+      tm("prefetchOrders", () => dbPrefetch_(["orders", "devices", "settings"])); tm("rowsOrders", () => rows_("orders").length);
+      tm("myshipPending", () => myshipPending_().length); tm("postPending", () => postPending_().length); tm("health", () => health_().length);
+      tm("audit", () => rowsBy_("audit", "action", ["賣貨便取號", "物流狀態"]).length); tm("expire", () => expireOrders_(true)); tm("noPick", () => { const a = rows_("orders"); const np = noPickMap_(a); return a.map(np).length; });
+      return { ok: true, T: T, n: rows_("orders").length, auditN: rowsBy_("audit", "action", ["賣貨便取號", "物流狀態"]).length }; }
     if (act === "quotaState") return { ok: true, uf: ufToday_(), out: !!CacheService.getScriptCache().get("quotaOut") }; // 12-29 不用 UrlFetch 的額度查詢（監看用）
     if (act === "ufStats") { const c = CacheService.getScriptCache(), now = Date.now(), ks = [0, 1, 2].map(i => "ufa:" + Utilities.formatDate(new Date(now - i * 3600000), "Asia/Taipei", "HH")), g = c.getAll(ks), out = {}; ks.forEach(k => { if (g[k]) out[k.slice(4)] = JSON.parse(g[k]); }); return { ok: true, stats: out }; }
     if (act === "loginOk") { p.deleteProperty("MYSHIP_ALERT"); return { ok: true }; } // 12-26 bot 偵測到重新登入：清掉賣貨便紅燈

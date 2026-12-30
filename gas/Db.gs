@@ -400,7 +400,7 @@ function doGet(e) {
 }
 function doPost(e) {
   try { const m = String(e && e.postData && e.postData.contents || "").slice(0, 300).match(/"action"\s*:\s*"(\w+)"/), a = m && m[1];
-    CUR_ACT_ = "P " + (a || "") + "(預讀)"; if (a && PREFETCH_[a] && SB_()) dbPrefetch_(PREFETCH_[a]); } catch (err) {}
+    CUR_ACT_ = "P " + (a || "") + "(預讀)"; if (a && PREFETCH_[a] && SB_() && !(a === "admin_health" && CacheService.getScriptCache().get("admHealth"))) dbPrefetch_(PREFETCH_[a]); /* 12-30：系統狀態有快取就不必預讀 */ } catch (err) {}
   reqCount_(e, "P"); try { return doPost0_(e); } finally { dbFinish_(); }
 }
 
