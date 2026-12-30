@@ -187,6 +187,7 @@ function doPost0_(e) {
     if (a === "track") return out_(track_(req));
     if (a === "cartStash") return out_(cartStash_(req)); // 12-06：LINE 登入跨瀏覽器保留購物車
     if (a === "lineLogin") return out_(lineLoginPost_(req));
+    if (a === "lineLoginErr") { const c = CacheService.getScriptCache(), n = Number(c.get("llerrN") || 0); if (n < 200) { c.put("llerrN", String(n + 1), 3600); lineErrLog_("front:" + String(req.why || "").slice(0, 80) + "｜" + String(req.ua || "").replace(/Mozilla\/5\.0 /, "").slice(0, 90)); } return out_({ ok: true }); }
     if (a === "liffLogin") return out_(liffLogin_(req));
     if (a && a.indexOf("admin_") === 0) {
       const me = checkToken_(req.token);
@@ -2486,7 +2487,7 @@ function memberFromLine_(idt, accessToken) {
   const rec = { uid: idt.sub, name: idt.name || "", pic: idt.picture || "", friend: !!fr.friendFlag, at: accessToken, exp: Date.now() + 30 * 86400000 };
   const props = PROPS_();
   memSave_(hash_(mt), Object.assign({}, rec, { pic: "" }));
-  try { // 同一個 LINE 只保留最新 3 組登入
+  if (Math.random() < 0.2) try { // 同一個 LINE 只保留最新 3 組登入（12-31 加速：五次登入清一次即可）
     rowsBy_("msess", "uid", [rec.uid]).sort((a, b) => Number(b.exp) - Number(a.exp)).slice(3).forEach(x => remove_("msess", "id", String(x.id)));
   } catch (e) {}
   welcomePush_(rec);
@@ -3111,6 +3112,13 @@ function myship_(req) {
       if (chk === Math.min(5, rows.length)) del.forEach(k => pp.deleteProperty(k));
       return { ok: true, moved: rows.length, deleted: chk === Math.min(5, rows.length) ? del.length : 0 }; }
     if (act === "lineErrs") return { ok: true, errs: json_(CacheService.getScriptCache().get("LLERR"), []) };
+    if (act === "profLogin") { const T = {}, tm = (k, f) => { const t = Date.now(); try { return f(); } finally { T[k] = Date.now() - t; } };
+      const uid = String(req.uid || ""), rec = { uid: uid, name: "測試", pic: "", friend: true, at: "", exp: Date.now() + 60000 };
+      if (req.pre) tm("prefetch", () => dbPrefetch_(["orders", "codes", "settings", "members", "carts"]));
+      tm("welcomePush", () => { try { welcomePush_(Object.assign({}, rec)); } catch (e) {} }); tm("memberLog", () => { try { memberLog_(rec, true); } catch (e) {} });
+      tm("sysLog", () => sysLog_("測試", "customer", "測試", "測試", "")); const mt = "x" + Date.now(); tm("memSave", () => memSave_(hash_(mt), rec));
+      tm("memberCheck", () => memberCheck_(mt)); tm("prune", () => rowsBy_("msess", "uid", [uid]));
+      try { remove_("msess", "id", hash_(mt)); } catch (e) {} return { ok: true, T: T }; }
     if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
     if (act === "prof") { const T = {}, tm = (k, f) => { const t = Date.now(); const r = f(); T[k] = Date.now() - t; return r; };
       tm("prefetchOrders", () => dbPrefetch_(["orders", "devices", "settings"])); tm("rowsOrders", () => rows_("orders").length);
