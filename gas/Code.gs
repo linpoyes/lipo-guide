@@ -187,6 +187,8 @@ function doPost0_(e) {
     if (a === "track") return out_(track_(req));
     if (a === "cartStash") return out_(cartStash_(req)); // 12-06：LINE 登入跨瀏覽器保留購物車
     if (a === "lineLogin") return out_(lineLoginPost_(req));
+    if (a === "lineHandoff") { const st = String(req.state || ""); if (!/^[0-9a-f]{32}[0-9a-zn]{0,80}$/.test(st)) return out_({ ok: false }); const c = CacheService.getScriptCache(), k = "lho:" + hash_(st), mt = c.get(k);
+      if (!mt) return out_({ ok: true, wait: true }); c.remove(k); return out_({ ok: true, mt: mt, member: memberCheck_(mt).member }); }
     if (a === "lineLoginErr") { const c = CacheService.getScriptCache(), n = Number(c.get("llerrN") || 0); if (n < 200) { c.put("llerrN", String(n + 1), 3600); lineErrLog_("front:" + String(req.why || "").slice(0, 80) + "｜" + String(req.ua || "").replace(/Mozilla\/5\.0 /, "").slice(0, 90)); } return out_({ ok: true }); }
     if (a === "liffLogin") return out_(liffLogin_(req));
     if (a && a.indexOf("admin_") === 0) {
@@ -2463,6 +2465,8 @@ function lineLoginPost_(req) {
     const r = lineExchange_(String(req.code || ""), String(req.state || ""), LOGIN_SHOP, String(req.nonce || ""));
     // 一併回傳會員資料，賣場不必再查一次（2026-11-08：從 LINE 進來登入要等太久）
     if (!r.mt) lineErrLog_("exchange:" + (r.err || "?") + (r.detail ? ":" + r.detail : ""));
+    // 12-31 手機 App 內瀏覽器（Google App、FB 等）：LINE 登入完回到別的瀏覽器 → 權杖暫存 10 分鐘，原本的頁面用 state 取回（lineHandoff），客人留在原本的瀏覽器
+    if (r.mt && /^[0-9a-f]{32}/.test(String(req.state || ""))) try { CacheService.getScriptCache().put("lho:" + hash_(String(req.state)), r.mt, 600); } catch (e) {}
     return r.mt ? { ok: true, mt: r.mt, member: memberCheck_(r.mt).member } : { ok: false, error: "LINE 登入未完成，請再試一次" };
   } catch (e) { lineErrLog_("throw:" + String(e && e.message || e).slice(0, 160)); return { ok: false, error: "LINE 登入未完成，請再試一次" }; }
 }
