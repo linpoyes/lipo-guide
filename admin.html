@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-atXaisOsQt+ySjfH3M0qFY9FLwr3rVur/k+/lNa3Fkc='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-qzaYJD7qUqK46KTO6xWeWWs7dig1Ua6rv9SXgJ/W8dY='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612302019">
+<meta name="build" content="202612302142">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -612,7 +612,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612302019"></script>
+<script src="shop-core.js?v=202612302142"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1659,7 +1659,7 @@ function openOrder(no) {
     ${o.preHold === "1" && o.status !== "已取消" ? `<div class="prebox"><div><b>預購・待到貨</b><small>商品全部到貨後自動配貨並通知客人；7-11 自動取號會等到貨才進行</small></div>${has("ship") ? '<button type="button" class="btn ink" data-prerel style="flex:none">預購到貨・開始出貨</button>' : ""}</div>` : o.preAt ? `<div class="prebox done"><div><b>預購已到貨</b><small>${esc(o.preAt.slice(0, 16))} 配貨</small></div></div>` : ""}
     ${o.invInfo ? `<div class="invbox"><div><b>電子發票${o.invNo ? "　" + esc(o.invNo) : ""}</b><small>${esc(INV_NAME[o.invInfo.type] || "")}${o.invInfo.carrier ? "・" + esc(o.invInfo.carrier) : ""}${o.invInfo.love ? "・愛心碼 " + esc(o.invInfo.love) : ""}${o.invInfo.taxId ? "・" + esc(o.invInfo.taxId) + " " + esc(o.invInfo.title || "") : ""}${o.invDate ? "・" + esc(o.invDate.slice(0, 16)) : ""}${o.invState === "void" ? "・已作廢" : o.invState === "error" ? "・開立失敗" : ""}</small></div>
       ${has("ship") ? (o.invState === "issued" ? '<input id="invReason" maxlength="20" placeholder="作廢原因"><button type="button" class="btn danger" data-invvoid style="flex:none">作廢</button>' : o.status !== "已取消" ? '<button type="button" class="btn ink" data-invissue style="flex:none">開立發票</button>' : "") : ""}</div>` : ""}
-    <table class="otable">${o.items.map(i => `<tr><td>${esc(i.name.replace(/\s*[｜|]\s*/g, " ") || i.name)}${i.pre ? ` <span class="prebadge">${i.alloc ? "預購・已到貨" : "預購" + (i.eta ? "・" + esc(i.eta) : "")}</span>` : ""}<br><small style="color:var(--dim)">${money(i.unit)} × ${i.qty}・${String(i.supplier || "").trim() ? "代售" : "合售"}</small>${!String(i.supplier || "").trim() && o.channel !== "pos" && o.status !== "已取消" && has("ship") ? `<button type="button" class="icons" data-icons="${esc(i.id)}">改由老闆庫存出貨（算代售）</button>` : ""}</td><td>${money(i.total)}</td></tr>`).join("")}
+    <table class="otable">${o.items.map(i => `<tr><td>${esc(i.name.replace(/\s*[｜|]\s*/g, " ") || i.name)}${i.pre ? ` <span class="prebadge">${i.alloc ? "預購・已到貨" : "預購" + (i.eta ? "・" + esc(i.eta) : "")}</span>` : ""}<br><small style="color:var(--dim)">${money(i.unit)} × ${i.qty}・${String(i.supplier || "").trim() ? "代售" : "合售"}</small>${!String(i.supplier || "").trim() && o.channel !== "pos" && o.status !== "已取消" && has("ship") ? `<button type="button" class="icons" data-icons="${esc(i.id)}">改由老闆庫存出貨（算代售）</button>` : ""}${String(i.supplier || "").trim() && !/~/.test(String(i.id)) && o.channel !== "pos" && o.status !== "已取消" && has("ship") ? `<button type="button" class="icons" data-ipart="${esc(i.id)}">改合售（用合售庫存）</button>` : ""}</td><td>${money(i.total)}</td></tr>`).join("")}
       ${o.tierSaving ? `<tr><td>多件優惠（已含於單價）</td><td>−${money(o.tierSaving)}</td></tr>` : ""}
       ${o.bundleDiscount ? `<tr><td>套組優惠</td><td>−${money(o.bundleDiscount)}</td></tr>` : ""}
       ${o.codeDiscount ? `<tr><td>折扣碼 ${esc(o.code)}</td><td>−${money(o.codeDiscount)}</td></tr>` : ""}
@@ -1726,6 +1726,10 @@ function openOrder(no) {
     if (ca) { if (ca.dataset.confirm !== "1") { ca.dataset.confirm = "1"; ca.textContent = `確定整單改代售、由${BOSS_NAME}出貨？再按一次`; return; }
       return busy(ca, async () => { const r = await admin("admin_consignAll", {orderNo: o.orderNo}, {tries: 1}); o.items = r.items; o.shipper = ""; openOrder(no);
         toast(r.back ? `已改代售 ${r.n} 項，合售庫存加回 ${r.back} 件` : `已改代售 ${r.n} 項`); admin("admin_all", {}, {tries: 2}).then(d => { data = d; }).catch(() => {}); }).catch(err => toast(err.message)); }
+    const ip = e.target.closest("[data-ipart]"); // 12-30：單一品項改合售
+    if (ip) { if (ip.dataset.confirm !== "1") { ip.dataset.confirm = "1"; ip.textContent = "確定改成合售？再按一次"; return; }
+      return busy(ip, async () => { const r = await admin("admin_itemPartner", {orderNo: o.orderNo, itemId: ip.dataset.ipart}, {tries: 1}); o.items = r.items; openOrder(no);
+        toast(r.taken && r.taken.length ? "已改合售，合售庫存扣 1 件" : r.bought && r.bought.length ? "已改合售，向老闆拿貨已記採購（未結帳）" : "已改合售"); admin("admin_all", {}, {tries: 2}).then(d => { data = d; }).catch(() => {}); }).catch(err => toast(err.message)); }
     const ic = e.target.closest("[data-icons]");
     if (ic) { if (ic.dataset.confirm !== "1") { ic.dataset.confirm = "1"; ic.textContent = "確定改成代售？再按一次"; return; }
       // 12-22：改完先立刻重畫（原本先 await loadAll()，慢或失敗時畫面停在舊的、按鈕還在，像沒反應；再按就「已是代售」）
