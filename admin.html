@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-bknHn4brBwyWt5xEjPaYGu7jfRcgimycbDPUZZEKSrw='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-g9nUb+I8dWUfQRT5GTucEr5yJvtKiYtgZkqlMSsZvvI='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612310035">
+<meta name="build" content="202612310040">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -613,7 +613,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612310035"></script>
+<script src="shop-core.js?v=202612310040"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1278,13 +1278,24 @@ async function localPrint(nos, btn) {
   // 12-31 使用者：老闆（Windows）按列印沒反應 → 改成直接下載 PDF（不開新分頁，避免被瀏覽器擋），下載後用自己電腦開啟列印
   const [wm, hm] = mySize().split("x").map(Number), pages = [], w = null;
   if (btn) btn.disabled = true; toast(`產生寄件單中（${Math.min(nos.length, 30)} 筆）…`);
-  try { for (const no of nos.slice(0, 30)) { const r = await admin("admin_myshipLabel", {orderNo: no}, {tries: 2}); for (const f of r.files) pages.push(await fitLabel(f.b64, wm, hm)); } }
-  catch (e) { toast(pages.length ? e.message + "（先開已完成的）" : e.message); }
+  const raw = []; // 12-31 老闆 Windows 下載沒反應：裁切或合併失敗（舊瀏覽器不支援 pdf.js／壓縮）時，直接下載賣貨便原始 PDF
+  const dl = (blob, name) => { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+  try { for (const no of nos.slice(0, 30)) { const r = await admin("admin_myshipLabel", {orderNo: no}, {tries: 2}); for (const f of r.files) { raw.push({no: f.no || no, b64: f.b64}); try { if (!raw.fail) pages.push(await fitLabel(f.b64, wm, hm)); } catch (e) { raw.fail = e; } } } }
+  catch (e) { toast(raw.length ? e.message + "（先下載已完成的）" : e.message); }
   if (btn) btn.disabled = false;
-  if (!pages.length) { if (w) w.close(); return; }
-  const url = URL.createObjectURL(await labelPdf(pages, wm, hm)), a = document.createElement("a");
-  a.href = url; a.download = `寄件單_${nos.length > 1 ? nos.length + "筆_" : nos[0] + "_"}${new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"})}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-  toast(`已下載寄件單 PDF（${pages.length} 張），請開啟檔案後列印` + (nos.length > 30 ? "；一次最多 30 筆，其餘請再按一次" : ""));
+  let merged = null; if (!raw.fail && pages.length) try { merged = await labelPdf(pages, wm, hm); } catch (e) { raw.fail = e; }
+  if (!merged) { if (!raw.length) return; raw.forEach((f, i) => setTimeout(() => dl(new Blob([Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))], {type: "application/pdf"}), `寄件單_${f.no}.pdf`), i * 400));
+    return toast(`已下載 ${raw.length} 張寄件單 PDF（原始格式），請開啟後列印`); }
+  const url = URL.createObjectURL(merged), a = document.createElement("a");
+  const fname = `寄件單_${nos.length > 1 ? nos.length + "筆_" : nos[0] + "_"}${new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"})}.pdf`;
+  a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+  // 12-31：產生 PDF 要等幾秒，有些瀏覽器會擋「不是點擊當下」的自動下載 → 同時跳出視窗，讓使用者自己點下載／開啟
+  openModal(); $("mPanel").innerHTML = `<div class="mh"><b>寄件單已產生</b><button type="button" class="btn ghost" data-mclose>關閉</button></div>
+    <div class="note" style="margin:6px 0 12px">共 ${pages.length} 張・${esc(mySize().replace("x", "×"))} mm。若沒有自動下載，請按下方按鈕。列印時紙張選相同尺寸、比例選「實際大小」。</div>
+    <div class="btns"><a class="btn ink" href="${url}" download="${esc(fname)}">下載 PDF</a><a class="btn ghost" href="${url}" target="_blank" rel="noopener">開啟 PDF</a></div>`;
+  $("mPanel").onclick = e => { if (e.target.closest("[data-mclose]")) closeModal(); };
+  setTimeout(() => URL.revokeObjectURL(url), 600000);
+  if (nos.length > 30) toast("一次最多 30 筆，其餘請再按一次");
 }
 // 老闆的感熱機：瀏覽器裁好 → 轉成感熱機指令（TSPL，跟取號電腦一樣）→ 壓縮送後台，他電腦上的印單小程式幾秒內印出
 async function stationPrint(nos, btn) {
