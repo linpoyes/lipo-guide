@@ -3097,6 +3097,7 @@ function myship_(req) {
       del.forEach(k => pp.deleteProperty(k));
       const slim = {}; Object.keys(all).forEach(k => { if (k.indexOf("MEM_") !== 0 || del.indexOf(k) >= 0) return; const v = json_(all[k], null); if (v && v.pic) { v.pic = ""; slim[k] = JSON.stringify(v); } });
       if (Object.keys(slim).length) pp.setProperties(slim, false); const left = pp.getProperties(); return { ok: true, deleted: del.length, n: Object.keys(left).length, bytes: Object.keys(left).reduce((a, k) => a + k.length + left[k].length, 0) }; }
+    if (act === "lineProfiles") { const out = {}; (req.uids || []).slice(0, 80).forEach(u => { if (!/^U[0-9a-f]{32}$/.test(String(u))) return; const r = lineApi_("profile/" + u); out[u] = r ? r.getResponseCode() : 0; }); return { ok: true, codes: out }; } // 12-30：查哪些客人封鎖了官方帳號（404）
     if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
     if (act === "prof") { const T = {}, tm = (k, f) => { const t = Date.now(); const r = f(); T[k] = Date.now() - t; return r; };
       tm("prefetchOrders", () => dbPrefetch_(["orders", "devices", "settings"])); tm("rowsOrders", () => rows_("orders").length);
