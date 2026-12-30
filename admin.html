@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-lcKJP6BpiWrgMtwLg5XG4ZYvdXxKjeeq6BZhX81iQd8='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-sQvbmYAfalATqCchCEQM6VVQMpxUurYyPFUcN0PfcSw='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612301946">
+<meta name="build" content="202612301949">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -608,7 +608,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612301946"></script>
+<script src="shop-core.js?v=202612301949"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2465,10 +2465,10 @@ function fundCard() {
   const {cap, inv, buy, got, pre, due, dueGot, income, cost, costD, wd, wdBy, profit, bal} = fundData();
   const ln = (k, v, sub, sign, cls) => `<div class="lgrow ${cls || ""}"><span>${k}${sub ? `<small>${sub}</small>` : ""}</span><b>${sign}${money(Math.abs(v))}</b></div>`;
   // 12-30 使用者：資金概況扣掉賣貨便還沒撥的錢會不會太少、還要增資多少、老闆與我各可分多少（合售盈餘與提領各 50%）→ 帳面餘額 → 可動用資金 → 資金缺口；盈餘分配
-  const held = payoutSum().waitT.par, avail = bal - held, gap = avail - due, half = Math.round(profit / 2), sgn = v => (v < 0 ? "−" : "") + money(Math.abs(v));
+  const held = payoutSum().waitT.par, hp = heldPar(), avail = bal - held - hp, gap = avail - due, gapAfter = gap + held /* 12-30 使用者：增資兩種都要看（目前／賣貨便撥款後） */, half = Math.round(profit / 2), sgn = v => (v < 0 ? "−" : "") + money(Math.abs(v));
   const invN = (withdrawals || []).filter(x => x.book === "invest").length;
   return `<div class="card capcard" id="capBox"><div class="caphd"><b>資金概況</b><small style="color:var(--dim);margin-left:6px">全部期間・合售帳</small>${edit}</div>
-    <div class="capkpi"><div><small>帳面資金餘額</small><b class="${bal >= 0 ? "" : "bad"}">${sgn(bal)}</b></div><div><small>可動用資金</small><b class="${avail >= 0 ? "ok" : "bad"}">${sgn(avail)}</b><i>扣除賣貨便待撥款</i></div><div class="${gap < 0 ? "hl" : ""}"><small>${gap < 0 ? "資金缺口（建議增資）" : "支付應付帳款後餘額"}</small><b class="${gap < 0 ? "bad" : "ok"}">${money(Math.abs(gap))}</b><i>${due ? "含應付帳款 " + money(due) : "無應付帳款"}</i></div></div>
+    <div class="capkpi"><div><small>帳面資金餘額</small><b class="${bal >= 0 ? "" : "bad"}">${sgn(bal)}</b></div><div><small>可動用資金</small><b class="${avail >= 0 ? "ok" : "bad"}">${sgn(avail)}</b><i>扣除賣貨便待撥款與老闆代收</i></div><div class="${gap < 0 ? "hl" : ""}"><small>${gap < 0 ? "建議增資・目前" : "支付應付帳款後餘額"}</small><b class="${gap < 0 ? "bad" : "ok"}">${money(Math.abs(gap))}</b><i>${gap < 0 ? `賣貨便撥款後 ${gapAfter < 0 ? "仍需 " + money(-gapAfter) : "無需增資"}` : due ? "含應付帳款 " + money(due) : "無應付帳款"}</i></div></div>
     <div class="ledger">${ln("初始資金", cap, "", "")}${inv ? `<button type="button" class="lgrow costbtn" data-drillgo="pinv"><span>增資 ›<small>${invN} 筆・點選查看明細</small></span><b>＋${money(inv)}</b></button>` : ""}
       ${ln("已付貨款", buy, `已到貨 ${money(got)}${pre ? `・預付未到 ${money(pre)}` : ""}`, "−", "neg")}
       ${ln("合售商品實收", income, "含客人付的運費", "＋")}
@@ -2478,9 +2478,12 @@ function fundCard() {
     <div class="capsec">資金調度</div>
     <div class="ledger">${ln("帳面資金餘額", bal, "", bal < 0 ? "−" : "")}
       ${ln("減：賣貨便待撥款（合售）", held, "已由客人取件付款、賣貨便尚未撥入", "−", "neg")}
+      ${hp ? ln("減：老闆代收（合售）", hp, "郵局匯款訂單中屬於合售的款項，暫存老闆帳戶", "−", "neg") : ""}
       <div class="lgrow sum"><span>＝ 可動用資金</span><b class="${avail >= 0 ? "ok" : "bad"}">${sgn(avail)}</b></div>
       ${ln("減：應付帳款", due, `採購單未付款${dueGot ? `・其中已到貨 ${money(dueGot)}` : ""}`, "−", "neg")}
-      <div class="lgrow tot"><span>＝ ${gap < 0 ? "資金缺口（建議增資金額）" : "支付後餘額"}</span><b class="${gap < 0 ? "bad" : "ok"}">${money(Math.abs(gap))}</b></div></div>
+      <div class="lgrow tot"><span>＝ ${gap < 0 ? "建議增資（目前，已扣賣貨便待撥款）" : "支付後餘額"}</span><b class="${gap < 0 ? "bad" : "ok"}">${money(Math.abs(gap))}</b></div>
+      ${ln("加：賣貨便待撥款（合售）", held, "賣貨便撥款入帳後", "＋")}
+      <div class="lgrow tot"><span>＝ ${gapAfter < 0 ? "建議增資（賣貨便撥款後）" : "賣貨便撥款後餘額"}</span><b class="${gapAfter < 0 ? "bad" : "ok"}">${money(Math.abs(gapAfter))}</b></div></div>
     <div class="capsec">盈餘分配<small>合夥人各 50%</small></div>
     <div class="ledger">${ln("累計淨利（已收款）", profit, "合售商品實收 − 進貨成本 − 營運費用", profit < 0 ? "−" : "")}
       ${[BOSS_NAME, ME_NAME].map(n => { const w = wdBy[n] || 0, left = half - w; return `<div class="lgrow"><span>${esc(n)}<small>應分 ${sgn(half)}${w ? `・已提領 ${money(w)}` : ""}</small></span><b class="${left >= 0 ? "" : "bad"}">${sgn(left)}</b></div>`; }).join("")}
@@ -2510,6 +2513,7 @@ function allPaidLines() {
 const isCon = i => i.supplier && i.splitMode === "commission";
 function splitNet(o) { const it = (o.items || []).filter(i => !/~/.test(String(i.id))), all = it.reduce((a, i) => a + (Number(i.total) || 0), 0), net = o.total - (o.shipping || 0);
   const c = all ? Math.round(net * it.filter(isCon).reduce((a, i) => a + (Number(i.total) || 0), 0) / all) : 0; return {net, con: c, par: net - c}; }
+const heldPar = () => heldOrders().reduce((a, o) => a + o.total - splitNet(o).con, 0); // 老闆帳戶裡屬於合售的款項
 function payoutSum() {
   const thru = String(data.settings.payoutThru || ""), web = (orders || []).filter(o => o.channel !== "pos" && o.payStatus === "paid" && o.status !== "已取消" && o.payMethod !== "Transfer");
   const day = o => String(o.paidAt || o.createdAt).slice(0, 10), T = L => L.reduce((a, o) => { const x = splitNet(o); a.net += x.net; a.par += x.par; a.con += x.con; return a; }, {net: 0, par: 0, con: 0});
@@ -2521,16 +2525,18 @@ function payoutSum() {
 function consignBal() {
   const W = (withdrawals || []).filter(x => x.book === "consign"), cl = allPaidLines().filter(l => l.supplier && l.mode === "commission");
   const sups = [...new Set(cl.map(l => l.supplier).concat(W.map(x => x.who)))];
-  return sups.map(sp => { const pay = cl.filter(l => l.supplier === sp).reduce((a, l) => a + l.payable, 0), w = W.filter(x => x.who === sp).reduce((a, x) => a + x.amount, 0), H = isHolder(sp) ? heldOrders() : [], held = H.reduce((a, o) => a + o.total, 0);
-    return {sp, pay, w, held, heldN: H.length, left: pay - w - held}; });
+  // 12-30 使用者：老闆代收要分合售與代售 → 匯款單依品項金額拆：代售部分抵貨主應付；合售部分（含運費）是合售的錢、暫在老闆帳戶
+  return sups.map(sp => { const pay = cl.filter(l => l.supplier === sp).reduce((a, l) => a + l.payable, 0), w = W.filter(x => x.who === sp).reduce((a, x) => a + x.amount, 0), H = isHolder(sp) ? heldOrders() : [];
+    const held = H.reduce((a, o) => a + splitNet(o).con, 0), heldPar = H.reduce((a, o) => a + o.total - splitNet(o).con, 0);
+    return {sp, pay, w, held, heldPar, heldAll: held + heldPar, heldN: H.length, left: pay - w - held}; });
 }
 // 12-30 使用者：報表要直觀、用按鈕不要下拉 → 首頁只放三個關鍵數字，其餘明細都是按鈕方塊、點進去是獨立一頁
 function keyStrip(book) {
   const P = payoutSum(), sgn = v => (v < 0 ? "−" : "") + money(Math.abs(v)), K = (t, v, sub, cls, go) => `<button type="button" class="kcell ${cls || ""}" ${go ? `data-drillgo="${go}"` : "disabled"}><small>${t}</small><b>${v}</b>${sub ? `<i>${sub}</i>` : ""}</button>`;
   if (book === "consign") { const C = consignBal(), c = C[0] || {left: 0, pay: 0};
     return `<div class="kstrip">${K("賣貨便待撥款・代售", money(P.waitT.con), "錢還在賣貨便", "", "crecon")}${K(c.left < 0 ? "老闆應退回" : "貨主結餘（未提領）", money(Math.abs(c.left)), "累計應付 − 已提領", c.left > 0 ? "hl" : "", "crecon")}${K("已提領", money(c.w || 0), (withdrawals || []).filter(x => x.book === "consign").length + " 筆", "", "cwd")}</div>`; }
-  const F = fundData(), avail = F.bal - P.waitT.par, gap = avail - F.due;
-  return `<div class="kstrip">${K("可動用資金", sgn(avail), "帳面餘額扣除賣貨便待撥款", avail < 0 ? "bad" : "ok", "pfund")}${K("賣貨便待撥款・合售", money(P.waitT.par), P.waitN + " 筆已取件", "", "precon")}${K(gap < 0 ? "資金缺口（建議增資）" : "支付應付帳款後餘額", money(Math.abs(gap)), F.due ? "含應付帳款 " + money(F.due) : "", gap < 0 ? "hl" : "ok", "pfund")}</div>`;
+  const F = fundData(), avail = F.bal - P.waitT.par - heldPar(), gap = avail - F.due, gapAfter = gap + P.waitT.par;
+  return `<div class="kstrip">${K("可動用資金", sgn(avail), "扣除賣貨便待撥款與老闆代收", avail < 0 ? "bad" : "ok", "pfund")}${K("賣貨便待撥款・合售", money(P.waitT.par), P.waitN + " 筆已取件", "", "precon")}${K(gap < 0 ? "建議增資・目前" : "支付應付帳款後餘額", money(Math.abs(gap)), gap < 0 ? "賣貨便撥款後 " + (gapAfter < 0 ? money(-gapAfter) : "無需增資") : F.due ? "含應付帳款 " + money(F.due) : "", gap < 0 ? "hl" : "ok", "pfund")}</div>`;
 }
 function reconCard(book) {
   const P = payoutSum(), C = consignBal(), isC = book === "consign", k = isC ? "con" : "par", bn = isC ? "代售" : "合售";
@@ -2548,7 +2554,7 @@ function reconCard(book) {
       <div class="ledger rcled"><div class="lgrow"><span>累計應付貨主<small>已付款訂單（全部期間）</small></span><b>${money(c.pay)}</b></div>
         <div class="lgrow neg"><span>已提領<small>${W.length} 筆</small></span><b>−${money(c.w)}</b></div>
         ${W.map(x => `<div class="lgrow sub"><span>${esc(dfmt(x.date))}・${esc(x.method || "現金")}${x.note ? "・" + esc(x.note) : ""}</span><b>−${money(x.amount)}</b></div>`).join("")}
-        ${c.heldN ? `<div class="lgrow neg"><span>老闆代收<small>郵局匯款 ${c.heldN} 筆・款項在老闆帳戶</small></span><b>−${money(c.held)}</b></div>` : ""}
+        ${c.heldN ? `<div class="lgrow neg"><span>老闆代收・代售部分<small>郵局匯款 ${c.heldN} 筆共 ${money(c.heldAll)}，其中合售 ${money(c.heldPar)} 列入合售帳</small></span><b>−${money(c.held)}</b></div>` : ""}
         <div class="lgrow tot"><span>＝ ${c.left < 0 ? "老闆應退回" : "結餘（還沒提領）"}</span><b class="${c.left >= 0 ? "ok" : "bad"}">${money(Math.abs(c.left))}</b></div></div></div>`; }).join("") : ""}
     ${has("settings") || has("report") ? `<div class="payset"><label for="rcThru">賣貨便已撥款至</label><input type="date" id="rcThru" value="${esc(P.thru)}"><button class="btn ghost sm" id="rcSave">儲存</button></div>` : ""}
     <div class="note">賣貨便每次撥款後，把日期改到撥款涵蓋的最後一天（看賣貨便撥款明細），待撥款才會準；金額是商品實收、不含運費</div></div>`;
@@ -2559,7 +2565,7 @@ function wdCard(book) {
   let head = "", whoField;
   if (book === "consign") {
     const cl = allPaidLines().filter(l => l.supplier && l.mode === "commission"), sups = [...new Set(cl.map(l => l.supplier).concat((data.products || []).filter(p => p.supplier && p.splitMode === "commission").map(p => p.supplier)).concat(W.map(x => x.who)))];
-    head = sups.map(sp => { const L = cl.filter(l => l.supplier === sp), pay = L.reduce((a, l) => a + l.payable, 0), w = sumW(sp), H = isHolder(sp) ? heldOrders() : [], held = H.reduce((a, o) => a + o.total, 0), left = pay - w - held;
+    head = sups.map(sp => { const L = cl.filter(l => l.supplier === sp), pay = L.reduce((a, l) => a + l.payable, 0), w = sumW(sp), H = isHolder(sp) ? heldOrders() : [], held = H.reduce((a, o) => a + splitNet(o).con, 0), left = pay - w - held;
       return `<div class="wdsum"><b>${esc(sp)}</b><div class="rgrid"><div><small>累計應付貨主</small><b>${money(pay)}</b><i>全部期間・已付款訂單</i></div><div><small>已提領</small><b>−${money(w)}</b></div>
         ${H.length ? `<div><small>老闆代收</small><b>−${money(held)}</b><i>郵局匯款 ${H.length} 筆・款項在老闆帳戶</i></div>` : ""}
         <div><small>${left < 0 ? "老闆應退回" : "未提領餘額"}</small><b class="${left >= 0 ? "ok" : "bad"}">${money(Math.abs(left))}</b>${left < 0 ? "<i>代收與提領超過應付金額</i>" : ""}</div></div></div>`; }).join("");
@@ -2582,7 +2588,7 @@ function wdPrint(sp) { // 代售結算單 PDF 的提領紀錄（全部期間）
   const kpis = arr => `<div class="kpi">${arr.map(([k, v, hl]) => `<div class="${hl ? "hl" : ""}"><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
   const tbl = (head, rows, foot) => `<table><thead><tr>${head.map((h, i) => `<th${i < 3 ? ' class="l"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("").replace(/<td>/g, '<td class="l">').replace(/<td class="l">([^<]*)<\/td><\/tr>/g, "<td>$1</td></tr>") || `<tr><td colspan="${head.length}" class="empty">尚無提領紀錄</td></tr>`}</tbody>${foot ? `<tfoot><tr>${foot.map((x, i) => `<td${i < 3 ? ' class="l"' : ""}>${x}</td>`).join("")}</tr></tfoot>` : ""}</table>`;
   const W = (withdrawals || []).filter(x => x.book === "consign" && x.who === sp).sort((a, b) => a.date.localeCompare(b.date)), pay = allPaidLines().filter(l => l.supplier === sp && l.mode === "commission").reduce((a, l) => a + l.payable, 0), w = W.reduce((a, x) => a + x.amount, 0);
-  const H = isHolder(sp) ? heldOrders() : [], held = H.reduce((a, o) => a + o.total, 0), left = pay - w - held;
+  const H = isHolder(sp) ? heldOrders() : [], held = H.reduce((a, o) => a + splitNet(o).con, 0), left = pay - w - held;
   const rows = W.map(x => ({d: x.date, k: "提領・" + (x.method || "現金"), n: x.note || "", v: x.amount})).concat(H.map(o => ({d: String(o.paidAt || o.createdAt).slice(0, 10), k: "老闆代收・郵局匯款", n: o.orderNo, v: o.total}))).sort((a, b) => a.d.localeCompare(b.d));
   return `<section><h2>提領紀錄<span>全部期間</span></h2>${kpis([["累計應付貨主", m(pay)], ["已提領", neg(w)], ...(H.length ? [["老闆代收（郵局匯款）", neg(held)]] : []), [left < 0 ? "老闆應退回" : "未提領餘額", m(Math.abs(left)), 1]])}${tbl(["日期", "項目", "備註", "金額"], rows.map(x => `<tr><td>${esc(dfmt(x.d))}</td><td>${esc(x.k)}</td><td>${esc(x.n)}</td><td>${m(x.v)}</td></tr>`), rows.length ? ["合計", "", "", m(w + held)] : null)}</section>`;
 }
