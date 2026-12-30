@@ -186,13 +186,17 @@ async function busy(btn, fn) {
 // 12-27：iOS App 常駐背景好幾天都不會重開頁 → 使用者一直看到舊版（出貨人重複列出拉霸豪）。回到前景時也檢查（最多每分鐘一次）；
 //        正在打字或開著後台視窗就先不換，避免打一半的資料不見
 let cpBuildAt = 0;
+// 12-31 真因：LINE 登入回來時 shop.html 會先把 ?code 從網址清掉並送出登入請求，這裡的換版檢查晚一步回來就整頁重載 → 登入請求被中斷、code 也沒了（客人拿到舊快取頁時必中）。
+//   → 網址帶登入參數的那次開頁不換版；登入進行中（cpLoginBusy）也不換
+const CP_BOOT_LOGIN = /[?&](code|liff\.state|liffClientId)=/.test(location.search);
 async function cpBuildCheck(resume) {
   try {
     const mine = (document.querySelector('meta[name="build"]') || {}).content;
     if (!mine || (resume && Date.now() - cpBuildAt < 60000)) return; cpBuildAt = Date.now();
+    if ((!resume && CP_BOOT_LOGIN) || window.cpLoginBusy) return;
     const res = await fetch(location.pathname + "?_=" + Date.now(), {cache: "no-store"});
     const live = ((await res.text()).match(/<meta name="build" content="(\d+)"/) || [])[1];
-    if (!live || live === mine) return;
+    if (!live || live === mine || window.cpLoginBusy) return;
     if (resume) { const a = document.activeElement; if ((a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector("#modal.open")) return; }
     const k = "cp-reload-" + location.pathname + live;
     if (sessionStorage.getItem(k)) return;
