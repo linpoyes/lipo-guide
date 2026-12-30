@@ -784,18 +784,36 @@ function checkName_(n) {
   if (/^[A-Za-z][A-Za-z .]*$/.test(n)) { const l = n.replace(/[ .]/g, "").length; return l >= 4 && l <= 10 ? "" : "英文姓名需 4–10 個字母"; }
   return "姓名請填寫與證件相同的中文或英文，不可有符號";
 }
+// 12-30 使用者：盤點時實際比帳上多，常是「已下單扣了庫存、還沒寄出」→ 待寄出＝新訂單／已確認、尚未寄件的合售品項（刷機版這類老闆不限量款算到同款有合售庫存的那一款）
+// 完成盤點時：帳上庫存＝實際數到的 − 待寄出（那些車還在店裡、但已經賣掉了）
+function pendingShip_() {
+  const P = rows_("products"), byId = {}, out = {}; P.forEach(p => byId[String(p.id)] = p);
+  rows_("orders").forEach(o => {
+    if (["新訂單", "已確認"].indexOf(String(o.status)) < 0 || String(o.channel) === "pos" || String(o.preHold) === "1" || String(o.restocked) === "TRUE") return;
+    if (json_(o.shipments, []).some(s => /已寄件|已送達|已取件|已交寄|郵局已寄/.test(String(s.st || "")) || s.sentAt)) return;
+    json_(o.items, []).forEach(i => { if (String(i.supplier || "").trim()) return;
+      let pr = byId[String(i.id).split("~")[0]]; if (!pr) return;
+      if (!(Number(pr.stock) >= 0) && String(pr.group || "").trim()) pr = P.find(x => String(x.group) === String(pr.group) && !String(x.supplier || "").trim() && Number(x.stock) >= 0) || pr;
+      if (Number(pr.stock) >= 0) out[String(pr.id)] = (out[String(pr.id)] || 0) + (Number(i.qty) || 0); });
+  });
+  return out;
+}
 function partnerAllLocked_(no, me) {
   const o = rows_("orders").find(x => String(x.orderNo) === no); if (!o) return {};
   const items = json_(o.items, []), C = items.filter(i => String(i.supplier || "").trim() && !/~/.test(String(i.id)));
   if (!C.length) return { converted: 0 };
   const live = String(o.status) !== "已取消" && String(o.restocked) !== "TRUE" && String(o.preHold) !== "1", taken = [], bought = [];
   const P = {}; rowsBy_("products", "id", C.map(i => String(i.id))).forEach(p => P[String(p.id)] = p);
+  const ALLP = rows_("products");
   C.forEach(it => {
-    const pr = P[String(it.id)], st = pr ? Number(pr.stock) : -1, partnerStock = pr && st >= 0 && !String(pr.supplier || "").trim();
+    let pr = P[String(it.id)], st = pr ? Number(pr.stock) : -1, partnerStock = pr && st >= 0 && !String(pr.supplier || "").trim();
+    // 12-30 使用者：刷機版也算合售（是拿合售的原廠版去刷）→ 老闆的不限量款改伯彥出貨時，扣同款裡有合售庫存的那一款（例：1/50 挖土機原廠版），不記向老闆採購
+    if (pr && !partnerStock && String(pr.group || "").trim()) { const sib = ALLP.find(x => String(x.id) !== String(pr.id) && String(x.group) === String(pr.group) && !String(x.supplier || "").trim() && Number(x.stock) >= 0);
+      if (sib) { pr = sib; st = Number(sib.stock); partnerStock = true; } }
     Object.assign(it, { supplier: "", commission: 0, splitMode: "profit", costBy: "us" });
     if (pr && Number(pr.cost)) it.cost = Number(pr.cost);
     if (live && partnerStock) { const q = Number(it.qty) || 0, nv = st - q; setCell_("products", pr, "stock", String(nv)); taken.push(it.name);
-      try { invLog_([{ productId: it.id, name: it.name, delta: -q, after: nv, type: "手動修改", ref: no, note: "出貨人改伯彥（整單合售），扣合售庫存", user: (me || {}).user || "" }]); } catch (e) {} }
+      try { invLog_([{ productId: pr.id, name: pr.name, delta: -q, after: nv, type: "手動修改", ref: no, note: String(pr.id) === String(it.id) ? "出貨人改伯彥（整單合售），扣合售庫存" : "出貨人改伯彥（整單合售）：" + String(it.name).replace(/^.*[｜|]\s*/, "") + "用合售" + String(pr.name).replace(/^.*[｜|]\s*/, "") + "，扣它的庫存", user: (me || {}).user || "" }]); } catch (e) {} }
     else if (live) { bought.push(it);
       upsert_("purchases", "id", { id: "b" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), poNo: "PO" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMdd") + "BOSS" + no.slice(-4), date: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd"),
         vendor: "拉霸豪（老闆）", item: String(it.name).slice(0, 60), productId: String(it.id), qty: String(Number(it.qty) || 1), unitCost: String(Number(it.cost) || 0),
@@ -1505,8 +1523,8 @@ const ADMIN = {
     return { days: days, cover: cover, items: items };
   },
   // ── 庫存系統（2026-12-06）──
-  admin_invList: () => ({ items: rows_("products").map(product_).filter(p => !isConsign_(p)).map(p => ({ id: p.id, name: p.name, barcode: p.barcode, stock: p.stock, price: p.price, category: p.category,
-    image: (p.images || [])[0] || "", active: p.active, storeOnly: p.storeOnly, supplier: p.supplier, group: p.group, groupLabel: p.groupLabel, preorder: p.preorder })) }),
+  admin_invList: () => { const pd = pendingShip_(); return { items: rows_("products").map(product_).filter(p => !isConsign_(p)).map(p => ({ id: p.id, name: p.name, barcode: p.barcode, stock: p.stock, price: p.price, category: p.category,
+    image: (p.images || [])[0] || "", active: p.active, storeOnly: p.storeOnly, supplier: p.supplier, group: p.group, groupLabel: p.groupLabel, preorder: p.preorder, pend: pd[p.id] || 0 })) }; },
   admin_invLookup: r => {
     const c = barcodeClean_(r.code); if (!c) return { found: false };
     const rows = rows_("products").filter(x => !isConsign_(x)), hit = rows.find(x => barcodeList_(x.barcode).indexOf(c) >= 0) || rows.find(x => String(x.id) === c.toLowerCase());
@@ -1614,12 +1632,12 @@ const ADMIN = {
       const x = rowsBy_("stocktakes", "id", [id])[0]; if (!x) throw new Error("找不到盤點單");
       if (String(x.status) === "已完成") throw new Error("盤點單已完成");
       const lines = r.lines ? stLines_(r.lines) : json_(x.lines, []);
-      const rows = rowsBy_("products", "id", lines.map(l => l.id)), L = [];
+      const rows = rowsBy_("products", "id", lines.map(l => l.id)), L = [], PD = pendingShip_();
       lines.forEach(l => {
         const row = rows.find(p => String(p.id) === l.id); if (!row || isConsign_(row)) { l.missing = true; return; }
-        const sys = row.stock === "" ? -1 : Number(row.stock); l.sys = sys; l.diff = sys < 0 ? null : l.counted - sys; l.name = String(row.name);
-        if (sys !== l.counted) { setCell_("products", row, "stock", String(l.counted));
-          L.push({ productId: l.id, name: String(row.name), delta: sys < 0 ? "" : l.counted - sys, after: l.counted, type: "盤點", ref: id, note: sys < 0 ? "盤點建立庫存（原為不限量）" : "", user: r.me.user }); }
+        const sys = row.stock === "" ? -1 : Number(row.stock), pend = PD[l.id] || 0, want = Math.max(0, l.counted - pend); l.sys = sys; l.pend = pend; l.diff = sys < 0 ? null : want - sys; l.name = String(row.name);
+        if (sys !== want) { setCell_("products", row, "stock", String(want));
+          L.push({ productId: l.id, name: String(row.name), delta: sys < 0 ? "" : want - sys, after: want, type: "盤點", ref: id, note: (sys < 0 ? "盤點建立庫存（原為不限量）" : "") + (pend ? "實際 " + l.counted + "－待寄出 " + pend : ""), user: r.me.user }); }
       });
       invLog_(L);
       upsert_("stocktakes", "id", { id: id, status: "已完成", lines: JSON.stringify(lines), doneAt: ts_(new Date()), doneBy: r.me.user });
