@@ -197,7 +197,9 @@ async function cpBuildCheck(resume) {
     const k = "cp-reload-" + location.pathname + live;
     if (sessionStorage.getItem(k)) return;
     sessionStorage.setItem(k, "1");
-    location.replace(location.pathname + "?v=" + live + location.hash);
+    // 12-31：原本換網址時把 ?code&state 丟掉 → LINE 登入回來剛好遇到新版本（部署後 10 分鐘內，舊頁面還在快取）就登入失敗。保留原本所有參數，只換 v
+    const q = new URLSearchParams(location.search); q.set("v", live);
+    location.replace(location.pathname + "?" + q.toString() + location.hash);
   } catch (e) {}
 }
 cpBuildCheck(false);
