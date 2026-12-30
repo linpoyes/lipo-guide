@@ -1248,7 +1248,7 @@ const ADMIN = {
   admin_savePrinter: r => {
     stationOnly_(r.me);
     const v = r.v || {}, n = (x, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(x) || 0)));
-    if ("printerOn" in v) { if (v.printerOn) PROPS_().setProperty("PRINTER_WANT", String(Date.now())); else PROPS_().deleteProperty("PRINTER_WANT"); }
+    if ("printerOn" in v) { if (v.printerOn) PROPS_().deleteProperty("PRINTER_OFF"); else PROPS_().setProperty("PRINTER_OFF", String(Date.now())); } // 12-31 使用者：老闆按列印沒反應 → 感熱機預設常開，只有按「關閉」才關
     if ("labelAuto" in v) setSetting_("labelAuto", v.labelAuto ? "TRUE" : "FALSE");
     if ("labelSize" in v) setSetting_("labelSize", labelSize_(v.labelSize));
     if ("labelOffset" in v) setSetting_("labelOffset", n((v.labelOffset || [])[0], -40, 40) + "," + n((v.labelOffset || [])[1], -40, 40));
@@ -1291,7 +1291,7 @@ const ADMIN = {
     setOrderField_(String(o.orderNo), { shipments: JSON.stringify(list) }); return {};
   },
   admin_saveStickerLayout: r => { setSetting_("stickerLayout", JSON.stringify(stickerLayout_(r.layout))); return {}; },
-  admin_printStatus: () => { const s = json_(PROPS_().getProperty("PRINTER"), null), pw = Number(PROPS_().getProperty("PRINTER_WANT") || 0); return { online: !!printerOnline_(), msg: s ? String(s.msg || "") : "", seen: s ? s.at : 0, host: s ? String(s.host || "") : "", queue: printQ_().length, want: pw > 0 && Date.now() - pw < 3 * 3600000, wantAt: pw }; },
+  admin_printStatus: () => { const s = json_(PROPS_().getProperty("PRINTER"), null), pw = PROPS_().getProperty("PRINTER_OFF") ? 0 : Date.now(); return { online: !!printerOnline_(), msg: s ? String(s.msg || "") : "", seen: s ? s.at : 0, host: s ? String(s.host || "") : "", queue: printQ_().length, want: pw > 0 && Date.now() - pw < 3 * 3600000, wantAt: pw }; },
   admin_logiPrintBatch: r => logiPrintBatch_((r.orderNos || []).map(String)),
   admin_logiStatus: () => ({ logi: logiCfg_().public }),
   // 用正式商店代號送一張「故意缺門市」的單：只看綠界回什麼錯（金鑰錯／未開通物流／參數錯），不會真的成立
@@ -3055,7 +3055,7 @@ function myship_(req) {
   if (req.op === "ezCapPoll") { const ck = CACHE_(), c = ck.get("ezcode"); if (c) { ck.remove("ezcode"); return { ok: true, code: c }; } if (ck.get("ezrefresh")) { ck.remove("ezrefresh"); return { ok: true, refresh: true }; } return { ok: true }; }
   if (req.op === "ezCapDone") { const ck = CACHE_(), cur = json_(ck.get("ezcap"), {}); ck.put("ezcap", JSON.stringify({ at: Date.now(), done: true, ok: !!req.ok, err: String(req.msg || "").slice(0, 80), n: cur.n || 0 }), 600); ck.remove("ezcapPush"); return { ok: true }; }
   if (req.op === "pending") {
-    const list = myshipPending_(), pw = Number(PROPS_().getProperty("PRINTER_WANT") || 0); // 12-29：感熱機需要才開 → 取號程式每 5 分鐘順便看要不要啟動／關閉列印程式（開啟 3 小時後自動關）
+    const list = myshipPending_(), pw = PROPS_().getProperty("PRINTER_OFF") ? 0 : Date.now(); // 12-29：感熱機需要才開 → 取號程式每 5 分鐘順便看要不要啟動／關閉列印程式（開啟 3 小時後自動關）
     return { ok: true, printerOn: pw > 0 && Date.now() - pw < 3 * 3600000, orders: list.map(o => {
       const f = Object.fromEntries(shipFields_(o)), ship = Math.min(100, Math.max(0, Number(o.shipping) || 0));
       const goods = json_(o.items, []).map(i => (String(i.name).replace(/\s*[｜|]\s*/g, " ") || i.name) + "×" + i.qty).join("、");
@@ -3727,7 +3727,7 @@ function health_() {
   // 2c 感熱機（12-24）：printd 每 6 秒回報；取號電腦在線但感熱機沒接＝黃燈（手動印單不受影響）
   const pr = json_(p.getProperty("PRINTER"), null), prLive = pr && now - pr.at < 90000;
   // 12-29 使用者：感熱機平常不開、需要才開 → 沒在跑＝綠燈「未開啟・需要列印時再開」，不再顯示黃燈提醒；開著但印表機有問題才黃燈
-  { const pw = Number(p.getProperty("PRINTER_WANT") || 0), want = pw > 0 && now - pw < 3 * 3600000;
+  { const want = !p.getProperty("PRINTER_OFF");
     add("printer", "感熱機", !prLive && !want || pr.ok && prLive ? "g" : "y", prLive ? (pr.ok ? "已連線" : "未連線・" + String(pr.msg || "請檢查 USB 與電源").slice(0, 40)) : want ? "啟動中・約 5 分鐘內連線" : "未開啟・需要列印時在訂單頁按「開啟感熱機」"); }
   // 3 待取號訂單
   // 郵局先匯款的單付款後才取號 → 從付款時間起算
