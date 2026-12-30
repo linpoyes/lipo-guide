@@ -333,8 +333,6 @@ function catalogCached_() {
   if (SB_()) {
     const s = snapRead_();
     if (s && !s.dirty && Date.now() - Date.parse(s.built_at) < 3600000) return snapMerge_(s);
-    // 12-29 額度：爆紅時後台每次存檔、每筆預購登記都讓型錄重建（一次約 8～10 次 UrlFetch）→ 舊快照 10 分鐘內不重建（額度超過 85% 時 30 分鐘）
-    if (s && Date.now() - Date.parse(s.built_at) < (ufToday_() > UF_LIMIT * 0.85 ? 1800000 : 600000)) return snapMerge_(s);
     // 同時很多人要重建時只讓一個做，其他人先拿舊快照（60 秒內）
     if (s && c.get("catBuild")) return snapMerge_(s);
     c.put("catBuild", "1", 60);
@@ -370,6 +368,18 @@ function catalogPublish_() {
   try { sb_("post", "catalog_snapshot?on_conflict=id", [{ id: SNAP_ + "reviews", body: split ? rv : {}, built_at: at }], "resolution=merge-duplicates,return=minimal"); } catch (e) {}
   try { const j = JSON.stringify(d); if (j.length < 95000) CACHE_().put(CAT_KEY_, j, 3600); } catch (e) {}
   return d;
+}
+// 12-30：額度最大宗是「每個訪客在快照 dirty 時都來 ?action=catalog 拿整份型錄」（每次至少讀一次快照＝UrlFetch）
+//   → 賣場改呼叫 catalogKick（不回型錄、2 分鐘內只有第一個人會真的檢查／重建），自己再向 Supabase 讀新快照
+function catalogKick_() {
+  const c = CACHE_(); if (c.get("catKick")) return { ok: true, skip: true };
+  c.put("catKick", "1", 120);
+  const l = (sb_("get", "catalog_snapshot?select=built_at,dirty&" + sbEq_("id", SNAP_ + "list"), undefined, "") || [])[0];
+  if (l && !l.dirty && Date.now() - Date.parse(l.built_at) < 2 * 3600000) return { ok: true, fresh: true };
+  if (c.get("catBuild")) return { ok: true, building: true };
+  c.put("catBuild", "1", 60);
+  try { catalogPublish_(); } finally { c.remove("catBuild"); }
+  return { ok: true, rebuilt: true };
 }
 function snapDirty_() { try { sb_("patch", "catalog_snapshot?" + sbEq_("id", SNAP_ + "list"), { dirty: true }); } catch (e) {} }
 // 排程：快照超過 25 分鐘就重建（逾期取消、特價起訖、已售數字）

@@ -109,6 +109,7 @@ function setup() {
 function doGet0_(e) {
   const a = (e.parameter || {}).action;
   if (a === "catalog") return out_(catalogCached_());
+  if (a === "catalogKick") return out_(catalogKick_());
   if (a === "ping") return out_({ ok: true });
   if (a === "cron") return out_(cron_()); // GitHub Actions 每小時呼叫（.github/workflows/cron.yml）
   if (a === "lineSetup") return out_(lineSetup_());
@@ -125,7 +126,7 @@ function doGet0_(e) {
 }
 
 // 12-29：Google 每日額度用完時給客人看的訊息（額度約早上 9:30 重置）
-function maintMsg_() { const h = Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H")); return "系統維護中，預計" + (h < 9 ? "今天" : "明天") + "早上 9:30 恢復，造成不便敬請見諒 🙏"; }
+function maintMsg_() { const t = Utilities.formatDate(new Date(), "Asia/Taipei", "HHmm"); return "系統維護中，預計" + (t < "0930" ? "今天早上 9:30" : t < "1200" ? "今天中午前" : t < "1800" ? "今天稍晚" : "明天早上 9:30") + "恢復，造成不便敬請見諒 🙏"; } // 12-30：過了 9 點原本會寫成「明天」
 function doPost0_(e) {
   // 7-11 電子地圖選完門市後，會把門市資料以表單 POST 回這裡（?cb=711），轉交回賣場
   if (e.parameter && e.parameter.cb === "711") return storeReturn_(e.parameter);
@@ -571,7 +572,7 @@ function catalog_() {
     ok: true,
     products: withExtras_(withViews_(withSold_(kitFill_(rows_("products").map(product_)).filter(p => p.active && !p.storeOnly))).sort(bySort)).map(p => { delete p.cost; delete p.splitMode; delete p.costBy; delete p.supplier; delete p.commission; delete p.dims; delete p.weight; delete p.barcode; delete p.storeOnly; return p; }),
     videos: rows_("videos").map(video_).filter(v => v.active && v.src).sort(bySort),
-    settings: { ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, shipFeeCvs: s.shipFeeCvs, shipFeeCvsBig: s.shipFeeCvsBig, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
+    settings: { catKick: s.catKick === "TRUE", ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, shipFeeCvs: s.shipFeeCvs, shipFeeCvsBig: s.shipFeeCvsBig, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
       bundles: bundlesOn_(), gift: (g => g && { min: g.min, text: g.text, pid: g.pid, end: g.end })(giftCfg_()), fbPixelId: String(s.fbPixelId || "").replace(/\D/g, "").slice(0, 20), invoiceOn: bool_(s.invoiceOn), refOn: bool_(s.refOn) },
   };
 }
@@ -2979,6 +2980,7 @@ function myship_(req) {
     if (act === "qaToken") { const u = Object.keys(users_()).find(k => users_()[k].role === "owner"); if (!u) return { ok: false, error: "no owner" };
       const t = Utilities.getUuid() + Utilities.getUuid(); p.setProperty("SESS_" + hash_(t), (Date.now() + 3600000) + "|" + u); return { ok: true, token: t }; }
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
+    if (act === "ufReset") { const c = CacheService.getScriptCache(), k = "uf:" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd"); c.put(k + ":before", String(c.get(k) || 0), 172800); c.put(k, "0", 172800); c.remove(k + ":warn"); c.remove("quotaOut"); return { ok: true }; } // 12-30：Google 額度重置時把我方計數歸零（停擺期間的失敗嘗試也被算進去）
     if (act === "quotaState") return { ok: true, uf: ufToday_(), out: !!CacheService.getScriptCache().get("quotaOut") }; // 12-29 不用 UrlFetch 的額度查詢（監看用）
     if (act === "ufStats") { const c = CacheService.getScriptCache(), now = Date.now(), ks = [0, 1, 2].map(i => "ufa:" + Utilities.formatDate(new Date(now - i * 3600000), "Asia/Taipei", "HH")), g = c.getAll(ks), out = {}; ks.forEach(k => { if (g[k]) out[k.slice(4)] = JSON.parse(g[k]); }); return { ok: true, stats: out }; }
     if (act === "loginOk") { p.deleteProperty("MYSHIP_ALERT"); return { ok: true }; } // 12-26 bot 偵測到重新登入：清掉賣貨便紅燈
