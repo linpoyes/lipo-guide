@@ -3087,10 +3087,6 @@ function myship_(req) {
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
     if (act === "ufReset") { const c = CacheService.getScriptCache(), k = "uf:" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd"); c.put(k + ":before", String(c.get(k) || 0), 172800); c.put(k, "0", 172800); c.remove(k + ":warn"); c.remove("quotaOut"); return { ok: true }; } // 12-30：Google 額度重置時把我方計數歸零（停擺期間的失敗嘗試也被算進去）
     if (act === "digestNow") return { ok: true, n: digestFlush_(true) };
-    // 12-30 搬到 Workspace 帳號（額度 5 倍）：指令碼屬性整包搬家（maint 有 Mac 金鑰保護；只在搬遷時用）
-    if (act === "propsExport") return { ok: true, props: PROPS_().getProperties() };
-    if (act === "propsImport") { const pr = req.props && typeof req.props === "object" ? req.props : null; if (!pr) return { ok: false, error: "no props" };
-      const clean = {}; Object.keys(pr).forEach(k => { if (typeof pr[k] === "string") clean[k] = pr[k]; }); PROPS_().setProperties(clean, false); return { ok: true, n: Object.keys(clean).length }; }
     if (act === "driveCheck") { try { const f = DriveApp.getFolderById(PROPS_().getProperty("MEDIA_FOLDER")); const t = f.createFile(Utilities.newBlob("ok", "text/plain", "drivecheck.txt")); t.setTrashed(true); return { ok: true, folder: f.getName() }; } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 120) }; } }
     if (act === "lineWebhook") { const tk = PROPS_().getProperty("LINE_TOKEN"); const h = { Authorization: "Bearer " + tk };
       if (req.set) { const r = UrlFetchApp.fetch("https://api.line.me/v2/bot/channel/webhook/endpoint", { method: "put", contentType: "application/json", headers: h, payload: JSON.stringify({ endpoint: String(req.set) }), muteHttpExceptions: true }); return { ok: r.getResponseCode() === 200, code: r.getResponseCode() }; }
@@ -3105,26 +3101,8 @@ function myship_(req) {
       const slim = {}; Object.keys(all).forEach(k => { if (k.indexOf("MEM_") !== 0 || del.indexOf(k) >= 0) return; const v = json_(all[k], null); if (v && v.pic) { v.pic = ""; slim[k] = JSON.stringify(v); } });
       if (Object.keys(slim).length) pp.setProperties(slim, false); const left = pp.getProperties(); return { ok: true, deleted: del.length, n: Object.keys(left).length, bytes: Object.keys(left).reduce((a, k) => a + k.length + left[k].length, 0) }; }
     if (act === "lineProfiles") { const out = {}; (req.uids || []).slice(0, 80).forEach(u => { if (!/^U[0-9a-f]{32}$/.test(String(u))) return; const r = lineApi_("profile/" + u); out[u] = r ? r.getResponseCode() : 0; }); return { ok: true, codes: out }; } // 12-30：查哪些客人封鎖了官方帳號（404）
-    if (act === "memMigrate") { const pp = PROPS_(), all = pp.getProperties(), now = Date.now(), rows = [], del = [];
-      Object.keys(all).forEach(k => { if (k.indexOf("MEM_") !== 0) return; const v = json_(all[k], null); del.push(k); if (v && v.exp > now) rows.push({ id: k.slice(4), uid: String(v.uid || ""), rec: JSON.stringify(Object.assign(v, { pic: "" })), exp: String(v.exp) }); });
-      for (let i = 0; i < rows.length; i += 200) sb_("post", "msess?on_conflict=id", rows.slice(i, i + 200), "resolution=merge-duplicates,return=minimal");
-      const chk = rows.length ? rowsBy_("msess", "id", rows.slice(0, 5).map(r => r.id)).length : 0;
-      if (chk === Math.min(5, rows.length)) del.forEach(k => pp.deleteProperty(k));
-      return { ok: true, moved: rows.length, deleted: chk === Math.min(5, rows.length) ? del.length : 0 }; }
     if (act === "lineErrs") return { ok: true, errs: json_(CacheService.getScriptCache().get("LLERR"), []) };
-    if (act === "profLogin") { const T = {}, tm = (k, f) => { const t = Date.now(); try { return f(); } finally { T[k] = Date.now() - t; } };
-      const uid = String(req.uid || ""), rec = { uid: uid, name: "測試", pic: "", friend: true, at: "", exp: Date.now() + 60000 };
-      if (req.pre) tm("prefetch", () => dbPrefetch_(["orders", "codes", "settings", "members", "carts"]));
-      tm("welcomePush", () => { try { welcomePush_(Object.assign({}, rec)); } catch (e) {} }); tm("memberLog", () => { try { memberLog_(rec, true); } catch (e) {} });
-      tm("sysLog", () => sysLog_("測試", "customer", "測試", "測試", "")); const mt = "x" + Date.now(); tm("memSave", () => memSave_(hash_(mt), rec));
-      tm("memberCheck", () => memberCheck_(mt)); tm("prune", () => rowsBy_("msess", "uid", [uid]));
-      try { remove_("msess", "id", hash_(mt)); } catch (e) {} return { ok: true, T: T }; }
     if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
-    if (act === "prof") { const T = {}, tm = (k, f) => { const t = Date.now(); const r = f(); T[k] = Date.now() - t; return r; };
-      tm("prefetchOrders", () => dbPrefetch_(["orders", "devices", "settings"])); tm("rowsOrders", () => rows_("orders").length);
-      tm("myshipPending", () => myshipPending_().length); tm("postPending", () => postPending_().length); tm("health", () => health_().length);
-      tm("audit", () => rowsBy_("audit", "action", ["賣貨便取號", "物流狀態"]).length); tm("expire", () => expireOrders_(true)); tm("noPick", () => { const a = rows_("orders"); const np = noPickMap_(a); return a.map(np).length; });
-      return { ok: true, T: T, n: rows_("orders").length, auditN: rowsBy_("audit", "action", ["賣貨便取號", "物流狀態"]).length }; }
     if (act === "quotaState") return { ok: true, uf: ufToday_(), out: !!CacheService.getScriptCache().get("quotaOut") }; // 12-29 不用 UrlFetch 的額度查詢（監看用）
     if (act === "ufStats") { const c = CacheService.getScriptCache(), now = Date.now(), ks = [0, 1, 2].map(i => "ufa:" + Utilities.formatDate(new Date(now - i * 3600000), "Asia/Taipei", "HH")), g = c.getAll(ks), out = {}; ks.forEach(k => { if (g[k]) out[k.slice(4)] = JSON.parse(g[k]); }); return { ok: true, stats: out }; }
     if (act === "loginOk") { p.deleteProperty("MYSHIP_ALERT"); return { ok: true }; } // 12-26 bot 偵測到重新登入：清掉賣貨便紅燈

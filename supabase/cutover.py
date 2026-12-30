@@ -6,7 +6,7 @@
 import json, os, subprocess, sys, time, urllib.request, urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 target, cmd = sys.argv[1], sys.argv[2]
-PROD = "AKfycbxtUHvT661QSFsB8ACP0QSMq-8PCR9GIxFzXRFzArl4vswAy2YBd5ZbaSIrfGtcKls"
+PROD = "AKfycbxP2DBVCbbuRwotj83_yuENcmueyP3XxsemnDVqsqSAI5sueNiLHPTHZnW4_BGDnGVv"
 DID = PROD if target == "production" else json.load(open(os.path.join(HERE, "staging.json")))["deploymentId"]
 if target == "production" and "--yes-production" not in sys.argv: sys.exit("正式部署要加 --yes-production")
 EXEC = "https://script.google.com/macros/s/%s/exec" % DID
