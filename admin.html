@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-e8sUqvoPjm8XFCDLGzHTQA5DJImiueSGja2o8E4UzrQ='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-ZJxH3EUKe2h9DkYBUgUHjL5mMk8Ai1GhEA8ZD1d44qo='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612310200">
+<meta name="build" content="202612310209">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -615,7 +615,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612310200"></script>
+<script src="shop-core.js?v=202612310209"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -3366,7 +3366,8 @@ async function drawAudit(reload) {
       <time>${esc(l.ts.slice(11, 16))}</time><div><b>${esc(l.action)}</b><span>${esc(l.detail)}</span></div><em>${esc(l.user)}<small>${esc(ROLE_NAME[l.role] || l.role)}</small></em></div>`).join("")}</div>`).join("") : '<div class="card note">沒有符合的紀錄</div>'}`;
   $("afU").onchange = e => { auditF.user = e.target.value; drawAudit(); };
   $("afK").onchange = e => { auditF.kind = e.target.value; drawAudit(); };
-  $("afQ").oninput = e => { auditF.q = e.target.value; clearTimeout(drawAudit.t); drawAudit.t = setTimeout(() => { drawAudit(); const i = $("afQ"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
+  $("afQ").addEventListener("compositionend", e => e.target.dispatchEvent(new Event("input"))); // 12-31 注音選字中不重畫
+  $("afQ").oninput = e => { if (e.isComposing) return; auditF.q = e.target.value; clearTimeout(drawAudit.t); drawAudit.t = setTimeout(() => { drawAudit(); const i = $("afQ"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
   $("afR").onclick = e => busy(e.target, () => drawAudit(true));
 }
 /* ── 帳號與權限（只有超級管理員）──
@@ -4328,7 +4329,9 @@ function drawPreorders0() { // 只用手上的 preData 重畫（搜尋客人時�
           <div class="note">點顏色兩下確認＝幫客人加登記／取消（深色＝已登記）；改完可按「傳改款式卡片」讓客人看到最新的</div></details>
         <div class="btns"><button type="button" class="btn ghost" data-precsv="${gi}">匯出 Excel</button></div></div>`; }).join("") : '<div class="card"><b>${preTab === "pre" ? "目前沒有預購登記" : "目前沒有補貨通知"}</b><div class="note">${preTab === "pre" ? "商品勾選「預購」後，客人可在商品頁或 LINE 推播登記" : "商品售完時，客人可在商品頁按「到貨通知我」"}</div></div>'}
     ${past.length ? `<details class="fold"><summary><span><b>已到貨、通知完成</b><small>${past.length} 款</small></span></summary>${past.map(g => `<div class="note">${esc(g.group)}・通知 ${g.rows.length} 人・最後登記 ${esc(g.last.slice(5, 10))}</div>`).join("")}</details>` : ""}`;
-  main.oninput = e => { const q = e.target.closest("[data-preq]"); if (!q) return; preQ = q.value.trim(); clearTimeout(drawPreorders.t); drawPreorders.t = setTimeout(() => { const y = scrollY; drawPreorders0(); scrollTo(0, y); const i = document.querySelector("[data-preq]"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
+  // 12-31 使用者：App 搜尋打注音沒辦法選字 → 選字中（isComposing）不重畫，選完字（compositionend）才搜尋
+  if (!main._ce) main._ce = 1, main.addEventListener("compositionend", e => { if (e.target.closest && e.target.closest("[data-preq]")) e.target.dispatchEvent(new Event("input", {bubbles: true})); });
+  main.oninput = e => { const q = e.target.closest("[data-preq]"); if (!q || e.isComposing) return; preQ = q.value.trim(); clearTimeout(drawPreorders.t); drawPreorders.t = setTimeout(() => { if (document.activeElement && document.activeElement.matches && document.activeElement.matches("[data-preq]") && document.activeElement.value.trim() !== preQ) return; const y = scrollY; drawPreorders0(); scrollTo(0, y); const i = document.querySelector("[data-preq]"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
   if (!main._pt) { main._pt = 1; main.addEventListener("toggle", e => { const d = e.target; if (!d.dataset || !d.dataset.pgrp) return; if (d.open) preOpen.add(d.dataset.pgrp); else preOpen.delete(d.dataset.pgrp); }, true); }
   main.onclick = e => {
     const pt = e.target.closest("[data-ptab]"); if (pt) { preTab = pt.dataset.ptab; preQ = ""; return drawPreorders0(); }
