@@ -3,7 +3,7 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
 // 賣場前台 shop.html 與後台 admin.html 共用：後端呼叫、計價、媒體網址。
 // 計價邏輯必須跟 gas/Code.gs 的 unitPrice_／quote_ 一致——前端只是預覽，成交金額一律以後端為準。
 
-const API = "https://script.google.com/macros/s/AKfycbxtUHvT661QSFsB8ACP0QSMq-8PCR9GIxFzXRFzArl4vswAy2YBd5ZbaSIrfGtcKls/exec";
+const API = "https://script.google.com/macros/s/AKfycbxP2DBVCbbuRwotj83_yuENcmueyP3XxsemnDVqsqSAI5sueNiLHPTHZnW4_BGDnGVv/exec"; // 12-30 改到 Workspace 帳號的新後端（額度 5 倍）；舊網址 AKfycbxtUHvT… 保留不刪
 
 const CATEGORIES = [
   ["battery", "鋰電池"], ["car", "遙控車"], ["parts", "改裝配件"], ["wheel", "輪胎輪框"], ["motor", "馬達電變"],

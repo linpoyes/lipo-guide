@@ -2074,7 +2074,7 @@ const SHOP_PAGE = "https://pianyi.tw/"; // 12-19 首頁＝賣場
 const GH_REPO = "linpoyes/lipo-guide";
 // 網站上的圖片檔（商品圖、封面、公告圖；安全審查 2026-12-03：所有素材自架，不收外部網址）
 const MEDIA_IMG_RE_ = /^media\/(?!.*\.\.)[\w\/.-]+\.(jpe?g|png|webp)$/i;
-const EXEC_URL = "https://script.google.com/macros/s/AKfycbxtUHvT661QSFsB8ACP0QSMq-8PCR9GIxFzXRFzArl4vswAy2YBd5ZbaSIrfGtcKls/exec"; // 固定部署網址（綠界回呼用）
+const EXEC_URL = PropertiesService.getScriptProperties().getProperty("EXEC_URL") || "https://script.google.com/macros/s/AKfycbxtUHvT661QSFsB8ACP0QSMq-8PCR9GIxFzXRFzArl4vswAy2YBd5ZbaSIrfGtcKls/exec"; // 12-30 搬到 Workspace：網址改由指令碼屬性 EXEC_URL 決定 // 固定部署網址（綠界回呼用）
 function storeReturn_(p) {
   const pick = keys => { for (const k in p) if (keys.indexOf(k.toLowerCase()) >= 0 && p[k]) return String(p[k]); return ""; };
   const clean = (v, n) => v.replace(/[<>"'`\\]/g, "").slice(0, n);
@@ -3034,6 +3034,16 @@ function myship_(req) {
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
     if (act === "ufReset") { const c = CacheService.getScriptCache(), k = "uf:" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd"); c.put(k + ":before", String(c.get(k) || 0), 172800); c.put(k, "0", 172800); c.remove(k + ":warn"); c.remove("quotaOut"); return { ok: true }; } // 12-30：Google 額度重置時把我方計數歸零（停擺期間的失敗嘗試也被算進去）
     if (act === "digestNow") return { ok: true, n: digestFlush_(true) };
+    // 12-30 搬到 Workspace 帳號（額度 5 倍）：指令碼屬性整包搬家（maint 有 Mac 金鑰保護；只在搬遷時用）
+    if (act === "propsExport") return { ok: true, props: PROPS_().getProperties() };
+    if (act === "propsImport") { const pr = req.props && typeof req.props === "object" ? req.props : null; if (!pr) return { ok: false, error: "no props" };
+      const clean = {}; Object.keys(pr).forEach(k => { if (typeof pr[k] === "string") clean[k] = pr[k]; }); PROPS_().setProperties(clean, false); return { ok: true, n: Object.keys(clean).length }; }
+    if (act === "driveCheck") { try { const f = DriveApp.getFolderById(PROPS_().getProperty("MEDIA_FOLDER")); const t = f.createFile(Utilities.newBlob("ok", "text/plain", "drivecheck.txt")); t.setTrashed(true); return { ok: true, folder: f.getName() }; } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 120) }; } }
+    if (act === "lineWebhook") { const tk = PROPS_().getProperty("LINE_TOKEN"); const h = { Authorization: "Bearer " + tk };
+      if (req.set) { const r = UrlFetchApp.fetch("https://api.line.me/v2/bot/channel/webhook/endpoint", { method: "put", contentType: "application/json", headers: h, payload: JSON.stringify({ endpoint: String(req.set) }), muteHttpExceptions: true }); return { ok: r.getResponseCode() === 200, code: r.getResponseCode() }; }
+      if (req.test) { const r = UrlFetchApp.fetch("https://api.line.me/v2/bot/channel/webhook/test", { method: "post", contentType: "application/json", headers: h, payload: "{}", muteHttpExceptions: true }); return { ok: true, res: r.getContentText().slice(0, 200) }; }
+      const r = UrlFetchApp.fetch("https://api.line.me/v2/bot/channel/webhook/endpoint", { headers: h, muteHttpExceptions: true }); return { ok: true, res: r.getContentText().slice(0, 300) }; }
+    if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
     if (act === "quotaState") return { ok: true, uf: ufToday_(), out: !!CacheService.getScriptCache().get("quotaOut") }; // 12-29 不用 UrlFetch 的額度查詢（監看用）
     if (act === "ufStats") { const c = CacheService.getScriptCache(), now = Date.now(), ks = [0, 1, 2].map(i => "ufa:" + Utilities.formatDate(new Date(now - i * 3600000), "Asia/Taipei", "HH")), g = c.getAll(ks), out = {}; ks.forEach(k => { if (g[k]) out[k.slice(4)] = JSON.parse(g[k]); }); return { ok: true, stats: out }; }
     if (act === "loginOk") { p.deleteProperty("MYSHIP_ALERT"); return { ok: true }; } // 12-26 bot 偵測到重新登入：清掉賣貨便紅燈
@@ -4779,3 +4789,6 @@ function remindJoin_() {
   });
   return n;
 }
+
+// 12-30 搬到 Workspace：新帳號第一次在編輯器執行這個，跳出授權畫面（外部連線、雲端硬碟、試算表）；不做任何事
+function authorize() { return [typeof UrlFetchApp, typeof DriveApp, typeof SpreadsheetApp].join(","); }
