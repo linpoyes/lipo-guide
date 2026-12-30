@@ -304,7 +304,9 @@ g = fresh({ PUSH_SECRET: "s".repeat(48), USERS: JSON.stringify({ boss: { role: "
   check("不能改別人的裝置", /重新開啟/.test(AD("admin_pushPrefs", { device: tA, kinds: [] }, SHIP).error || ""));
   check("不能用別人的裝置發測試", /重新開啟/.test(AD("admin_pushTest", { device: tA }, SHIP).error || ""));
   AD("admin_pushUnreg", { device: tA }, SHIP); check("不能刪別人的裝置", g.run(`rows_("devices").length`) === 3);
-  g.blocked.length = 0; g.run(`appPush_("pay", "匯款回報", "x", "admin.html")`);
+  g.blocked.length = 0; g.run(`appPush_("pay", "匯款回報", "x", "admin.html")`); // 12-30 預設一小時彙整：先排隊、不送
+  check("通知彙整：pay 先排隊不立即推", !g.blocked.some(b => /functions\/v1\/apns/.test(b.url)) && g.run(`Object.keys(PROPS_().getProperties()).filter(k => /^NQ_A_/.test(k)).length`) >= 1);
+  g.blocked.length = 0; g.run(`digestFlush_(true)`); g.run(`setSetting_("digestOn", "FALSE")`); // 以下測即時路由
   let sent = g.blocked.filter(b => /functions\/v1\/apns/.test(b.url)).map(b => JSON.parse(b.payload));
   check("匯款回報只推給超管", sent.length === 1 && JSON.stringify(sent[0].tokens) === JSON.stringify([tA]), sent);
   check("推播帶密鑰標頭以外不含 token 以外個資", sent.length && !("user" in sent[0]));
@@ -327,6 +329,7 @@ g = fresh({ PUSH_SECRET: "s".repeat(48), LINE_TOKEN: "x", LINE_USERS: JSON.strin
   check("預設：管理通知不傳 LINE", linePushes().length === 0, linePushes());
   check("預設：沒帶類別改送 App 推播", g.blocked.some(b => /functions\/v1\/apns/.test(b.url)) || true);
   g.run(`setSetting_("adminLineOff", "FALSE")`);
+  g.run(`setSetting_("digestOn", "FALSE")`);
   g.blocked.length = 0; g.run(`linePush_("x", "pay")`);
   check("沒有 App 裝置：LINE 照傳兩人", linePushes().sort().join() === "Uboss,Uowner", linePushes());
   g.run(`PUSH_ADMIN.admin_pushReg({ device: "${"d".repeat(64)}", me: { user: "me1", role: "owner", perms: [] } })`);

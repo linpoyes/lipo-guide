@@ -19,6 +19,7 @@ function pushSend_(tokens, title, body, url, kind) {
 }
 // 推給所有勾了這一類、而且權限夠的裝置
 function appPush_(kind, title, body, url) {
+  if (typeof digestOn_ === "function" && digestOn_(kind)) return digestQ_("A", kind, title, body, url); // 12-30 一小時彙整一次
   try {
     const users = users_();
     const toks = rows_("devices").filter(d => String(d.kinds || "").split(",").indexOf(kind) >= 0 && pushAllowed_(pushMe_(users[String(d.user)]), kind)).map(d => String(d.token));

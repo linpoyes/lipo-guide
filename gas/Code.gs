@@ -15,7 +15,7 @@ const SHEETS = {
   products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly", "i18n", "cvsBig", "kit"],
   videos:   ["id", "title", "src", "poster", "productId", "active", "sort", "updatedAt", "kind"],
   codes:    ["code", "type", "value", "minSpend", "startAt", "endAt", "limit", "used", "active", "note", "member"],
-  orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState", "channel", "staff", "cashIn", "refOrder", "splitOf", "payAcct", "shipper"],
+  orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState", "channel", "staff", "cashIn", "refOrder", "splitOf", "payAcct", "shipper", "tag"],
   settings: ["key", "value"],
   // 流量（2026-11-08）：前台 track.js 送來的事件，一列一筆；ts＝台北時間 yyyy-MM-dd HH:mm:ss
   traffic:  ["ts", "vid", "sid", "type", "page", "pid", "q", "n", "src", "ref", "dev", "os"],
@@ -1055,7 +1055,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
   ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals", "admin_usage"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_fixedExps", "admin_saveFixedExp", "admin_fixedExpAct", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
-  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_postSent", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_ezLogin", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
+  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_setTag", "admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_postSent", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_ezLogin", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_restockList", "admin_restockPickPush", "admin_restockEdit", "admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
@@ -1343,7 +1343,7 @@ const ADMIN = {
       status: String(o.status), payStatus: String(o.payStatus), lineName: String(o.lineName || ""), lineUid: String(o.lineUid || ""), payMethod: String(o.payMethod || ""), payFee: Number(o.payFee) || 0,
       feeSrc: String(o.feeSrc || ""), paidAt: String(o.paidAt || ""), vaBank: String(o.vaBank || ""), vaAccount: String(o.vaAccount || ""), vaExpire: String(o.vaExpire || ""), pointsUsed: Number(o.pointsUsed) || 0, shipments: json_(o.shipments, []), logiCost: logiCostOf_(o), preHold: String(o.preHold || ""), preAt: String(o.preAt || ""), refBy: o.refBy ? 1 : 0, refAt: String(o.refAt || ""),
       invInfo: json_(o.invInfo, null), invNo: String(o.invNo || ""), invDate: String(o.invDate || ""), invState: String(o.invState || ""), payRef: String(o.payRef || ""),
-      channel: String(o.channel || ""), staff: String(o.staff || ""), cashIn: Number(o.cashIn) || 0, refOrder: String(o.refOrder || ""), splitOf: String(o.splitOf || ""), payAcct: String(o.payAcct || ""), shipper: String(o.shipper || ""),
+      channel: String(o.channel || ""), staff: String(o.staff || ""), cashIn: Number(o.cashIn) || 0, refOrder: String(o.refOrder || ""), splitOf: String(o.splitOf || ""), payAcct: String(o.payAcct || ""), shipper: String(o.shipper || ""), tag: String(o.tag || ""),
     })).reverse(),
     unclaimed: unclaimed_(),
     shippers: Object.keys(users_()).filter(n => users_()[n].role !== "owner" && n !== "老闆" && !/^待綁定-/.test(n)), // 12-27 出貨人選項：老闆、我＋夥伴帳號
@@ -1400,6 +1400,12 @@ const ADMIN = {
   // set＝{price?, priceMode?("set"|"pct"|"add"), active?, preorder?, hot?, category?}；每件寫一筆操作紀錄差異
   // 合售商品改由老闆庫存出貨（12-19 使用者）：該品項改代售（赤貧軍團(老闆)・5%），沒動用的合售庫存加回去並記異動
   // 12-27 出貨人：空白＝自動（有代售品項＝老闆、全合售＝我）；boss／me／u:<帳號名>
+  // 12-30 使用者：訂單多、分享給夥伴時要有自己好辨識的標記 → 每張訂單一個短標記（12 字內），列表、預覽圖、分享文字都顯示
+  admin_setTag: r => {
+    const o = rowsBy_("orders", "orderNo", [String(r.orderNo || "")])[0]; if (!o) throw new Error("查無訂單");
+    const t = String(r.tag || "").normalize("NFKC").replace(/[<>"'`\r\n\t]/g, "").trim().slice(0, 12);
+    setOrderField_(String(o.orderNo), { tag: t }); return { tag: t };
+  },
   admin_setShipper: r => {
     const o = rows_("orders").find(x => String(x.orderNo) === String(r.orderNo)); if (!o) throw new Error("查無訂單");
     const v = String(r.value || ""), U = users_();
@@ -2235,7 +2241,30 @@ function lineSkip_(kind) {
 //   有 kind 的呼叫端本來就另外送 appPush_；沒有 kind 的（後台操作、LINE 綁定、取號機切換、FB 排程…）這裡補送一則 App 推播
 function adminLineOff_() { try { return getSettings_().adminLineOff !== "FALSE"; } catch (e) { return true; } }
 function adminAppFallback_(text, kind) { if (kind) return 0; const t = String(text || "").replace(/^【赤貧軍團】/, ""), i = t.indexOf("\n"); try { appPush_("alert", (i > 0 ? t.slice(0, i) : t).slice(0, 60), (i > 0 ? t.slice(i + 1) : "").slice(0, 200), "admin.html"); } catch (e) {} return 0; }
+// 12-30 使用者：我跟老闆的通知一小時一次就好 → 新訂單／寄件代碼／匯款回報／預購登記（kind order・ship・pay）先排隊（指令碼屬性 NQ_，不耗額度），
+//   排程每小時彙整成一則 LINE＋一則 App 推播；異常（alert／logi）與每日摘要照舊立即送。設定 digestOn＝FALSE 可回到即時
+const DIGEST_KINDS_ = { order: "新訂單", ship: "寄件代碼", pay: "匯款回報" };
+let DIGEST_FLUSH_ = false;
+function digestOn_(kind) { return !DIGEST_FLUSH_ && !!DIGEST_KINDS_[kind] && getSettings_().digestOn !== "FALSE"; }
+function digestQ_(ch, kind, a, b, url) { try { PROPS_().setProperty("NQ_" + ch + "_" + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36), JSON.stringify({ k: kind, a: String(a || "").slice(0, 600), b: String(b || "").slice(0, 300), u: String(url || "").slice(0, 120), t: Date.now() })); } catch (e) {} return 1; }
+function digestFlush_(force) {
+  const p = PROPS_(), last = Number(p.getProperty("NQ_LAST") || 0);
+  if (!force && Date.now() - last < 55 * 60000) return "wait";
+  const all = p.getProperties(), ks = Object.keys(all).filter(k => /^NQ_[LA]_/.test(k)); p.setProperty("NQ_LAST", String(Date.now()));
+  if (!ks.length) return "empty";
+  const L = {}, A = {}; ks.forEach(k => { const v = json_(all[k], null), box = k[3] === "L" ? L : A; if (v) (box[v.k] = box[v.k] || []).push(v); p.deleteProperty(k); });
+  const hm = t => Utilities.formatDate(new Date(t), "Asia/Taipei", "HH:mm");
+  DIGEST_FLUSH_ = true;
+  try {
+    Object.keys(L).forEach(kind => { const xs = L[kind].sort((a, b) => a.t - b.t);
+      linePush_(("【赤貧軍團】過去一小時・" + (DIGEST_KINDS_[kind] || kind) + " " + xs.length + " 則\n" + xs.map((x, i) => (i + 1) + ". " + hm(x.t) + " " + x.a.replace(/^【赤貧軍團】/, "").split("\n").filter(Boolean).slice(0, 4).join("｜")).join("\n") + "\n後台：https://pianyi.tw/admin.html?openExternalBrowser=1").slice(0, 4900), kind); });
+    Object.keys(A).forEach(kind => { const xs = A[kind].sort((a, b) => a.t - b.t);
+      appPush_(kind, "過去一小時・" + (DIGEST_KINDS_[kind] || kind) + " " + xs.length + " 則", xs.map(x => x.a + (x.b ? "・" + x.b : "")).join("\n").slice(0, 900), "admin.html"); });
+  } finally { DIGEST_FLUSH_ = false; }
+  return ks.length;
+}
 function linePush_(text, kind) {
+  if (digestOn_(kind)) return digestQ_("L", kind, text);
   if (adminLineOff_()) return adminAppFallback_(text, kind);
   const skip = lineSkip_(kind), users = json_(PROPS_().getProperty("LINE_USERS"), []).filter(u => !skip[u.id]);
   let n = 0;
@@ -2243,6 +2272,7 @@ function linePush_(text, kind) {
   return n;
 }
 function linePushMsg_(messages, kind) {
+  if (digestOn_(kind)) return digestQ_("L", kind, (messages && messages[0] && (messages[0].altText || messages[0].text)) || "");
   if (adminLineOff_()) { adminAppFallback_((messages && messages[0] && (messages[0].altText || messages[0].text)) || "", kind); return 1; } // 回 1：呼叫端的「Flex 失敗改送文字」不要再走一次
   const skip = lineSkip_(kind), users = json_(PROPS_().getProperty("LINE_USERS"), []).filter(u => !skip[u.id]);
   let n = 0;
@@ -2981,6 +3011,7 @@ function myship_(req) {
       const t = Utilities.getUuid() + Utilities.getUuid(); p.setProperty("SESS_" + hash_(t), (Date.now() + 3600000) + "|" + u); return { ok: true, token: t }; }
     if (act === "reqStats") return { ok: true, stats: reqStats_() };
     if (act === "ufReset") { const c = CacheService.getScriptCache(), k = "uf:" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd"); c.put(k + ":before", String(c.get(k) || 0), 172800); c.put(k, "0", 172800); c.remove(k + ":warn"); c.remove("quotaOut"); return { ok: true }; } // 12-30：Google 額度重置時把我方計數歸零（停擺期間的失敗嘗試也被算進去）
+    if (act === "digestNow") return { ok: true, n: digestFlush_(true) };
     if (act === "quotaState") return { ok: true, uf: ufToday_(), out: !!CacheService.getScriptCache().get("quotaOut") }; // 12-29 不用 UrlFetch 的額度查詢（監看用）
     if (act === "ufStats") { const c = CacheService.getScriptCache(), now = Date.now(), ks = [0, 1, 2].map(i => "ufa:" + Utilities.formatDate(new Date(now - i * 3600000), "Asia/Taipei", "HH")), g = c.getAll(ks), out = {}; ks.forEach(k => { if (g[k]) out[k.slice(4)] = JSON.parse(g[k]); }); return { ok: true, stats: out }; }
     if (act === "loginOk") { p.deleteProperty("MYSHIP_ALERT"); return { ok: true }; } // 12-26 bot 偵測到重新登入：清掉賣貨便紅燈
@@ -3315,7 +3346,8 @@ function lineEvent_(ev) {
   // 12-28 使用者：LINE 回覆後五碼也要知道匯到哪個帳戶 → 確認訊息附快速回覆按鈕（postback tacc=單號|帳戶），點了把 payRef 補成「12345｜玉山」
   // 12-29 使用者：預購（CC110）要知道客人想要哪個顏色、到貨用官方 LINE 通知 → 推播裡的顏色按鈕（postback rs=商品編號）直接登記到貨通知，跟商品頁「到貨通知我」同一張表
   // 12-29 使用者：客人要能自己改顏色 → 已登記同款別的顏色時，先問「改成這個（取消原本的）」或「兩個都要」；rsx＝改、rs2＝都要
-  if (ev.type === "postback" && ev.postback && /^rs[x2]?=p[0-9a-z]{1,20}$/.test(String(ev.postback.data || ""))) {
+  // 12-30 客人反應誤觸 → 第一次點顏色也要確認（rsc＝確認登記、rsn＝取消）
+  if (ev.type === "postback" && ev.postback && /^rs[x2cn]?=p[0-9a-z]{1,20}$/.test(String(ev.postback.data || ""))) {
     const dat = String(ev.postback.data), mode = dat[2] === "=" ? "" : dat[2], pidr = dat.slice(dat.indexOf("=") + 1), P = rows_("products").map(product_), p = P.find(x => x.id === pidr); if (!p) return;
     if (!memRate_(uid, "rs", 30)) return;
     const mem = rows_("members").find(x => String(x.uid) === uid) || {}, rid = hash_(uid + ":" + p.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
@@ -3324,11 +3356,14 @@ function lineEvent_(ev) {
     const mine = rows_("restock").filter(r => String(r.uid) === uid && sib.indexOf(String(r.productId)) >= 0 && !String(r.notifiedAt || ""));
     const same = mine.find(r => String(r.productId) === p.id), others = mine.filter(r => String(r.productId) !== p.id), othersTxt = others.map(r => lab(P.find(x => x.id === String(r.productId)) || {})).join("、");
     const reply = (text, qr) => lineApi_("message/reply", { replyToken: ev.replyToken, messages: [Object.assign({ type: "text", text: text }, qr ? { quickReply: { items: qr } } : {})] });
+    if (mode === "n") { reply("好的，沒有變更 👌" + (mine.length ? "\n目前登記：" + mine.map(r => lab(P.find(x => x.id === String(r.productId)) || {})).join("、") : "")); return; }
+    const cancelQ = { type: "action", action: { type: "postback", label: "取消", data: "rsn=" + p.id, displayText: "取消" } };
+    if (!mine.length && !mode) { reply("要登記「" + label + "」嗎？", [{ type: "action", action: { type: "postback", label: ("確定登記" + label).slice(0, 20), data: "rsc=" + p.id, displayText: "確定登記" + label } }, cancelQ]); return; }
     if (same && !mode) { reply("你已經登記「" + label + "」囉 ✅" + (others.length ? "（另外也登記了：" + othersTxt + "）" : "") + "\n到貨會用 LINE 第一時間通知你～"); return; }
     if (others.length && !mode) {
       reply("你之前登記的是「" + othersTxt + "」\n要改成「" + label + "」，還是兩個都要？", [
         { type: "action", action: { type: "postback", label: ("改成" + label).slice(0, 20), data: "rsx=" + p.id, displayText: "改成" + label } },
-        { type: "action", action: { type: "postback", label: "兩個都要", data: "rs2=" + p.id, displayText: "兩個都要" } }]); return; }
+        { type: "action", action: { type: "postback", label: "兩個都要", data: "rs2=" + p.id, displayText: "兩個都要" } }, cancelQ]); return; }
     const rr = reply(mode === "x" ? "已幫你改成「" + label + "」✅（已取消：" + othersTxt + "）\n到貨會用 LINE 第一時間通知你～" : "已幫你登記「" + label + "」✅\n到貨會用 LINE 第一時間通知你下單～\n想改顏色，直接點其他顏色就可以喔！");
     if (rr && rr.getResponseCode() === 200) {
       if (mode === "x") others.forEach(r => { try { remove_("restock", "id", String(r.id)); } catch (e) {} });
@@ -3764,7 +3799,8 @@ function cron_() {
   try { PROPS_().setProperty("CRON_AT", String(Date.now())); } catch (e) {} // 系統狀態燈號：排程最後執行時間
   try { res.msWatch = myshipWatch_(); } catch (e) { res.msWatch = String(e.message || e).slice(0, 80); }
   try { const c = CACHE_(), b = json_(c.get("trkbuf"), null); if (b && b.rows && b.rows.length) { const lk = LOCK_(); if (lk.tryLock(5000)) try { const b2 = json_(c.get("trkbuf"), null); if (b2 && b2.rows.length) { trafficAppend_(b2.rows); c.remove("trkbuf"); } } finally { lk.releaseLock(); } } } catch (e) {} // 12-29 流量緩衝沒滿也要寫進去
-  // 12-29：額度超過 85% 時排程只做必要的（過期訂單、排程推播、到貨通知），其餘留到明天，保留額度給客人下單
+  try { res.digest = digestFlush_(); } catch (e) { res.digest = String(e.message || e).slice(0, 80); }
+  // 12-30：額度超過 85% 時排程只做必要的（過期訂單、排程推播、到貨通知），其餘留到明天，保留額度給客人下單
   // Google 的額度是「第一次呼叫後 24 小時」才重置（不是半夜），我們的計數半夜歸零 → 前一天超過 85% 的話，早上 10 點前也維持節省模式
   const ufY = Number(CacheService.getScriptCache().get("uf:" + Utilities.formatDate(new Date(Date.now() - 86400000), "Asia/Taipei", "yyyyMMdd"))) || 0, hr = Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H"));
   if (ufToday_() > UF_LIMIT * 0.85 || (hr < 10 && ufY > UF_LIMIT * 0.85)) {
@@ -3816,7 +3852,7 @@ function cron_() {
    非超級管理員做了敏感動作（刪除、付款狀態、權限、金流物流設定）會即時推 LINE 給管理者。 */
 const AUDIT_NAME = {
   login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_ezLogin: "郵局登入（輸入驗證碼）", admin_purchaseArrive: "登記到貨（未建商品）", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_bulkProducts: "批次編輯商品", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
-  admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
+  admin_setTag: "訂單標記", admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
   admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_postSent: "郵局已寄出", admin_sortProducts: "調整商品順序", admin_returnCollected: "退件已取回", admin_itemConsign: "品項改由老闆出貨（代售）", admin_setShipper: "設定出貨人", admin_consignAll: "整單改由老闆出貨（代售）", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_printLabels: "感熱機列印寄件單", admin_saveFixedExp: "設定固定費用", admin_fixedExpAct: "固定費用略過／停止", admin_stationPush: "老闆感熱機列印寄件單", admin_printStickers: "感熱機列印條碼貼紙", admin_saveStickerLayout: "調整條碼貼紙版面", admin_savePrinter: "修改感熱機設定", admin_printTest: "感熱機測試列印", admin_printPreview: "寄件單預覽", admin_shipPaidBy: "記錄郵資付款人", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄／修改支出", admin_saveWithdrawal: "登錄提領", admin_deleteWithdrawal: "刪除提領",
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",

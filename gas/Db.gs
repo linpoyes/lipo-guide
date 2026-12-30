@@ -395,12 +395,12 @@ function dbFinish_() {
   CAT_DIRTY_ = false; snapDirty_();
 }
 function doGet(e) {
-  try { const a = (e && e.parameter || {}).action; if (a && PREFETCH_[a] && SB_()) dbPrefetch_(PREFETCH_[a]); } catch (err) {}
+  try { const a = (e && e.parameter || {}).action; CUR_ACT_ = "G " + (a || "") + "(預讀)"; if (a && PREFETCH_[a] && SB_()) dbPrefetch_(PREFETCH_[a]); } catch (err) {} // 12-30：預讀也記到動作名下（原本歸「?」）
   reqCount_(e, "G"); try { return doGet0_(e); } finally { dbFinish_(); }
 }
 function doPost(e) {
   try { const m = String(e && e.postData && e.postData.contents || "").slice(0, 300).match(/"action"\s*:\s*"(\w+)"/), a = m && m[1];
-    if (a && PREFETCH_[a] && SB_()) dbPrefetch_(PREFETCH_[a]); } catch (err) {}
+    CUR_ACT_ = "P " + (a || "") + "(預讀)"; if (a && PREFETCH_[a] && SB_()) dbPrefetch_(PREFETCH_[a]); } catch (err) {}
   reqCount_(e, "P"); try { return doPost0_(e); } finally { dbFinish_(); }
 }
 
