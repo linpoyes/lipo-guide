@@ -3766,6 +3766,9 @@ function health_() {
   add("cron", "系統排程", !ca ? "y" : now - ca > 3600000 ? "r" : now - ca > 1800000 ? "y" : "g", ca ? "最後執行 " + ago(ca) : "等待第一次執行");
   { const u = ufToday_(), pc = Math.round(u / UF_LIMIT * 100); // 12-28：Apps Script 每日對外連線額度（用完全站停擺到隔天）
     add("quota", "系統每日額度", pc >= 90 ? "r" : pc >= 70 ? "y" : "g", "今天已用 " + u.toLocaleString() + "／" + UF_LIMIT.toLocaleString() + "（" + pc + "%）"); }
+  // 12-31：指令碼屬性總量 Google 固定上限 500KB（無法調高）→ 系統狀態顯示用量，70% 黃燈、90% 紅燈
+  try { const all = PROPS_().getProperties(), kb = Math.round(Object.keys(all).reduce((a, k) => a + k.length + String(all[k]).length, 0) / 1024), pc = Math.round(kb / 500 * 100);
+    add("props", "後端設定空間", pc >= 90 ? "r" : pc >= 70 ? "y" : "g", kb + " KB／500 KB（" + pc + "%）"); } catch (e) {}
   return out;
 }
 /* 拆單監看（12-23 使用者：「拆單監控放進自動取號裡」）：同批（splitOf）要寄的每張（7-11、取貨付款、非預購、未取消）都要取到號。
