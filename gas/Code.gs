@@ -1073,7 +1073,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
   ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals", "admin_usage"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_fixedExps", "admin_saveFixedExp", "admin_fixedExpAct", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
-  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_itemPartner", "admin_setTag", "admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_postSent", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_ezLogin", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
+  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_preConfirm", "admin_itemPartner", "admin_setTag", "admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_postSent", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_ezLogin", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
             ["pay", "標記付款", ["admin_orderStatus"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_restockList", "admin_restockPickPush", "admin_restockEdit", "admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
@@ -1813,6 +1813,7 @@ const ADMIN = {
       x.n++; if (o.refAt) { x.done++; x.pts += Number(o.refPts) || 0; x.newPts += Number(o.refNewPts) || 0; } });
     return { list: Object.values(by).sort((a, b) => b.n - a.n) };
   },
+  admin_preConfirm: r => { const x = preConfirm_(String(r.orderNo || ""), !!r.ok, (r.me || {}).user); if (!x.ok) throw new Error(x.error); return x; },
   admin_preRelease: r => { // 預購單手動「到貨・開始出貨」：強制配貨（庫存最少扣到 0）、清 preHold，之後照一般單取號出貨
     const o = rowsBy_("orders", "orderNo", [String(r.orderNo || "")])[0]; if (!o) throw new Error("查無訂單");
     if (String(o.preHold) !== "1") throw new Error("此訂單沒有待到貨的預購商品");
@@ -2980,7 +2981,7 @@ function myshipPending_() { if (msQuiet_("C")) return []; msBegin_("C"); const L
 function myshipPending0_() {
   const p = PROPS_(), since = Date.now() - 10 * 86400000;
   // 預購單（preHold＝1）等到貨才取號：賣貨便取號後 4 天沒寄就自動取消，不能先取號；到貨（preRelease_）後以到貨時間 preAt 起算
-  return rows_("orders").filter(o => String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.status) === "新訂單" && String(o.preHold) !== "1" &&
+  return rows_("orders").filter(o => String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.status) === "新訂單" && !String(o.preHold || "") &&
     !json_(o.shipments, []).length && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
     (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0) > since);
 }
@@ -2990,7 +2991,7 @@ function myshipPending0_() {
 function postPending_() { if (msQuiet_("P")) return []; msBegin_("P"); const L = postPending0_(); msDone_("P", !L.length); return L; }
 function postPending0_() {
   const p = PROPS_(), since = Date.now() - 10 * 86400000, acct = p.getProperty("POST_COD_ACCT") || "";
-  return rows_("orders").filter(o => String(o.shipMethod) === SHIP_HOME && /^(新訂單|已確認)$/.test(String(o.status)) && String(o.preHold) !== "1" &&
+  return rows_("orders").filter(o => String(o.shipMethod) === SHIP_HOME && /^(新訂單|已確認)$/.test(String(o.status)) && !String(o.preHold || "") &&
     postNeed_(o) > 0 && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
     ((String(o.payMethod) === "Transfer" && String(o.payStatus) === "paid") || (String(o.payMethod) === "COD" && acct)) &&
     (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0) > since);
@@ -3436,6 +3437,16 @@ function lineEvent_(ev) {
   // 12-28 使用者：LINE 回覆後五碼也要知道匯到哪個帳戶 → 確認訊息附快速回覆按鈕（postback tacc=單號|帳戶），點了把 payRef 補成「12345｜玉山」
   // 12-29 使用者：預購（CC110）要知道客人想要哪個顏色、到貨用官方 LINE 通知 → 推播裡的顏色按鈕（postback rs=商品編號）直接登記到貨通知，跟商品頁「到貨通知我」同一張表
   // 12-29 使用者：客人要能自己改顏色 → 已登記同款別的顏色時，先問「改成這個（取消原本的）」或「兩個都要」；rsx＝改、rs2＝都要
+  // 12-30 預購到貨確認：只有下單本人可以按（lineUid 比對），回覆成功才處理
+  if (ev.type === "postback" && ev.postback && /^pc=(ok|no):CP\d{10,16}$/.test(String(ev.postback.data || ""))) {
+    const m = String(ev.postback.data).match(/^pc=(ok|no):(CP\d+)$/), o = rowsBy_("orders", "orderNo", [m[2]])[0];
+    const say = t => lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: t }] });
+    if (!o || String(o.lineUid) !== uid) { say("查無此訂單，如有疑問請直接傳訊息給我們。"); return; }
+    if (String(o.preHold) !== "2" || String(o.status) === "已取消") { say(String(o.status) === "已取消" ? "此訂單已取消。" : "此訂單已確認，將盡快為您出貨。"); return; }
+    const rr = say(m[1] === "ok" ? "已確認，將盡快為您出貨；寄出後會再以 LINE 通知取件資訊 🙏" : "已為您取消訂單 " + m[2] + "，謝謝告知。");
+    if (rr && rr.getResponseCode() === 200) preConfirm_(m[2], m[1] === "ok", "客人（LINE）");
+    return;
+  }
   // 12-30 客人反應誤觸 → 第一次點顏色也要確認（rsc＝確認登記、rsn＝取消）
   if (ev.type === "postback" && ev.postback && /^rs[x2cn]?=p[0-9a-z]{1,20}$/.test(String(ev.postback.data || ""))) {
     const dat = String(ev.postback.data), mode = dat[2] === "=" ? "" : dat[2], pidr = dat.slice(dat.indexOf("=") + 1), P = rows_("products").map(product_), p = P.find(x => x.id === pidr); if (!p) return;
@@ -3684,7 +3695,7 @@ function myshipWatch_() {
     p.deleteProperty("MYSHIP_DOWN"); linePush_("【赤貧軍團】賣貨便自動取號已恢復\n離線期間的訂單會自動補取號。", "alert"); appPush_("alert", "賣貨便自動取號已恢復", "離線期間的訂單會自動補取號", "admin.html");
   }
   rows_("orders").forEach(o => {
-    if (String(o.shipMethod) !== SHIP_CVS || String(o.payMethod) !== "COD" || String(o.status) !== "新訂單" || String(o.preHold) === "1" || json_(o.shipments, []).length) return;
+    if (String(o.shipMethod) !== SHIP_CVS || String(o.payMethod) !== "COD" || String(o.status) !== "新訂單" || !!String(o.preHold || "") || json_(o.shipments, []).length) return;
     const age = now - (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0);
     // 已因取號失敗 3 次發過手動卡片（MSF_≥3）就不再重發（12-18 同一張單收到兩張卡片）
     if (age < 1200000 || age > 10800000 || p.getProperty("MSW_" + o.orderNo) || Number(p.getProperty("MSF_" + o.orderNo) || 0) >= 3) return;
@@ -3757,7 +3768,7 @@ function splitWatch_(all, now) {
     if (p.getProperty("MSSPLIT_" + k)) return;
     const sib = g[k], t0 = Date.parse(String(sib[0].createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0, age = now - t0;
     if (age < 1800000 || age > 3 * 86400000) return;
-    const ship = sib.filter(o => String(o.status) !== "已取消" && String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.preHold) !== "1");
+    const ship = sib.filter(o => String(o.status) !== "已取消" && String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && !String(o.preHold || ""));
     const got = ship.filter(o => json_(o.shipments, []).length), bad = sib.filter(o => !json_(o.items, []).length || String(o.packages) !== "1");
     const who = String(sib[0].name) + "・" + sib.length + " 張（" + sib.map(o => String(o.orderNo).slice(-6)).join("、") + "）";
     if (bad.length || (got.length && got.length < ship.length)) {
@@ -3889,6 +3900,7 @@ function cron_() {
   try { PROPS_().setProperty("CRON_AT", String(Date.now())); } catch (e) {} // 系統狀態燈號：排程最後執行時間
   try { res.msWatch = myshipWatch_(); } catch (e) { res.msWatch = String(e.message || e).slice(0, 80); }
   try { const c = CACHE_(), b = json_(c.get("trkbuf"), null); if (b && b.rows && b.rows.length) { const lk = LOCK_(); if (lk.tryLock(5000)) try { const b2 = json_(c.get("trkbuf"), null); if (b2 && b2.rows.length) { trafficAppend_(b2.rows); c.remove("trkbuf"); } } finally { lk.releaseLock(); } } } catch (e) {} // 12-29 流量緩衝沒滿也要寫進去
+  try { res.preConfirm = preConfirmSweep_(); } catch (e) { res.preConfirm = String(e.message || e).slice(0, 80); }
   try { res.digest = digestFlush_(); } catch (e) { res.digest = String(e.message || e).slice(0, 80); }
   // 12-30：額度超過 85% 時排程只做必要的（過期訂單、排程推播、到貨通知），其餘留到明天，保留額度給客人下單
   // Google 的額度是「第一次呼叫後 24 小時」才重置（不是半夜），我們的計數半夜歸零 → 前一天超過 85% 的話，早上 10 點前也維持節省模式
@@ -3942,7 +3954,7 @@ function cron_() {
    非超級管理員做了敏感動作（刪除、付款狀態、權限、金流物流設定）會即時推 LINE 給管理者。 */
 const AUDIT_NAME = {
   login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_ezLogin: "郵局登入（輸入驗證碼）", admin_purchaseArrive: "登記到貨（未建商品）", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_bulkProducts: "批次編輯商品", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
-  admin_setTag: "訂單標記", admin_itemPartner: "品項改合售", admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
+  admin_setTag: "訂單標記", admin_preConfirm: "預購確認／取消", admin_itemPartner: "品項改合售", admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
   admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_postSent: "郵局已寄出", admin_sortProducts: "調整商品順序", admin_returnCollected: "退件已取回", admin_itemConsign: "品項改由老闆出貨（代售）", admin_setShipper: "設定出貨人", admin_consignAll: "整單改由老闆出貨（代售）", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_printLabels: "感熱機列印寄件單", admin_saveFixedExp: "設定固定費用", admin_fixedExpAct: "固定費用略過／停止", admin_stationPush: "老闆感熱機列印寄件單", admin_printStickers: "感熱機列印條碼貼紙", admin_saveStickerLayout: "調整條碼貼紙版面", admin_savePrinter: "修改感熱機設定", admin_printTest: "感熱機測試列印", admin_printPreview: "寄件單預覽", admin_shipPaidBy: "記錄郵資付款人", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄／修改支出", admin_saveWithdrawal: "登錄提領", admin_deleteWithdrawal: "刪除提領",
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
@@ -4327,10 +4339,50 @@ function preAlloc_(o, prods, force) {
     invL.push({ productId: id, name: String(r.raw.name || ""), delta: r.stock - was, after: r.stock, type: "預購配貨", ref: String(o.orderNo), user: "系統" }); } });
   try { invLog_(invL); } catch (e) {}
   items.forEach(i => { if (i.pre) i.alloc = true; });
-  setOrderField_(String(o.orderNo), { items: JSON.stringify(items), preHold: "", preAt: ts_(new Date()) });
+  // 12-30 使用者：預購到貨先問客人要不要，按確認才取號；48 小時沒回自動取消 → 未付款（貨到付款）的單到貨後 preHold＝2（已保留、待確認），已付款的直接出貨
+  const ask = String(o.payStatus) !== "paid" && getSettings_().preConfirm !== "FALSE";
+  setOrderField_(String(o.orderNo), { items: JSON.stringify(items), preHold: ask ? "2" : "", preAt: ts_(new Date()) });
   return true;
 }
+const PC_HOURS_ = 48;
+function preConfirmFlex_(o, remind) {
+  const names = json_(o.items, []).filter(i => i.pre).map(i => String(i.name).replace(/\s*[｜|]\s*/g, " ") + " ×" + i.qty).join("\n");
+  const due = Utilities.formatDate(new Date((Date.parse(String(o.preAt).replace(" ", "T") + "+08:00") || Date.now()) + PC_HOURS_ * 3600000), "Asia/Taipei", "M/d HH:mm");
+  return { type: "flex", altText: "【赤貧軍團】預購商品已到貨，請確認是否出貨", contents: { type: "bubble", body: { type: "box", layout: "vertical", spacing: "sm", contents: [
+    { type: "text", text: remind ? "【赤貧軍團】提醒：預購商品保留中" : "【赤貧軍團】預購商品已到貨", weight: "bold", color: "#C9362C", size: "sm" },
+    { type: "text", text: names.slice(0, 300), wrap: true, weight: "bold", size: "md" },
+    { type: "text", text: "訂單編號：" + o.orderNo + "\n金額：$" + Number(o.total).toLocaleString() + "（" + PAY_NAME_(String(o.payMethod || "")) + "）", wrap: true, size: "sm", color: "#555555" },
+    { type: "text", text: "商品已為您保留至 " + due + "，請確認是否出貨；逾期未確認將自動取消並釋出給下一位。", wrap: true, size: "sm", color: "#6B7280" }] },
+    footer: { type: "box", layout: "horizontal", spacing: "sm", contents: [
+      { type: "button", style: "primary", color: "#C9362C", height: "sm", action: { type: "postback", label: "確認出貨", data: "pc=ok:" + o.orderNo, displayText: "確認出貨" } },
+      { type: "button", style: "secondary", height: "sm", action: { type: "postback", label: "取消訂單", data: "pc=no:" + o.orderNo, displayText: "取消訂單" } }] } } };
+}
+// 確認／取消（客人按 LINE 按鈕或後台代按）：ok＝清 preHold、取號期限從現在起算、通知出貨；no＝取消訂單（庫存退回）並配給下一位
+function preConfirm_(no, ok, by) {
+  const o = rowsBy_("orders", "orderNo", [String(no)])[0]; if (!o || String(o.preHold) !== "2" || String(o.status) === "已取消") return { ok: false, error: "此訂單不在待確認狀態" };
+  if (ok) { setOrderField_(String(no), { preHold: "", preAt: ts_(new Date()) }); sysLog_(by || "客人", "customer", "預購確認出貨", String(no) + "・" + o.name, String(no));
+    const msAuto = String(o.shipMethod) === SHIP_CVS && Date.now() - Number(PROPS_().getProperty("MYSHIP_SEEN") || 0) < 1800000;
+    if (!msAuto) lineNotifyOrder_(String(no), "預購確認出貨・請出貨"); pushOrder_(String(no), "order", "預購確認出貨"); return { ok: true }; }
+  ADMIN.admin_orderStatus({ orderNo: String(no), field: "status", value: "已取消", me: { user: by || "系統", role: "owner", perms: [] } });
+  sysLog_(by || "客人", "customer", "預購取消", String(no) + "・" + o.name, String(no));
+  try { preRelease_(); } catch (e) {} pushOrder_(String(no), "alert", "預購取消・已釋出"); return { ok: true, cancelled: true };
+}
+// 排程：待確認超過 24 小時提醒一次、超過 48 小時自動取消
+function preConfirmSweep_() {
+  const now = Date.now(), p = PROPS_(); let n = 0;
+  rows_("orders").filter(o => String(o.preHold) === "2" && String(o.status) !== "已取消").forEach(o => {
+    const t = Date.parse(String(o.preAt).replace(" ", "T") + "+08:00") || now, k = "PCR_" + o.orderNo;
+    if (now - t > PC_HOURS_ * 3600000) { preConfirm_(String(o.orderNo), false, "系統（逾期未確認）"); p.deleteProperty(k);
+      if (o.lineUid) try { pushTo_(String(o.lineUid), [{ type: "text", text: "【赤貧軍團】訂單 " + o.orderNo + " 預購商品保留期限已過，訂單已取消。如仍需要，歡迎再次下單。" }]); } catch (e) {} n++; }
+    else if (now - t > 24 * 3600000 && !p.getProperty(k) && o.lineUid) { try { pushTo_(String(o.lineUid), [preConfirmFlex_(o, true)]); } catch (e) {} p.setProperty(k, "1"); }
+  });
+  return n;
+}
 function preArrivedNotice_(o) {
+  if (String(o.preHold) === "2") { // 待客人確認：只發確認卡片；沒有 LINE 的通知管理者以電話確認
+    if (o.lineUid) try { pushTo_(String(o.lineUid), [preConfirmFlex_(o)]); } catch (e) {}
+    pushOrder_(String(o.orderNo), "order", o.lineUid ? "預購到貨・待客人確認" : "預購到貨・請電話確認（無 LINE）"); return;
+  }
   if (o.lineUid) try {
     const names = json_(o.items, []).filter(i => i.pre).map(i => "・" + String(i.name).replace(/\s*[｜|]\s*/g, " ") + " ×" + i.qty).join("\n");
     pushTo_(String(o.lineUid), [{ type: "text", text: ["【赤貧軍團】預購商品已到貨", "訂單編號：" + o.orderNo, names, "您預購的商品已到貨，即將為您出貨；寄出後將再以 LINE 通知取件資訊。"].join("\n").slice(0, 4900) }]);

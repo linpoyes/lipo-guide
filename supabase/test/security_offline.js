@@ -538,5 +538,21 @@ console.log("== 老闆感熱機印單站、店裡感熱機限店長、固定費�
   check("出貨權限不能碰固定費用、登錄支出權限可以", !can(["orders", "ship"], "admin_saveFixedExp") && can(["expense"], "admin_saveFixedExp") && can(["expense"], "admin_fixedExpAct"));
   check("未登入不可讀固定費用", !((g.post({ action: "admin_fixedExps", token: "fake" }) || {}).fixed));
 }
+console.log("== 預購到貨確認（12-30）");
+{ const g = fresh();
+  const setP = (id, obj) => g.run(`(() => { const r = rows_("products").find(x => x.id === ${JSON.stringify(id)}); Object.entries(${JSON.stringify(obj)}).forEach(([k, v]) => setCell_("products", r, k, v)); })()`);
+  setP("pa1", { stock: "0", preorder: "TRUE", preorderOpen: "TRUE" });
+  const o1 = order(g, "0911111111", [{ id: "pa1", qty: 1 }]), o2 = order(g, "0922222222", [{ id: "pa1", qty: 1 }]);
+  const ord = no => g.run(`rows_("orders").find(x => x.orderNo === ${JSON.stringify(no)})`) || {};
+  check("預購下單：preHold＝1", ord(o1.orderNo).preHold === "1" && ord(o2.orderNo).preHold === "1", [o1, ord(o1.orderNo).preHold]);
+  setP("pa1", { stock: "5", preorder: "FALSE" }); g.run("preRelease_()");
+  check("到貨配貨：貨到付款單進入待確認（preHold＝2）、庫存扣 2", ord(o1.orderNo).preHold === "2" && ord(o2.orderNo).preHold === "2" && g.run(`rows_("products").find(x => x.id === "pa1").stock`) == "3", [ord(o1.orderNo).preHold, g.run(`rows_("products").find(x => x.id === "pa1").stock`)]);
+  check("待確認的單不會被取號程式列出", !g.run("myshipPending_()").some(o => o.orderNo === o1.orderNo));
+  g.run(`preConfirm_(${JSON.stringify(o1.orderNo)}, true, "測試")`);
+  check("確認出貨：preHold 清空、進取號清單", ord(o1.orderNo).preHold === "" && g.run("myshipPending_()").some(o => o.orderNo === o1.orderNo), ord(o1.orderNo).preHold);
+  g.run(`setOrderField_(${JSON.stringify(o2.orderNo)}, { preAt: ts_(new Date(Date.now() - 49 * 3600000)) })`); g.run("preConfirmSweep_()");
+  check("逾期 48 小時未確認：自動取消、庫存退回", ord(o2.orderNo).status === "已取消" && g.run(`rows_("products").find(x => x.id === "pa1").stock`) == "4", [ord(o2.orderNo).status, g.run(`rows_("products").find(x => x.id === "pa1").stock`)]);
+  check("已取消的單不能再確認", !g.run(`preConfirm_(${JSON.stringify(o2.orderNo)}, true, "x")`).ok);
+}
 console.log("\nPASS %d  FAIL=%d", OK.length, BAD.length);
 if (BAD.length) console.log(BAD);
