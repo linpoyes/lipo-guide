@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-qzaYJD7qUqK46KTO6xWeWWs7dig1Ua6rv9SXgJ/W8dY='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-QAlnzHoOdPwh9q5enwqHt4lUFQPzI0zoip/wKxZ3GQE='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612302142">
+<meta name="build" content="202612302147">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -479,13 +479,14 @@ details.fold[open] summary i{color:var(--faint)}
 .rsec{text-transform:none;font-size:12px!important;letter-spacing:.12em!important;margin:20px 4px 8px!important}
 .capinv{margin:2px 0 4px 12px;padding:0;list-style:none;font-size:12px;color:var(--dim)}.capinv li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
 .rctab{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.rctab th{font-size:12px;color:var(--dim);font-weight:700;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}.rctab td{padding:7px 4px;border-bottom:1px solid var(--line);white-space:nowrap}.rctab td:nth-child(2){white-space:normal}.rctab th:nth-child(n+3),.rctab td:nth-child(n+3){text-align:right}.rctab .tot td{font-weight:800;border-bottom:0}
+.rcpnl{padding:0 0 4px}.rcpnl .plh{margin-top:4px}
 .rcled{margin:0}.rcled .lgrow.sub{padding:3px 0 3px 14px;font-size:13px;color:var(--dim);border:0}.rcled .lgrow.sub b{font-weight:600}
 .capkpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}.capkpi>div{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);min-width:0}.capkpi small{display:block;font-size:12px;color:var(--dim)}.capkpi b{display:block;font-size:19px;margin-top:2px}.capkpi b.bad{color:var(--bad,#c0392b)}.capkpi b.ok{color:var(--ok,#2C7A52)}.capkpi i{display:block;font-style:normal;font-size:11px;color:var(--dim)}.capkpi .hl{border:2px solid var(--red)}@media (max-width:420px){.capkpi{grid-template-columns:1fr 1fr}.capkpi>div:last-child{grid-column:1/-1}}.capsec{margin:16px 0 4px;font-size:13px;font-weight:800;color:var(--dim);letter-spacing:.06em}.capsec small{font-weight:600;margin-left:6px}.ledger .lgrow.sum{border-top:1px solid var(--text);font-weight:800}
 .kstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}.kcell{display:block;text-align:left;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0;cursor:pointer}.kcell:disabled{cursor:default}.kcell small{display:block;font-size:12px;color:var(--dim);font-weight:700}.kcell b{display:block;font-size:21px;margin:4px 0 2px;letter-spacing:-.01em}.kcell i{display:block;font-style:normal;font-size:11px;color:var(--dim);line-height:1.35}.kcell.ok b{color:var(--ok,#2C7A52)}.kcell.bad b,.kcell.hl b{color:var(--red)}.kcell.hl{border:2px solid var(--red)}@media (max-width:420px){.kstrip{grid-template-columns:1fr 1fr}.kstrip .kcell:first-child{grid-column:1/-1}}
 .rgroup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0!important;background:none!important;overflow:visible!important}.rgroup>details.rfold{margin:0!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--card)!important;min-width:0}
 .rgroup>details.rfold>summary{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px!important;min-height:84px;position:relative;list-style:none}.rgroup>details.rfold>summary::-webkit-details-marker{display:none}.rgroup>details.rfold>summary>span{display:flex;flex-direction:column;gap:4px;width:100%}.rgroup>details.rfold>summary b{font-size:15px}.rgroup>details.rfold>summary small{font-size:12px!important;line-height:1.4}.rgroup>details.rfold>summary .rfa{display:none}.rgroup>details.rfold>summary::after{content:"›";position:absolute;right:14px;top:12px;font-size:22px;line-height:1;color:var(--dim)}.rgroup>details.rfold>summary small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}main[data-drill] details.drill>summary::after{display:none}
 main[data-drill]>:not(.rtool):not(.rgroup){display:none!important}main[data-drill] .rgroup{display:block}main[data-drill] .rgroup:not(:has(.drill)){display:none}main[data-drill] .rgroup>details:not(.drill){display:none!important}
-main[data-drill] details.drill{border:0!important;background:none!important}main[data-drill] details.drill>summary{min-height:0;padding:4px 0 12px!important;flex-direction:row;align-items:center;gap:10px}main[data-drill] details.drill>summary::before{content:"‹ 返回";flex:none;font-weight:800;font-size:14px;color:var(--text);border:1.5px solid var(--line);border-radius:18px;padding:6px 12px;background:var(--card)}main[data-drill] details.drill>summary>span b{font-size:19px}main[data-drill] details.drill>summary .rfa{display:none}main[data-drill] details.drill>.rfb{padding:0!important}main[data-drill] details.rsub>summary{display:none}
+main[data-drill] details.drill{border:0!important;background:none!important}main[data-drill] details.drill>summary{min-height:0;padding:4px 0 12px!important;flex-direction:row;align-items:center;gap:10px}main[data-drill] details.drill>summary::before{content:"‹ 返回";flex:none;font-weight:800;font-size:14px;color:var(--text);border:1.5px solid var(--line);border-radius:18px;padding:6px 12px;background:var(--card)}main[data-drill] details.drill>summary>span b{font-size:19px}main[data-drill] details.drill>summary .rfa{display:none}main[data-drill] details.drill>.rfb{padding:0!important}main[data-drill] details.rsub:not(.rcpnl details)>summary{display:none}
 .dtoday{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin:0 0 6px}.dtoday>div{background:var(--ink,#2B2F38);color:#fff;border-radius:14px;padding:14px 16px}.dtoday small{display:block;font-size:12px;opacity:.75;font-weight:700}.dtoday b{display:block;font-size:26px;margin-top:2px;letter-spacing:-.01em}
 .dsec{display:flex;align-items:baseline;gap:8px;margin:16px 2px 8px;font-size:13px;font-weight:800;color:var(--dim);letter-spacing:.06em}.dsec span{font-weight:600;letter-spacing:0;font-size:12px}
 .tdys{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))!important}.tdy.hot{border:2px solid var(--red)}.tdy.hot b{color:var(--red)}
@@ -612,7 +613,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612302142"></script>
+<script src="shop-core.js?v=202612302147"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2565,20 +2566,22 @@ function pnlCard(book, r) {
 function keyStrip(book) {
   const P = payoutSum(), sgn = v => (v < 0 ? "−" : "") + money(Math.abs(v)), K = (t, v, sub, cls, go) => `<button type="button" class="kcell ${cls || ""}" ${go ? `data-drillgo="${go}"` : "disabled"}><small>${t}</small><b>${v}</b>${sub ? `<i>${sub}</i>` : ""}</button>`;
   if (book === "consign") { const C = consignBal(), c = C[0] || {left: 0, pay: 0};
-    return `<div class="kstrip">${K("賣貨便待撥款・代售", money(P.waitT.con), "錢還在賣貨便", "", "crecon")}${K(c.left < 0 ? "老闆應退回" : "貨主結餘（未提領）", money(Math.abs(c.left)), "累計應付 − 已提領", c.left > 0 ? "hl" : "", "crecon")}${K("已提領", money(c.w || 0), (withdrawals || []).filter(x => x.book === "consign").length + " 筆", "", "cwd")}</div>`; }
+    return `<div class="kstrip">${K("賣貨便餘額・代售", money(P.waitT.con), "已取貨、待撥款", "", "crecon")}${K(c.left < 0 ? "老闆應退回" : "貨主結餘（未提領）", money(Math.abs(c.left)), "累計應付 − 已提領", c.left > 0 ? "hl" : "", "crecon")}${K("已提領", money(c.w || 0), (withdrawals || []).filter(x => x.book === "consign").length + " 筆", "", "cwd")}</div>`; }
   const F = fundData(), avail = F.bal - P.waitT.par - heldPar(), gap = avail - F.due, gapAfter = gap + P.waitT.par;
-  return `<div class="kstrip">${K("可動用資金", sgn(avail), "扣除賣貨便待撥款與老闆代收", avail < 0 ? "bad" : "ok", "pfund")}${K("賣貨便待撥款・合售", money(P.waitT.par), P.waitN + " 筆已取件", "", "precon")}${K(gap < 0 ? "建議增資・目前" : "支付應付帳款後餘額", money(Math.abs(gap)), gap < 0 ? "賣貨便撥款後 " + (gapAfter < 0 ? money(-gapAfter) : "無需增資") : F.due ? "含應付帳款 " + money(F.due) : "", gap < 0 ? "hl" : "ok", "pfund")}</div>`;
+  return `<div class="kstrip">${K("可動用資金", sgn(avail), "扣除賣貨便待撥款與老闆代收", avail < 0 ? "bad" : "ok", "pfund")}${K("賣貨便餘額・合售", money(P.waitT.par), "已取貨、待撥款", "", "precon")}${K(gap < 0 ? "建議增資・目前" : "支付應付帳款後餘額", money(Math.abs(gap)), gap < 0 ? "賣貨便撥款後 " + (gapAfter < 0 ? money(-gapAfter) : "無需增資") : F.due ? "含應付帳款 " + money(F.due) : "", gap < 0 ? "hl" : "ok", "pfund")}</div>`;
 }
 function reconCard(book) {
   const P = payoutSum(), C = consignBal(), isC = book === "consign", k = isC ? "con" : "par", bn = isC ? "代售" : "合售";
   const sp = T => `<i>合售 ${money(T.par)}・代售 ${money(T.con)}</i>`;
-  return `<div class="card recon"><div class="rchd"><b>對帳</b><small>全部期間・即時</small></div>
-    <div class="rcsec"><span class="rct">賣貨便（錢還在賣貨便的部分）</span><div class="rcgrid">
-      <div class="${P.waitN ? "hl" : ""}"><small>待撥款・${bn}</small><b>${money(P.waitT[k])}</b><i>全部 ${money(P.wait)}（${P.waitN} 筆已取件）${P.thru ? "・撥款記到 " + esc(P.thru.slice(5).replace("-", "/")) : "・尚未設定已撥款日"}</i></div>
-      <div><small>已撥款</small><b>${money(P.doneT[k])}</b>${sp(P.doneT)}</div>
-      <div><small>寄出未取件</small><b>${money(P.unpaidT[k])}</b>${sp(P.unpaidT)}</div></div>
-      ${P.waitN ? `<details class="fold rsub"><summary><span><b>待撥款明細</b><small>${P.waitN} 筆・合售 ${money(P.waitT.par)}・代售 ${money(P.waitT.con)}</small></span><i class="rfa" aria-hidden="true"></i></summary>
-        <table class="rctab"><tr><th>取件日</th><th>客人</th><th>合售</th><th>代售</th></tr>${P.waitL.map(o => { const x = splitNet(o); return `<tr><td>${esc(P.day(o).slice(5).replace("-", "/"))}</td><td>${esc(o.name)}</td><td>${x.par ? money(x.par) : "—"}</td><td>${x.con ? money(x.con) : "—"}</td></tr>`; }).join("")}
+  return `<div class="card recon"><div class="rchd"><b>賣貨便對帳</b><small>全部期間</small></div>
+    <div class="pnl rcpnl">${(() => { const row = (k, v, cls, sub) => `<div class="pl ${cls || ""}"><span>${k}${sub ? `<small>${sub}</small>` : ""}</span><b>${v}</b></div>`, oth = isC ? "par" : "con", on = isC ? "合售" : "代售";
+      return `<div class="plh">賣貨便應收款・${bn}</div>
+      ${row("賣貨便餘額", money(P.waitT[k]), "", `已取貨、待撥款・${P.waitN} 筆${P.thru ? "・已撥款至 " + esc(P.thru.slice(5).replace("-", "/")) : ""}`)}
+      ${row("未取貨金額", money(P.unpaidT[k]), "", `已寄出、客人尚未取貨・${P.unpaidN} 筆`)}
+      <div class="pl tot"><span>應收合計</span><b>${money(P.waitT[k] + P.unpaidT[k])}</b></div>
+      <div class="pls">已撥款入帳 ${money(P.doneT[k])}（${P.doneN} 筆）・${on}應收合計 ${money(P.waitT[oth] + P.unpaidT[oth])}</div>`; })()}
+      ${P.waitN ? `<details class="fold rsub"><summary><span><b>賣貨便餘額明細</b><small>${P.waitN} 筆・合售 ${money(P.waitT.par)}・代售 ${money(P.waitT.con)}</small></span><i class="rfa" aria-hidden="true"></i></summary>
+        <table class="rctab"><tr><th>取貨日</th><th>客人</th><th>合售</th><th>代售</th></tr>${P.waitL.map(o => { const x = splitNet(o); return `<tr><td>${esc(P.day(o).slice(5).replace("-", "/"))}</td><td>${esc(o.name)}</td><td>${x.par ? money(x.par) : "—"}</td><td>${x.con ? money(x.con) : "—"}</td></tr>`; }).join("")}
         <tr class="tot"><td colspan="2">合計</td><td>${money(P.waitT.par)}</td><td>${money(P.waitT.con)}</td></tr></table></details>` : ""}</div>
     ${isC ? C.map(c => { const W = (withdrawals || []).filter(x => x.book === "consign" && x.who === c.sp).sort((a, b) => b.date.localeCompare(a.date));
       return `<div class="rcsec"><span class="rct">代售・${esc(c.sp)}</span>
@@ -2588,7 +2591,7 @@ function reconCard(book) {
         ${c.heldN ? `<div class="lgrow neg"><span>老闆代收・代售部分<small>郵局匯款 ${c.heldN} 筆共 ${money(c.heldAll)}，其中合售 ${money(c.heldPar)} 列入合售帳</small></span><b>−${money(c.held)}</b></div>` : ""}
         <div class="lgrow tot"><span>＝ ${c.left < 0 ? "老闆應退回" : "結餘（還沒提領）"}</span><b class="${c.left >= 0 ? "ok" : "bad"}">${money(Math.abs(c.left))}</b></div></div></div>`; }).join("") : ""}
     ${has("settings") || has("report") ? `<div class="payset"><label for="rcThru">賣貨便已撥款至</label><input type="date" id="rcThru" value="${esc(P.thru)}"><button class="btn ghost sm" id="rcSave">儲存</button></div>` : ""}
-    <div class="note">賣貨便每次撥款後，把日期改到撥款涵蓋的最後一天（看賣貨便撥款明細），待撥款才會準；金額是商品實收、不含運費</div></div>`;
+    <div class="note">金額為商品實收、不含運費。賣貨便撥款後，請將「已撥款至」更新為撥款明細涵蓋的最後取貨日。</div></div>`;
 }
 function wdCard(book) {
   const W = (withdrawals || []).filter(x => x.book === book).sort((a, b) => (b.date + b.at).localeCompare(a.date + a.at)), canW = has("expense");
@@ -3142,7 +3145,7 @@ async function drawReport() {
 
     <div class="rsec">代售</div>
     ${rfold("cpipe", "收款進度", "已收款・等取件・待出貨", pipeCard("consign", r))}
-    ${rfold("crecon", "對帳與結餘", (c => c ? "結餘 " + money(Math.abs(c.left)) + "・待撥款 " + money(payoutSum().waitT.con) : "")(consignBal()[0]), reconCard("consign"))}
+    ${rfold("crecon", "對帳與結餘", (c => c ? "貨主結餘 " + money(Math.abs(c.left)) + "・賣貨便餘額 " + money(payoutSum().waitT.con) : "")(consignBal()[0]), reconCard("consign"))}
     ${rfold("csettle", "貨主結算", "本期應付 " + money(S(cl, "payable")), rfTables(consignHtml) || '<div class="card"><div class="empty">此期間沒有代售商品的訂單</div></div>')}
     ${rfold("cdisc", "活動折扣明細", sumD(cl), discCard(cl))}
     ${rfold("cwd", "貨主提領", sumW("consign"), wdCard("consign"))}
@@ -3159,7 +3162,7 @@ async function drawReport() {
     ${keyStrip("partner")}
     <div class="rsec">資金</div>
     ${rfold("pfund", "資金概況", (F => "帳面餘額 " + (F.bal < 0 ? "−" : "") + money(Math.abs(F.bal)) + "・盈餘各半 " + money(Math.round(F.profit / 2)))(fundData()), fundCard())}
-    ${rfold("precon", "賣貨便對帳", "待撥款・合售 " + money(payoutSum().waitT.par), reconCard("partner"))}
+    ${rfold("precon", "賣貨便對帳", "應收合計 " + money(payoutSum().waitT.par + payoutSum().unpaidT.par), reconCard("partner"))}
     <div class="rsec">收款</div>
     ${rfold("ppipe", "收款進度", "已收款・等取件・待出貨", pipeCard("partner", r))}
     ${(() => { const thru = String(data.settings.payoutThru || ""), web = (orders || []).filter(o => o.channel !== "pos" && o.payStatus === "paid" && o.status !== "已取消" && o.payMethod !== "Transfer");
@@ -3188,7 +3191,7 @@ async function drawReport() {
     while (n && n.matches("details.rfold")) { L.push(n); n = n.nextElementSibling; } if (L.length) { h.after(g); L.forEach(x => g.appendChild(x)); } });
   // 按鈕式導覽：方塊點進去＝獨立一頁（其餘隱藏），標題列「‹ 返回」回到首頁；切帳別／期間時停在同一頁
   const drillTo = k => { const d = main.querySelector(`details.rfold[data-rf="${k}"]`); if (!d) return false; main.querySelectorAll("details.rfold.drill").forEach(x => { x.classList.remove("drill"); x.open = false; });
-    d.classList.add("drill"); d.open = true; d.querySelectorAll("details.rsub, details.fold:not(.rfold)").forEach(x => { if (!x.id) x.open = true; }); main.dataset.drill = k; rfMem.drill = k; scrollTo(0, 0); return true; };
+    d.classList.add("drill"); d.open = true; d.querySelectorAll("details.rsub, details.fold:not(.rfold)").forEach(x => { if (!x.id && !x.closest(".rcpnl")) x.open = true; }); main.dataset.drill = k; rfMem.drill = k; scrollTo(0, 0); return true; };
   if (!main._drill) { main._drill = 1; main.addEventListener("click", e => { if (!$("bookSeg")) return;
     const go = e.target.closest("[data-drillgo]"); if (go) { e.preventDefault(); rfMem.y = scrollY; drillTo(go.dataset.drillgo); return; }
     const sm = e.target.closest("details.rfold > summary"); if (!sm) return; e.preventDefault(); const d = sm.parentElement;

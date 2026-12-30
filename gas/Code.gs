@@ -813,7 +813,7 @@ function partnerAllLocked_(no, me, onlyId) {
     Object.assign(it, { supplier: "", commission: 0, splitMode: "profit", costBy: "us" });
     if (pr && Number(pr.cost)) it.cost = Number(pr.cost);
     if (live && partnerStock) { const q = Number(it.qty) || 0, nv = st - q; setCell_("products", pr, "stock", String(nv)); taken.push(it.name);
-      try { invLog_([{ productId: pr.id, name: pr.name, delta: -q, after: nv, type: "手動修改", ref: no, note: String(pr.id) === String(it.id) ? "出貨人改伯彥（整單合售），扣合售庫存" : "出貨人改伯彥（整單合售）：" + String(it.name).replace(/^.*[｜|]\s*/, "") + "用合售" + String(pr.name).replace(/^.*[｜|]\s*/, "") + "，扣它的庫存", user: (me || {}).user || "" }]); } catch (e) {} }
+      try { invLog_([{ productId: pr.id, name: pr.name, delta: -q, after: nv, type: "手動修改", ref: no, note: String(pr.id) === String(it.id) ? (onlyId ? "品項改合售，扣合售庫存" : "出貨人改伯彥（整單合售），扣合售庫存") : "出貨人改伯彥（整單合售）：" + String(it.name).replace(/^.*[｜|]\s*/, "") + "用合售" + String(pr.name).replace(/^.*[｜|]\s*/, "") + "，扣它的庫存", user: (me || {}).user || "" }]); } catch (e) {} }
     else if (live) { bought.push(it);
       upsert_("purchases", "id", { id: "b" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), poNo: "PO" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMdd") + "BOSS" + no.slice(-4), date: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd"),
         vendor: "拉霸豪（老闆）", item: String(it.name).slice(0, 60), productId: String(it.id), qty: String(Number(it.qty) || 1), unitCost: String(Number(it.cost) || 0),
@@ -2480,10 +2480,10 @@ function memberFromLine_(idt, accessToken) {
   const mt = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
   const rec = { uid: idt.sub, name: idt.name || "", pic: idt.picture || "", friend: !!fr.friendFlag, at: accessToken, exp: Date.now() + 30 * 86400000 };
   const props = PROPS_();
-  props.setProperty("MEM_" + hash_(mt), JSON.stringify(rec));
+  props.setProperty("MEM_" + hash_(mt), JSON.stringify(Object.assign({}, rec, { pic: "" }))); // 12-30 屬性 500KB 上限：頭像不存在登入紀錄（會員名冊 members 已有），讀取時補回
   try { // 同一個 LINE 只保留最新 3 組登入（指令碼屬性總量上限 500KB，不清會越積越多）
     const all = props.getProperties(), mine = Object.keys(all).filter(k => k.indexOf("MEM_") === 0).map(k => ({ k: k, v: json_(all[k], {}) })).filter(x => x.v.uid === rec.uid).sort((a, b) => b.v.exp - a.v.exp);
-    mine.slice(3).forEach(x => props.deleteProperty(x.k));
+    mine.slice(2).forEach(x => props.deleteProperty(x.k)); mine.filter(x => x.v.exp < Date.now()).forEach(x => props.deleteProperty(x.k));
   } catch (e) {}
   welcomePush_(rec);
   memberLog_(rec, true);
@@ -2495,6 +2495,7 @@ function memberOf_(mt) {
   const p = PROPS_(), k = "MEM_" + hash_(String(mt));
   const rec = json_(p.getProperty(k), null);
   if (!rec || rec.exp < Date.now()) return null;
+  if (!rec.pic) try { const mr = rowsBy_("members", "uid", [String(rec.uid)])[0]; if (mr) rec.pic = String(mr.pic || ""); } catch (e) {}
   if (!rec.friend) { // 剛加好友：重查一次（access token 有效 30 天）
     try { const fr = JSON.parse(UF_.fetch("https://api.line.me/friendship/v1/status", { muteHttpExceptions: true, headers: { Authorization: "Bearer " + rec.at } }).getContentText());
       if (fr.friendFlag) { rec.friend = true; p.setProperty(k, JSON.stringify(rec)); welcomePush_(rec); memberLog_(rec, false); } } catch (e) {}
@@ -3087,6 +3088,14 @@ function myship_(req) {
       if (req.set) { const r = UrlFetchApp.fetch("https://api.line.me/v2/bot/channel/webhook/endpoint", { method: "put", contentType: "application/json", headers: h, payload: JSON.stringify({ endpoint: String(req.set) }), muteHttpExceptions: true }); return { ok: r.getResponseCode() === 200, code: r.getResponseCode() }; }
       if (req.test) { const r = UrlFetchApp.fetch("https://api.line.me/v2/bot/channel/webhook/test", { method: "post", contentType: "application/json", headers: h, payload: "{}", muteHttpExceptions: true }); return { ok: true, res: r.getContentText().slice(0, 200) }; }
       const r = UrlFetchApp.fetch("https://api.line.me/v2/bot/channel/webhook/endpoint", { headers: h, muteHttpExceptions: true }); return { ok: true, res: r.getContentText().slice(0, 300) }; }
+    // 12-30 指令碼屬性總量上限 500KB 爆了（MEM_ 會員登入 378KB）→ 清掉過期／同一會員多餘的登入、30 天前的物流去重紀錄
+    if (act === "propsPrune") { const pp = PROPS_(), all = pp.getProperties(), now = Date.now(), del = []; const byU = {};
+      Object.keys(all).forEach(k => { if (k.indexOf("MEM_") === 0) { const v = json_(all[k], null); if (!v || !v.exp || v.exp < now) del.push(k); else (byU[v.uid] = byU[v.uid] || []).push({ k: k, exp: v.exp }); }
+        else if (k.indexOf("LGN_") === 0 && now - Number(all[k]) > 30 * 864e5) del.push(k); });
+      Object.keys(byU).forEach(u => byU[u].sort((a, b) => b.exp - a.exp).slice(2).forEach(x => del.push(x.k)));
+      del.forEach(k => pp.deleteProperty(k));
+      const slim = {}; Object.keys(all).forEach(k => { if (k.indexOf("MEM_") !== 0 || del.indexOf(k) >= 0) return; const v = json_(all[k], null); if (v && v.pic) { v.pic = ""; slim[k] = JSON.stringify(v); } });
+      if (Object.keys(slim).length) pp.setProperties(slim, false); const left = pp.getProperties(); return { ok: true, deleted: del.length, n: Object.keys(left).length, bytes: Object.keys(left).reduce((a, k) => a + k.length + left[k].length, 0) }; }
     if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
     if (act === "prof") { const T = {}, tm = (k, f) => { const t = Date.now(); const r = f(); T[k] = Date.now() - t; return r; };
       tm("prefetchOrders", () => dbPrefetch_(["orders", "devices", "settings"])); tm("rowsOrders", () => rows_("orders").length);
