@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
   const tokens = [...new Set((p.tokens || []).filter((t) => /^[0-9a-f]{32,200}$/i.test(String(t))))].slice(0, 200);
   if (!tokens.length) return ok({ ok: true, sent: 0, gone: [] });
   const payload = JSON.stringify({
-    aps: { alert: { title: String(p.title || "赤貧軍團").slice(0, 80), body: String(p.body || "").slice(0, 400) }, sound: "default" },
+    aps: { alert: { title: String(p.title || "赤貧軍團").slice(0, 80), body: String(p.body || "").slice(0, 1000) }, sound: "default" },
     url: /^admin\.html(#[\w=:%.-]*)?$/.test(String(p.url || "")) ? p.url : "admin.html", kind: String(p.kind || "").slice(0, 20),
   });
   const auth = await token();

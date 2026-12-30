@@ -2275,15 +2275,51 @@ function digestFlush_(force) {
   const all = p.getProperties(), ks = Object.keys(all).filter(k => /^NQ_[LA]_/.test(k)); p.setProperty("NQ_LAST", String(Date.now()));
   if (!ks.length) return "empty";
   const L = {}, A = {}; ks.forEach(k => { const v = json_(all[k], null), box = k[3] === "L" ? L : A; if (v) (box[v.k] = box[v.k] || []).push(v); p.deleteProperty(k); });
-  const hm = t => Utilities.formatDate(new Date(t), "Asia/Taipei", "HH:mm");
   DIGEST_FLUSH_ = true;
   try {
-    Object.keys(L).forEach(kind => { const xs = L[kind].sort((a, b) => a.t - b.t);
-      linePush_(("【赤貧軍團】過去一小時・" + (DIGEST_KINDS_[kind] || kind) + " " + xs.length + " 則\n" + xs.map((x, i) => (i + 1) + ". " + hm(x.t) + " " + x.a.replace(/^【赤貧軍團】/, "").split("\n").filter(Boolean).slice(0, 4).join("｜")).join("\n") + "\n後台：https://pianyi.tw/admin.html?openExternalBrowser=1").slice(0, 4900), kind); });
-    Object.keys(A).forEach(kind => { const xs = A[kind].sort((a, b) => a.t - b.t);
-      appPush_(kind, "過去一小時・" + (DIGEST_KINDS_[kind] || kind) + " " + xs.length + " 則", xs.map(x => x.a + (x.b ? "・" + x.b : "")).join("\n").slice(0, 900), "admin.html"); });
+    // App 彙整用結構化摘要（新訂單筆數與金額、預購各色增加數、寄件代碼期限、匯款後五碼）；LINE 用同一份內容但不限長度
+    Object.keys(A).forEach(kind => { const d = digestFmt_(kind, A[kind], 1000); appPush_(kind, d.title, d.body, "admin.html"); });
+    Object.keys(L).forEach(kind => { const d = digestFmt_(kind, (A[kind] && A[kind].length ? A[kind] : L[kind].map(x => ({ t: x.t, a: x.a.replace(/^【赤貧軍團】/, "").split("\n")[0], b: x.a.split("\n").slice(1, 4).join("・") }))), 4000);
+      linePush_("【赤貧軍團】" + d.title + "\n" + d.body + "\n\n後台：https://pianyi.tw/admin.html?openExternalBrowser=1", kind); });
   } finally { DIGEST_FLUSH_ = false; }
   return ks.length;
+}
+// 12-30 使用者：App 通知要仔細 → 一小時彙整整理成重點：xs＝[{t, a: 原標題, b: 原內文}]
+function digestFmt_(kind, xs, max) {
+  xs = xs.slice().sort((a, b) => a.t - b.t);
+  const hm = t => Utilities.formatDate(new Date(t), "Asia/Taipei", "HH:mm"), m$ = n => "$" + Math.round(n).toLocaleString();
+  const amt = s => { const m = String(s).match(/\$([\d,]+)/); return m ? Number(m[1].replace(/,/g, "")) : 0; };
+  const nm = b => String(b || "").split("・")[0].slice(0, 8), what = b => { const it = String(b || "").split("・").slice(1).join("・").split("、").map(x => x.replace(/\s*[｜|]\s*/g, " ").trim()).filter(Boolean); if (!it.length) return "";
+    const f = it[0].length > 16 ? it[0].slice(0, 15) + "…" : it[0]; return f + (it.length > 1 ? " 等 " + it.length + " 項" : ""); };
+  const lines = [], fit = () => { let out = ""; for (const l of lines) { if ((out + l).length > max - 20) { out += "…（其餘請看後台）"; break; } out += (out ? "\n" : "") + l; } return out; };
+  if (kind === "order") {
+    const O = xs.filter(x => /^(新訂單|預購訂單)/.test(x.a)), P = xs.filter(x => /^預購登記/.test(x.a)), R = xs.filter(x => /^預購到貨/.test(x.a)), etc = xs.filter(x => O.indexOf(x) < 0 && P.indexOf(x) < 0 && R.indexOf(x) < 0);
+    const tot = O.reduce((a, x) => a + amt(x.a), 0), parts = [];
+    if (O.length) parts.push("新訂單 " + O.length + " 筆 " + m$(tot));
+    if (P.length) parts.push("預購登記 +" + P.length);
+    if (R.length) parts.push("預購到貨 " + R.length);
+    if (O.length) { lines.push("▍新訂單 " + O.length + " 筆・" + m$(tot)); O.forEach(x => lines.push(hm(x.t) + " " + nm(x.b) + " " + m$(amt(x.a)) + (/預購/.test(x.a) ? "（預購）" : "") + "・" + what(x.b))); }
+    if (P.length) { const by = {}; P.forEach(x => { const k = String(x.a).replace(/^預購登記\s*/, "").trim() || "—"; by[k] = (by[k] || 0) + 1; });
+      const last = String(P[P.length - 1].b || ""), cum = (last.match(/共\s*(\d+)/) || [])[1];
+      lines.push("▍預購登記 +" + P.length + "：" + Object.keys(by).sort((a, b) => by[b] - by[a]).map(k => k + " +" + by[k]).join("、") + (cum ? "（累計 " + cum + "）" : "")); }
+    if (R.length) { lines.push("▍預購到貨・請出貨 " + R.length + " 筆"); R.forEach(x => lines.push(nm(x.b) + " " + m$(amt(x.a)) + "・" + what(x.b))); }
+    etc.forEach(x => lines.push(hm(x.t) + " " + x.a + (x.b ? "・" + String(x.b).slice(0, 30) : "")));
+    return { title: parts.join("・") || "訂單通知 " + xs.length + " 則", body: fit() };
+  }
+  if (kind === "ship") {
+    lines.push("▍要寄出 " + xs.length + " 件");
+    xs.forEach(x => { const code = (String(x.a).match(/([A-Z0-9]{6,})/) || [])[1] || "", due = (String(x.b).match(/(\d{1,2}\/\d{1,2}|\d{2}-\d{2}) 前/) || [])[1] || "";
+      lines.push(nm(x.b) + (code ? " " + code.slice(-6) : "") + (/郵件/.test(x.a) ? "（郵局）" : "（7-11）") + (due ? " " + due.replace("-", "/") + " 前寄" : "")); });
+    return { title: "寄件代碼 " + xs.length + " 張・請在期限前寄出", body: fit() };
+  }
+  if (kind === "pay") {
+    const tot = xs.reduce((a, x) => a + amt(x.a), 0);
+    xs.forEach(x => lines.push(hm(x.t) + " " + nm(x.b) + " " + m$(amt(x.a)) + "・" + ((String(x.b).match(/後五碼\s*(\d{5})/) || [])[0] || "")));
+    lines.push("確認入帳後到後台標記已付款");
+    return { title: "匯款回報 " + xs.length + " 筆 " + m$(tot) + "・待確認入帳", body: fit() };
+  }
+  xs.forEach(x => lines.push(hm(x.t) + " " + x.a + (x.b ? "・" + x.b : "")));
+  return { title: (DIGEST_KINDS_[kind] || kind) + " " + xs.length + " 則", body: fit() };
 }
 function linePush_(text, kind) {
   if (digestOn_(kind)) return digestQ_("L", kind, text);

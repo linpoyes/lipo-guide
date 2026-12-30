@@ -12,7 +12,7 @@ const pushTok_ = t => /^[0-9a-f]{32,200}$/i.test(String(t || "")) ? String(t).to
 function pushSend_(tokens, title, body, url, kind) {
   const sec = PROPS_().getProperty("PUSH_SECRET"); if (!sec || !tokens.length) return 0;
   const r = UF_.fetch(PUSH_URL, { method: "post", contentType: "application/json", muteHttpExceptions: true, headers: { "x-push-secret": sec },
-    payload: JSON.stringify({ tokens: tokens, title: String(title).slice(0, 80), body: String(body || "").slice(0, 400), url: url || "admin.html", kind: kind || "" }) });
+    payload: JSON.stringify({ tokens: tokens, title: String(title).slice(0, 80), body: String(body || "").slice(0, 1000), url: url || "admin.html", kind: kind || "" }) });
   const j = json_(r.getContentText(), {});
   (j.gone || []).forEach(t => { try { remove_("devices", "token", String(t)); } catch (e) {} });
   return Number(j.sent) || 0;

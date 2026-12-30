@@ -307,6 +307,11 @@ g = fresh({ PUSH_SECRET: "s".repeat(48), USERS: JSON.stringify({ boss: { role: "
   g.blocked.length = 0; g.run(`appPush_("pay", "匯款回報", "x", "admin.html")`); // 12-30 預設一小時彙整：先排隊、不送
   check("通知彙整：pay 先排隊不立即推", !g.blocked.some(b => /functions\/v1\/apns/.test(b.url)) && g.run(`Object.keys(PROPS_().getProperties()).filter(k => /^NQ_A_/.test(k)).length`) >= 1);
   g.blocked.length = 0; g.run(`digestFlush_(true)`); g.run(`setSetting_("digestOn", "FALSE")`); // 以下測即時路由
+  { const d = g.run(`digestFmt_("order", [{t: 1, a: "新訂單 $1,188", b: "王小明・雙層運輸拖車"}, {t: 2, a: "預購登記 綠色", b: "李婷・目前 綠色 3（共 3）"}, {t: 3, a: "新訂單 $2,000", b: "陳大文・A、B"}], 1000)`);
+    check("通知彙整：標題含筆數與金額", d.title === "新訂單 2 筆 $3,188・預購登記 +1", d);
+    check("通知彙整：內文列出客人與預購顏色", /王小明 \$1,188/.test(d.body) && /綠色 \+1（累計 3）/.test(d.body) && /A 等 2 項/.test(d.body), d);
+    const s2 = g.run(`digestFmt_("ship", [{t: 1, a: "寄件代碼已產生 K15072386218", b: "黃偉夙・EVO・01-01 前寄出"}], 1000)`);
+    check("通知彙整：寄件代碼末 6 碼與期限", /黃偉夙 386218（7-11） 01\/01 前寄/.test(s2.body), s2); }
   let sent = g.blocked.filter(b => /functions\/v1\/apns/.test(b.url)).map(b => JSON.parse(b.payload));
   check("匯款回報只推給超管", sent.length === 1 && JSON.stringify(sent[0].tokens) === JSON.stringify([tA]), sent);
   check("推播帶密鑰標頭以外不含 token 以外個資", sent.length && !("user" in sent[0]));
