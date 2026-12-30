@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-slWMOdBGUK1jCL5cDt+y+d1hWIRHP+t1RvfeAQyI9xA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-lA6P9W228L1xs63MWiYrhpWZhiGlXeLEHKvgrM5V75k='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612301700">
+<meta name="build" content="202612301707">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -587,7 +587,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612301700"></script>
+<script src="shop-core.js?v=202612301707"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1678,7 +1678,7 @@ function openOrder(no) {
     if (tg) { const t = String(tg.dataset.tagset).normalize("NFKC").trim().slice(0, 12); if (tg.isAdd && !t) return toast("請輸入標記");
       const el = tg.el || tg; return busy(el, async () => { const r = await admin("admin_setTag", {orderNo: o.orderNo, tag: tg.isAdd || t !== o.tag ? t : ""}, {tries: 1}); o.tag = r.tag; ssSetO({at: Date.now(), o: orders, u: unclaimed, s: shippers}); openOrder(no); toast(r.tag ? "已標記「" + r.tag + "」" : "已清除標記"); }).catch(err => toast(err.message)); }
     const ss = e.target.closest("[data-shset]");
-    if (ss) return busy(ss, async () => { const r = await admin("admin_setShipper", {orderNo: o.orderNo, value: ss.dataset.shset}, {tries: 1}); o.shipper = r.shipper; if (r.converted) await loadOrders(); ssSetO({at: Date.now(), o: orders, u: unclaimed, s: shippers}); openOrder(no); toast("出貨人：" + shipOf(orders.find(x => x.orderNo === no) || o).n + (r.converted ? `・整單改合售（${r.converted} 項${r.bought && r.bought.length ? "，向老闆拿貨已記採購未結帳" : ""}）` : "")); }).catch(err => toast(err.message));
+    if (ss) return busy(ss, async () => { const r = await admin("admin_setShipper", {orderNo: o.orderNo, value: ss.dataset.shset}, {tries: 1}); o.shipper = r.shipper; if (r.converted || r.consigned) await loadOrders(); ssSetO({at: Date.now(), o: orders, u: unclaimed, s: shippers}); openOrder(no); toast("出貨人：" + shipOf(orders.find(x => x.orderNo === no) || o).n + (r.converted ? `・整單改合售（${r.converted} 項${r.bought && r.bought.length ? "，向老闆拿貨已記採購未結帳" : ""}）` : "") + (r.consigned ? `・整單改代售（${r.consigned} 項${r.back ? "，合售庫存退回 " + r.back + " 件" : ""}）` : "")); }).catch(err => toast(err.message));
     const ca = e.target.closest("[data-consall]");
     if (ca) { if (ca.dataset.confirm !== "1") { ca.dataset.confirm = "1"; ca.textContent = `確定整單改代售、由${BOSS_NAME}出貨？再按一次`; return; }
       return busy(ca, async () => { const r = await admin("admin_consignAll", {orderNo: o.orderNo}, {tries: 1}); o.items = r.items; o.shipper = ""; openOrder(no);

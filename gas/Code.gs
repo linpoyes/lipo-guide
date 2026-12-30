@@ -1431,6 +1431,10 @@ const ADMIN = {
     setOrderField_(String(o.orderNo), { shipper: v });
     // 12-29 使用者：出貨人改成我（伯彥）＝整單改合售 —— 代售品項改合售；合售有庫存的扣合售庫存（記異動）；只有老闆有的貨（不限量代售品）記一筆向老闆拿貨的採購（未結帳）
     if (v === "me") { const lk = LockService.getScriptLock(); if (lk.tryLock(20000)) try { return Object.assign({ shipper: v }, partnerAllLocked_(String(o.orderNo), r.me)); } finally { lk.releaseLock(); } }
+    // 12-30 使用者：改由老闆出貨但單品沒跟著轉代售 → 點貨會少 → 出貨人改老闆＝整單改代售（合售品項改代售、合售庫存退回），跟「改伯彥＝整單合售」對稱
+    if (v === "boss") { const ids = [...new Set(json_(o.items, []).filter(i => !String(i.supplier || "").trim() && !/~/.test(String(i.id))).map(i => String(i.id)))];
+      let back = 0; ids.forEach(id => { try { back += ADMIN.admin_itemConsign({ orderNo: o.orderNo, itemId: id, me: r.me }).back; } catch (e) {} });
+      return { shipper: v, consigned: ids.length, back: back }; }
     return { shipper: v };
   },
   // 12-27 混合單一鍵改由老闆出貨：合售品項全部改代售（同 admin_itemConsign，合售庫存退回），出貨人回到自動（＝老闆）
