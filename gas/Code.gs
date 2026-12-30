@@ -27,7 +27,7 @@ const SHEETS = {
   // LINE 會員名冊：登入時寫入／更新（uid＝LINE userId）
   members:  ["uid", "name", "pic", "friend", "firstAt", "lastAt", "logins", "birthday"],
   // 其他支出（報表拆帳用；scope＝all 全部商品分攤，或貨主名稱只攤該貨主）
-  expenses: ["id", "date", "item", "amount", "note", "scope", "payer"],
+  expenses: ["id", "date", "item", "amount", "note", "scope", "payer", "cat"], // cat：hr＝人事費用（12-30），空白＝營運費用
   // 提領紀錄（12-22 使用者：老闆代售貨款、合售合夥人提領，記帳用）：book＝consign 代售（who＝貨主）｜partner 合售（who＝合夥人）
   withdrawals: ["id", "date", "book", "who", "amount", "method", "note", "user", "at"],
   // App 推播裝置（12-22）：token＝APNs 裝置代碼、user＝後台帳號、kinds＝要收的類別（逗號分隔，見 Push.gs）
@@ -1846,7 +1846,7 @@ const ADMIN = {
       (cvs ? "7-11 賣貨便寄件代碼：" : "郵件號碼：") + nos.join("、") + "\n" + (cvs ? "商品寄達門市後將再通知您，取件時請付款並出示證件。" : "可至中華郵政郵件查詢網站以號碼查詢配送進度：https://postserv.post.gov.tw/pstmail/main_mail.html") }] }); } catch (e) {}
     return { shipments: list, status: list.length && ["新訂單", "已確認"].indexOf(String(o.status)) >= 0 ? "已出貨" : String(o.status) };
   },
-  admin_expenses: () => ({ expenses: rows_("expenses").map(x => ({ id: String(x.id), date: String(x.date), item: String(x.item), amount: Number(x.amount) || 0, note: String(x.note || ""), scope: String(x.scope || "all"), payer: String(x.payer || "") })) }),
+  admin_expenses: () => ({ expenses: rows_("expenses").map(x => ({ id: String(x.id), date: String(x.date), item: String(x.item), amount: Number(x.amount) || 0, note: String(x.note || ""), scope: String(x.scope || "all"), payer: String(x.payer || ""), cat: String(x.cat || "") })) }),
   admin_saveExpense: r => {
     const x = r.expense || {}, amt = Math.round(Number(x.amount) || 0);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || ""))) throw new Error("請選擇日期");
@@ -1854,7 +1854,7 @@ const ADMIN = {
     if (!(amt > 0)) throw new Error("金額需大於 0");
     const id = x.id || "e" + Date.now().toString(36);
     upsert_("expenses", "id", { id: id, date: x.date, item: String(x.item).trim().slice(0, 40), amount: String(amt), note: String(x.note || "").slice(0, 100), scope: String(x.scope || "all").slice(0, 40),
-      payer: String(x.payer || "").normalize("NFKC").trim().slice(0, 20) }); // 12-23 使用者：營運費用要記是誰付的
+      payer: String(x.payer || "").normalize("NFKC").trim().slice(0, 20), cat: x.cat === "hr" ? "hr" : "" }); // 12-23 使用者：營運費用要記是誰付的；12-30 類別 hr＝人事費用
     return { id: id };
   },
   admin_deleteExpense: r => { // 刪掉固定費用自動產生的那筆＝該月略過（不然排程會再補回來）
@@ -1872,7 +1872,7 @@ const ADMIN = {
     if (!/^\d{4}-\d{2}$/.test(String(x.from || ""))) throw new Error("請選擇起始月份");
     const day = Math.max(1, Math.min(28, Math.round(Number(x.day) || 1))), old = L.find(f => f.id === x.id);
     const f = { id: old ? old.id : "f" + Date.now().toString(36), item: String(x.item).trim().slice(0, 40), amount: amt, payer: String(x.payer || "").normalize("NFKC").trim().slice(0, 20),
-      day: day, from: String(x.from), to: old ? old.to : "", skip: old ? old.skip : [], note: String(x.note || "").slice(0, 100) };
+      day: day, from: String(x.from), to: old ? old.to : "", skip: old ? old.skip : [], note: String(x.note || "").slice(0, 100), cat: x.cat === "hr" ? "hr" : "" };
     if (old) L[L.indexOf(old)] = f; else L.push(f);
     fixedExpsSave_(L.slice(0, 50)); return { id: f.id, made: fixedExpRun_() };
   },
@@ -3863,7 +3863,7 @@ function fixedExpRun_() {
       if ((f.to && ym > f.to) || f.skip.indexOf(ym) >= 0) continue;
       const date = ym + "-" + ("0" + f.day).slice(-2), id = "fx_" + f.id + "_" + ym.replace("-", "");
       if (date > today || have[id]) continue;
-      upsert_("expenses", "id", { id: id, date: date, item: f.item, amount: String(f.amount), note: f.note ? "固定費用・" + f.note : "固定費用", scope: "all", payer: f.payer }); n++;
+      upsert_("expenses", "id", { id: id, date: date, item: f.item, amount: String(f.amount), note: f.note ? "固定費用・" + f.note : "固定費用", scope: "all", payer: f.payer, cat: f.cat === "hr" ? "hr" : "" }); n++;
     }
   });
   return n;
