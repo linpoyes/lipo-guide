@@ -2455,12 +2455,15 @@ function lineLoginReturn_(q) {
 // 舊的 ?cb=linelogin 回呼保留，登入到一半的人不受影響。
 // LINE Login channel 只登記了舊網址的 Callback：登入一律回舊網址，GitHub Pages 會 301 轉到 pianyi.tw（保留 ?code&state）
 const LOGIN_SHOP = "https://linpoyes.github.io/lipo-guide/shop.html";
+// 12-31 LINE 登入失敗原因記錄（快取 LLERR，最近 20 筆；maint lineErrs 讀）
+function lineErrLog_(m) { try { const c = CacheService.getScriptCache(), L = json_(c.get("LLERR"), []); L.unshift(ts_(new Date()) + " " + m); c.put("LLERR", JSON.stringify(L.slice(0, 20)), 21600); } catch (e) {} }
 function lineLoginPost_(req) {
   try {
     const r = lineExchange_(String(req.code || ""), String(req.state || ""), LOGIN_SHOP, String(req.nonce || ""));
     // 一併回傳會員資料，賣場不必再查一次（2026-11-08：從 LINE 進來登入要等太久）
+    if (!r.mt) lineErrLog_("exchange:" + (r.err || "?") + (r.detail ? ":" + r.detail : ""));
     return r.mt ? { ok: true, mt: r.mt, member: memberCheck_(r.mt).member } : { ok: false, error: "LINE 登入未完成，請再試一次" };
-  } catch (e) { return { ok: false, error: "LINE 登入未完成，請再試一次" }; }
+  } catch (e) { lineErrLog_("throw:" + String(e && e.message || e).slice(0, 160)); return { ok: false, error: "LINE 登入未完成，請再試一次" }; }
 }
 // state／nonce：舊流程由後端產生存快取；新流程由賣場產生（state 由賣場自行比對防 CSRF），nonce 隨 code 送來，交給 LINE 驗 id_token
 function lineExchange_(code, state, redirect, nonce) {
@@ -2470,10 +2473,10 @@ function lineExchange_(code, state, redirect, nonce) {
   const secret = PROPS_().getProperty("LINE_LOGIN_SECRET");
   const tok = JSON.parse(UF_.fetch("https://api.line.me/oauth2/v2.1/token", { method: "post", muteHttpExceptions: true,
     payload: { grant_type: "authorization_code", code: code, redirect_uri: redirect, client_id: LINE_LOGIN_ID, client_secret: secret } }).getContentText());
-  if (!tok.id_token) return { err: "token" };
+  if (!tok.id_token) return { err: "token", detail: String(tok.error || "") + " " + String(tok.error_description || "").slice(0, 80) };
   const idt = JSON.parse(UF_.fetch("https://api.line.me/oauth2/v2.1/verify", { method: "post", muteHttpExceptions: true,
     payload: { id_token: tok.id_token, client_id: LINE_LOGIN_ID, nonce: st } }).getContentText());
-  if (!idt.sub) return { err: "verify" };
+  if (!idt.sub) return { err: "verify", detail: String(idt.error || "") + " " + String(idt.error_description || "").slice(0, 80) };
   return memberFromLine_(idt, tok.access_token);
 }
 // 用 LINE 身分（id_token 驗證結果＋access token）發會員權杖：OAuth 登入與 LIFF 共用
@@ -3107,6 +3110,7 @@ function myship_(req) {
       const chk = rows.length ? rowsBy_("msess", "id", rows.slice(0, 5).map(r => r.id)).length : 0;
       if (chk === Math.min(5, rows.length)) del.forEach(k => pp.deleteProperty(k));
       return { ok: true, moved: rows.length, deleted: chk === Math.min(5, rows.length) ? del.length : 0 }; }
+    if (act === "lineErrs") return { ok: true, errs: json_(CacheService.getScriptCache().get("LLERR"), []) };
     if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
     if (act === "prof") { const T = {}, tm = (k, f) => { const t = Date.now(); const r = f(); T[k] = Date.now() - t; return r; };
       tm("prefetchOrders", () => dbPrefetch_(["orders", "devices", "settings"])); tm("rowsOrders", () => rows_("orders").length);
@@ -3458,7 +3462,7 @@ function lineEvent_(ev) {
     return;
   }
   // 12-30 客人反應誤觸 → 第一次點顏色也要確認（rsc＝確認登記、rsn＝取消）
-  if (ev.type === "postback" && ev.postback && /^rs[x2cn]?=p[0-9a-z]{1,20}$/.test(String(ev.postback.data || ""))) {
+  if (ev.type === "postback" && ev.postback && /^rs[x2cnd]?=p[0-9a-z]{1,20}$/.test(String(ev.postback.data || ""))) {
     const dat = String(ev.postback.data), mode = dat[2] === "=" ? "" : dat[2], pidr = dat.slice(dat.indexOf("=") + 1), P = rows_("products").map(product_), p = P.find(x => x.id === pidr); if (!p) return;
     if (!memRate_(uid, "rs", 30)) return;
     const mem = rows_("members").find(x => String(x.uid) === uid) || {}, rid = hash_(uid + ":" + p.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
@@ -3470,7 +3474,13 @@ function lineEvent_(ev) {
     if (mode === "n") { reply("好的，沒有變更 👌" + (mine.length ? "\n目前登記：" + mine.map(r => lab(P.find(x => x.id === String(r.productId)) || {})).join("、") : "")); return; }
     const cancelQ = { type: "action", action: { type: "postback", label: "取消", data: "rsn=" + p.id, displayText: "取消" } };
     if (!mine.length && !mode) { reply("要登記「" + label + "」嗎？", [{ type: "action", action: { type: "postback", label: ("確定登記" + label).slice(0, 20), data: "rsc=" + p.id, displayText: "確定登記" + label } }, cancelQ]); return; }
-    if (same && !mode) { reply("你已經登記「" + label + "」囉 ✅" + (others.length ? "（另外也登記了：" + othersTxt + "）" : "") + "\n到貨會用 LINE 第一時間通知你～"); return; }
+    // 12-31 使用者：客人可以自己取消其中一個顏色 → 點已登記的顏色：問要不要取消這一色（rsd＝確定取消）
+    if (mode === "d") { if (!same) { reply("目前沒有登記「" + label + "」。"); return; }
+      const rr2 = reply("已取消「" + label + "」的預購登記 👌" + (others.length ? "\n仍保留：" + othersTxt : ""));
+      if (rr2 && rr2.getResponseCode() === 200) try { remove_("restock", "id", String(same.id)); } catch (e) {} return; }
+    if (same && !mode) { reply("你已經登記「" + label + "」囉 ✅" + (others.length ? "（另外也登記了：" + othersTxt + "）" : "") + "\n到貨會用 LINE 第一時間通知你～\n不要這個顏色了嗎？", [
+        { type: "action", action: { type: "postback", label: ("取消" + label).slice(0, 20), data: "rsd=" + p.id, displayText: "取消" + label } },
+        { type: "action", action: { type: "postback", label: "保留", data: "rsn=" + p.id, displayText: "保留" } }]); return; }
     if (others.length && !mode) {
       reply("你之前登記的是「" + othersTxt + "」\n要改成「" + label + "」，還是兩個都要？", [
         { type: "action", action: { type: "postback", label: ("改成" + label).slice(0, 20), data: "rsx=" + p.id, displayText: "改成" + label } },
@@ -4176,7 +4186,7 @@ function liffLogin_(req) {
       if (pr.getResponseCode() === 200) { if (JSON.parse(pr.getContentText()).userId !== idt.sub) return { ok: false, error: "LINE 驗證失敗" }; } else at = ""; }
     const r = memberFromLine_(idt, at);
     return { ok: true, mt: r.mt, member: memberCheck_(r.mt).member };
-  } catch (e) { return { ok: false, error: "LINE 驗證失敗" }; }
+  } catch (e) { lineErrLog_("liff:" + String(e && e.message || e).slice(0, 160)); return { ok: false, error: "LINE 驗證失敗" }; }
 }
 
 // 取消通知附註：入會禮折扣碼、積分已退回（取消的訂單不算使用，系統自動恢復可用）

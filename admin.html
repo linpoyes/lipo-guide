@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-Fm5SmGaqAeJdUL7LXAh1q8+ed3AVm36cEd4f8gcB5pk='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-e8sUqvoPjm8XFCDLGzHTQA5DJImiueSGja2o8E4UzrQ='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612310104">
+<meta name="build" content="202612310123">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -468,6 +468,7 @@ details.fold[open] summary i{color:var(--faint)}
 .ordbar{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));display:flex;gap:8px;margin-top:12px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:5}.ordbar .btn{flex:1;min-width:0;padding-left:6px;padding-right:6px}.ordbar .ordsel{flex:none;align-self:center;font-weight:800;font-size:14px;color:var(--red)}
 .catchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.catchips button{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-weight:700;font-size:14px;color:var(--text)}.catchips button[aria-pressed="true"]{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--card));color:var(--red)}.conssum{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-top:6px}.conssum span{font-weight:700}#pfit button{font-size:13px}
 .prechips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.prechips button{min-height:30px;padding:0 10px;border-radius:15px;border:1.5px solid var(--line);background:var(--bg);font:inherit;font-size:12px;font-weight:700;color:var(--dim)}.prechips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.pqtop{margin:0 0 12px!important}.prelistd{margin-top:10px}.prelbtn{background:var(--ink,#2B2F38);color:#fff;border-radius:12px;padding:12px 14px!important}.prelbtn small{color:rgba(255,255,255,.75)!important}.prelistd[open]>.prelbtn{border-radius:12px 12px 0 0}.prechips button[data-sure="1"]{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
 .preq{width:100%;margin:8px 0;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.prerow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.prerow>div{flex:1;min-width:0}.prerow b{display:block;font-size:15px}.prerow small{color:var(--dim);font-size:12px}.prerow .btn{flex:none;min-height:38px;font-size:13px;padding:0 10px}
 .otag{display:inline-block;color:#fff;font-size:12px;font-weight:800;line-height:1;padding:4px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}.otag.big{font-size:15px;padding:6px 10px}.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tagrow button{min-height:36px;padding:0 12px;border-radius:18px;border:2px solid var(--tc,var(--line));background:var(--bg);color:var(--tc,var(--text));font:inherit;font-size:14px;font-weight:800}.tagrow button[aria-pressed="true"]{background:var(--tc);color:#fff}.tagrow .tagclr{border-style:dashed;color:var(--dim)}.tagnew{display:flex;gap:8px}.tagnew input{flex:1;min-width:0;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.tagnew .btn{flex:none}
 .skpend{font-style:normal;color:var(--accent,#24467F);font-weight:700;margin-left:4px}
@@ -614,7 +615,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612310104"></script>
+<script src="shop-core.js?v=202612310123"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -4295,7 +4296,7 @@ function drawStake() {
 /* ── 補貨建議（2026-12-09）：依近 N 天銷量算可賣天數，建議叫貨量；可改數量 → 複製叫貨清單、建立採購紀錄（點貨入庫時自動登記到貨） ── */
 let roDays = Number(lsGet("cp-ro-days", 30)) || 30, roCover = Number(lsGet("cp-ro-cover", 30)) || 30, roQty = {}, roData = null;
 // 12-29 使用者：預購要有介面看數據 → 依商品（同款）彙總登記人數、各色長條、預估營收、建議叫貨量（＋2 成），可展開名單、匯出 CSV
-let preData = null, preQ = "", preTab = "pre"; // 12-30：預購登記／補貨通知分開
+let preData = null, preQ = "", preTab = "pre", preOpen = new Set(); // 12-31：名單展開狀態記住（改完不收起、不亂跳） // 12-30：預購登記／補貨通知分開
 async function drawPreorders() {
   const main = $("main"); main.innerHTML = '<h2>預購登記</h2><div class="card">' + cpLoader("載入中") + '</div>';
   try { preData = (await admin("admin_restockList", {}, {tries: 2})).list; } catch (e) { main.innerHTML = `<h2>預購登記</h2><div class="card bad">${esc(e.message)}</div>`; return; }
@@ -4304,32 +4305,36 @@ async function drawPreorders() {
 }
 function drawPreorders0() { // 只用手上的 preData 重畫（搜尋客人時不重抓）
   const main = $("main"), isPre = r => r.kind === "pre", nPre = preData.filter(r => isPre(r) && !r.notified).length, nRe = preData.filter(r => !isPre(r) && !r.notified).length;
-  const G = {}; preData.filter(r => preTab === "pre" ? isPre(r) : !isPre(r)).forEach(r => { (G[r.group] = G[r.group] || {group: r.group, img: r.img, price: r.price, cost: r.cost, rows: [], labels: {}}).rows.push(r); G[r.group].labels[r.label] = G[r.group].labels[r.label] || {label: r.label, pid: r.pid, wait: 0, done: 0, img: r.img}; G[r.group].labels[r.label][r.notified ? "done" : "wait"]++; });
+  const qn = s => String(s || "").normalize("NFKC").toLowerCase().replace(/\s+/g, ""), Q = qn(preQ), hit = r => !Q || qn(r.name).includes(Q);
+  const G = {}; preData.filter(r => (preTab === "pre" ? isPre(r) : !isPre(r)) && (!Q || (hit(r) && !r.notified))).forEach(r => { (G[r.group] = G[r.group] || {group: r.group, img: r.img, price: r.price, cost: r.cost, rows: [], labels: {}}).rows.push(r); G[r.group].labels[r.label] = G[r.group].labels[r.label] || {label: r.label, pid: r.pid, wait: 0, done: 0, img: r.img}; G[r.group].labels[r.label][r.notified ? "done" : "wait"]++; });
   const L = Object.values(G).map(g => Object.assign(g, {wait: g.rows.filter(r => !r.notified).length, people: new Set(g.rows.filter(r => !r.notified).map(r => r.name)).size, last: g.rows.map(r => r.at).sort().pop() || ""}))
     .sort((a, b) => b.wait - a.wait || b.last.localeCompare(a.last));
   const today = new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"});
   const past = L.filter(g => !g.wait); L.splice(0, L.length, ...L.filter(g => g.wait)); // 全部通知過的收到最下面
-  main.innerHTML = `<div class="seg bookseg" id="preSeg"><button type="button" data-ptab="pre" aria-pressed="${preTab === "pre"}">預購登記<small>新品到貨前統計 ${nPre} 筆</small></button><button type="button" data-ptab="re" aria-pressed="${preTab === "re"}">補貨通知<small>缺貨等補貨 ${nRe} 筆</small></button></div>
+  main.innerHTML = `<input type="search" class="preq pqtop" data-preq placeholder="搜尋客人 LINE 名稱（所有商品）" value="${esc(preQ)}" autocomplete="off">${Q ? `<div class="note" style="margin:-4px 0 10px">找到 ${L.reduce((a, g) => a + new Set(g.rows.map(r => r.u || r.name)).size, 0)} 位符合「${esc(preQ)}」的客人</div>` : ""}
+    <div class="seg bookseg" id="preSeg"><button type="button" data-ptab="pre" aria-pressed="${preTab === "pre"}">預購登記<small>新品到貨前統計 ${nPre} 筆</small></button><button type="button" data-ptab="re" aria-pressed="${preTab === "re"}">補貨通知<small>缺貨等補貨 ${nRe} 筆</small></button></div>
     ${L.length ? L.map((g, gi) => { const ls = Object.values(g.labels).sort((a, b) => b.wait - a.wait), mx = Math.max(1, ...ls.map(x => x.wait)), todayN = g.rows.filter(r => !r.notified && r.at.startsWith(today)).length;
       return `<div class="card precard"><div class="prehd"><img src="${esc(imgUrl(g.img, 120))}" alt=""><div><b>${esc(g.group)}</b><small>${money(g.price)}${g.wait ? `・最後登記 ${esc(g.last.slice(5, 16))}` : ""}</small></div></div>
-        <div class="ksmall"><div><small>等待通知</small><b>${g.wait} 台</b><i>${g.people} 人</i></div><div><small>今天新增</small><b>${todayN}</b></div><div><small>預估營收</small><b>${money(g.wait * g.price)}</b>${g.cost ? `<i>成本 ${money(g.wait * g.cost)}</i>` : ""}</div></div>
+        ${Q ? "" : `<div class="ksmall"><div><small>等待通知</small><b>${g.wait} 台</b><i>${g.people} 人</i></div><div><small>今天新增</small><b>${todayN}</b></div><div><small>預估營收</small><b>${money(g.wait * g.price)}</b>${g.cost ? `<i>成本 ${money(g.wait * g.cost)}</i>` : ""}</div></div>
         <div class="prebars">${ls.map(x => `<div class="pbr"><span>${esc(x.label)}</span><i><em style="width:${Math.round(x.wait / mx * 100)}%"></em></i><b>${x.wait}</b><small>建議叫 ${x.wait ? Math.ceil(x.wait * 1.2) : 0}</small></div>`).join("")}</div>
-        <div class="note">建議叫貨量＝登記數 × 1.2（登記不一定都買，也會有到貨才看到的客人）${ls.some(x => x.done) ? `・已通知過 ${ls.reduce((a, x) => a + x.done, 0)} 人` : ""}</div>
-        <details class="fold" ${preQ ? "open" : ""}><summary><span><b>登記名單</b><small>${g.rows.length} 筆</small></span></summary>
-          <input type="search" class="preq" data-preq placeholder="搜尋客人 LINE 名稱" value="${esc(preQ)}" autocomplete="off">
+        <div class="note">建議叫貨量＝登記數 × 1.2（登記不一定都買，也會有到貨才看到的客人）${ls.some(x => x.done) ? `・已通知過 ${ls.reduce((a, x) => a + x.done, 0)} 人` : ""}</div>`}
+        <details class="fold prelistd" data-pgrp="${esc(g.group)}" ${Q || preOpen.has(g.group) ? "open" : ""}><summary class="prelbtn"><span><b>登記名單・改款式</b><small>${g.people} 人・${g.wait} 台</small></span></summary>
           <div class="prelist">${(() => { const by = {}; g.rows.filter(r => !r.notified).forEach(r => { (by[r.u || r.name] = by[r.u || r.name] || {name: r.name, u: r.u, labels: [], at: r.at}).labels.push(r.label); });
-            const ppl = Object.values(by).filter(x => !preQ || String(x.name).toLowerCase().includes(preQ.toLowerCase())).sort((a, b) => b.at.localeCompare(a.at));
+            const ppl = Object.values(by).sort((a, b) => b.at.localeCompare(a.at));
             const opts = Object.values(g.labels);
             return ppl.map(x => `<div class="prerow"><div><b>${esc(x.name || "—")}</b><small>${esc(x.labels.join("、"))}・${esc(x.at.slice(5, 16))}</small>
               ${x.u ? `<div class="prechips">${opts.map(o => `<button type="button" data-preed="${esc(x.u)}" data-pid="${esc(o.pid)}" aria-pressed="${x.labels.includes(o.label)}">${esc(o.label)}</button>`).join("")}</div>` : ""}</div>
               ${x.u ? `<button type="button" class="btn ghost" data-prepick="${esc(x.u)}" data-pid="${esc(g.rows[0].pid)}">傳改款式卡片</button>` : ""}</div>`).join("") || '<div class="note">找不到這位客人</div>'; })()}</div>
-          <div class="note">點顏色＝幫客人加登記／取消（深色＝已登記）；改完可按「傳改款式卡片」讓客人看到最新的</div></details>
+          <div class="note">點顏色兩下確認＝幫客人加登記／取消（深色＝已登記）；改完可按「傳改款式卡片」讓客人看到最新的</div></details>
         <div class="btns"><button type="button" class="btn ghost" data-precsv="${gi}">匯出 Excel</button></div></div>`; }).join("") : '<div class="card"><b>${preTab === "pre" ? "目前沒有預購登記" : "目前沒有補貨通知"}</b><div class="note">${preTab === "pre" ? "商品勾選「預購」後，客人可在商品頁或 LINE 推播登記" : "商品售完時，客人可在商品頁按「到貨通知我」"}</div></div>'}
     ${past.length ? `<details class="fold"><summary><span><b>已到貨、通知完成</b><small>${past.length} 款</small></span></summary>${past.map(g => `<div class="note">${esc(g.group)}・通知 ${g.rows.length} 人・最後登記 ${esc(g.last.slice(5, 10))}</div>`).join("")}</details>` : ""}`;
   main.oninput = e => { const q = e.target.closest("[data-preq]"); if (!q) return; preQ = q.value.trim(); clearTimeout(drawPreorders.t); drawPreorders.t = setTimeout(() => { const y = scrollY; drawPreorders0(); scrollTo(0, y); const i = document.querySelector("[data-preq]"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
+  if (!main._pt) { main._pt = 1; main.addEventListener("toggle", e => { const d = e.target; if (!d.dataset || !d.dataset.pgrp) return; if (d.open) preOpen.add(d.dataset.pgrp); else preOpen.delete(d.dataset.pgrp); }, true); }
   main.onclick = e => {
     const pt = e.target.closest("[data-ptab]"); if (pt) { preTab = pt.dataset.ptab; preQ = ""; return drawPreorders0(); }
     const ed = e.target.closest("[data-preed]"); // 12-29：幫客人增減款式
+    if (ed && ed.dataset.sure !== "1") { main.querySelectorAll("[data-preed][data-sure='1']").forEach(x => { x.dataset.sure = ""; x.textContent = x.dataset.lb; });
+      ed.dataset.lb = ed.textContent; ed.dataset.sure = "1"; ed.textContent = ed.getAttribute("aria-pressed") === "true" ? "取消？" : "加入？"; setTimeout(() => { if (ed.isConnected && ed.dataset.sure === "1") { ed.dataset.sure = ""; ed.textContent = ed.dataset.lb; } }, 3000); return; }
     if (ed) return busy(ed, async () => { const on = ed.getAttribute("aria-pressed") !== "true"; await admin("admin_restockEdit", {uid: ed.dataset.preed, pid: ed.dataset.pid, on});
       const p0 = preData.find(r => r.pid === ed.dataset.pid) || {}, nm = (preData.find(r => r.u === ed.dataset.preed) || {}).name || "";
       if (on) preData.push(Object.assign({}, p0, {u: ed.dataset.preed, name: nm, at: new Date().toLocaleString("sv-SE", {timeZone: "Asia/Taipei"}).slice(0, 19), notified: ""}));
