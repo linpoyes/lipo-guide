@@ -47,6 +47,7 @@ const SHEETS = {
   // 收銀日結（12-06）：一天一筆；expected＝零用金＋現金淨額，diff＝實點－應有
   posdays: ["date", "float", "cashNet", "mobileNet", "count", "expected", "counted", "diff", "note", "user", "at"],
   carts:    ["uid", "items", "at", "remindedAt"],
+  msess:    ["id", "uid", "rec", "exp"], // 12-31 會員登入工作階段（原本存指令碼屬性 MEM_，500KB 上限會爆）
   reviews:  ["id", "orderNo", "productId", "uid", "name", "stars", "text", "at", "hidden", "reply"],
   pushes:   ["id", "at", "by", "segment", "count", "text"],
 };
@@ -2481,25 +2482,27 @@ function memberFromLine_(idt, accessToken) {
   const mt = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
   const rec = { uid: idt.sub, name: idt.name || "", pic: idt.picture || "", friend: !!fr.friendFlag, at: accessToken, exp: Date.now() + 30 * 86400000 };
   const props = PROPS_();
-  props.setProperty("MEM_" + hash_(mt), JSON.stringify(Object.assign({}, rec, { pic: "" }))); // 12-30 屬性 500KB 上限：頭像不存在登入紀錄（會員名冊 members 已有），讀取時補回
-  try { // 同一個 LINE 只保留最新 3 組登入（指令碼屬性總量上限 500KB，不清會越積越多）
-    const all = props.getProperties(), mine = Object.keys(all).filter(k => k.indexOf("MEM_") === 0).map(k => ({ k: k, v: json_(all[k], {}) })).filter(x => x.v.uid === rec.uid).sort((a, b) => b.v.exp - a.v.exp);
-    mine.slice(2).forEach(x => props.deleteProperty(x.k)); mine.filter(x => x.v.exp < Date.now()).forEach(x => props.deleteProperty(x.k));
+  memSave_(hash_(mt), Object.assign({}, rec, { pic: "" }));
+  try { // 同一個 LINE 只保留最新 3 組登入
+    rowsBy_("msess", "uid", [rec.uid]).sort((a, b) => Number(b.exp) - Number(a.exp)).slice(3).forEach(x => remove_("msess", "id", String(x.id)));
   } catch (e) {}
   welcomePush_(rec);
   memberLog_(rec, true);
   sysLog_(rec.name || "LINE 會員", "customer", "會員登入", (rec.name || "LINE 會員") + (rec.friend ? "・已加好友" : "・未加好友"), "");
   return { mt: mt };
 }
+// 12-31：會員工作階段存資料庫 msess（id＝權杖雜湊）；舊的還在指令碼屬性 MEM_ 的照樣讀得到（maint memMigrate 搬過去）
+function memSave_(h, rec) { if (SB_()) upsert_("msess", "id", { id: h, uid: String(rec.uid || ""), rec: JSON.stringify(rec), exp: String(rec.exp || 0) }); else PROPS_().setProperty("MEM_" + h, JSON.stringify(rec)); }
 function memberOf_(mt) {
   if (!mt) return null;
-  const p = PROPS_(), k = "MEM_" + hash_(String(mt));
-  const rec = json_(p.getProperty(k), null);
+  const p = PROPS_(), h = hash_(String(mt)), k = "MEM_" + h;
+  let rec = json_(p.getProperty(k), null);
+  if (!rec && SB_()) { const r = rowsBy_("msess", "id", [h])[0]; rec = r ? json_(r.rec, null) : null; }
   if (!rec || rec.exp < Date.now()) return null;
   if (!rec.pic) try { const mr = rowsBy_("members", "uid", [String(rec.uid)])[0]; if (mr) rec.pic = String(mr.pic || ""); } catch (e) {}
   if (!rec.friend) { // 剛加好友：重查一次（access token 有效 30 天）
     try { const fr = JSON.parse(UF_.fetch("https://api.line.me/friendship/v1/status", { muteHttpExceptions: true, headers: { Authorization: "Bearer " + rec.at } }).getContentText());
-      if (fr.friendFlag) { rec.friend = true; p.setProperty(k, JSON.stringify(rec)); welcomePush_(rec); memberLog_(rec, false); } } catch (e) {}
+      if (fr.friendFlag) { rec.friend = true; memSave_(h, Object.assign({}, rec, { pic: "" })); p.deleteProperty(k); welcomePush_(rec); memberLog_(rec, false); } } catch (e) {}
   }
   return rec;
 }
@@ -3098,6 +3101,12 @@ function myship_(req) {
       const slim = {}; Object.keys(all).forEach(k => { if (k.indexOf("MEM_") !== 0 || del.indexOf(k) >= 0) return; const v = json_(all[k], null); if (v && v.pic) { v.pic = ""; slim[k] = JSON.stringify(v); } });
       if (Object.keys(slim).length) pp.setProperties(slim, false); const left = pp.getProperties(); return { ok: true, deleted: del.length, n: Object.keys(left).length, bytes: Object.keys(left).reduce((a, k) => a + k.length + left[k].length, 0) }; }
     if (act === "lineProfiles") { const out = {}; (req.uids || []).slice(0, 80).forEach(u => { if (!/^U[0-9a-f]{32}$/.test(String(u))) return; const r = lineApi_("profile/" + u); out[u] = r ? r.getResponseCode() : 0; }); return { ok: true, codes: out }; } // 12-30：查哪些客人封鎖了官方帳號（404）
+    if (act === "memMigrate") { const pp = PROPS_(), all = pp.getProperties(), now = Date.now(), rows = [], del = [];
+      Object.keys(all).forEach(k => { if (k.indexOf("MEM_") !== 0) return; const v = json_(all[k], null); del.push(k); if (v && v.exp > now) rows.push({ id: k.slice(4), uid: String(v.uid || ""), rec: JSON.stringify(Object.assign(v, { pic: "" })), exp: String(v.exp) }); });
+      for (let i = 0; i < rows.length; i += 200) sb_("post", "msess?on_conflict=id", rows.slice(i, i + 200), "resolution=merge-duplicates,return=minimal");
+      const chk = rows.length ? rowsBy_("msess", "id", rows.slice(0, 5).map(r => r.id)).length : 0;
+      if (chk === Math.min(5, rows.length)) del.forEach(k => pp.deleteProperty(k));
+      return { ok: true, moved: rows.length, deleted: chk === Math.min(5, rows.length) ? del.length : 0 }; }
     if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
     if (act === "prof") { const T = {}, tm = (k, f) => { const t = Date.now(); const r = f(); T[k] = Date.now() - t; return r; };
       tm("prefetchOrders", () => dbPrefetch_(["orders", "devices", "settings"])); tm("rowsOrders", () => rows_("orders").length);
@@ -3728,7 +3737,7 @@ function health_() {
   const pr = json_(p.getProperty("PRINTER"), null), prLive = pr && now - pr.at < 90000;
   // 12-29 使用者：感熱機平常不開、需要才開 → 沒在跑＝綠燈「未開啟・需要列印時再開」，不再顯示黃燈提醒；開著但印表機有問題才黃燈
   { const want = !p.getProperty("PRINTER_OFF");
-    add("printer", "感熱機", !prLive && !want || pr.ok && prLive ? "g" : "y", prLive ? (pr.ok ? "已連線" : "未連線・" + String(pr.msg || "請檢查 USB 與電源").slice(0, 40)) : want ? "啟動中・約 5 分鐘內連線" : "未開啟・需要列印時在訂單頁按「開啟感熱機」"); }
+    add("printer", "感熱機", !prLive && !want || prLive && pr && pr.ok ? "g" : "y", prLive ? (pr.ok ? "已連線" : "未連線・" + String(pr.msg || "請檢查 USB 與電源").slice(0, 40)) : want ? "啟動中・約 5 分鐘內連線" : "未開啟・需要列印時在訂單頁按「開啟感熱機」"); }
   // 3 待取號訂單
   // 郵局先匯款的單付款後才取號 → 從付款時間起算
   const tReady = o => (String(o.paidAt || "") && Date.parse(String(o.paidAt).replace(" ", "T").slice(0, 19) + "+08:00")) || tOf(o);
