@@ -784,7 +784,7 @@ function checkName_(n) {
   if (/^[A-Za-z][A-Za-z .]*$/.test(n)) { const l = n.replace(/[ .]/g, "").length; return l >= 4 && l <= 10 ? "" : "英文姓名需 4–10 個字母"; }
   return "姓名請填寫與證件相同的中文或英文，不可有符號";
 }
-// 12-30 使用者：盤點時實際比帳上多，常是「已下單扣了庫存、還沒寄出」→ 待寄出＝新訂單／已確認、尚未寄件的合售品項（刷機版這類老闆不限量款算到同款有合售庫存的那一款）
+// 12-30 使用者：盤點時實際比帳上多，常是「已下單扣了庫存、還沒寄出」→ 待寄出＝新訂單／已確認、尚未寄件的合售品項
 // 完成盤點時：帳上庫存＝實際數到的 − 待寄出（那些車還在店裡、但已經賣掉了）
 function pendingShip_() {
   const P = rows_("products"), byId = {}, out = {}; P.forEach(p => byId[String(p.id)] = p);
@@ -793,7 +793,7 @@ function pendingShip_() {
     if (json_(o.shipments, []).some(s => /已寄件|已送達|已取件|已交寄|郵局已寄/.test(String(s.st || "")) || s.sentAt)) return;
     json_(o.items, []).forEach(i => { if (String(i.supplier || "").trim()) return;
       let pr = byId[String(i.id).split("~")[0]]; if (!pr) return;
-      if (!(Number(pr.stock) >= 0) && String(pr.group || "").trim()) pr = P.find(x => String(x.group) === String(pr.group) && !String(x.supplier || "").trim() && Number(x.stock) >= 0) || pr;
+      // 刷機版這類（老闆不限量款、用合售原廠版改的）不算：改好的車外觀不同，盤點時不會算進原廠版（12-30 挖土機實點 4 台已不含黃炳坤那台）
       if (Number(pr.stock) >= 0) out[String(pr.id)] = (out[String(pr.id)] || 0) + (Number(i.qty) || 0); });
   });
   return out;

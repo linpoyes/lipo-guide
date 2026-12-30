@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-MCoH6IggvImJdhGPY1zzpbhyghMsED2QWIeVcG42WJA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-slWMOdBGUK1jCL5cDt+y+d1hWIRHP+t1RvfeAQyI9xA='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612301654">
+<meta name="build" content="202612301700">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -587,7 +587,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612301654"></script>
+<script src="shop-core.js?v=202612301700"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -3673,8 +3673,10 @@ function stockSheetRows() {
   const isC = p => p.supplier && p.splitMode === "commission";
   return (data.products || []).filter(p => p.stock >= 0 && (shBook === "all" || (shBook === "partner" ? !isC(p) : isC(p))))
     .sort((a, b) => catName(a.category).localeCompare(catName(b.category), "zh-Hant") || invName(a).localeCompare(invName(b), "zh-Hant"))
-    .map(p => ({cat: catName(p.category), name: invName(p), raw: String(p.name), bc: bcList(p.barcode)[0] || "", stock: p.stock, book: isC(p) ? "代售" : "合售", active: p.active, price: p.price, img: (p.images || [])[0] || "", pend: ((typeof invItems !== "undefined" && invItems || []).find(x => x.id === p.id) || {}).pend || 0}));
+    .map(p => ({cat: catName(p.category), name: invName(p), raw: String(p.name), bc: bcList(p.barcode)[0] || "", stock: p.stock + pendOf(p), sys: p.stock, book: isC(p) ? "代售" : "合售", active: p.active, price: p.price, img: (p.images || [])[0] || "", pend: pendOf(p)}));
 }
+// 12-30 使用者：盤點表的數字要跟店裡實際一樣 → 顯示「店裡應有」＝帳上＋待寄出（已賣、還沒寄的還在店裡）
+const pendOf = p => ((typeof invItems !== "undefined" && invItems || []).find(x => x.id === p.id) || {}).pend || 0;
 // 12-28 使用者：庫存表列印 UI/UX → 依分類分段（小計）、小圖辨識、款式粗體、系統庫存大字、實點／差異留白框；0 庫存淡化；表頭每頁重複
 function stockSheetHtml(R, bookN, day, showBook, abs) {
   const tot = R.reduce((a, x) => a + x.stock, 0), cats = [...new Set(R.map(x => x.cat))], cols = showBook ? 7 : 6;
@@ -3682,7 +3684,7 @@ function stockSheetHtml(R, bookN, day, showBook, abs) {
     return `<tbody><tr class="cat"><td colspan="${cols}"><b>${esc(c)}</b><span>${L.length} 項・${n} 件</span></td></tr>${L.map(x => { const [base, ...v] = x.raw.split(/\s*[｜|]\s*/);
       return `<tr class="${x.stock === 0 ? "z" : ""}"><td class="im">${x.img ? `<img src="${esc(abs(x.img))}" alt="">` : ""}</td>
         <td class="nm"><b>${esc(base)}${v.length ? `<em>${esc(v.join(" "))}</em>` : ""}</b><i>${esc(x.bc)}</i></td>
-        ${showBook ? `<td class="bk">${x.book}</td>` : ""}<td class="st">${x.stock}${x.pend ? `<small style="display:block;font-size:10px;font-weight:700">＋待寄出 ${x.pend}</small>` : ""}</td><td class="bx"></td><td class="bx"></td><td class="nt"></td></tr>`; }).join("")}</tbody>`; }).join("");
+        ${showBook ? `<td class="bk">${x.book}</td>` : ""}<td class="st">${x.stock}${x.pend ? `<small style="display:block;font-size:10px;font-weight:700">帳上 ${x.sys}＋待寄出 ${x.pend}</small>` : ""}</td><td class="bx"></td><td class="bx"></td><td class="nt"></td></tr>`; }).join("")}</tbody>`; }).join("");
   return `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>赤貧軍團庫存表_${bookN}_${day}</title><style>
     @page{size:A4;margin:10mm 10mm 12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#111;margin:0;font-size:10.5px}
@@ -3710,7 +3712,7 @@ function stockSheet() {
     $("mPanel").innerHTML = `<div class="mh"><b>庫存表</b><button class="x" data-x>×</button></div>
       <div class="pills">${[["all", "全部"], ["partner", "合售"], ["consign", "代售"]].map(([k, n]) => `<button type="button" data-shb="${k}" aria-pressed="${shBook === k}">${n}</button>`).join("")}</div>
       <div class="note">${R.length} 項・合計 ${tot} 件・只列有庫存數的商品（不限量的不列）</div>
-      <div class="shlist">${R.map((x, i) => `${i === 0 || R[i - 1].cat !== x.cat ? `<div class="shcat">${esc(x.cat)}</div>` : ""}<div class="shrow">${x.img ? `<img class="shimg" src="${esc(imgUrl(x.img, 120))}" alt="" loading="lazy">` : '<i class="shimg"></i>'}<div><b>${esc(x.name)}</b><small>${x.bc ? esc(x.bc) + "・" : ""}${x.book}${x.active ? "" : "・未上架"}</small></div><em class="${x.stock === 0 ? "z" : ""}">${x.stock}</em></div>`).join("")}</div>
+      <div class="shlist">${R.map((x, i) => `${i === 0 || R[i - 1].cat !== x.cat ? `<div class="shcat">${esc(x.cat)}</div>` : ""}<div class="shrow">${x.img ? `<img class="shimg" src="${esc(imgUrl(x.img, 120))}" alt="" loading="lazy">` : '<i class="shimg"></i>'}<div><b>${esc(x.name)}</b><small>${x.bc ? esc(x.bc) + "・" : ""}${x.book}${x.active ? "" : "・未上架"}${x.pend ? `・<b style="color:var(--accent,#24467F)">帳上 ${x.sys}＋待寄出 ${x.pend}</b>` : ""}</small></div><em class="${x.stock === 0 ? "z" : ""}">${x.stock}</em></div>`).join("")}</div>
       <div class="btns"><button type="button" class="btn ghost" data-shcsv>匯出 Excel（CSV）</button><button type="button" class="btn ink" data-shprint>列印庫存表</button></div>
       ${myPrn() ? `<div class="btns"><button type="button" class="btn" data-shstk>印條碼貼紙・每件一張（${R.filter(x => x.stock > 0 && x.bc).reduce((a, x) => a + x.stock, 0)} 張）</button></div>` : ""}`; };
   openModal(); draw();
@@ -4027,7 +4029,7 @@ async function drawCount() {
       <div class="f"><label for="stNote">備註（選填）</label><input id="stNote" maxlength="100"></div></div><button type="button" class="btn wbtn" id="stNew">開始新盤點</button></div>
     <div class="card shcard"><b>紙本盤點表</b><span class="note">帶圖、依分類排好，可列印或匯出 Excel 給夥伴對貨</span><button type="button" class="btn ink wbtn" id="shOpen">開啟盤點表</button></div>
     <h2>盤點單</h2><div class="list">${list.map(t => `<button type="button" class="row inrow" data-st="${esc(t.id)}"><span class="nm"><b>${esc(t.at.slice(0, 16))}　${esc(t.scope ? catName(t.scope) : "全部商品")}</b><small>${esc(t.user)}・${t.n} 項${t.note ? "・" + esc(t.note) : ""}${t.doneAt ? "・完成 " + esc(t.doneAt.slice(5, 16)) : ""}</small></span><span class="tag ${t.status === "已完成" ? "ok" : "warn"}">${esc(t.status)}</span></button>`).join("") || '<div class="note">還沒有盤點單</div>'}</div>`;
-  $("shOpen").onclick = () => stockSheet();
+  $("shOpen").onclick = e => busy(e.currentTarget, () => invLoad(true).then(stockSheet)).catch(er => toast(er.message)); // 12-30：開表前重抓（待寄出會隨出貨變）
   $("stNew").onclick = () => { stake = {id: "", scope: $("stScope").value, note: $("stNote").value.trim(), lines: {}, status: "盤點中"}; drawStake(); };
   main.querySelectorAll("[data-st]").forEach(b => b.onclick = async () => {
     try { const t = (await admin("admin_stocktakeGet", {id: b.dataset.st})).take; stake = {id: t.id, scope: t.scope, note: t.note, status: t.status, at: t.at, lines: Object.fromEntries(t.lines.map(l => [l.id, l.counted])), done: t.status === "已完成" ? t.lines : null}; drawStake(); }
