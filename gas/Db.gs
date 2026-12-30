@@ -59,7 +59,7 @@ function LOCK_() {
   return { waitLock: ms => { l.waitLock(ms); flush(); }, tryLock: ms => { const ok = l.tryLock(ms); if (ok) flush(); return ok; }, releaseLock: () => l.releaseLock(), hasLock: () => l.hasLock() };
 }
 const STG_BLOCK_ = /api\.line\.me\/v2\/bot\/(message|richmenu|user)|api-data\.line\.me|api\.line\.me\/liff\/|api\.github\.com|graph\.facebook\.com|ecpay\.com\.tw\/(Express|Cashier\/AioCheckOut)|functions\/v1\/apns/;
-// 12-28 額度事故：每次 UrlFetch 記一筆（台北日期），後台「系統狀態」與燈號顯示；Apps Script 一般帳號每日上限約 2 萬次
+// 12-28 額度事故：每次 UrlFetch 記一筆（台北日期），後台「系統狀態」與燈號顯示；Apps Script 一般帳號每日上限約 2 萬次；12-30 起 Workspace 帳號 10 萬次（UF_LIMIT 指令碼屬性）
 const UF_LIMIT = Number(PropertiesService.getScriptProperties().getProperty("UF_LIMIT")) || 20000; // 12-30 Workspace 帳號設 100000
 let CUR_ACT_ = "?"; // 12-29：額度依功能統計（ufa:HH 快取），找出誰在吃額度
 function ufCount_(n) { try { const c = CacheService.getScriptCache(), k = "uf:" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyyyMMdd"), v = (Number(c.get(k)) || 0) + (n || 1); c.put(k, String(v), 172800);
