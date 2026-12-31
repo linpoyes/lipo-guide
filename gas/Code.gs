@@ -780,6 +780,12 @@ function quote_(items, codeStr, shipMethod, mem, usePoints, homePay) {
   }
   // 郵局貨到付款：代收手續費算在運費裡（客人付），依代收金額分級
   let codFee = 0;
+  // 12-31 使用者：預購（CC110）郵局一律先匯款，三天內未匯款取消、重新預購要重新排隊 → 購物車有預購品項就不提供貨到付款
+  if (!cvs && homePay === "COD" && lines.some(l => l.pre)) homePay = "Transfer";
+  // 預購上限 preCap＝{商品編號: 可接單總數}（依叫貨數，避免超賣）：已成立未取消的預購量＋這次 > 上限 → 擋
+  { const cap = json_(s.preCap, {}), capIds = lines.filter(l => l.pre && cap[l.id] > 0).map(l => l.id);
+    if (capIds.length) { const used = {}; rows_("orders").forEach(o => { if (String(o.status) === "已取消") return; json_(o.items, []).forEach(i => { if (i.pre && capIds.indexOf(String(i.id)) >= 0) used[i.id] = (used[i.id] || 0) + (Number(i.qty) || 0); }); });
+      lines.forEach(l => { if (capIds.indexOf(l.id) >= 0 && (used[l.id] || 0) + l.qty > cap[l.id]) { const left = Math.max(0, cap[l.id] - (used[l.id] || 0)); errors.push(l.name + (left ? " 預購剩 " + left + " 台" : " 預購已額滿")); } }); } }
   if (!cvs && homePay === "COD" && lines.length && s.homeCod === "TRUE") {
     codFee = postCodFee_(after + shipping - pointsDiscount);
     if (after + shipping + codFee - pointsDiscount > POST_COD_MAX) errors.push("貨到付款金額上限 NT$20,000，請改選匯款");
@@ -895,7 +901,7 @@ function placeOrder_(req) {
   // 12-20 使用者：郵局寄送＝先匯款（銀行轉帳）再出貨；7-11 照舊取貨付款
   // 12-23：郵局可選貨到付款（設定 homeCod 開啟時；代收手續費由 quote_ 加進運費）
   const homeCod = c.shipMethod === SHIP_HOME && req.homePay === "COD" && getSettings_().homeCod === "TRUE";
-  const pay = online ? String(req.payMethod || "") : c.shipMethod === SHIP_HOME ? (homeCod ? "COD" : "Transfer") : "COD";
+  let pay = online ? String(req.payMethod || "") : c.shipMethod === SHIP_HOME ? (homeCod ? "COD" : "Transfer") : "COD";
   if (online && pay !== "Credit" && pay !== "ATM") return { ok: false, error: "請選擇付款方式" };
   if (!c.address) return { ok: false, error: c.shipMethod === SHIP_CVS ? "請選擇 7-11 門市" : "請填寫收件地址" };
   let invInfo = ""; // 電子發票（12-03，預設關閉）：開啟時才收發票資料
@@ -915,6 +921,7 @@ function placeOrder_(req) {
     const open = rowsBy_("orders", "phone", [c.phone]).filter(o => /^(新訂單|已確認|已出貨)$/.test(String(o.status)) && String(o.payStatus) !== "paid").length;
     if (open >= 5) return { ok: false, error: "此手機尚有 5 筆未完成的訂單，請取貨後再下單或與我們聯絡" };
     const q = quote_(req.items, req.code, c.shipMethod, mem, !!req.usePoints, homeCod ? "COD" : "");
+    if (pay === "COD" && c.shipMethod === SHIP_HOME && (q.lines || []).some(l => l.pre)) pay = "Transfer"; // 12-31 預購郵局一律先匯款
     if (q.split && q.split.length > 8) return { ok: false, error: "數量超過 8 個 7-11 包裹，請分開下單或聯絡客服" };
     if (q.split && open + q.split.length > 5 + 3) return { ok: false, error: "此手機尚有未完成的訂單，請取貨後再下單或與我們聯絡" };
     if (!q.lines.length) return { ok: false, error: q.errors[0] || "購物車是空的" }; // 全部品項都被擋（下架／門市限定）時講原因
@@ -2018,6 +2025,8 @@ const ADMIN = {
     if (s.bundles !== undefined) s.bundles = cleanBundles_(s.bundles);
     if (s.fbPixelId !== undefined) { s.fbPixelId = String(s.fbPixelId).replace(/\s/g, ""); if (s.fbPixelId && !/^\d{10,20}$/.test(s.fbPixelId)) throw new Error("像素 ID 應為 10–20 位數字"); }
     // 12-31 使用者：1/14 小綠郵局要 $100 → 個別商品郵局運費 postFeeBy＝{商品編號: 金額}，只收 p 開頭編號與 0–2000 的整數
+    if (s.preCap !== undefined) { const m = typeof s.preCap === "string" ? json_(s.preCap, {}) : (s.preCap || {}), o = {};
+      Object.keys(m).forEach(k => { const n = Math.round(Number(m[k])); if (/^p[0-9a-z]{1,20}$/.test(k) && n > 0 && n <= 9999) o[k] = n; }); s.preCap = JSON.stringify(o); }
     if (s.postFeeBy !== undefined) { const m = typeof s.postFeeBy === "string" ? json_(s.postFeeBy, {}) : (s.postFeeBy || {}), o = {};
       Object.keys(m).forEach(k => { const n = Math.round(Number(m[k])); if (/^p[0-9a-z]{1,20}$/.test(k) && n > 0 && n <= 2000) o[k] = n; }); s.postFeeBy = JSON.stringify(o); }
     if (s.giftText !== undefined) s.giftText = String(s.giftText).trim().slice(0, 40);
@@ -2030,7 +2039,7 @@ const ADMIN = {
     if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
     ["homeOn", "homeCod", "adminLineOff", "arriveNoticeOn", "welcomeMsgOn", "refNoticeOn", "labelAuto", "labelSize", "stickerFields", "lineAdminViaApp", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
-      "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn", "postFeeBy"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
+      "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn", "postFeeBy", "preCap"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
     if (s.lowStock !== undefined) try { lowStockCheck_(); } catch (e) {}
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
     if (s.ordersOpen === "TRUE") try { preRelease_(); } catch (e) {}
