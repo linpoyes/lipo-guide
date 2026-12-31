@@ -187,6 +187,16 @@ function doPost0_(e) {
     if (a === "track") return out_(track_(req));
     if (a === "cartStash") return out_(cartStash_(req)); // 12-06：LINE 登入跨瀏覽器保留購物車
     if (a === "lineLogin") return out_(lineLoginPost_(req));
+    // 12-31 手機（FB／Safari／Chrome）→ LINE App（LIFF）登入後，原本的頁面也要登入：原頁先登記一次性碼（handoffStart），
+    //   LINE 裡登入完成、客人按「同步登入原本的頁面」→ handoffBind 用 LINE 那邊的會員權杖另發一組給原頁；原頁 handoffPoll 取回（碼 15 分鐘、取一次即失效）
+    if (a === "handoffStart" || a === "handoffBind" || a === "handoffPoll") {
+      const code = String(req.code || ""); if (!/^[0-9a-f]{24}$/.test(code)) return out_({ ok: false });
+      const c = CacheService.getScriptCache(), k = "hof:" + hash_(code), v = c.get(k);
+      if (a === "handoffStart") { const n = Number(c.get("hofN") || 0); if (n > 600) return out_({ ok: false }); c.put("hofN", String(n + 1), 600); if (!v) c.put(k, "w", 900); return out_({ ok: true }); }
+      if (a === "handoffBind") { if (v !== "w") return out_({ ok: false, error: "已逾時，請回到原本的頁面重新登入" }); const m = memberOf_(String(req.mt || "")); if (!m) return out_({ ok: false, error: "請重新登入" });
+        const mt2 = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, ""); memSave_(hash_(mt2), Object.assign({}, m, { pic: "", exp: Date.now() + 30 * 86400000 })); c.put(k, "mt:" + mt2, 900); return out_({ ok: true }); }
+      if (!v || v === "w") return out_({ ok: true, wait: !!v }); c.remove(k); const mt = v.slice(3); return out_({ ok: true, mt: mt, member: memberCheck_(mt).member });
+    }
     if (a === "lineHandoff") { const st = String(req.state || ""); if (!/^[0-9a-f]{32}[0-9a-zn]{0,80}$/.test(st)) return out_({ ok: false }); const c = CacheService.getScriptCache(), k = "lho:" + hash_(st), mt = c.get(k);
       if (!mt) return out_({ ok: true, wait: true }); c.remove(k); return out_({ ok: true, mt: mt, member: memberCheck_(mt).member }); }
     if (a === "lineLoginErr") { const c = CacheService.getScriptCache(), n = Number(c.get("llerrN") || 0); if (n < 200) { c.put("llerrN", String(n + 1), 3600); lineErrLog_("front:" + String(req.why || "").slice(0, 80) + "｜" + String(req.ua || "").replace(/Mozilla\/5\.0 /, "").slice(0, 90)); } return out_({ ok: true }); }
