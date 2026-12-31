@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-LlRlmtSiHvJfIjnaeXSlXkbG4hh6PwD1Bm3R2uZN0Y8=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-VaY+hae6t/da1QJVr59etDCH4ceuoPZlC+6h5Yh46V0='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-LlRlmtSiHvJfIjnaeXSlXkbG4hh6PwD1Bm3R2uZN0Y8=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-hJhqS3ySTXE/fJ14yRXbOxOi7V0zFyubs7dopbNqwA8='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="build" content="202612311009">
 <link rel="preconnect" href="https://flbeejzexavjescmonlr.supabase.co" crossorigin>
@@ -2211,6 +2211,8 @@ function hofOffer(code) {
     } catch (er) { b.disabled = false; b.textContent = "同步登入原本的頁面"; toast(er.message || "連線不穩，請再試一次"); } };
 }
 window.addEventListener("pageshow", () => setTimeout(lineWaitPoll, 300));
+// 12-31 使用者：現階段手機登入就直接跳到 LINE、在 LINE 裡購物，不跑回原頁 → 同步回原頁（handoff）先關閉，程式保留，要開改 true
+const HOF_ON = false;
 async function lineLogin(btn) {
   if (lineLogin.busy) return; lineLogin.busy = true; setTimeout(() => { lineLogin.busy = false; }, 4000); // 防連按
   // 12-31 使用者：不要叫客人轉跳瀏覽器（不專業）→ FB／Messenger 內也一樣直接走下方的 LIFF（開 LINE App 自動登入）
@@ -2230,7 +2232,7 @@ async function lineLogin(btn) {
     // 12-31 實測：連按兩下會產生兩組碼，LINE 開的是第一組、原頁卻在等第二組 → 一直「確認中」。10 分鐘內沿用同一組碼
     let hp = null; try { hp = JSON.parse(sessionStorage.getItem("cp-hof") || "null"); } catch (e) {}
     const ua = navigator.userAgent; q.set("cpo", /FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(ua) ? "f" : /CriOS/.test(ua) ? "c" : /Android/.test(ua) ? (/; wv\)/.test(ua) ? "w" : "a") : /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua) ? "s" : "o"); // 原本在哪個瀏覽器：完成後自動跳回去
-    if (hp && Date.now() - hp.at < 600000) q.set("cpx", hp.c);
+    if (!HOF_ON) {} else if (hp && Date.now() - hp.at < 600000) q.set("cpx", hp.c);
     else { const hc = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, "0")).join("");
       try { sessionStorage.setItem("cp-hof", JSON.stringify({c: hc, at: Date.now()})); q.set("cpx", hc); await api({action: "handoffStart", code: hc}, {timeout: 8000}); } catch (e) {} } const np = lsGet("cp-afternotify", ""); if (np) q.set("cpn", np);
     location.href = "https://liff.line.me/" + LIFF_ID + (q.toString() ? "?" + q.toString() : "") + (location.hash || ""); return;
