@@ -224,7 +224,7 @@ function noticePopup(n, {preview = false, onClose} = {}) {
 .npop2 .nc{position:relative;width:100%;max-width:460px;max-height:88vh;display:flex;flex-direction:column;background:var(--card,#fff);color:var(--text,#222);border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.35);transition:opacity .2s,transform .2s}
 .npop2 .nx{position:absolute;top:12px;right:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:22px;line-height:1}
 .npop2 .nb{overflow-y:auto;-webkit-overflow-scrolling:touch}.npop2 .nb img{display:block;width:100%;height:auto}
-.npop2 .nt{padding:24px 24px 26px;text-align:center}.npop2 .nt.noimg{padding:44px 26px 30px}
+.npop2 .nt{padding:24px 24px 26px;text-align:center}.npop2 .nt.ntnoimg{padding:44px 26px 30px}
 .npop2 .nt h3{margin:0 0 12px;font-size:21px;line-height:1.4;text-wrap:balance}.npop2 .nt h3:last-child{margin:0}
 .npop2 .nt p{margin:0;font-size:16px;line-height:1.85;white-space:pre-wrap;color:var(--dim,#555)}.npop2 .nt p b{color:var(--text,#222)}
 .npop2 .nf{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line,#e5e5e5);flex-shrink:0}
@@ -234,7 +234,7 @@ function noticePopup(n, {preview = false, onClose} = {}) {
   const rich = t => esc2(t).replace(/\*\*([^*\n][^*]*?)\*\*/g, "<b>$1</b>").replace(/\*\*/g, "");
   const d = document.createElement("div"); d.id = "noticePop"; d.className = "npop2";
   d.innerHTML = `<div class="nc" role="dialog" aria-modal="true" aria-label="${esc2(title || "公告")}"><button class="nx" data-nc aria-label="關閉">×</button>
-    <div class="nb">${img ? `<img src="${esc2(imgUrl(img, 1200))}" alt="">` : ""}${title || text ? `<div class="nt${img ? "" : " noimg"}">${title ? `<h3>${esc2(title)}</h3>` : ""}${text ? `<p>${rich(text)}</p>` : ""}</div>` : ""}</div>
+    <div class="nb">${img ? `<img src="${esc2(imgUrl(img, 1200))}" alt="">` : ""}${title || text ? `<div class="nt${img ? "" : " ntnoimg"}">${title ? `<h3>${esc2(title)}</h3>` : ""}${text ? `<p>${rich(text)}</p>` : ""}</div>` : ""}</div>
     <div class="nf"><button class="h" data-nh>今日不再顯示</button><button class="ok" data-nc>確認</button></div></div>`;
   document.body.appendChild(d);
   let t = null;
