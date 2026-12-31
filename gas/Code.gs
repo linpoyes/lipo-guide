@@ -2326,39 +2326,43 @@ function digestFlush_(force) {
 }
 // 12-30 使用者：App 通知要仔細 → 一小時彙整整理成重點：xs＝[{t, a: 原標題, b: 原內文}]
 function digestFmt_(kind, xs, max) {
+  // 12-31 使用者：通知要專業、簡單明瞭、不口語 → 標題＝類別＋筆數＋金額；內文一行一筆「時間 姓名 金額｜品項」，品名去掉宣傳詞只留比例起的短名＋款式
   xs = xs.slice().sort((a, b) => a.t - b.t);
   const hm = t => Utilities.formatDate(new Date(t), "Asia/Taipei", "HH:mm"), m$ = n => "$" + Math.round(n).toLocaleString();
   const amt = s => { const m = String(s).match(/\$([\d,]+)/); return m ? Number(m[1].replace(/,/g, "")) : 0; };
-  const nm = b => String(b || "").split("・")[0].slice(0, 8), what = b => { const it = String(b || "").split("・").slice(1).join("・").split("、").map(x => x.replace(/\s*[｜|]\s*/g, " ").trim()).filter(Boolean); if (!it.length) return "";
-    const f = it[0].length > 16 ? it[0].slice(0, 15) + "…" : it[0]; return f + (it.length > 1 ? " 等 " + it.length + " 項" : ""); };
-  const lines = [], fit = () => { let out = ""; for (const l of lines) { if ((out + l).length > max - 20) { out += "…（其餘請看後台）"; break; } out += (out ? "\n" : "") + l; } return out; };
+  const nm = b => String(b || "").split("・")[0].slice(0, 8);
+  const short = n => { const parts = String(n).split(/\s*[｜|]\s*/), v = parts.length > 1 ? parts.pop() : "", base0 = parts.join(" ").replace(/×\d+$/, "");
+    const at = base0.search(/\d+\s*[\/:]\s*\d+/), base = (at > 0 ? base0.slice(at) : base0).replace(/\s+/g, " ").trim();
+    return (base.length > 12 ? base.slice(0, 12) + "…" : base) + (v ? " " + v.slice(0, 8) : ""); };
+  const what = b => { const it = String(b || "").split("・").slice(1).join("・").split("、").map(x => x.trim()).filter(Boolean); if (!it.length) return "";
+    return short(it[0]) + (it.length > 1 ? " 等 " + it.length + " 項" : ""); };
+  const lines = [], fit = () => { let out = ""; for (const l of lines) { if ((out + l).length > max - 20) { out += "\n其餘請至後台查看"; break; } out += (out ? "\n" : "") + l; } return out; };
   if (kind === "order") {
     const O = xs.filter(x => /^(新訂單|預購訂單)/.test(x.a)), P = xs.filter(x => /^預購登記/.test(x.a)), R = xs.filter(x => /^預購到貨/.test(x.a)), etc = xs.filter(x => O.indexOf(x) < 0 && P.indexOf(x) < 0 && R.indexOf(x) < 0);
-    const tot = O.reduce((a, x) => a + amt(x.a), 0), parts = [];
-    if (O.length) parts.push("新訂單 " + O.length + " 筆 " + m$(tot));
-    if (P.length) parts.push("預購登記 +" + P.length);
-    if (R.length) parts.push("預購到貨 " + R.length);
-    if (O.length) { lines.push("▍新訂單 " + O.length + " 筆・" + m$(tot)); O.forEach(x => lines.push(hm(x.t) + " " + nm(x.b) + " " + m$(amt(x.a)) + (/預購/.test(x.a) ? "（預購）" : "") + "・" + what(x.b))); }
+    const tot = O.reduce((a, x) => a + amt(x.a), 0), parts = [], multi = [O, P, R].filter(g => g.length).length > 1;
+    if (O.length) parts.push("新訂單 " + O.length + " 筆・" + m$(tot));
+    if (P.length) parts.push("預購登記 " + P.length + " 筆");
+    if (R.length) parts.push("預購到貨 " + R.length + " 筆");
+    if (O.length) { if (multi) lines.push("【新訂單】"); O.forEach(x => lines.push(hm(x.t) + " " + nm(x.b) + " " + m$(amt(x.a)) + "｜" + what(x.b) + (/預購/.test(x.a) ? "（預購）" : ""))); }
     if (P.length) { const by = {}; P.forEach(x => { const k = String(x.a).replace(/^預購登記\s*/, "").trim() || "—"; by[k] = (by[k] || 0) + 1; });
       const last = String(P[P.length - 1].b || ""), cum = (last.match(/共\s*(\d+)/) || [])[1];
-      lines.push("▍預購登記 +" + P.length + "：" + Object.keys(by).sort((a, b) => by[b] - by[a]).map(k => k + " +" + by[k]).join("、") + (cum ? "（累計 " + cum + "）" : "")); }
-    if (R.length) { lines.push("▍預購到貨・請出貨 " + R.length + " 筆"); R.forEach(x => lines.push(nm(x.b) + " " + m$(amt(x.a)) + "・" + what(x.b))); }
-    etc.forEach(x => lines.push(hm(x.t) + " " + x.a + (x.b ? "・" + String(x.b).slice(0, 30) : "")));
+      if (multi) lines.push("【預購登記】"); lines.push(Object.keys(by).sort((a, b) => by[b] - by[a]).map(k => k + " " + by[k] + " 筆").join("、") + (cum ? "（累計 " + cum + " 筆）" : "")); }
+    if (R.length) { lines.push("【預購到貨・待出貨】"); R.forEach(x => lines.push(nm(x.b) + " " + m$(amt(x.a)) + "｜" + what(x.b))); }
+    etc.forEach(x => lines.push(hm(x.t) + " " + x.a + (x.b ? "｜" + String(x.b).slice(0, 30) : "")));
     return { title: parts.join("・") || "訂單通知 " + xs.length + " 則", body: fit() };
   }
   if (kind === "ship") {
-    lines.push("▍要寄出 " + xs.length + " 件");
     xs.forEach(x => { const code = (String(x.a).match(/([A-Z0-9]{6,})/) || [])[1] || "", due = (String(x.b).match(/(\d{1,2}\/\d{1,2}|\d{2}-\d{2}) 前/) || [])[1] || "";
-      lines.push(nm(x.b) + (code ? " " + code.slice(-6) : "") + (/郵件/.test(x.a) ? "（郵局）" : "（7-11）") + (due ? " " + due.replace("-", "/") + " 前寄" : "")); });
-    return { title: "寄件代碼 " + xs.length + " 張・請在期限前寄出", body: fit() };
+      lines.push(nm(x.b) + "｜" + (/郵件/.test(x.a) ? "郵局" : "7-11") + (code ? " " + code.slice(-6) : "") + (due ? "｜" + due.replace("-", "/") + " 前寄件" : "")); });
+    return { title: "待寄件 " + xs.length + " 件", body: fit() };
   }
   if (kind === "pay") {
     const tot = xs.reduce((a, x) => a + amt(x.a), 0);
-    xs.forEach(x => lines.push(hm(x.t) + " " + nm(x.b) + " " + m$(amt(x.a)) + "・" + ((String(x.b).match(/後五碼\s*(\d{5})/) || [])[0] || "")));
-    lines.push("確認入帳後到後台標記已付款");
-    return { title: "匯款回報 " + xs.length + " 筆 " + m$(tot) + "・待確認入帳", body: fit() };
+    xs.forEach(x => lines.push(hm(x.t) + " " + nm(x.b) + " " + m$(amt(x.a)) + "｜末五碼 " + ((String(x.b).match(/後五碼\s*(\d{5})/) || [])[1] || "—")));
+    lines.push("請確認入帳後於後台標記已付款");
+    return { title: "匯款待確認 " + xs.length + " 筆・" + m$(tot), body: fit() };
   }
-  xs.forEach(x => lines.push(hm(x.t) + " " + x.a + (x.b ? "・" + x.b : "")));
+  xs.forEach(x => lines.push(hm(x.t) + " " + x.a + (x.b ? "｜" + x.b : "")));
   return { title: (DIGEST_KINDS_[kind] || kind) + " " + xs.length + " 則", body: fit() };
 }
 function linePush_(text, kind) {
