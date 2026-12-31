@@ -299,7 +299,7 @@ function purchaseArrive_(productId, qty) {
   return n;
 }
 // 代售品（有貨主＋銷售抽成）：12-06 使用者「庫存跟門市都不會是代銷的商品」→ 庫存、點貨、盤點、店內條碼、收銀一律排除
-const CATS_ = ["battery", "car", "parts", "wheel", "motor", "radio", "tool", "body", "charger"]; // 與 shop-core.js CATEGORIES 一致
+const CATS_ = ["battery", "car", "parts", "wheel", "motor", "radio", "tool", "body", "charger", "fun"]; // 與 shop-core.js CATEGORIES 一致
 const isConsign_ = p => !!(p && String(p.supplier || "").trim() && String(p.splitMode) === "commission");
 const stLines_ = lines => { const m = {}; (lines || []).forEach(l => { const id = String(l && l.id || ""), c = Math.floor(Number(l && l.counted));
   if (/^p[0-9a-z]{1,20}$/.test(id) && c >= 0 && c <= 99999) m[id] = c; }); return Object.keys(m).slice(0, 2000).map(id => ({ id: id, counted: m[id] })); };

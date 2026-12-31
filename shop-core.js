@@ -7,7 +7,7 @@ const API = "https://script.google.com/macros/s/AKfycbxP2DBVCbbuRwotj83_yuENcmue
 
 const CATEGORIES = [
   ["battery", "鋰電池"], ["car", "遙控車"], ["parts", "改裝配件"], ["wheel", "輪胎輪框"], ["motor", "馬達電變"],
-  ["radio", "遙控器"], ["tool", "工具周邊"], ["body", "車殼外觀"], ["charger", "充電設備"],
+  ["radio", "遙控器"], ["tool", "工具周邊"], ["body", "車殼外觀"], ["charger", "充電設備"], ["fun", "趣味模型"], // 12-31 機械仿生獸等非遙控趣味商品
 ];
 const catName = id => (CATEGORIES.find(c => c[0] === id) || [, "其他"])[1];
 
