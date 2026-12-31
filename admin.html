@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-rEW27I8x76WbOzIN5l2/tzX7zrHxH2t1FQXJ5XJpTVk='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-OBzgZJ2XcUlWl5fUjQHCyG1kguL6dF296BLJfs4zbIE='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612312317">
+<meta name="build" content="202612312324">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -618,7 +618,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612312317"></script>
+<script src="shop-core.js?v=202612312324"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1724,6 +1724,8 @@ function openOrder(no) {
       ${o.pointsUsed ? `<tr><td>積分折抵 ${o.pointsUsed} 點</td><td>−${money(o.pointsUsed)}</td></tr>` : ""}
       <tr><td>運費（${o.packages || 1} 個包裹）</td><td>${o.shipping ? money(o.shipping) : "免運"}</td></tr>
       <tr><td><b>應付金額</b></td><td><b style="color:var(--red);font-size:18px">${money(o.total)}</b></td></tr></table>
+    ${has("ship") && (o.items || []).some(i => /刷機|改三菱手/.test(i.name)) ? (n => `<div class="shpbox"><div class="shphd"><b>刷機送改</b><small>${o.modBy ? `已記費用 ${money(400 * n)}（${o.modBy === "boss" ? "老闆" : "伯彥"}送改・付款人${o.modBy === "boss" ? "拉霸豪" : "林伯彥"}）` : `每台 $400，按下即記一筆營運費用（共 ${n} 台）`}</small></div>
+      <div class="tagrow"><button type="button" data-modby="boss" aria-pressed="${o.modBy === "boss"}">老闆送改</button><button type="button" data-modby="me" aria-pressed="${o.modBy === "me"}">我送改</button></div></div>`)((o.items || []).filter(i => /刷機|改三菱手/.test(i.name)).reduce((a, i) => a + (Number(i.qty) || 0), 0)) : ""}
     ${has("ship") ? `<div class="shpbox"><div class="shphd"><b>標記</b><small>自己人辨識用，分享的訂單圖片也看得到</small></div>
       <div class="tagrow">${[...new Set([...(o.tag ? [o.tag] : []), ...recentTags()])].map(t => `<button type="button" data-tagset="${esc(t)}" aria-pressed="${o.tag === t}" style="--tc:${tagCol(t)}">${esc(t)}</button>`).join("")}${o.tag ? '<button type="button" data-tagset="" class="tagclr">清除</button>' : ""}</div>
       <div class="tagnew"><input type="text" maxlength="12" placeholder="新標記，例如 A1、急、老闆寄" data-tagin autocomplete="off"><button type="button" class="btn ink" data-tagadd>加上</button></div></div>` : ""}
@@ -1775,6 +1777,9 @@ function openOrder(no) {
     const cp = e.target.closest("[data-cp]");
     if (cp) { copyText(cp.dataset.cp).then(() => { cp.classList.add("done"); cp.querySelector("i").textContent = "已複製"; }); return; }
     if (e.target.closest("[data-cpall]")) { copyText(shipFields(o).filter(([, v]) => v).map(([k, v]) => `${k}：${v}`).join("\n")).then(() => toast("已複製寄件資料")); return; }
+    const mb = e.target.closest("[data-modby]"); // 12-31 刷機送改：再按一次＝取消
+    if (mb) return busy(mb, async () => { const r = await admin("admin_modFee", {orderNo: o.orderNo, by: mb.dataset.modby}, {tries: 1}); o.modBy = r.modBy;
+      toast(r.modBy ? `已記費用 ${money(r.amount)}（${r.modBy === "boss" ? "付款人拉霸豪" : "付款人林伯彥"}）` : "已取消送改費用"); openOrder(o.orderNo); }).catch(er => toast(er.message));
     const tg = e.target.closest("[data-tagset]") || (e.target.closest("[data-tagadd]") && {dataset: {tagset: ($("mPanel").querySelector("[data-tagin]") || {}).value || ""}, isAdd: true, el: e.target.closest("[data-tagadd]")});
     if (tg) { const t = String(tg.dataset.tagset).normalize("NFKC").trim().slice(0, 12); if (tg.isAdd && !t) return toast("請輸入標記");
       const el = tg.el || tg; return busy(el, async () => { const r = await admin("admin_setTag", {orderNo: o.orderNo, tag: tg.isAdd || t !== o.tag ? t : ""}, {tries: 1}); o.tag = r.tag; ssSetO({at: Date.now(), o: orders, u: unclaimed, s: shippers}); openOrder(no); toast(r.tag ? "已標記「" + r.tag + "」" : "已清除標記"); }).catch(err => toast(err.message)); }
