@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-LKHi6NN1FiFO5whk2JDADMtblPZnaUOY6Wnn3hPYhDY='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-aAK9rKIxZ5EKrcKB+vVL6N6GOA6rd6xzOS74WfsNYyU='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701010012">
+<meta name="build" content="202701010016">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -472,6 +472,7 @@ details.fold[open] summary i{color:var(--faint)}
 .presum{margin-bottom:12px}.pstab{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.pstab th,.pstab td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}.pstab th:first-child,.pstab td:first-child{text-align:left}.pstab th{color:var(--muted);font-weight:600}
 .trrow.trdone{opacity:.55}.trok{display:inline-flex;align-items:center;font-weight:700;color:var(--green,#2C7A52)}.btn.trsure{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
 .npbadge.qok{background:#E3F1E8;color:#2C7A52;border-color:#2C7A52}
+.grow .ptags i{background:var(--wash);border:1px solid var(--line);color:var(--dim)}.gchev{font-size:12px;font-weight:700;color:var(--dim)}.gsub{margin:-4px 0 8px 18px;padding-left:10px;border-left:3px solid var(--line)}.gmini{padding:8px 10px!important;min-height:0!important}.gmini img{width:44px!important;height:44px!important}.gmini .info b{font-size:15px}.gmini .info small{font-size:13px;color:var(--dim)}
 .preq{width:100%;margin:8px 0;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.prerow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.prerow>div{flex:1;min-width:0}.prerow b{display:block;font-size:15px}.prerow small{color:var(--dim);font-size:12px}.prerow .btn{flex:none;min-height:38px;font-size:13px;padding:0 10px}
 .otag{display:inline-block;color:#fff;font-size:12px;font-weight:800;line-height:1;padding:4px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}.otag.big{font-size:15px;padding:6px 10px}.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tagrow button{min-height:36px;padding:0 12px;border-radius:18px;border:2px solid var(--tc,var(--line));background:var(--bg);color:var(--tc,var(--text));font:inherit;font-size:14px;font-weight:800}.tagrow button[aria-pressed="true"]{background:var(--tc);color:#fff}.tagrow .tagclr{border-style:dashed;color:var(--dim)}.tagnew{display:flex;gap:8px}.tagnew input{flex:1;min-width:0;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.tagnew .btn{flex:none}
 .skpend{font-style:normal;color:var(--accent,#24467F);font-weight:700;margin-left:4px}
@@ -618,7 +619,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701010012"></script>
+<script src="shop-core.js?v=202701010016"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1907,11 +1908,21 @@ function bulkDialog() {
     catch (er) { $("berr").textContent = er.message; b.disabled = false; b.dataset.sure = ""; b.textContent = `套用到 ${ps.length} 項`; }
   };
 }
+const prodOpenG = new Set();
 function drawProdList() {
   const box = $("plist"); if (!box) return;
   const list = data.products.filter(prodMatch), shown = list.slice(0, prodF.n);
   $("pcount").textContent = list.length === data.products.length ? "" : `符合 ${list.length} 項`;
-  box.innerHTML = shown.length ? shown.map(prodRow).join("") : `<div class="empty">${data.products.length ? "沒有符合的商品" : "尚無商品"}</div>`;
+  // 2027-01-01 使用者：CC110 六色排成六列太亂 → 同款（group）收成一列：封面＋款式數、總庫存、合計已售；點開才列出各款（批次編輯／搜尋時照舊逐項）
+  const grouped = !bulkOn && !prodF.q, seenG = {}, rows = [];
+  shown.forEach(p => { const g = grouped && p.group ? p.group : ""; if (!g) return rows.push(prodRow(p));
+    if (seenG[g]) return; seenG[g] = 1; const mem = list.filter(q => q.group === g); if (mem.length < 2) return rows.push(prodRow(p));
+    const open = prodOpenG.has(g), st = mem.some(q => q.stock < 0) ? "不限" : mem.reduce((a, q) => a + Math.max(0, q.stock), 0), sold = mem.reduce((a, q) => a + (q.sold || 0), 0), pr = [...new Set(mem.map(q => q.price))];
+    rows.push(`<button class="row grow" data-pg="${esc(g)}"><img src="${esc(imgUrl((mem[0].images || [])[0] || "", 150))}" alt="" loading="lazy"><div class="info"><b class="pn">${esc(g)}</b>
+      <small class="pm"><span class="pr">${pr.length > 1 ? money(Math.min(...pr)) + " 起" : money(pr[0])}</span>・${mem.length} 款・庫存 ${st}・已售 ${sold}</small>
+      <span class="ptags">${mem.map(q => `<i>${esc(q.groupLabel || q.name.split(/[｜|]/).pop())} ${q.stock < 0 ? "" : q.stock}</i>`).join("")}</span></div><div class="right"><span class="gchev">${open ? "收合" : "展開"}</span></div></button>`
+      + (open ? `<div class="gsub">${mem.map(q => `<button class="row gmini" data-p="${esc(q.id)}"><img src="${esc(imgUrl((q.images || [])[0] || "", 100))}" alt="" loading="lazy"><div class="info"><b>${esc(q.groupLabel || q.name.split(/[｜|]/).pop())}</b><small>${money(q.price)}・庫存 ${q.stock < 0 ? "不限" : q.stock}・已售 ${q.sold || 0}</small></div><div class="right"><span class="pill ${q.active ? "on" : "off"}">${q.active ? "上架" : "下架"}</span></div></button>`).join("")}</div>` : "")); });
+  box.innerHTML = rows.length ? rows.join("") : `<div class="empty">${data.products.length ? "沒有符合的商品" : "尚無商品"}</div>`;
   $("pmore").hidden = list.length <= shown.length;
   $("pmore").textContent = `顯示更多（還有 ${list.length - shown.length} 項）`;
 }
@@ -1926,7 +1937,8 @@ function drawProducts() {
   $("ordBtn").onclick = () => { ordIds = data.products.map(x => x.id); drawOrder(); };
   $("newP").onclick = () => editProduct(null);
   $("bulkBtn").onclick = () => { bulkOn = !bulkOn; bulkSel.clear(); drawProducts(); };
-  $("plist").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return;
+  $("plist").onclick = e => { const pg = e.target.closest("[data-pg]"); if (pg) { const g = pg.dataset.pg; prodOpenG.has(g) ? prodOpenG.delete(g) : prodOpenG.add(g); return drawProdList(); }
+    const b = e.target.closest("[data-p]"); if (!b) return;
     if (!bulkOn) return editProduct(b.dataset.p);
     bulkSel.has(b.dataset.p) ? bulkSel.delete(b.dataset.p) : bulkSel.add(b.dataset.p); drawProdList(); drawBulkBar(); };
   if (bulkOn) drawBulkBar();
