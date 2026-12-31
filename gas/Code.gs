@@ -3130,6 +3130,13 @@ function myship_(req) {
       if (Object.keys(slim).length) pp.setProperties(slim, false); const left = pp.getProperties(); return { ok: true, deleted: del.length, n: Object.keys(left).length, bytes: Object.keys(left).reduce((a, k) => a + k.length + left[k].length, 0) }; }
     if (act === "lineProfiles") { const out = {}; (req.uids || []).slice(0, 80).forEach(u => { if (!/^U[0-9a-f]{32}$/.test(String(u))) return; const r = lineApi_("profile/" + u); out[u] = r ? r.getResponseCode() : 0; }); return { ok: true, codes: out }; } // 12-30：查哪些客人封鎖了官方帳號（404）
     if (act === "lineErrs") return { ok: true, errs: json_(CacheService.getScriptCache().get("LLERR"), []) };
+    // 12-31 設定空間用量（只回前綴的筆數與大小，不回內容）
+    if (act === "propsTop") { const all = PROPS_().getProperties(), T = {}; Object.keys(all).forEach(k => { const pf = (k.match(/^[A-Za-z]+_?/) || [k])[0]; T[pf] = T[pf] || [0, 0]; T[pf][0]++; T[pf][1] += k.length + String(all[k]).length; });
+      return { ok: true, top: Object.keys(T).map(k => [k, T[k][0], T[k][1]]).sort((a, b) => b[2] - a[2]).slice(0, 15) }; }
+    // 舊的 MEM_ 會員工作階段搬到資料庫 msess 後刪除（只搬未過期的）；del＝已確定在 msess 有副本（12-30 搬過），只刪不搬（每筆 upsert 都吃一次 UrlFetch）
+    if (act === "memMove") { const pp = PROPS_(), all = pp.getProperties(); let mv = 0, del = 0; Object.keys(all).filter(k => /^MEM_/.test(k)).slice(0, Number(req.n) || 400).forEach(k => { const rec = json_(all[k], null);
+        if (!req.del && rec && rec.exp > Date.now() && SB_()) { upsert_("msess", "id", { id: k.slice(4), uid: String(rec.uid || ""), rec: JSON.stringify(Object.assign({}, rec, { pic: "" })), exp: String(rec.exp || 0) }); mv++; } pp.deleteProperty(k); del++; });
+      return { ok: true, moved: mv, deleted: del }; }
     if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
     if (act === "quotaState") return { ok: true, uf: ufToday_(), out: !!CacheService.getScriptCache().get("quotaOut"), msg: CacheService.getScriptCache().get("quotaOutMsg") || "" }; // 12-29 不用 UrlFetch 的額度查詢（監看用）
     if (act === "ufStats") { const c = CacheService.getScriptCache(), now = Date.now(), ks = [0, 1, 2].map(i => "ufa:" + Utilities.formatDate(new Date(now - i * 3600000), "Asia/Taipei", "HH")), g = c.getAll(ks), out = {}; ks.forEach(k => { if (g[k]) out[k.slice(4)] = JSON.parse(g[k]); }); return { ok: true, stats: out }; }
@@ -4618,10 +4625,14 @@ function segment_(seg) {
   if (t === "tier") { const sp = {}; orders.filter(o => String(o.payStatus) === "paid").forEach(o => sp[o.lineUid] = (sp[o.lineUid] || 0) + goods_(o)); set = mem.filter(x => (sp[x] || 0) >= (Number(seg.min) || 0)); }
   if (t === "birthday") { const mm = today_().slice(5, 7), b = {}; rows_("members").forEach(r => { if (String(r.birthday || "").slice(0, 2) === mm) b[String(r.uid)] = 1; }); set = mem.filter(x => b[x]); }
   if (t === "one") { const u = String(seg.uid || ""); set = mem.filter(x => x === u); }
+  // 12-31：預購登記者（指定商品的同款全部顏色、尚未通知、kind＝pre）
+  if (t === "pre") { const pid = String(seg.productId || ""), grp = (rows_("products").map(product_).find(p => p.id === pid) || {}).group;
+    const ids = grp ? rows_("products").map(product_).filter(p => p.group === grp).map(p => p.id) : [pid];
+    const u = {}; rows_("restock").forEach(r => { if (String(r.kind) === "pre" && !String(r.notifiedAt || "") && ids.indexOf(String(r.productId)) >= 0) u[String(r.uid)] = 1; }); set = mem.filter(x => u[x]); }
   if (t === "cart") { const c = {}; rows_("carts").forEach(r => c[String(r.uid)] = 1); set = mem.filter(x => c[x]); }
   return [...new Set(set)];
 }
-const SEG_NAME_ = seg => ({ all: "全部會員", bought: "買過指定商品", inactive: (Number(seg.days) || 30) + " 天未下單", tier: "累積消費滿 $" + (Number(seg.min) || 0), birthday: "本月壽星", cart: "購物車未結帳", one: "指定會員" + (seg.label ? "・" + String(seg.label).slice(0, 30) : "") })[String(seg.type || "all")] || "全部會員";
+const SEG_NAME_ = seg => ({ all: "全部會員", bought: "買過指定商品", inactive: (Number(seg.days) || 30) + " 天未下單", tier: "累積消費滿 $" + (Number(seg.min) || 0), birthday: "本月壽星", cart: "購物車未結帳", pre: "預購登記者", one: "指定會員" + (seg.label ? "・" + String(seg.label).slice(0, 30) : "") })[String(seg.type || "all")] || "全部會員";
 // 12-26 排程推播：PUSH_SCHED＝[{id, at "yyyy-MM-dd HH:mm"（台北）, text, productId, segment, dropIfSoldOut:{line, ids}, sent}]
 //   dropIfSoldOut：ids 任一已售完（stock 0）就把 line 那一行拿掉（避免寫「只剩最後幾台」卻已賣完）
 function pushSchedText_(x) {
