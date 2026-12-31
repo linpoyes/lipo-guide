@@ -213,7 +213,7 @@ const PREFETCH_ = {
   admin_dashboard: ["orders", "members", "products", "videos", "settings", "linestats", "fbstats", "fbposts", "codes"],
   memberCenter: ["orders", "codes", "settings", "members", "reviews"],
   // 12-31 LINE 登入加速：登入時要讀的表一次平行讀（原本逐張讀，約 7 秒）
-  lineLogin: ["orders", "codes", "settings", "members", "carts"], liffLogin: ["orders", "codes", "settings", "members", "carts"], member: ["orders", "codes", "settings", "members", "carts"], quote: ["settings", "codes"], order: ["settings", "codes"],
+  lineLogin: ["orders", "codes", "settings", "members", "carts", "kv"], liffLogin: ["orders", "codes", "settings", "members", "carts", "kv"], member: ["orders", "codes", "settings", "members", "carts"], quote: ["settings", "codes"], order: ["settings", "codes"],
   admin_saveProduct: ["products", "settings", "restock"], admin_saveSettings: ["settings", "products", "restock"], admin_reviews: ["reviews"],
 };
 const CATALOG_TABLES_ = ["products", "videos", "settings", "orders", "reviews", "codes", "members"];

@@ -1950,11 +1950,11 @@ const ADMIN = {
     const x = r.withdrawal || {}, amt = Math.round(Number(x.amount) || 0), who = String(x.who || "").normalize("NFKC").trim().slice(0, 40);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date || ""))) throw new Error("請選擇日期");
     // 12-28 使用者：資金概況新增「增資」→ 同一張表 book=invest（合夥人再投入的錢，加進資金餘額）
-    if (["consign", "partner", "invest"].indexOf(String(x.book)) < 0) throw new Error("請選擇帳別");
+    if (["consign", "partner", "invest", "prepay"].indexOf(String(x.book)) < 0) throw new Error("請選擇帳別"); // 2027-01-01 prepay＝以預購預收款支付貨款（method＝銀行）
     if (!who) throw new Error(x.book === "consign" ? "請選擇貨主" : x.book === "invest" ? "請填寫出資人" : "請填寫提領人");
     if (!(amt > 0) || amt > 10000000) throw new Error("金額需大於 0");
     const id = /^w[0-9a-z]{4,20}$/.test(String(x.id || "")) ? String(x.id) : "w" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-    upsert_("withdrawals", "id", { id: id, date: x.date, book: x.book, who: who, amount: String(amt), method: ["現金", "匯款"].indexOf(String(x.method)) >= 0 ? String(x.method) : "現金",
+    upsert_("withdrawals", "id", { id: id, date: x.date, book: x.book, who: who, amount: String(amt), method: ["現金", "匯款", "玉山", "中國信託"].indexOf(String(x.method)) >= 0 ? String(x.method) : (x.book === "prepay" ? "玉山" : "現金"),
       note: String(x.note || "").slice(0, 100), user: String((r.me || {}).user || "").slice(0, 40), at: new Date().toISOString() });
     return { id: id };
   },
@@ -2517,8 +2517,9 @@ function lineLoginReturn_(q) {
 // LINE Login channel 只登記了舊網址的 Callback：登入一律回舊網址，GitHub Pages 會 301 轉到 pianyi.tw（保留 ?code&state）
 const LOGIN_SHOP = "https://linpoyes.github.io/lipo-guide/shop.html";
 // 2027-01-01 登入耗時記錄（maint loginTimes）：liffLogin／lineLogin 從進入到回傳的毫秒數，最近 30 筆
-let LOGIN_T0_ = 0;
-function loginTime_(a) { if (!LOGIN_T0_) return; try { const c = CacheService.getScriptCache(), L = json_(c.get("LGT"), []); L.unshift(ts_(new Date()).slice(11) + " " + a + " " + (Date.now() - LOGIN_T0_) + "ms"); c.put("LGT", JSON.stringify(L.slice(0, 30)), 21600); } catch (e) {} }
+let LOGIN_T0_ = 0, LOGIN_ST_ = [];
+const lstep_ = k => { if (LOGIN_T0_) LOGIN_ST_.push(k + (Date.now() - LOGIN_T0_)); };
+function loginTime_(a) { if (!LOGIN_T0_) return; try { const c = CacheService.getScriptCache(), L = json_(c.get("LGT"), []); L.unshift(ts_(new Date()).slice(11) + " " + a + " " + (Date.now() - LOGIN_T0_) + "ms " + LOGIN_ST_.join(" ")); c.put("LGT", JSON.stringify(L.slice(0, 30)), 21600); } catch (e) {} }
 // 12-31 LINE 登入失敗原因記錄（快取 LLERR，最近 20 筆；maint lineErrs 讀）
 function lineErrLog_(m) { try { const c = CacheService.getScriptCache(), L = json_(c.get("LLERR"), []); L.unshift(ts_(new Date()) + " " + m); c.put("LLERR", JSON.stringify(L.slice(0, 20)), 21600); } catch (e) {} }
 function lineLoginPost_(req) {
@@ -2528,7 +2529,7 @@ function lineLoginPost_(req) {
     if (!r.mt) lineErrLog_("exchange:" + (r.err || "?") + (r.detail ? ":" + r.detail : ""));
     // 12-31 手機 App 內瀏覽器（Google App、FB 等）：LINE 登入完回到別的瀏覽器 → 權杖暫存 10 分鐘，原本的頁面用 state 取回（lineHandoff），客人留在原本的瀏覽器
     if (r.mt && /^[0-9a-f]{32}/.test(String(req.state || ""))) try { CacheService.getScriptCache().put("lho:" + hash_(String(req.state)), r.mt, 600); } catch (e) {}
-    return r.mt ? { ok: true, mt: r.mt, member: memberCheck_(r.mt).member } : { ok: false, error: "LINE 登入未完成，請再試一次" };
+    return r.mt ? { ok: true, mt: r.mt, member: memberCheck_(r.mt, r.rec).member } : { ok: false, error: "LINE 登入未完成，請再試一次" };
   } catch (e) { lineErrLog_("throw:" + String(e && e.message || e).slice(0, 160)); return { ok: false, error: "LINE 登入未完成，請再試一次" }; }
 }
 // state／nonce：舊流程由後端產生存快取；新流程由賣場產生（state 由賣場自行比對防 CSRF），nonce 隨 code 送來，交給 LINE 驗 id_token
@@ -2551,14 +2552,14 @@ function memberFromLine_(idt, accessToken, frPre) {
   const mt = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
   const rec = { uid: idt.sub, name: idt.name || "", pic: idt.picture || "", friend: !!fr.friendFlag, at: accessToken, exp: Date.now() + 30 * 86400000 };
   const props = PROPS_();
-  memSave_(hash_(mt), Object.assign({}, rec, { pic: "" }));
+  memSave_(hash_(mt), Object.assign({}, rec, { pic: "" })); lstep_("save");
   if (Math.random() < 0.2) try { // 同一個 LINE 只保留最新 3 組登入（12-31 加速：五次登入清一次即可）
     rowsBy_("msess", "uid", [rec.uid]).sort((a, b) => Number(b.exp) - Number(a.exp)).slice(3).forEach(x => remove_("msess", "id", String(x.id)));
   } catch (e) {}
-  welcomePush_(rec);
-  memberLog_(rec, true);
+  welcomePush_(rec); lstep_("wel");
+  memberLog_(rec, true); lstep_("log");
   sysLog_(rec.name || "LINE 會員", "customer", "會員登入", (rec.name || "LINE 會員") + (rec.friend ? "・已加好友" : "・未加好友"), "");
-  return { mt: mt };
+  return { mt: mt, rec: rec };
 }
 // 12-31：會員工作階段存資料庫 msess（id＝權杖雜湊）；舊的還在指令碼屬性 MEM_ 的照樣讀得到（maint memMigrate 搬過去）
 // 12-31 鍵值紀錄：資料庫 kv 表（沒接資料庫時退回指令碼屬性）。list 一次讀整張表再依前綴篩（一次 UrlFetch）
@@ -2592,8 +2593,8 @@ function isTester_(uid) {
   const u = users_();
   return Object.keys(u).some(k => u[k].lineUid === uid) || json_(PROPS_().getProperty("LINE_USERS"), []).some(x => x.id === uid);
 }
-function memberCheck_(mt) {
-  const m = memberOf_(mt);
+function memberCheck_(mt, pre) {
+  const m = pre || memberOf_(mt); // 2027-01-01 登入當下剛存好的工作階段直接帶進來，不再回資料庫讀一次
   if (!m) return { ok: true, member: null };
   const w = m.friend ? welcomeInfo_() : null;
   // 12-22：帶回自己的雲端購物車（30 天內），手機本機購物車不見時（清快取、換手機、換瀏覽器）可還原
@@ -4258,14 +4259,14 @@ function liffLogin_(req) {
     let at = String(req.accessToken || "");
     const reqs = [{ url: "https://api.line.me/oauth2/v2.1/verify", method: "post", muteHttpExceptions: true, payload: { id_token: String(req.idToken || ""), client_id: LINE_LOGIN_ID } }];
     if (at) reqs.push({ url: "https://api.line.me/v2/profile", muteHttpExceptions: true, headers: { Authorization: "Bearer " + at } }, { url: "https://api.line.me/friendship/v1/status", muteHttpExceptions: true, headers: { Authorization: "Bearer " + at } });
-    ufCount_(reqs.length); const rs = UrlFetchApp.fetchAll(reqs);
+    lstep_("in"); ufCount_(reqs.length); const rs = UrlFetchApp.fetchAll(reqs); lstep_("line");
     const idt = JSON.parse(rs[0].getContentText());
     if (!idt.sub) return { ok: false, error: "LINE 驗證失敗" };
     // 安全審查 2026-12-03：access token 要是同一個 LINE 使用者的（否則可借別人已加好友的 token 冒充「已加好友」領入會禮）
     let fr = null;
     if (at) { if (rs[1].getResponseCode() === 200) { if (JSON.parse(rs[1].getContentText()).userId !== idt.sub) return { ok: false, error: "LINE 驗證失敗" }; fr = json_(rs[2].getContentText(), null); } else at = ""; }
-    const r = memberFromLine_(idt, at, fr);
-    return { ok: true, mt: r.mt, member: memberCheck_(r.mt).member };
+    const r = memberFromLine_(idt, at, fr); lstep_("mem");
+    const mc = memberCheck_(r.mt, r.rec && Object.assign({}, r.rec, { pic: r.rec.pic || String(idt.picture || "") })).member; lstep_("chk"); return { ok: true, mt: r.mt, member: mc };
   } catch (e) { lineErrLog_("liff:" + String(e && e.message || e).slice(0, 160)); return { ok: false, error: "LINE 驗證失敗" }; }
 }
 

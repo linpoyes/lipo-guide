@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-wtDb4qUGOvrcUCrmplc8VnzFU2joJwV5h5F/nazsgDA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-BnHOgvubl3EPiS8EgXrDAt3AQJfimaWBmy3+2tJkfTc='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701010025">
+<meta name="build" content="202701010041">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -622,7 +622,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701010025"></script>
+<script src="shop-core.js?v=202701010041"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2563,25 +2563,54 @@ function fundData0() {
   // 12-22 使用者：「營運費用」點了要看得到是什麼 → 拆成金流、物流、其他支出（逐筆）
   const costD = {pf: all.sum(pl, "pf"), logi: all.sum(pl, "logi"), ship: all.sum(pl, "ship"), other: all.sum(pl, "other"), exp: (all.exp || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))};
   const profit = all.sum(pl, "profit"), wdBy = {}; (withdrawals || []).filter(x => x.book === "partner").forEach(x => { wdBy[x.who] = (wdBy[x.who] || 0) + x.amount; });
-  return {cap, inv, buy, got: got$, pre, due, dueGot, owed, income, cost, costD, wd, wdBy, profit, bal: cap + inv - buy + income - cost - wd};
+  const PP = prepayData(); // 以預收款支付的貨款：算已付貨款、應付帳款減少；未出貨部分由預收款撥入，不動用合售資金
+  return {cap, inv, buy: buy + PP.used, got: got$, pre, due: Math.max(0, due - PP.used), dueGot, owed, income, cost, costD, wd, wdBy, profit, ppIn: PP.fromPocket, ppShip: PP.fromShipped, bal: cap + inv - buy - PP.used + PP.fromPocket + income - cost - wd};
 }
 // 12-23 使用者：資金餘額要顯示、簡單明瞭——資金概況頂端與營運費用區塊各放一行大字
 const balHero = bal => `<div class="balhero"><small>目前資金餘額</small><b class="${bal >= 0 ? "ok" : "bad"}">${bal < 0 ? "−" : ""}${money(Math.abs(bal))}</b></div>`;
+function prepayCard() {
+  const P = prepayData(); if (!P.got && !P.used) return "";
+  const ln = (k, v, sub, sign, cls) => `<div class="lgrow ${cls || ""}"><span>${k}${sub ? `<small>${sub}</small>` : ""}</span><b>${sign}${money(Math.abs(v))}</b></div>`;
+  return `<div class="capsec">預購預收款<small>老闆帳戶・商品出貨後轉列銷售</small></div>
+    <div class="ledger">${P.banks.map(b => ln("已收預購款・" + esc(b.bank), b.got, b.n + " 筆", "")).join("")}
+      ${ln("已收預購款合計", P.got, P.C.length + " 筆", "", "sum")}
+      ${P.U.slice().sort((a, b) => b.date.localeCompare(a.date)).map(x => `<div class="lgrow neg"><span>減：支付貨款・${esc(x.method)}<small>${esc(dfmt(x.date))}${x.note ? "・" + esc(x.note) : ""}</small></span><b>−${money(x.amount)}${has("report") ? ` <button type="button" class="linkbtn" data-ppdel="${esc(x.id)}">刪除</button>` : ""}</b></div>`).join("")}
+      ${P.banks.length > 1 ? P.banks.map(b => ln("預收餘額・" + esc(b.bank), b.got - b.used, "", b.got - b.used < 0 ? "−" : "")).join("") : ""}
+      <div class="lgrow tot"><span>＝ 老闆帳戶預收餘額</span><b>${money(P.left)}</b></div></div>
+    ${has("report") ? `<details class="fold ppadd"><summary><span><b>＋ 登記以預收款支付貨款</b><small>老闆從預購款撥付廠商時登記</small></span></summary>
+      <div class="f2"><div class="f"><label for="ppD">日期</label><input id="ppD" type="date" value="${new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"})}"></div><div class="f"><label for="ppA">金額</label><input id="ppA" type="number" inputmode="numeric" min="1" placeholder="0"></div></div>
+      <div class="f"><label>從哪個帳戶支付</label><div class="seg qxcat">${[...new Set(P.banks.map(b => b.bank).filter(b => b !== "未指定").concat(["玉山", "中國信託"]))].map((b, i) => `<button type="button" data-ppb="${esc(b)}" aria-pressed="${i === 0}">${esc(b)}</button>`).join("")}</div></div>
+      <div class="f"><label for="ppN">備註</label><input id="ppN" placeholder="例：CC110 貨款（PO2612305CZ97P）"></div>
+      <div class="btns"><button type="button" class="btn ink" data-ppsave>登記</button></div></details>` : ""}`;
+}
+document.addEventListener("click", async e => {
+  const bb = e.target.closest("[data-ppb]"); if (bb) { bb.parentElement.querySelectorAll("[data-ppb]").forEach(x => x.setAttribute("aria-pressed", String(x === bb))); return; }
+  const sv = e.target.closest("[data-ppsave]");
+  if (sv) return busy(sv, async () => { const bank = (document.querySelector("[data-ppb][aria-pressed=true]") || {}).dataset?.ppb || "玉山", amt = Number($("ppA").value);
+    if (!(amt > 0)) throw new Error("請輸入金額");
+    await admin("admin_saveWithdrawal", {withdrawal: {date: $("ppD").value, book: "prepay", who: BOSS_NAME, amount: amt, method: bank, note: $("ppN").value.trim()}});
+    withdrawals = (await admin("admin_withdrawals")).withdrawals; FD_MEMO = null; toast("已登記以預收款支付貨款 " + money(amt)); const y = scrollY; drawReport(); scrollTo(0, y); }).catch(er => toast(er.message));
+  const dl = e.target.closest("[data-ppdel]");
+  if (dl) { if (dl.dataset.sure !== "1") { dl.dataset.sure = "1"; dl.textContent = "確定刪除？"; return; }
+    return busy(dl, async () => { await admin("admin_deleteWithdrawal", {id: dl.dataset.ppdel}); withdrawals = (await admin("admin_withdrawals")).withdrawals; FD_MEMO = null; toast("已刪除"); const y = scrollY; drawReport(); scrollTo(0, y); }).catch(er => toast(er.message)); }
+});
 function fundCard() {
   const edit = has("settings") ? '<button class="btn ghost" id="capEdit" style="flex:none;height:34px;padding:0 12px">修改</button>' : "";
-  const {cap, inv, buy, got, pre, due, dueGot, income, cost, costD, wd, wdBy, profit, bal} = fundData();
+  const {cap, inv, buy, got, pre, due, dueGot, income, cost, costD, wd, wdBy, profit, bal, ppIn, ppShip} = fundData();
   const ln = (k, v, sub, sign, cls) => `<div class="lgrow ${cls || ""}"><span>${k}${sub ? `<small>${sub}</small>` : ""}</span><b>${sign}${money(Math.abs(v))}</b></div>`;
   // 12-30 使用者：資金概況扣掉賣貨便還沒撥的錢會不會太少、還要增資多少、老闆與我各可分多少（合售盈餘與提領各 50%）→ 帳面餘額 → 可動用資金 → 資金缺口；盈餘分配
-  const held = payoutSum().waitT.par, hp = heldPar(), avail = bal - held - hp, gap = avail - due, gapAfter = gap + held /* 12-30 使用者：增資兩種都要看（目前／賣貨便撥款後） */, half = Math.round(profit / 2), sgn = v => (v < 0 ? "−" : "") + money(Math.abs(v));
+  const held = payoutSum().waitT.par, hp = Math.max(0, heldPar() - ppShip), avail = bal - held - hp, gap = avail - due, gapAfter = gap + held /* 12-30 使用者：增資兩種都要看（目前／賣貨便撥款後） */, half = Math.round(profit / 2), sgn = v => (v < 0 ? "−" : "") + money(Math.abs(v));
   const invN = (withdrawals || []).filter(x => x.book === "invest").length;
   return `<div class="card capcard" id="capBox"><div class="caphd"><b>資金概況</b><small style="color:var(--dim);margin-left:6px">全部期間・合售帳</small>${edit}</div>
     <div class="capkpi"><div><small>帳面資金餘額</small><b class="${bal >= 0 ? "" : "bad"}">${sgn(bal)}</b></div><div><small>可動用資金</small><b class="${avail >= 0 ? "ok" : "bad"}">${sgn(avail)}</b><i>扣除賣貨便待撥款與老闆代收</i></div><div class="${gap < 0 ? "hl" : ""}"><small>${gap < 0 ? "建議增資・目前" : "支付應付帳款後餘額"}</small><b class="${gap < 0 ? "bad" : "ok"}">${money(Math.abs(gap))}</b><i>${gap < 0 ? `賣貨便撥款後 ${gapAfter < 0 ? "仍需 " + money(-gapAfter) : "無需增資"}` : due ? "含應付帳款 " + money(due) : "無應付帳款"}</i></div></div>
     <div class="ledger">${ln("初始資金", cap, "", "")}${inv ? `<button type="button" class="lgrow costbtn" data-drillgo="pinv"><span>增資 ›<small>${invN} 筆・點選查看明細</small></span><b>＋${money(inv)}</b></button>` : ""}
       ${ln("已付貨款", buy, `已到貨 ${money(got)}${pre ? `・預付未到 ${money(pre)}` : ""}`, "−", "neg")}
-      ${ln("合售商品實收", income, "含客人付的運費", "＋")}
+      ${ppIn ? ln("預收款撥入", ppIn, "以預購預收款支付的貨款（商品未出貨部分）", "＋") : ""}
+      ${ln("合售商品實收", income, "含客人付的運費（預購單出貨後才列入）", "＋")}
       <button type="button" class="lgrow neg costbtn" id="costBtn" aria-expanded="false"><span>營運費用 ›<small>點一下看明細</small></span><b>−${money(cost)}</b></button>
       ${wd ? ln("合夥人提領", wd, "", "−", "neg") : ""}
       <div class="lgrow tot"><span>＝ 帳面資金餘額</span><b class="${bal >= 0 ? "ok" : "bad"}">${sgn(bal)}</b></div></div>
+    ${prepayCard()}
     <div class="capsec">資金調度</div>
     <div class="ledger">${ln("帳面資金餘額", bal, "", bal < 0 ? "−" : "")}
       ${ln("減：賣貨便待撥款（合售）", held, "已由客人取件付款、賣貨便尚未撥入", "−", "neg")}
@@ -2952,12 +2981,24 @@ function discCard(L) {
 //   費用支出全部放合售帳（COSTS_TO_PARTNER）：代售訂單的運費收入、金流、物流改列合售帳，其他支出不論分攤對象都攤到合售
 // 12-22 使用者：郵局寄送的匯款帳戶是老闆的 → 匯款單整筆（含運費、含合售商品）算「老闆代收」，從老闆的未提領餘額扣除；負數＝老闆應退回
 const TRANSFER_HOLDER = "赤貧軍團(老闆)", isHolder = sp => String(sp || "").normalize("NFKC") === TRANSFER_HOLDER.normalize("NFKC"); // 資料裡是半形括號，比對一律 NFKC（12-22 曾寫成全形、對不起來）
-const heldOrders = () => (orders || []).filter(o => o.payMethod === "Transfer" && o.payStatus === "paid" && o.status !== "已取消");
+const heldOrders = () => (orders || []).filter(o => o.payMethod === "Transfer" && o.payStatus === "paid" && o.status !== "已取消" && o.preHold !== "1"); // 預購待到貨的款項另列「預購預收款」
+// 2027-01-01 預購預收款：已付款、待到貨的預購單＝預收款（依匯入銀行）；以預收款支付貨款登記在 withdrawals book=prepay（method＝銀行）
+const bankOf = o => String(o.payAcct || (o.payRef || "").split("｜")[1] || "未指定").replace(/銀行$/, "") || "未指定";
+function prepayData() {
+  const C = (orders || []).filter(o => o.preHold === "1" && o.payStatus === "paid" && o.status !== "已取消");
+  const U = (withdrawals || []).filter(x => x.book === "prepay"), used = U.reduce((a, x) => a + x.amount, 0);
+  // 已出貨的預購單（品項有 pre、已不在待到貨）：款項已轉入銷售與老闆代收，撥用先沖這部分
+  const S = (orders || []).filter(o => o.preHold !== "1" && o.payMethod === "Transfer" && o.payStatus === "paid" && o.status !== "已取消" && (o.items || []).some(i => i.pre)).reduce((a, o) => a + o.total, 0);
+  const banks = [...new Set(C.map(bankOf).concat(U.map(x => x.method)))], byB = b => ({bank: b, got: C.filter(o => bankOf(o) === b).reduce((a, o) => a + o.total, 0), n: C.filter(o => bankOf(o) === b).length, used: U.filter(x => x.method === b).reduce((a, x) => a + x.amount, 0)});
+  const got = C.reduce((a, o) => a + o.total, 0), fromShipped = Math.min(used, S);
+  return {C, U, got, used, left: got - (used - fromShipped), banks: banks.map(byB), fromShipped, fromPocket: used - fromShipped};
+}
 const CONSIGN_FEE = true, COSTS_TO_PARTNER = true, CONSIGN_FEE_LINE = "代售訂單運費・金流（合售負擔）";
 function rptCompute() {
   const [from, to] = rptRange();
   const inRange = o => o.status !== "已取消" && o.createdAt.slice(0, 10) >= from && o.createdAt.slice(0, 10) <= to;
-  const os = orders.filter(o => inRange(o) && (rpt.withUnpaid || o.payStatus === "paid"));
+  // 2027-01-01 使用者：預購款是預收款，商品出貨（離開預購待到貨）才算銷售 → preHold 1 的單不進報表銷售
+  const os = orders.filter(o => inRange(o) && o.preHold !== "1" && (rpt.withUnpaid || o.payStatus === "paid"));
   const unpaid = orders.filter(o => inRange(o) && o.payStatus !== "paid");
   const lines = [];
   for (const o of os) {
