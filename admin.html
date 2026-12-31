@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-aAK9rKIxZ5EKrcKB+vVL6N6GOA6rd6xzOS74WfsNYyU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-wtDb4qUGOvrcUCrmplc8VnzFU2joJwV5h5F/nazsgDA='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701010016">
+<meta name="build" content="202701010025">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -265,7 +265,9 @@ details.grp[open]>summary::after{transform:rotate(-135deg)}details.grp[open]{pad
 .osbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:12px;box-shadow:0 -4px 16px rgba(0,0,0,.08)}.osbar>span{margin-right:auto;font-weight:700}.osmask{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--dim)}
 .shpbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}.shphd{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.shphd small{color:var(--dim);font-size:12px}
 .shpseg{display:flex;flex-wrap:wrap;gap:6px}.shpseg button{border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;min-height:36px}.shpseg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.shpbox .wbtn{margin-top:10px;width:100%}
-#prnBox:empty{min-height:58px;margin:12px 0}
+#prnBox:empty{min-height:72px;margin:12px 0}
+#main > .cpl,#dBody > .cpl,#main > .card > .cpl{min-height:46vh;justify-content:flex-start;padding-top:10vh} /* 2027-01-01 讀取中固定在上方、保留高度，內容出來時不跳 */
+#dBody{min-height:60vh}
 .pipe{margin-bottom:12px}.pipeh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}.pipeh b{font-size:20px;font-weight:900}.pipeh small{color:var(--dim);font-size:12px}
 .pipeg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}.pipet{border-radius:12px;padding:10px;border:1px solid var(--line)}.pipet small{display:block;font-size:12px;font-weight:800;color:var(--dim)}.pipet b{display:block;font-size:19px;font-weight:900;margin:2px 0}.pipet i{display:block;font-style:normal;font-size:11px;color:var(--faint);line-height:1.35}
 .pipet.ok{background:rgba(31,122,74,.08);border-color:rgba(31,122,74,.25)}.pipet.mid{background:rgba(201,140,30,.1);border-color:rgba(201,140,30,.3)}.pipet.lo{background:var(--wash)}
@@ -473,6 +475,7 @@ details.fold[open] summary i{color:var(--faint)}
 .trrow.trdone{opacity:.55}.trok{display:inline-flex;align-items:center;font-weight:700;color:var(--green,#2C7A52)}.btn.trsure{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
 .npbadge.qok{background:#E3F1E8;color:#2C7A52;border-color:#2C7A52}
 .grow .ptags i{background:var(--wash);border:1px solid var(--line);color:var(--dim)}.gchev{font-size:12px;font-weight:700;color:var(--dim)}.gsub{margin:-4px 0 8px 18px;padding-left:10px;border-left:3px solid var(--line)}.gmini{padding:8px 10px!important;min-height:0!important}.gmini img{width:44px!important;height:44px!important}.gmini .info b{font-size:15px}.gmini .info small{font-size:13px;color:var(--dim)}
+.oqbox{width:100%;margin:0 0 10px;padding:12px 14px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .preq{width:100%;margin:8px 0;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.prerow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.prerow>div{flex:1;min-width:0}.prerow b{display:block;font-size:15px}.prerow small{color:var(--dim);font-size:12px}.prerow .btn{flex:none;min-height:38px;font-size:13px;padding:0 10px}
 .otag{display:inline-block;color:#fff;font-size:12px;font-weight:800;line-height:1;padding:4px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}.otag.big{font-size:15px;padding:6px 10px}.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tagrow button{min-height:36px;padding:0 12px;border-radius:18px;border:2px solid var(--tc,var(--line));background:var(--bg);color:var(--tc,var(--text));font:inherit;font-size:14px;font-weight:800}.tagrow button[aria-pressed="true"]{background:var(--tc);color:#fff}.tagrow .tagclr{border-style:dashed;color:var(--dim)}.tagnew{display:flex;gap:8px}.tagnew input{flex:1;min-width:0;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.tagnew .btn{flex:none}
 .skpend{font-style:normal;color:var(--accent,#24467F);font-weight:700;margin-left:4px}
@@ -619,7 +622,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701010016"></script>
+<script src="shop-core.js?v=202701010025"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1105,6 +1108,7 @@ document.addEventListener("click", e => {
 const prnCount = () => { const box = $("prnBox"); if (!box || !prnSel) return; const n = prnSel.size, L = printable(), b = box.querySelector("[data-pbatch]"), a = box.querySelector("[data-pall2]");
   if (b) { b.textContent = `${myPrn() || (stn && stn.online) ? "列印" : "下載"}勾選的 ${n} 張`; b.disabled = !n || (myPrn() && !(prn && prn.online)); } if (a) a.textContent = n === L.length ? "全不選" : "全選"; };
 document.addEventListener("change", e => { const c = e.target.closest("[data-pck]"); if (!c || !prnSel) return; c.checked ? prnSel.add(c.dataset.pck) : prnSel.delete(c.dataset.pck); prnCount(); });
+let orderQ = "";
 let okind = (() => { try { return sessionStorage.getItem("cp-okind") || "normal"; } catch (e) { return "normal"; } })(), preF = "";
 // 預購單摘要：各款式台數（已付款／待付款），商品多於一種時可切換
 function preSummary(list, groups, preKey) {
@@ -1133,7 +1137,10 @@ async function drawOrders() {
   const preGroups = okind === "pre" ? [...new Set(web.flatMap(o => (o.items || []).filter(i => i.pre).map(preKey)))] : [];
   if (preF && !preGroups.includes(preF)) preF = "";
   const web2 = preF ? web.filter(o => (o.items || []).some(i => i.pre && preKey(i) === preF)) : web;
-  const byStat = orderFilter === "全部" ? web2 : web2.filter(o => stOf(o) === orderFilter);
+  // 2027-01-01 使用者：訂單加搜尋 → 姓名、手機、訂單編號、LINE 名稱、商品、標記、寄件代碼；搜尋時不分狀態
+  const qn = v => String(v || "").normalize("NFKC").toLowerCase().replace(/\s+/g, ""), OQ = qn(orderQ);
+  const hitO = o => !OQ || [o.name, o.phone, o.orderNo, o.lineName, o.tag, o.payRef, ...(o.items || []).map(i => i.name), ...(o.shipments || []).map(x => x.no || x.id)].some(v => qn(v).includes(OQ));
+  const byStat = OQ ? webAll.filter(hitO) : orderFilter === "全部" ? web2 : web2.filter(o => stOf(o) === orderFilter);
   const shOpts = ["全部", ...new Set(byStat.map(o => shipOf(o).n))];
   if (!shOpts.includes(shipF)) shipF = "全部";
   const list0 = shipF === "全部" ? byStat : byStat.filter(o => shipOf(o).n === shipF);
@@ -1152,13 +1159,18 @@ async function drawOrders() {
     ${has("ship") ? '<div id="prnBox"></div>' : ""}
     ${(() => { const pend = orders.filter(o => (o.status === "新訂單" || o.status === "已確認") && o.payStatus === "paid" && (o.shipments || []).length); return has("ship") && pend.length && data.settings.logiOn && data.settings.logiOn !== "FALSE" ?
       `<div class="card shipq"><div><b>待寄件 ${pend.length} 筆</b><small>${pend.reduce((a, o) => a + o.shipments.length, 0)} 件寄件單已建立，可一次列印</small></div><button class="btn ink" data-pall>批次列印託運單</button></div>` : ""; })()}
-    <div class="filters"${okind === "pay" ? " hidden" : ""}>${["新訂單", "已確認", "已出貨", "已完成", "未取貨", "已取消", "全部"].filter(s => s !== "未取貨" || web.some(o => o.noPick)).map(s => `<button data-f="${s}" aria-pressed="${orderFilter === s}">${s} ${s === "全部" ? web.length : web.filter(o => stOf(o) === s).length}</button>`).join("")}</div>
+    <input type="search" class="oqbox" id="oq" placeholder="搜尋姓名、手機、訂單編號、商品、寄件代碼" value="${esc(orderQ)}" autocomplete="off" enterkeyhint="search">
+    ${OQ ? `<div class="note" style="margin:-4px 0 10px">找到 ${byStat.length} 筆（全部狀態）</div>` : ""}
+    <div class="filters"${okind === "pay" || OQ ? " hidden" : ""}>${["新訂單", "已確認", "已出貨", "已完成", "未取貨", "已取消", "全部"].filter(s => s !== "未取貨" || web.some(o => o.noPick)).map(s => `<button data-f="${s}" aria-pressed="${orderFilter === s}">${s} ${s === "全部" ? web.length : web.filter(o => stOf(o) === s).length}</button>`).join("")}</div>
     ${shOpts.length > 2 ? `<div class="filters shpf"><span>出貨</span>${shOpts.map(n => `<button data-shf="${esc(n)}" aria-pressed="${shipF === n}">${n === "全部" ? "全部" : esc(n) + "出"} ${n === "全部" ? byStat.length : byStat.filter(o => shipOf(o).n === n).length}</button>`).join("")}</div>` : ""}
     ${tgOpts.length ? `<div class="filters tagf"><span>標記</span><button data-tgf="" aria-pressed="${!window.tagF}">全部 ${list0.length}</button>${tgOpts.map(t => `<button data-tgf="${esc(t)}" aria-pressed="${window.tagF === t}">${tagChip(t)}${list0.filter(o => o.tag === t).length}</button>`).join("")}</div>` : ""}
-    <div class="list${oSel ? " osel" : ""}"${okind === "pay" ? " hidden" : ""}>${list.length ? list.map(o => `<button class="row" data-o="${esc(o.orderNo)}">${oSel ? `<span class="oselck${oSel.has(o.orderNo) ? " on" : ""}"></span>` : ""}
+    <div class="list${oSel ? " osel" : ""}"${okind === "pay" && !orderQ.trim() ? " hidden" : ""}>${list.length ? list.map(o => `<button class="row" data-o="${esc(o.orderNo)}">${oSel ? `<span class="oselck${oSel.has(o.orderNo) ? " on" : ""}"></span>` : ""}
       <div class="info"><b>${tagChip(o.tag)}${esc(o.name)}　${esc(o.phone)}<span class="shptag${shipOf(o).k === "boss" ? " b" : ""}">${esc(shipOf(o).n)}出</span>${splitTag(o)}${myshipWait(o) ? '<span class="npbadge awb">自動取號中</span>' : ""}${o.preHold === "2" && o.status !== "已取消" ? '<span class="npbadge">待客人確認</span>' : ""}${okind === "pre" && o.status !== "已取消" ? (preQ[o.orderNo] ? `<span class="npbadge qok">出貨順序 #${preQ[o.orderNo]}</span>` : '<span class="npbadge">待付款</span>') : ""}${noSend(o) ? '<span class="npbadge">已取消・請勿寄出</span>' : ""}${o.noPick ? '<span class="npbadge">未取貨</span>' : o.noPickN ? `<span class="npbadge">曾未取貨 ${o.noPickN} 次</span>` : ""}${(r => r && !r.retAt ? '<span class="prebadge">退件待取回</span>' : "")(retOf(o))}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
       <div class="right"><b>${money(o.total)}</b><br><span class="pill ${o.noPick ? "np" : o.status === "新訂單" ? "new" : o.status === "已取消" ? "off" : "on"}">${esc(stOf(o))}</span></div></button>`).join("") : '<div class="empty">尚無訂單</div>'}</div>`;
   $("reload").onclick = e => busy(e.target, async () => { await loadOrders(); drawOrders(); });
+  { const q = $("oq"); const run = () => { orderQ = q.value; const pos = q.selectionStart; drawOrders(); const n = $("oq"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} } };
+    q.addEventListener("compositionend", () => { clearTimeout(drawOrders.qt); drawOrders.qt = setTimeout(run, 200); });
+    q.oninput = e => { if (e.isComposing) return; clearTimeout(drawOrders.qt); drawOrders.qt = setTimeout(run, 250); }; }
   main.querySelector(".filters").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { orderFilter = b.dataset.f; drawOrders(); } };
   const oks = $("okSeg"); if (oks) oks.onclick = e => { const b = e.target.closest("[data-ok]"); if (b) { okind = b.dataset.ok; preF = ""; orderFilter = okind === "normal" ? "新訂單" : "全部"; try { sessionStorage.setItem("cp-okind", okind); } catch (er) {} drawOrders(); } };
   const pgs = main.querySelector(".pregf"); if (pgs) pgs.onclick = e => { const b = e.target.closest("[data-pg]"); if (b) { preF = b.dataset.pg; drawOrders(); } };
@@ -4844,7 +4856,8 @@ function inviteFromHash() {
   if (!token && await lsRestore()) token = lsGet("cp-admin", "") || ""; // App 重開：從原生儲存還原登入
   if (await adminLineBack()) return;
   if (inviteFromHash()) return;
-  if (token) { $("app").innerHTML = '<div style="padding-top:22vh">' + cpLoader("後台載入中") + '</div>';
+  // 2027-01-01 使用者：後台讀取中版面怪 → 載入時先畫好頁首與底部導覽的外框，資料到了只換內容，不會整頁跳動
+  if (token) { document.documentElement.classList.add("hasnav"); $("app").innerHTML = '<header class="top"><div class="wrap"><img src="badge.png?v=1" alt=""><b>赤貧軍團</b></div></header><nav class="gnav"><div class="wrap"></div></nav><main class="wrap" id="main">' + cpLoader("後台載入中") + '</main>';
     loadAll().then(async () => { drawApp(); await openFromHash(); }).catch(e => { if (!token) return; $("app").innerHTML = `<div class="empty">${esc(e.message)}<br><br><button class="btn" data-reload>重新整理</button></div>`; }); }
   else drawLogin();
 })();
