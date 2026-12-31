@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-eqGDId2iJAhAqFL4v2XvazG0nw8HDIY+X2xaBJw1q2Q='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-rEW27I8x76WbOzIN5l2/tzX7zrHxH2t1FQXJ5XJpTVk='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612312032">
+<meta name="build" content="202612312036">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -471,6 +471,7 @@ details.fold[open] summary i{color:var(--faint)}
 .pqtop{margin:0 0 12px!important}.prelistd{margin-top:10px}.prelbtn{background:var(--ink,#2B2F38);color:#fff;border-radius:12px;padding:12px 14px!important}.prelbtn small{color:rgba(255,255,255,.75)!important}.prelistd[open]>.prelbtn{border-radius:12px 12px 0 0}.prechips button[data-sure="1"]{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
 .presum{margin-bottom:12px}.pstab{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.pstab th,.pstab td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}.pstab th:first-child,.pstab td:first-child{text-align:left}.pstab th{color:var(--muted);font-weight:600}
 .trrow.trdone{opacity:.55}.trok{display:inline-flex;align-items:center;font-weight:700;color:var(--green,#2C7A52)}.btn.trsure{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
+.npbadge.qok{background:#E3F1E8;color:#2C7A52;border-color:#2C7A52}
 .preq{width:100%;margin:8px 0;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.prerow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.prerow>div{flex:1;min-width:0}.prerow b{display:block;font-size:15px}.prerow small{color:var(--dim);font-size:12px}.prerow .btn{flex:none;min-height:38px;font-size:13px;padding:0 10px}
 .otag{display:inline-block;color:#fff;font-size:12px;font-weight:800;line-height:1;padding:4px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}.otag.big{font-size:15px;padding:6px 10px}.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tagrow button{min-height:36px;padding:0 12px;border-radius:18px;border:2px solid var(--tc,var(--line));background:var(--bg);color:var(--tc,var(--text));font:inherit;font-size:14px;font-weight:800}.tagrow button[aria-pressed="true"]{background:var(--tc);color:#fff}.tagrow .tagclr{border-style:dashed;color:var(--dim)}.tagnew{display:flex;gap:8px}.tagnew input{flex:1;min-width:0;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.tagnew .btn{flex:none}
 .skpend{font-style:normal;color:var(--accent,#24467F);font-weight:700;margin-left:4px}
@@ -617,7 +618,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612312032"></script>
+<script src="shop-core.js?v=202612312036"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1131,6 +1132,9 @@ async function drawOrders() {
   const list0 = shipF === "全部" ? byStat : byStat.filter(o => shipOf(o).n === shipF);
   const tgOpts = [...new Set(list0.map(o => o.tag).filter(Boolean))]; if (window.tagF && !tgOpts.includes(window.tagF)) window.tagF = ""; // 12-30 依標記篩選
   const list = window.tagF ? list0.filter(o => o.tag === window.tagF) : list0;
+  // 12-31 預購依「付款完成順序」出貨：預購單頁已付款的照付款時間排、標出貨順序 #N（順序以全部預購單計），待付款的排後面
+  const preQ = {}; if (okind === "pre") { webAll.filter(o => isPreO(o) && o.status !== "已取消" && o.payStatus === "paid").sort((a, b) => String(a.paidAt || a.createdAt).localeCompare(String(b.paidAt || b.createdAt))).forEach((o, i) => preQ[o.orderNo] = i + 1);
+    list.sort((a, b) => (preQ[a.orderNo] ? 0 : 1) - (preQ[b.orderNo] ? 0 : 1) || (preQ[a.orderNo] || 0) - (preQ[b.orderNo] || 0) || String(a.createdAt).localeCompare(String(b.createdAt))); }
   const oldPrn = $("prnBox"); // 12-27：重畫時沿用原本的感熱機區塊（不先清空再長回來，畫面才不會跳）
   main.innerHTML = `<h2>訂單 <span class="h2btns"><button class="btn ghost" id="oselBtn">${oSel ? "取消選取" : "選取"}</button><button class="btn ghost" id="reload">重新整理</button></span></h2>
     ${preN || payN ? `<div class="seg bookseg okseg" id="okSeg"><button type="button" data-ok="normal" aria-pressed="${okind === "normal"}">一般訂單<small>${webAll.filter(o => !isPreO(o) && /^(新訂單|已確認)$/.test(o.status)).length} 筆待處理</small></button>${preN ? `<button type="button" data-ok="pre" aria-pressed="${okind === "pre"}">預購單<small>待到貨 ${preN} 筆</small></button>` : ""}${payN ? `<button type="button" data-ok="pay" aria-pressed="${okind === "pay"}">待對帳<small>${payN} 筆匯款</small></button>` : ""}</div>` : ""}
@@ -1145,7 +1149,7 @@ async function drawOrders() {
     ${shOpts.length > 2 ? `<div class="filters shpf"><span>出貨</span>${shOpts.map(n => `<button data-shf="${esc(n)}" aria-pressed="${shipF === n}">${n === "全部" ? "全部" : esc(n) + "出"} ${n === "全部" ? byStat.length : byStat.filter(o => shipOf(o).n === n).length}</button>`).join("")}</div>` : ""}
     ${tgOpts.length ? `<div class="filters tagf"><span>標記</span><button data-tgf="" aria-pressed="${!window.tagF}">全部 ${list0.length}</button>${tgOpts.map(t => `<button data-tgf="${esc(t)}" aria-pressed="${window.tagF === t}">${tagChip(t)}${list0.filter(o => o.tag === t).length}</button>`).join("")}</div>` : ""}
     <div class="list${oSel ? " osel" : ""}"${okind === "pay" ? " hidden" : ""}>${list.length ? list.map(o => `<button class="row" data-o="${esc(o.orderNo)}">${oSel ? `<span class="oselck${oSel.has(o.orderNo) ? " on" : ""}"></span>` : ""}
-      <div class="info"><b>${tagChip(o.tag)}${esc(o.name)}　${esc(o.phone)}<span class="shptag${shipOf(o).k === "boss" ? " b" : ""}">${esc(shipOf(o).n)}出</span>${splitTag(o)}${myshipWait(o) ? '<span class="npbadge awb">自動取號中</span>' : ""}${o.preHold === "2" && o.status !== "已取消" ? '<span class="npbadge">待客人確認</span>' : ""}${noSend(o) ? '<span class="npbadge">已取消・請勿寄出</span>' : ""}${o.noPick ? '<span class="npbadge">未取貨</span>' : o.noPickN ? `<span class="npbadge">曾未取貨 ${o.noPickN} 次</span>` : ""}${(r => r && !r.retAt ? '<span class="prebadge">退件待取回</span>' : "")(retOf(o))}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
+      <div class="info"><b>${tagChip(o.tag)}${esc(o.name)}　${esc(o.phone)}<span class="shptag${shipOf(o).k === "boss" ? " b" : ""}">${esc(shipOf(o).n)}出</span>${splitTag(o)}${myshipWait(o) ? '<span class="npbadge awb">自動取號中</span>' : ""}${o.preHold === "2" && o.status !== "已取消" ? '<span class="npbadge">待客人確認</span>' : ""}${okind === "pre" && o.status !== "已取消" ? (preQ[o.orderNo] ? `<span class="npbadge qok">出貨順序 #${preQ[o.orderNo]}</span>` : '<span class="npbadge">待付款</span>') : ""}${noSend(o) ? '<span class="npbadge">已取消・請勿寄出</span>' : ""}${o.noPick ? '<span class="npbadge">未取貨</span>' : o.noPickN ? `<span class="npbadge">曾未取貨 ${o.noPickN} 次</span>` : ""}${(r => r && !r.retAt ? '<span class="prebadge">退件待取回</span>' : "")(retOf(o))}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
       <div class="right"><b>${money(o.total)}</b><br><span class="pill ${o.noPick ? "np" : o.status === "新訂單" ? "new" : o.status === "已取消" ? "off" : "on"}">${esc(stOf(o))}</span></div></button>`).join("") : '<div class="empty">尚無訂單</div>'}</div>`;
   $("reload").onclick = e => busy(e.target, async () => { await loadOrders(); drawOrders(); });
   main.querySelector(".filters").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { orderFilter = b.dataset.f; drawOrders(); } };

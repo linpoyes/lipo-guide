@@ -3151,7 +3151,7 @@ function myship_(req) {
     // 12-31 把指令碼屬性裡的 WELCOMED_／FOL_ 一次搬到資料庫 kv（批次寫入一次 UrlFetch），寫入成功才刪屬性
     if (act === "kvMove") { const pf = String(req.prefix || ""); if (!/^(WELCOMED_|FOL_)$/.test(pf) || !SB_()) return { ok: false, error: "prefix" };
       const pp = PROPS_(), all = pp.getProperties(), ks = Object.keys(all).filter(k => k.indexOf(pf) === 0);
-      for (let i = 0; i < ks.length; i += 300) { const part = ks.slice(i, i + 300); sb_("post", "kv?on_conflict=k", part.map(k => ({ k: k, v: String(all[k]) })), "resolution=merge-duplicates,return=minimal"); }
+      for (let i = 0; i < ks.length; i += 300) { const part = ks.slice(i, i + 300); sb_("post", "kv?on_conflict=k", part.map(k => ({ k: k, v: String(all[k]) })), "resolution=ignore-duplicates,return=minimal"); } // 12-31：資料庫已有的不覆蓋（另一個專案的屬性可能是舊副本）
       dbFlush_("kv"); const have = {}; rows_("kv").forEach(r => have[String(r.k)] = 1); let del = 0; ks.forEach(k => { if (have[k]) { pp.deleteProperty(k); del++; } });
       return { ok: true, found: ks.length, moved: del }; }
     if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
