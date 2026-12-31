@@ -47,6 +47,7 @@ const SHEETS = {
   // 收銀日結（12-06）：一天一筆；expected＝零用金＋現金淨額，diff＝實點－應有
   posdays: ["date", "float", "cashNet", "mobileNet", "count", "expected", "counted", "diff", "note", "user", "at"],
   carts:    ["uid", "items", "at", "remindedAt"],
+  kv:       ["k", "v"], // 12-31 會持續增加的小紀錄（入會禮 WELCOMED_、加好友追蹤 FOL_）改存資料庫，指令碼屬性 500KB 上限不再被撐滿
   msess:    ["id", "uid", "rec", "exp"], // 12-31 會員登入工作階段（原本存指令碼屬性 MEM_，500KB 上限會爆）
   reviews:  ["id", "orderNo", "productId", "uid", "name", "stars", "text", "at", "hidden", "reply"],
   pushes:   ["id", "at", "by", "segment", "count", "text"],
@@ -2524,6 +2525,16 @@ function memberFromLine_(idt, accessToken) {
   return { mt: mt };
 }
 // 12-31：會員工作階段存資料庫 msess（id＝權杖雜湊）；舊的還在指令碼屬性 MEM_ 的照樣讀得到（maint memMigrate 搬過去）
+// 12-31 鍵值紀錄：資料庫 kv 表（沒接資料庫時退回指令碼屬性）。list 一次讀整張表再依前綴篩（一次 UrlFetch）
+const KV_ = {
+  get: k => SB_() ? ((rowsBy_("kv", "k", [k])[0] || {}).v ?? null) : PROPS_().getProperty(k),
+  set: (k, v) => SB_() ? upsert_("kv", "k", { k: k, v: String(v) }) : PROPS_().setProperty(k, String(v)),
+  del: k => SB_() ? remove_("kv", "k", k) : PROPS_().deleteProperty(k),
+  list: pf => { if (!SB_()) { const a = PROPS_().getProperties(), o = {}; Object.keys(a).forEach(k => { if (k.indexOf(pf) === 0) o[k] = a[k]; }); return o; }
+    const o = {}; rows_("kv").forEach(r => { if (String(r.k).indexOf(pf) === 0) o[String(r.k)] = String(r.v); }); return o; },
+  // 跟指令碼屬性同名的介面：原本 PROPS_() 的地方直接換成 KV_
+  getProperty: k => KV_.get(k), setProperty: (k, v) => KV_.set(k, v), deleteProperty: k => KV_.del(k), getProperties: () => KV_.list("")
+};
 function memSave_(h, rec) { if (SB_()) upsert_("msess", "id", { id: h, uid: String(rec.uid || ""), rec: JSON.stringify(rec), exp: String(rec.exp || 0) }); else PROPS_().setProperty("MEM_" + h, JSON.stringify(rec)); }
 function memberOf_(mt) {
   if (!mt) return null;
@@ -2558,8 +2569,8 @@ function memberCheck_(mt) {
    舊資料只有 "1" 的，以會員名冊的加入時間為準。到期前 welcomeRemind 天推播提醒一次（remindWelcome_，型錄載入時最多每 6 小時檢查一次）。 */
 function welcomeDays_() { return Math.max(1, Number(getSettings_().welcomeDays) || 30); }
 function welcomeGrant_(uid, create) {
-  const p = PROPS_(), k = "WELCOMED_" + hash_(uid);
-  let v = json_(p.getProperty(k), null);
+  const p = KV_, k = "WELCOMED_" + hash_(uid);
+  let v = json_(p.get(k), null);
   if (v === 1 || (v && !v.t)) { // 舊格式
     const m = rows_("members").find(x => String(x.uid) === uid);
     const t = m ? Date.parse(String(m.firstAt).replace(" ", "T") + ":00+08:00") || Date.now() : Date.now();
@@ -2575,7 +2586,7 @@ function remindWelcome_() {
   const cache = CACHE_(); if (cache.get("wrem")) return; cache.put("wrem", "1", 21600);
   if (getSettings_().welcomeMsgOn !== "TRUE") return;
   const w = welcomeInfo_(); if (!w) return;
-  const p = PROPS_(), all = p.getProperties(), before = Math.max(1, Number(getSettings_().welcomeRemind) || 3) * 86400000, now = Date.now();
+  const p = KV_, all = p.list("WELCOMED_"), before = Math.max(1, Number(getSettings_().welcomeRemind) || 3) * 86400000, now = Date.now();
   Object.keys(all).filter(k => k.indexOf("WELCOMED_") === 0).forEach(k => {
     const v = json_(all[k], null); if (!v || !v.t || !v.uid || v.r) return;
     const end = v.t + welcomeDays_() * 86400000;
@@ -2610,7 +2621,7 @@ function welcomeUsed_(uid) {
 function welcomePush_(rec) {
   try {
     const w = welcomeInfo_(); if (!w || !rec || !rec.uid || !rec.friend) return;
-    const p = PROPS_(), k = "WELCOMED_" + hash_(rec.uid);
+    const p = KV_, k = "WELCOMED_" + hash_(rec.uid);
     if (p.getProperty(k)) return;
     const g = welcomeGrant_(rec.uid, true);
     if (getSettings_().welcomeMsgOn === "TRUE") lineApi_("message/push", { to: rec.uid, messages: [{ type: "text", text:
@@ -3137,6 +3148,12 @@ function myship_(req) {
     if (act === "memMove") { const pp = PROPS_(), all = pp.getProperties(); let mv = 0, del = 0; Object.keys(all).filter(k => /^MEM_/.test(k)).slice(0, Number(req.n) || 400).forEach(k => { const rec = json_(all[k], null);
         if (!req.del && rec && rec.exp > Date.now() && SB_()) { upsert_("msess", "id", { id: k.slice(4), uid: String(rec.uid || ""), rec: JSON.stringify(Object.assign({}, rec, { pic: "" })), exp: String(rec.exp || 0) }); mv++; } pp.deleteProperty(k); del++; });
       return { ok: true, moved: mv, deleted: del }; }
+    // 12-31 把指令碼屬性裡的 WELCOMED_／FOL_ 一次搬到資料庫 kv（批次寫入一次 UrlFetch），寫入成功才刪屬性
+    if (act === "kvMove") { const pf = String(req.prefix || ""); if (!/^(WELCOMED_|FOL_)$/.test(pf) || !SB_()) return { ok: false, error: "prefix" };
+      const pp = PROPS_(), all = pp.getProperties(), ks = Object.keys(all).filter(k => k.indexOf(pf) === 0);
+      for (let i = 0; i < ks.length; i += 300) { const part = ks.slice(i, i + 300); sb_("post", "kv?on_conflict=k", part.map(k => ({ k: k, v: String(all[k]) })), "resolution=merge-duplicates,return=minimal"); }
+      dbFlush_("kv"); const have = {}; rows_("kv").forEach(r => have[String(r.k)] = 1); let del = 0; ks.forEach(k => { if (have[k]) { pp.deleteProperty(k); del++; } });
+      return { ok: true, found: ks.length, moved: del }; }
     if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
     if (act === "quotaState") return { ok: true, uf: ufToday_(), out: !!CacheService.getScriptCache().get("quotaOut"), msg: CacheService.getScriptCache().get("quotaOutMsg") || "" }; // 12-29 不用 UrlFetch 的額度查詢（監看用）
     if (act === "ufStats") { const c = CacheService.getScriptCache(), now = Date.now(), ks = [0, 1, 2].map(i => "ufa:" + Utilities.formatDate(new Date(now - i * 3600000), "Asia/Taipei", "HH")), g = c.getAll(ks), out = {}; ks.forEach(k => { if (g[k]) out[k.slice(4)] = JSON.parse(g[k]); }); return { ok: true, stats: out }; }
@@ -3466,7 +3483,7 @@ function lineEvent_(ev) {
     const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: welcomeMessages_(name, w) });
     // GAS 讀不到簽章標頭：只有 LINE 真的發出的事件 replyToken 才有效，回覆成功才記錄入會禮（擋偽造請求灌資料）
     if (w && rr && rr.getResponseCode() === 200) welcomeGrant_(uid, true);
-    if (rr && rr.getResponseCode() === 200) try { PROPS_().setProperty("FOL_" + hash_(uid).replace(/[^A-Za-z0-9]/g, "").slice(0, 16), JSON.stringify({ uid: uid, t: Date.now() })); } catch (e) {}
+    if (rr && rr.getResponseCode() === 200) try { KV_.setProperty("FOL_" + hash_(uid).replace(/[^A-Za-z0-9]/g, "").slice(0, 16), JSON.stringify({ uid: uid, t: Date.now() })); } catch (e) {}
     return;
   }
   // 12-28 使用者：LINE 回覆後五碼也要知道匯到哪個帳戶 → 確認訊息附快速回覆按鈕（postback tacc=單號|帳戶），點了把 payRef 補成「12345｜玉山」
@@ -4221,7 +4238,7 @@ function backNote_(o) {
 // 入會禮因訂單取消退回時，效期至少再給 7 天（2026-11-10：避免退回時已到期或只剩一兩天）
 function extendWelcome_(uid) {
   if (!uid) return;
-  const p = PROPS_(), k = "WELCOMED_" + hash_(uid), v = json_(p.getProperty(k), null);
+  const p = KV_, k = "WELCOMED_" + hash_(uid), v = json_(p.getProperty(k), null);
   if (!v || !v.t) return;
   const minEnd = Date.now() + 7 * 86400000, end = v.t + welcomeDays_() * 86400000;
   if (end < minEnd) { v.t = minEnd - welcomeDays_() * 86400000; v.r = 0; p.setProperty(k, JSON.stringify(v)); }
@@ -4938,7 +4955,7 @@ function remindJoin_() {
   if (quotaLow_()) return 0;
   if (getSettings_().joinRemindOn === "FALSE") return 0;
   const h = Number(Utilities.formatDate(new Date(), "Asia/Taipei", "H")); if (h < 10 || h >= 21) return 0;
-  const p = PROPS_(), all = p.getProperties(), now = Date.now(), mem = {}; rows_("members").forEach(r => mem[String(r.uid)] = 1);
+  const p = KV_, all = p.list("FOL_"), now = Date.now(), mem = {}; rows_("members").forEach(r => mem[String(r.uid)] = 1);
   let n = 0;
   Object.keys(all).filter(k => k.indexOf("FOL_") === 0).forEach(k => {
     const v = json_(all[k], null); if (!v || !v.uid) { p.deleteProperty(k); return; }

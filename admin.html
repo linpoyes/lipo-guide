@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-ZJxH3EUKe2h9DkYBUgUHjL5mMk8Ai1GhEA8ZD1d44qo='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-oj8JGVz8DPUDbQzNl25emHsX6D1ZUdD+wOtXxuiB4dc='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612311521">
+<meta name="build" content="202612311554">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -615,7 +615,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612311521"></script>
+<script src="shop-core.js?v=202612311554"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1501,7 +1501,7 @@ function printSlip(o) {
       : `<small>郵遞區號</small><b>${esc(f["郵遞區號"] || "")}</b><small>地址</small><b>${esc(f["地址"] || o.address)}</b>`}</div></div>
   <h2>商品明細</h2>
   <table><thead><tr><th>#</th><th>品項</th><th>單價</th><th>數量</th><th>小計</th><th>撿貨</th></tr></thead><tbody>
-    ${o.items.map((i, k) => `<tr><td>${k + 1}</td><td>${esc(i.name.replace(/\s*[｜|]\s*/g, " "))}</td><td>${money(i.unit)}</td><td>${i.qty}</td><td>${money(i.total)}</td><td class="ck"><i></i></td></tr>`).join("")}</tbody></table>
+    ${o.items.map((i, k) => `<tr><td>${k + 1}</td><td>${(m => m ? `${esc(m[1])} <b>｜${esc(m[2])}</b>` : esc(i.name))(String(i.name).match(/^(.*?)\s*[｜|]\s*([^｜|]+)$/))}</td><td>${money(i.unit)}</td><td>${i.qty}</td><td>${money(i.total)}</td><td class="ck"><i></i></td></tr>`).join("")}</tbody></table>
   <div class="sum"><div class="note"><small>備註</small>${o.note ? esc(o.note) : "—"}</div>
     <div class="amt"><div><span>商品小計（${qty} 件）</span><b>${money(sub)}</b></div>${disc ? `<div><span>折扣</span><b>−${money(disc)}</b></div>` : ""}
       <div><span>運費</span><b>${o.shipping ? money(o.shipping) : "免運"}</b></div><div class="tot"><span>${o.payMethod === "COD" ? "代收金額" : "訂單金額"}</span><span>${money(o.total)}</span></div></div></div>
@@ -1598,7 +1598,7 @@ function oselBar(list) {
 async function ordersPdf(list, mask) {
   const F = "PingFang TC, Noto Sans TC, sans-serif", W = 900, P = 48;
   // 第 1 頁：撿貨總表（品項加總）＋訂單一覽
-  const pick = {}; list.forEach(o => (o.items || []).forEach(i => { const k = i.name.replace(/\s*[｜|]\s*/g, " "); pick[k] = (pick[k] || 0) + (Number(i.qty) || 0); }));
+  const pick = {}; list.forEach(o => (o.items || []).forEach(i => { const k = String(i.name).replace(/\s*[｜|]\s*/g, "｜"); pick[k] = (pick[k] || 0) + (Number(i.qty) || 0); }));
   const pk = Object.entries(pick).sort((a, b) => b[1] - a[1]);
   const c = document.createElement("canvas"), x = c.getContext("2d"), H = Math.max(1273, 240 + pk.length * 46 + 120 + list.length * 92 + 120);
   c.width = W; c.height = H; x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.fillStyle = "#17181D"; x.fillRect(0, 0, W, 130);
@@ -1606,7 +1606,11 @@ async function ordersPdf(list, mask) {
   x.font = `500 24px ${F}`; x.fillStyle = "#cfcac0"; x.fillText(`${new Date().toLocaleString("zh-TW", {timeZone: "Asia/Taipei", hour12: false}).slice(0, -3)}・共 ${list.length} 筆`, P, 108);
   const cut = (t, w, font) => { x.font = font; let u = String(t); while (u && x.measureText(u).width > w) u = u.slice(0, -1); return u === String(t) ? u : u.slice(0, -1) + "…"; };
   let y = 190; x.fillStyle = "#17181D"; x.font = `800 30px ${F}`; x.fillText("撿貨總表", P, y); y += 20;
-  pk.forEach(([n, q]) => { y += 46; x.fillStyle = "#17181D"; x.fillText(cut(n, W - P * 2 - 120, `500 26px ${F}`), P + 44, y); x.font = `800 28px ${F}`; x.textAlign = "right"; x.fillText("× " + q, W - P, y); x.textAlign = "left";
+  // 12-31 使用者：撿貨總表攀爬車看不到顏色（品名太長被截斷）→ 截前面的品名，｜後面的顏色／款式一定完整顯示（粗體）
+  const keepTail = (n, w) => { const i = n.lastIndexOf("｜"); if (i < 0) { x.fillText(cut(n, w, `500 26px ${F}`), P + 44, y); return; }
+    const tail = "｜" + n.slice(i + 1); x.font = `800 26px ${F}`; const tw = x.measureText(tail).width; const head = cut(n.slice(0, i), w - tw, `500 26px ${F}`);
+    x.fillText(head, P + 44, y); const hw = x.measureText(head).width; x.font = `800 26px ${F}`; x.fillText(tail, P + 44 + hw, y); };
+  pk.forEach(([n, q]) => { y += 46; x.fillStyle = "#17181D"; keepTail(n, W - P * 2 - 120); x.font = `800 28px ${F}`; x.textAlign = "right"; x.fillText("× " + q, W - P, y); x.textAlign = "left";
     x.strokeStyle = "#17181D"; x.lineWidth = 2; x.strokeRect(P, y - 24, 26, 26); });
   y += 70; x.font = `800 30px ${F}`; x.fillText("訂單一覽", P, y); y += 14;
   list.forEach((o, i) => { const d = orderCardData(o, mask); y += 46; x.fillStyle = "#17181D"; x.font = `700 26px ${F}`; x.fillText(`${i + 1}. ${d.name}`, P, y);
