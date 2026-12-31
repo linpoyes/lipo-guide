@@ -1819,6 +1819,8 @@ const ADMIN = {
       if (nos.indexOf(String(o.orderNo)) < 0) return;
       setCell_("orders", o, col, String(r.value));
       // 12-24 使用者：匯款單入帳時記下是匯到哪個帳戶（玉山／中信）
+      // 12-31 預購依付款完成順序出貨 → 標記入帳時記下入帳時間 paidAt（已有就不改）
+      if (r.field === "payStatus" && String(r.value) === "paid" && !String(o.paidAt || "")) setCell_("orders", o, "paidAt", Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm"));
       if (r.field === "payStatus" && String(r.value) === "paid" && r.acct) setCell_("orders", o, "payAcct", String(r.acct).normalize("NFKC").replace(/[<>"'`]/g, "").slice(0, 20));
       // 改成已取消＝退回庫存與折扣碼次數；從已取消改回來＝重新扣
       if (r.field !== "payStatus" && String(r.value) === "已取消" && String(o.status) !== "已取消") { releaseOrder_(o); if (o.code && o.lineUid && isWelcome_(String(o.code))) try { extendWelcome_(String(o.lineUid)); } catch (e) {} } // 入會禮退回：取消的單不算用過，效期至少再留 7 天
@@ -1826,7 +1828,7 @@ const ADMIN = {
       if (r.field !== "payStatus" && String(r.value) === "已完成" && String(o.status) !== "已完成") reviewInvite_(o);
       // 轉帳單確認入帳：通知客人（只在由未付款改成已付款時送一次）
       if (r.field === "payStatus" && String(r.value) === "paid" && String(o.payStatus) !== "paid" && String(o.payMethod) === "Transfer" && o.lineUid)
-        try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】已確認收款\n訂單編號：" + o.orderNo + "\n金額：NT$" + Number(o.total).toLocaleString() + "\n感謝您的付款，我們將儘速以郵局寄出，寄出後會再通知您郵件號碼。" }] }); } catch (e) {}
+        try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】已確認收款\n訂單編號：" + o.orderNo + "\n金額：NT$" + Number(o.total).toLocaleString() + (String(o.preHold) === "1" ? "\n感謝您的付款，預購商品將於到貨後依付款完成順序以郵局寄出，寄出後會再通知您郵件號碼。" : "\n感謝您的付款，我們將儘速以郵局寄出，寄出後會再通知您郵件號碼。") }] }); } catch (e) {}
     });
   },
   // 手動寄件（賣貨便／黑貓，2026-11-19）：填入寄件代碼或託運單號 → 存進 shipments、訂單改已出貨、LINE 通知客人
