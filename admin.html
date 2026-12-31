@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-pZGw4hF3acswhpDMlRQa8Ols6nB4O1TnKRaykQDgc9k='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-THcXxh0GM3brxkZXiJYYbSc/1+gNKks3fsqFDP7nrqg='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612311646">
+<meta name="build" content="202612311648">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -470,6 +470,7 @@ details.fold[open] summary i{color:var(--faint)}
 .prechips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.prechips button{min-height:30px;padding:0 10px;border-radius:15px;border:1.5px solid var(--line);background:var(--bg);font:inherit;font-size:12px;font-weight:700;color:var(--dim)}.prechips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 .pqtop{margin:0 0 12px!important}.prelistd{margin-top:10px}.prelbtn{background:var(--ink,#2B2F38);color:#fff;border-radius:12px;padding:12px 14px!important}.prelbtn small{color:rgba(255,255,255,.75)!important}.prelistd[open]>.prelbtn{border-radius:12px 12px 0 0}.prechips button[data-sure="1"]{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
 .presum{margin-bottom:12px}.pstab{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.pstab th,.pstab td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}.pstab th:first-child,.pstab td:first-child{text-align:left}.pstab th{color:var(--muted);font-weight:600}
+.trrow.trdone{opacity:.55}.trok{display:inline-flex;align-items:center;font-weight:700;color:var(--green,#2C7A52)}.btn.trsure{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
 .preq{width:100%;margin:8px 0;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.prerow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.prerow>div{flex:1;min-width:0}.prerow b{display:block;font-size:15px}.prerow small{color:var(--dim);font-size:12px}.prerow .btn{flex:none;min-height:38px;font-size:13px;padding:0 10px}
 .otag{display:inline-block;color:#fff;font-size:12px;font-weight:800;line-height:1;padding:4px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}.otag.big{font-size:15px;padding:6px 10px}.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tagrow button{min-height:36px;padding:0 12px;border-radius:18px;border:2px solid var(--tc,var(--line));background:var(--bg);color:var(--tc,var(--text));font:inherit;font-size:14px;font-weight:800}.tagrow button[aria-pressed="true"]{background:var(--tc);color:#fff}.tagrow .tagclr{border-style:dashed;color:var(--dim)}.tagnew{display:flex;gap:8px}.tagnew input{flex:1;min-width:0;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.tagnew .btn{flex:none}
 .skpend{font-style:normal;color:var(--accent,#24467F);font-weight:700;margin-left:4px}
@@ -616,7 +617,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612311646"></script>
+<script src="shop-core.js?v=202612311648"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -684,8 +685,13 @@ function transferCard(web) {
 const trAccts = () => { const m = [...String(data.settings.bankInfo || "").matchAll(/【([^】]{1,12})】/g)].map(x => x[1].replace(/銀行$/, "")); return m.length ? m : ["已入帳"]; };
 document.addEventListener("click", e => { const b = e.target.closest("[data-trpaid]"); if (!b) return;
   const acct = b.dataset.acct === "已入帳" ? "" : b.dataset.acct || "", lbl = b.dataset.acct || "已入帳";
-  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = `確認匯入${acct || ""}？`; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ""; b.textContent = lbl; } }, 4000); return; }
-  busy(b, async () => { await admin("admin_orderStatus", {orderNos: [b.dataset.trpaid], field: "payStatus", value: "paid", acct}, {tries: 2}); toast(`已標記入帳${acct ? "（" + acct + "）" : ""}，系統已通知客人`); await loadOrders(); drawOrders(); }).catch(err => toast(err.message)); });
+  // 12-31 使用者：老闆逐筆核對時按下去版面不能跑 → 按鈕先鎖寬度（文字變長不撐開）；入帳成功只把這一列改成「已入帳 ✓」，不重畫整頁、不跳位置
+  if (b.dataset.sure !== "1") { b.style.minWidth = b.offsetWidth + "px"; b.dataset.sure = "1"; b.textContent = "確認？"; b.classList.add("trsure"); setTimeout(() => { if (b.isConnected && b.dataset.sure === "1") { b.dataset.sure = ""; b.textContent = lbl; b.classList.remove("trsure"); } }, 4000); return; }
+  const row = b.closest(".trrow"), no = b.dataset.trpaid;
+  busy(b, async () => { await admin("admin_orderStatus", {orderNos: [no], field: "payStatus", value: "paid", acct}, {tries: 2});
+    const o = (orders || []).find(x => x.orderNo === no); if (o) o.payStatus = "paid";
+    if (row) { row.classList.add("trdone"); const ac = row.querySelector(".tracc"); if (ac) { ac.style.minHeight = ac.offsetHeight + "px"; ac.innerHTML = `<span class="trok">已入帳${acct ? "・" + esc(acct) : ""} ✓</span>`; } }
+    toast(`已標記入帳${acct ? "（" + acct + "）" : ""}，系統已通知客人`); }).catch(err => toast(err.message)); });
 // 7-11 自動拆單（12-23）：同批訂單（splitOf 相同）依編號排序，回傳 [第幾張, 共幾張, 同批訂單]
 const splitOf = o => { if (!o.splitOf) return null; const sib = orders.filter(x => x.splitOf === o.splitOf).sort((a, b) => (a.orderNo === o.splitOf ? -1 : b.orderNo === o.splitOf ? 1 : a.orderNo < b.orderNo ? -1 : 1)); return [sib.indexOf(o) + 1, sib.length, sib]; };
 const splitTag = o => { const x = splitOf(o); return x && x[1] > 1 ? `<span class="npbadge awb">拆單 ${x[0]}/${x[1]}</span>` : ""; };
