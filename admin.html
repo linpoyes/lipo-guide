@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-BnHOgvubl3EPiS8EgXrDAt3AQJfimaWBmy3+2tJkfTc='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-gvtmuUKQm2LbQVyXaPqQVb62upZdiZQXSISGqgnOqwQ='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701010041">
+<meta name="build" content="202701010341">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -476,6 +476,7 @@ details.fold[open] summary i{color:var(--faint)}
 .npbadge.qok{background:#E3F1E8;color:#2C7A52;border-color:#2C7A52}
 .grow .ptags i{background:var(--wash);border:1px solid var(--line);color:var(--dim)}.gchev{font-size:12px;font-weight:700;color:var(--dim)}.gsub{margin:-4px 0 8px 18px;padding-left:10px;border-left:3px solid var(--line)}.gmini{padding:8px 10px!important;min-height:0!important}.gmini img{width:44px!important;height:44px!important}.gmini .info b{font-size:15px}.gmini .info small{font-size:13px;color:var(--dim)}
 .oqbox{width:100%;margin:0 0 10px;padding:12px 14px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.dpre{display:block;font-style:normal;font-size:11px;font-weight:700;opacity:.8;margin-top:2px}
 .preq{width:100%;margin:8px 0;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.prerow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.prerow>div{flex:1;min-width:0}.prerow b{display:block;font-size:15px}.prerow small{color:var(--dim);font-size:12px}.prerow .btn{flex:none;min-height:38px;font-size:13px;padding:0 10px}
 .otag{display:inline-block;color:#fff;font-size:12px;font-weight:800;line-height:1;padding:4px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}.otag.big{font-size:15px;padding:6px 10px}.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tagrow button{min-height:36px;padding:0 12px;border-radius:18px;border:2px solid var(--tc,var(--line));background:var(--bg);color:var(--tc,var(--text));font:inherit;font-size:14px;font-weight:800}.tagrow button[aria-pressed="true"]{background:var(--tc);color:#fff}.tagrow .tagclr{border-style:dashed;color:var(--dim)}.tagnew{display:flex;gap:8px}.tagnew input{flex:1;min-width:0;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.tagnew .btn{flex:none}
 .skpend{font-style:normal;color:var(--accent,#24467F);font-weight:700;margin-left:4px}
@@ -622,7 +623,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701010041"></script>
+<script src="shop-core.js?v=202701010341"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -900,12 +901,14 @@ function todayStrip() {
   const today = new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"}), web = orders.filter(o => o.channel !== "pos");
   const nNew = web.filter(o => o.status === "新訂單").length, nShip = web.filter(o => o.status === "已確認").length;
   const nLow = (data.products || []).filter(p => p.active && isLow(p) && !p.preorder).length;
-  const rev = orders.filter(o => o.status !== "已取消" && String(o.createdAt).startsWith(today)).reduce((a, o) => a + (Number(o.total) || 0), 0);
+  // 2027-01-01 使用者：預購款另列，出貨才算營業額
+  const rev = orders.filter(o => o.status !== "已取消" && o.preHold !== "1" && String(o.createdAt).startsWith(today)).reduce((a, o) => a + (Number(o.total) || 0), 0);
+  const preT = orders.filter(o => o.status !== "已取消" && o.preHold === "1" && String(o.createdAt).startsWith(today)).reduce((a, o) => a + (Number(o.total) || 0), 0);
   // 12-30 使用者：首頁參考門市排班表統整、拿掉非必要數據 → 今日概況一列＋待辦方塊（有事才亮）
   const nPick = web.filter(o => o.status === "已出貨" && o.payStatus !== "paid").length, nPay = web.filter(o => o.payMethod === "Transfer" && o.payStatus !== "paid" && o.status !== "已取消" && o.payRef).length;
   const nToday = orders.filter(o => o.status !== "已取消" && String(o.createdAt).startsWith(today)).length;
   const t = (go, label, val, hot) => `<button type="button" class="tdy${hot ? " hot" : ""}" data-tgo="${go}"><small>${label}</small><b>${val}</b></button>`;
-  return `<div class="dtoday"><div><small>今日營業額</small><b>${money(rev)}</b></div><div><small>今日訂單</small><b>${nToday}</b></div></div>
+  return `<div class="dtoday"><div><small>今日營業額</small><b>${money(rev)}</b>${preT ? `<i class="dpre">另有預購預收 ${money(preT)}</i>` : ""}</div><div><small>今日訂單</small><b>${nToday}</b></div></div>
     <div class="dsec">待辦</div><div class="tdys">${t("new", "新訂單", nNew, nNew > 0)}${t("ship", "待出貨", nShip, nShip > 0)}${t("pick", "等客人取件", nPick, false)}${t("low", "低庫存", nLow, nLow > 0)}${nPay ? t("pay", "匯款待確認", nPay, true) : ""}</div>`;
 }
 /* ── 儀表板（2026-11-08）：流量、轉換、會員。彙總都在後端 dashboard_ 算好，這裡只畫圖（純 SVG，不載外部套件） ── */
@@ -1021,7 +1024,7 @@ async function drawDash() {
   $("dBody").innerHTML = `${todayStrip()}
     <div class="dsec">${d.days === 1 ? "今日" : "近 " + d.days + " 天"}<span>${cmp}${d._old ? "・更新中" : ""}</span></div>
     <div class="kpis dk4">
-      ${card("營業額", money(K.revenue), delta(K.revenue, P.revenue), `已付款 ${K.paidOrders} 筆・客單價 ${money(K.aov)}`)}
+      ${card("營業額", money(K.revenue), delta(K.revenue, P.revenue), `已付款 ${K.paidOrders} 筆・客單價 ${money(K.aov)}${K.preIn ? `・另有預購預收 ${money(K.preIn)}（${K.preN} 筆，出貨後列入）` : ""}`)}
       ${card("訂單", K.orders, delta(K.orders, P.orders), unc ? `<em class="uncl">未取件 ${unc} 件</em>` : "")}
       ${card("訪客", K.visitors.toLocaleString(), delta(K.visitors, P.visitors), "")}
       ${card("轉換率", K.conv + "%", delta(K.conv, P.conv), "")}
@@ -1036,7 +1039,7 @@ async function drawDash() {
       ${card("工作階段", K.sessions.toLocaleString(), delta(K.sessions, P.sessions), `跳出率 ${K.bounce}%`)}
       ${card("商品瀏覽", K.productViews.toLocaleString(), delta(K.productViews, P.productViews), `加入購物車 ${K.carts} 次`)}
       ${card("訂單", K.orders, delta(K.orders, P.orders), `已付款 ${K.paidOrders} 筆・${unc ? `<em class="uncl">未取件 ${unc} 件</em>` : "未取件 0 件"}`)}
-      ${card("營業額（已付款）", money(K.revenue), delta(K.revenue, P.revenue), `客單價 ${money(K.aov)}`)}
+      ${card("營業額（已付款）", money(K.revenue), delta(K.revenue, P.revenue), `客單價 ${money(K.aov)}${K.preIn ? `・另有預購預收 ${money(K.preIn)}` : ""}`)}
       ${card("轉換率", K.conv + "%", delta(K.conv, P.conv), "訂單 ÷ 訪客")}
       ${card("LINE 會員", K.members, delta(K.newMembers, P.newMembers), `本期新增 ${K.newMembers}・好友 ${K.friends}`)}
     </div>
@@ -1154,7 +1157,7 @@ async function drawOrders() {
     ${preN || payN ? `<div class="seg bookseg okseg" id="okSeg"><button type="button" data-ok="normal" aria-pressed="${okind === "normal"}">一般訂單<small>${webAll.filter(o => !isPreO(o) && /^(新訂單|已確認)$/.test(o.status)).length} 筆待處理</small></button>${preN ? `<button type="button" data-ok="pre" aria-pressed="${okind === "pre"}">預購單<small>待到貨 ${preN} 筆</small></button>` : ""}${payN ? `<button type="button" data-ok="pay" aria-pressed="${okind === "pay"}">待對帳<small>${payN} 筆匯款</small></button>` : ""}</div>` : ""}
     ${okind === "pre" ? preSummary(web2.filter(o => o.status !== "已取消"), preGroups, preKey) : ""}
     <div class="stats"${okind !== "normal" ? " hidden" : ""}><div><small>待處理</small><b>${webAll.filter(o => !isPreO(o) && o.status === "新訂單").length}</b></div>
-      <div><small>今日訂單</small><b>${todayOrders.length}</b></div><div><small>今日營業額</small><b>${money(todayOrders.reduce((s, o) => s + o.total, 0))}</b></div></div>
+      <div><small>今日訂單</small><b>${todayOrders.length}</b></div><div><small>今日營業額</small><b>${money(todayOrders.filter(o => o.preHold !== "1").reduce((s, o) => s + o.total, 0))}</b>${(t => t ? `<i class="dpre">另有預購預收 ${money(t)}</i>` : "")(todayOrders.filter(o => o.preHold === "1").reduce((s, o) => s + o.total, 0))}</div></div>
     ${okind === "pay" ? transferCard(webAll) : ""}
     ${has("ship") ? '<div id="prnBox"></div>' : ""}
     ${(() => { const pend = orders.filter(o => (o.status === "新訂單" || o.status === "已確認") && o.payStatus === "paid" && (o.shipments || []).length); return has("ship") && pend.length && data.settings.logiOn && data.settings.logiOn !== "FALSE" ?

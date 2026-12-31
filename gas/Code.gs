@@ -84,7 +84,7 @@ const DEFAULT_SETTINGS = { lowStock: 2, refOn: "FALSE", refPts: 100, refNewPts: 
 const ECPAY_STAGE = { mid: "3002607", key: "pwFHCqoQZGmho4w6", iv: "EkRm7iFT261dpevs" }; // 綠界公開的測試帳號（非機密）
 // 登入有效 10 天（使用者 2026-10-31：登入過的裝置不要一直登出）。
 // CacheService 最長只存 6 小時，所以 session 存在指令碼屬性：SESS_<token 雜湊> = 到期毫秒。
-const SESSION_DAYS = 10;
+const SESSION_DAYS = 30; // 2027-01-01 使用者：記住登入、不用一直按登入 → 10 天改 30 天，且存資料庫 kv（兩個後端共用、換後端不必重登），使用中自動延長
 
 /* ───────────── 初始化（第一次在編輯器手動執行一次，順便完成授權） ───────────── */
 function setup() {
@@ -1155,13 +1155,13 @@ function setAdmin_(user, pass, role) {
 }
 // 讓某帳號的所有登入失效（刪帳號、改密碼時用）；keepToken＝保留目前這台
 function revokeUser_(user, keepToken) {
-  const p = PROPS_(), all = p.getProperties(), keep = keepToken ? "SESS_" + hash_(keepToken) : "";
+  const p = PROPS_(), all = Object.assign({}, KV_.list("SESS_"), p.getProperties()), keep = keepToken ? "SESS_" + hash_(keepToken) : "";
   Object.keys(all).forEach(k => {
     if (k.indexOf("SESS_REVOKED_") === 0) { if (Number(all[k + "_AT"] || 0) < Date.now() - 86400000) { p.deleteProperty(k); p.deleteProperty(k + "_AT"); } return; }
     if (k.indexOf("SESS_") !== 0 || k === keep) return;
     const owner = String(all[k]).split("|")[1] || "";
     if (owner === user || (!owner && user === "*legacy")) {
-      p.deleteProperty(k); p.setProperty("SESS_REVOKED_" + k.slice(5), "1"); p.setProperty("SESS_REVOKED_" + k.slice(5) + "_AT", String(Date.now()));
+      p.deleteProperty(k); try { KV_.deleteProperty(k); } catch (e) {} p.setProperty("SESS_REVOKED_" + k.slice(5), "1"); p.setProperty("SESS_REVOKED_" + k.slice(5) + "_AT", String(Date.now()));
     }
   });
 }
@@ -1182,7 +1182,7 @@ function issueSession_(user) {
   const token = Utilities.getUuid() + Utilities.getUuid();
   const props = PROPS_(), now = Date.now();
   Object.keys(props.getProperties()).forEach(k => { if (k.indexOf("SESS_") === 0 && k.indexOf("SESS_REVOKED_") < 0 && Number(String(props.getProperty(k)).split("|")[0]) < now) props.deleteProperty(k); });
-  props.setProperty("SESS_" + hash_(token), (now + SESSION_DAYS * 86400000) + "|" + user);
+  KV_.setProperty("SESS_" + hash_(token), (now + SESSION_DAYS * 86400000) + "|" + user);
   // 指令碼屬性剛寫入時，下一個請求偶爾讀不到（10-31 實測：登入後第一個動作回 auth），所以同時放快取（最長 6 小時）
   cache.put("tok:" + token, user, 21600);
   return { ok: true, token: token, user: user };
@@ -1194,8 +1194,13 @@ function checkToken_(t) {
   let user = CACHE_().get("tok:" + t);
   if (user && p.getProperty("SESS_REVOKED_" + h) === "1") user = null;
   if (!user) {
-    const v = String(p.getProperty("SESS_" + h) || ""), parts = v.split("|");
+    let v = String(p.getProperty("SESS_" + h) || ""), inKv = false;
+    if (!v) { v = String(KV_.getProperty("SESS_" + h) || ""); inKv = !!v; }
+    const parts = v.split("|");
     if (!(Number(parts[0]) > Date.now())) return null;
+    // 使用中自動延長：剩不到 20 天就續成 30 天（快取查不到時才會走到這裡，最多約 6 小時寫一次）
+    if (Number(parts[0]) - Date.now() < 20 * 86400000) try { KV_.setProperty("SESS_" + h, (Date.now() + SESSION_DAYS * 86400000) + "|" + (parts[1] || "")); if (!inKv) p.deleteProperty("SESS_" + h); } catch (e) {}
+    CACHE_().put("tok:" + t, parts[1] || p.getProperty("ADMIN_USER") || "", 21600);
     user = parts[1] || p.getProperty("ADMIN_USER") || ""; // 舊格式 session 沒記帳號 → 視為原本的管理者
   }
   if (user === "1") user = p.getProperty("ADMIN_USER") || ""; // 舊快取值
@@ -2083,7 +2088,7 @@ const ADMIN = {
     if (newUser !== me) { if (u[newUser]) throw new Error("帳號名稱已被使用"); delete u[me]; saveUsers_(u); }
     setAdmin_(newUser, newPass, rec.role);
     revokeUser_(me, r.token); // 其他裝置登出、保留目前這台
-    if (newUser !== me) { const p = PROPS_(), k = "SESS_" + hash_(r.token); p.setProperty(k, String(p.getProperty(k)).split("|")[0] + "|" + newUser); CACHE_().put("tok:" + r.token, newUser, 21600); }
+    if (newUser !== me) { const p = PROPS_(), k = "SESS_" + hash_(r.token), old = String(p.getProperty(k) || KV_.getProperty(k) || ""); KV_.setProperty(k, old.split("|")[0] + "|" + newUser); p.deleteProperty(k); CACHE_().put("tok:" + r.token, newUser, 21600); }
   },
   admin_reviews: () => ({ reviews: rows_("reviews").map(review_).reverse() }),
   admin_reviewSet: r => { const v = rows_("reviews").find(x => String(x.id) === String(r.id)); if (!v) throw new Error("查無評價");
@@ -2746,7 +2751,8 @@ function dashboard_(r) {
   const uniq = (list, k) => { const s = {}; list.forEach(e => s[e[k]] = 1); return Object.keys(s).length; };
   const cnt = (list, t) => list.filter(e => e.type === t).length;
   // 訂單（排除已取消）
-  const ords = rows_("orders").filter(o => String(o.status) !== "已取消").map(o => ({ at: String(o.createdAt), total: Number(o.total) || 0, paid: String(o.payStatus) === "paid",
+  // 2027-01-01 使用者：預購款不算當天營業額、出貨才算 → 待到貨的預購單（preHold 1）不計入營業額，另回傳預收款
+  const ords = rows_("orders").filter(o => String(o.status) !== "已取消").map(o => ({ at: String(o.createdAt), total: Number(o.total) || 0, paid: String(o.payStatus) === "paid" && String(o.preHold) !== "1", pre: String(o.preHold) === "1",
     items: json_(o.items, []), uid: String(o.lineUid || ""), code: String(o.code || "") }));
   const oCur = ords.filter(o => o.at.slice(0, 10) >= from), oPrev = ords.filter(o => o.at.slice(0, 10) >= prevFrom && o.at.slice(0, 10) < from);
   const paidRev = list => list.filter(o => o.paid).reduce((a, o) => a + o.total, 0);
@@ -2759,7 +2765,7 @@ function dashboard_(r) {
   };
   const K = kpi(cur), P = kpi(prev);
   K.newVisitors = Object.keys(cur.reduce((s, e) => (s[e.vid] = 1, s), {})).filter(v => (firstSeen[v] || "") >= from).length;
-  K.orders = oCur.length; K.paidOrders = oCur.filter(o => o.paid).length; K.revenue = paidRev(oCur);
+  K.orders = oCur.length; K.paidOrders = oCur.filter(o => o.paid).length; K.revenue = paidRev(oCur); K.preIn = oCur.filter(o => o.pre).reduce((t, o) => t + o.total, 0); K.preN = oCur.filter(o => o.pre).length;
   K.aov = K.paidOrders ? Math.round(K.revenue / K.paidOrders) : 0; K.conv = K.visitors ? Math.round(K.orders / K.visitors * 1000) / 10 : 0;
   P.orders = oPrev.length; P.revenue = paidRev(oPrev); P.conv = P.visitors ? Math.round(P.orders / P.visitors * 1000) / 10 : 0;
   K.members = mem.length; K.newMembers = mem.filter(m => String(m.firstAt).slice(0, 10) >= from).length;
@@ -3186,6 +3192,9 @@ function myship_(req) {
         if (!req.del && rec && rec.exp > Date.now() && SB_()) { upsert_("msess", "id", { id: k.slice(4), uid: String(rec.uid || ""), rec: JSON.stringify(Object.assign({}, rec, { pic: "" })), exp: String(rec.exp || 0) }); mv++; } pp.deleteProperty(k); del++; });
       return { ok: true, moved: mv, deleted: del }; }
     // 12-31 把指令碼屬性裡的 WELCOMED_／FOL_ 一次搬到資料庫 kv（批次寫入一次 UrlFetch），寫入成功才刪屬性
+    // 2027-01-01 後台登入搬到資料庫（兩個後端共用）：把本專案還有效的 SESS_ 複製進 kv（已有的不覆蓋）
+    if (act === "sessMove") { const all = PROPS_().getProperties(), now = Date.now(), rows = Object.keys(all).filter(k => /^SESS_[^R]/.test(k) && k.indexOf("SESS_REVOKED_") < 0 && Number(String(all[k]).split("|")[0]) > now).map(k => ({ k: k, v: String(all[k]) }));
+      if (rows.length && SB_()) { sb_("post", "kv?on_conflict=k", rows, "resolution=ignore-duplicates,return=minimal"); dbFlush_("kv"); } return { ok: true, moved: rows.length }; }
     if (act === "kvMove") { const pf = String(req.prefix || ""); if (!/^(WELCOMED_|FOL_)$/.test(pf) || !SB_()) return { ok: false, error: "prefix" };
       const pp = PROPS_(), all = pp.getProperties(), ks = Object.keys(all).filter(k => k.indexOf(pf) === 0);
       for (let i = 0; i < ks.length; i += 300) { const part = ks.slice(i, i + 300); sb_("post", "kv?on_conflict=k", part.map(k => ({ k: k, v: String(all[k]) })), "resolution=ignore-duplicates,return=minimal"); } // 12-31：資料庫已有的不覆蓋（另一個專案的屬性可能是舊副本）
@@ -4688,11 +4697,14 @@ function segment_(seg) {
   // 12-31：預購登記者（指定商品的同款全部顏色、尚未通知、kind＝pre）
   if (t === "pre") { const pid = String(seg.productId || ""), grp = (rows_("products").map(product_).find(p => p.id === pid) || {}).group;
     const ids = grp ? rows_("products").map(product_).filter(p => p.group === grp).map(p => p.id) : [pid];
-    const u = {}; rows_("restock").forEach(r => { if (String(r.kind) === "pre" && !String(r.notifiedAt || "") && ids.indexOf(String(r.productId)) >= 0) u[String(r.uid)] = 1; }); set = mem.filter(x => u[x]); }
+    const u = {}; rows_("restock").forEach(r => { if (String(r.kind) === "pre" && !String(r.notifiedAt || "") && ids.indexOf(String(r.productId)) >= 0) u[String(r.uid)] = 1; });
+    // 2027-01-01：noOrder＝只發給登記了但還沒下單的人（避免已下單的客人重複收到）
+    if (seg.noOrder) orders.forEach(o => { if (json_(o.items, []).some(i => ids.indexOf(String(i.id)) >= 0)) delete u[String(o.lineUid)]; });
+    set = mem.filter(x => u[x]); }
   if (t === "cart") { const c = {}; rows_("carts").forEach(r => c[String(r.uid)] = 1); set = mem.filter(x => c[x]); }
   return [...new Set(set)];
 }
-const SEG_NAME_ = seg => ({ all: "全部會員", bought: "買過指定商品", inactive: (Number(seg.days) || 30) + " 天未下單", tier: "累積消費滿 $" + (Number(seg.min) || 0), birthday: "本月壽星", cart: "購物車未結帳", pre: "預購登記者", one: "指定會員" + (seg.label ? "・" + String(seg.label).slice(0, 30) : "") })[String(seg.type || "all")] || "全部會員";
+const SEG_NAME_ = seg => ({ all: "全部會員", bought: "買過指定商品", inactive: (Number(seg.days) || 30) + " 天未下單", tier: "累積消費滿 $" + (Number(seg.min) || 0), birthday: "本月壽星", cart: "購物車未結帳", pre: seg.noOrder ? "預購登記・尚未下單" : "預購登記者", one: "指定會員" + (seg.label ? "・" + String(seg.label).slice(0, 30) : "") })[String(seg.type || "all")] || "全部會員";
 // 12-26 排程推播：PUSH_SCHED＝[{id, at "yyyy-MM-dd HH:mm"（台北）, text, productId, segment, dropIfSoldOut:{line, ids}, sent}]
 //   dropIfSoldOut：ids 任一已售完（stock 0）就把 line 那一行拿掉（避免寫「只剩最後幾台」卻已賣完）
 function pushSchedText_(x) {
