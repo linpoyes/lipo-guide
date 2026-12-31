@@ -587,7 +587,7 @@ function catalog_() {
     ok: true,
     products: withExtras_(withViews_(withSold_(kitFill_(rows_("products").map(product_)).filter(p => p.active && !p.storeOnly))).sort(bySort)).map(p => { delete p.cost; delete p.splitMode; delete p.costBy; delete p.supplier; delete p.commission; delete p.dims; delete p.weight; delete p.barcode; delete p.storeOnly; return p; }),
     videos: rows_("videos").map(video_).filter(v => v.active && v.src).sort(bySort),
-    settings: { catKick: s.catKick === "TRUE", ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, postFeeBy: json_(s.postFeeBy, {}), shipFeeCvs: s.shipFeeCvs, shipFeeCvsBig: s.shipFeeCvsBig, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
+    settings: { catKick: s.catKick === "TRUE", ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, postFeeBy: json_(s.postFeeBy, {}), shipFeeCvs: s.shipFeeCvs, shipFeeCvsBig: s.shipFeeCvsBig, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), noticeUntil: String(s.noticeUntil || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
       bundles: bundlesOn_(), gift: (g => g && { min: g.min, text: g.text, pid: g.pid, end: g.end })(giftCfg_()), fbPixelId: String(s.fbPixelId || "").replace(/\D/g, "").slice(0, 20), invoiceOn: bool_(s.invoiceOn), refOn: bool_(s.refOn) },
   };
 }
@@ -2053,6 +2053,7 @@ const ADMIN = {
     if (s.bundles !== undefined) s.bundles = cleanBundles_(s.bundles);
     if (s.fbPixelId !== undefined) { s.fbPixelId = String(s.fbPixelId).replace(/\s/g, ""); if (s.fbPixelId && !/^\d{10,20}$/.test(s.fbPixelId)) throw new Error("像素 ID 應為 10–20 位數字"); }
     // 12-31 使用者：1/14 小綠郵局要 $100 → 個別商品郵局運費 postFeeBy＝{商品編號: 金額}，只收 p 開頭編號與 0–2000 的整數
+    if (s.noticeUntil !== undefined) { s.noticeUntil = /^\d{4}-\d{2}-\d{2}$/.test(String(s.noticeUntil)) ? String(s.noticeUntil) : ""; } // 12-31 公告顯示到哪一天（空白＝一直顯示）
     if (s.preCap !== undefined) { const m = typeof s.preCap === "string" ? json_(s.preCap, {}) : (s.preCap || {}), o = {};
       Object.keys(m).forEach(k => { const n = Math.round(Number(m[k])); if (/^p[0-9a-z]{1,20}$/.test(k) && n > 0 && n <= 9999) o[k] = n; }); s.preCap = JSON.stringify(o); }
     if (s.postFeeBy !== undefined) { const m = typeof s.postFeeBy === "string" ? json_(s.postFeeBy, {}) : (s.postFeeBy || {}), o = {};
@@ -2067,7 +2068,7 @@ const ADMIN = {
     if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
     ["homeOn", "homeCod", "adminLineOff", "arriveNoticeOn", "welcomeMsgOn", "refNoticeOn", "labelAuto", "labelSize", "stickerFields", "lineAdminViaApp", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
-      "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn", "postFeeBy", "preCap"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
+      "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn", "postFeeBy", "preCap", "noticeUntil"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
     if (s.lowStock !== undefined) try { lowStockCheck_(); } catch (e) {}
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
     if (s.ordersOpen === "TRUE") try { preRelease_(); } catch (e) {}
