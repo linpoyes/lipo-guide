@@ -1027,14 +1027,26 @@ const PAY_NAME_ = m => /^Credit/.test(m) ? "信用卡" : /^ATM/.test(m) ? "ATM �
 // 轉帳單：回給客人的匯款資訊與期限（下單完成頁、會員中心、LINE 都用這份）
 /* 12-20 使用者：匯款提醒 — 郵局寄送（匯款）的未付款訂單，期限前 24 小時內還沒回報後五碼 → LINE 提醒客人一次（附匯款資訊）。cron 每小時跑 */
 function remindTransfers_() {
-  const p = PROPS_(), now = Date.now(); let n = 0;
+  const now = Date.now(); let n = 0;
   rows_("orders").filter(o => String(o.payMethod) === "Transfer" && String(o.payStatus) !== "paid" && String(o.status) === "新訂單" && o.lineUid && !String(o.payRef || "")).forEach(o => {
-    const due = Date.parse(transferDue_(o).replace(" ", "T") + ":00+08:00"), k = "TRREM_" + o.orderNo;
-    if (!(due > now && due - now <= 86400000) || p.getProperty(k)) return;
-    p.setProperty(k, String(now));
-    try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: ["【赤貧軍團】匯款提醒", "訂單編號：" + o.orderNo, "應付金額：NT$" + Number(o.total).toLocaleString(), "", "您的訂單將於 " + transferDue_(o) + " 到期，逾期將自動取消。", "", String(getSettings_().bankInfo || "").trim(), "", "匯款完成後，請直接回覆此訊息提供「帳號後五碼」，我們確認入帳後即以郵局寄出。若已匯款，請忽略此訊息並回覆後五碼，謝謝。"].join("\n") }] }); n++; } catch (e) {}
+    // 12-31：提醒兩次——下單 6 小時後仍未回報（第一次）、到期前 24 小時內（第二次）；已回報末五碼就不提醒
+    const due = Date.parse(transferDue_(o).replace(" ", "T") + ":00+08:00"), made = Date.parse(String(o.createdAt).replace(" ", "T") + ":00+08:00") || now;
+    const k1 = "TRREM1_" + o.orderNo, k = "TRREM_" + o.orderNo, first = now - made >= 6 * 3600000 && due - now > 86400000 && !KV_.getProperty(k1), last = due > now && due - now <= 86400000 && !KV_.getProperty(k);
+    if (!first && !last) return;
+    KV_.setProperty(first ? k1 : k, String(now));
+    try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: ["【赤貧軍團】" + (last ? "匯款期限提醒" : "匯款回報提醒"), "訂單編號：" + o.orderNo, "", last ? "您的訂單將於 " + transferDue_(o) + " 到期，逾期將自動取消。" : "系統尚未收到您的匯款回報。", "",
+      "・已匯款：請直接在此對話輸入「帳號末五碼」（例如：12345）", "・尚未匯款：請匯款 NT$" + Number(o.total).toLocaleString() + " 至下列任一帳戶", "", String(getSettings_().bankInfo || "").replace(/^匯款帳戶[^\n]*\n+/, "").trim(), "",
+      "如有任何問題，請直接於此留言，我們將依序回覆。"].join("\n") }] }); n++; } catch (e) {}
   });
   return n;
+}
+// 12-31 使用者：預購 13 筆沒回報末五碼 → 付款說明改成步驟式，回報方式放最明顯（直接在 LINE 輸入 5 位數字即可）
+function trSteps_(o) {
+  return ["付款方式：銀行匯款（確認入帳後出貨）", "",
+    "【付款步驟】", "① 匯款 NT$" + Number(o.total).toLocaleString() + " 至下列任一帳戶", String(getSettings_().bankInfo || "").replace(/^匯款帳戶[^\n]*\n+/, "").trim(), "",
+    "② 匯款完成後，請直接在此對話輸入「帳號末五碼」", "　 例如：12345（只要輸入 5 位數字）", "　 或至會員中心「我的訂單」填寫：" + SHOP_PAGE + "#orders", "",
+    "③ 確認入帳後，" + (String(o.preHold) === "1" ? "預購商品到貨依付款順序出貨" : "儘速以郵局寄出"), "",
+    "付款期限：" + transferDue_(o) + "（逾期訂單自動取消）"].join("\n");
 }
 function transferDue_(o) {
   const t = Date.parse(String(o.createdAt).replace(" ", "T") + ":00+08:00") || Date.now();
@@ -1051,7 +1063,7 @@ function customerOrderNotice_(orderNo) {
     const items = json_(o.items, []).map(i => "・" + String(i.name).replace(/\s*[｜|]\s*/g, " ") + " ×" + i.qty).join("\n");
     const tr = String(o.payMethod) === "Transfer";
     const text = ["【赤貧軍團】訂單成立通知", "訂單編號：" + o.orderNo, items, "應付金額：NT$" + Number(o.total).toLocaleString(),
-      tr ? "付款方式：銀行匯款（款項確認後出貨）\n\n" + String(getSettings_().bankInfo || "").trim() + "\n\n請於 " + transferDue_(o) + " 前完成匯款，逾期訂單將自動取消。\n匯款完成後，請直接回覆此訊息提供「帳號後五碼」，或至會員中心「我的訂單」回報：" + SHOP_PAGE + "#orders\n我們確認入帳後將儘速以郵局寄出並通知您。"
+      tr ? trSteps_(o)
          : String(o.shipMethod) === SHIP_CVS ? "付款方式：7-11 取貨付款\n商品到店後 7-11 會以簡訊通知您，請於取件時付款並出示證件。" : "付款方式：郵局貨到付款\n郵差送達時付款（運費已含代收手續費）。",
       String(o.preHold) === "1" ? "本訂單含預購商品，全部到貨後一起出貨，到貨時將另行通知。" : ""].filter(Boolean).join("\n");
     lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: text.slice(0, 4900) }] });
@@ -3560,7 +3572,9 @@ function lineEvent_(ev) {
   }
   // 12-20：客人在官方帳號直接回覆匯款帳號後五碼（郵局寄送＝先匯款）→ 記到他最近一張待付款的匯款單，回覆確認（reply 不吃額度）並通知管理者
   if (ev.type === "message" && ev.message && ev.message.type === "text") {
-    const m5 = String(ev.message.text).normalize("NFKC").replace(/[\s-]/g, "").match(/^(?:後五碼|末五碼|帳號後五碼|後5碼)?[:：]?(\d{5})$/);
+    // 12-31：客人常打「末五碼是 12345 謝謝」「已匯款 12345」→ 短訊息（≤40 字）裡只有一組 5 位數字也算；含其他長數字（電話、訂單號）就不猜
+    const t5 = String(ev.message.text).normalize("NFKC").replace(/[\s-]/g, ""), nums = t5.match(/\d+/g) || [];
+    const m5 = t5.match(/^(?:後五碼|末五碼|帳號後五碼|帳號末五碼|後5碼|末5碼)?[:：]?(\d{5})$/) || (t5.length <= 40 && nums.length === 1 && nums[0].length === 5 ? [nums[0], nums[0]] : null);
     if (m5) {
       const o = rows_("orders").filter(x => String(x.lineUid) === uid && String(x.payMethod) === "Transfer" && String(x.payStatus) !== "paid" && String(x.status) !== "已取消")
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
