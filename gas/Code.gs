@@ -221,7 +221,7 @@ function doPost0_(e) {
     // 安全審查 2026-12-03：資料庫／外部服務的原始錯誤（含網址、回應內容）不回給前端，只記在執行紀錄
     const m = String(err && err.message || err);
     // 12-29 使用者：額度爆了客人按不下去 → 偵測到 Google 每日額度用完，回「系統維護中」，10 分鐘內同類請求直接回、不再白跑
-    if (/too many times|invoked too many|單日叫用|次數過多/i.test(m)) { try { CacheService.getScriptCache().put("quotaOut", "1", 600); } catch (e) {} return out_({ ok: false, error: maintMsg_() }); }
+    if (/too many times|invoked too many|單日叫用|次數過多/i.test(m)) { try { const c = CacheService.getScriptCache(); c.put("quotaOut", "1", 600); c.put("quotaOutMsg", ts_(new Date()) + " " + String(req && req.action || "") + "｜" + m.slice(0, 200), 21600); } catch (e) {} return out_({ ok: false, error: maintMsg_() }); }
     if (/^資料庫錯誤|https?:\/\/|Exception|TypeError|ReferenceError|Cannot read/.test(m)) { console.error(m); return out_({ ok: false, error: "系統忙碌，請稍後再試" }); }
     return out_({ ok: false, error: m });
   }
@@ -2030,7 +2030,7 @@ const ADMIN = {
     if (s.feeSplit !== undefined && ["ratio", "us", "owner"].indexOf(String(s.feeSplit)) < 0) s.feeSplit = "ratio";
     if (keys.some(k => integ.indexOf(k) < 0) && !has_(r.me, "settings")) throw new Error("此帳號沒有權限");
     ["homeOn", "homeCod", "adminLineOff", "arriveNoticeOn", "welcomeMsgOn", "refNoticeOn", "labelAuto", "labelSize", "stickerFields", "lineAdminViaApp", "cartRemindOn", "reviewOn", "reviewShow", "restockOn", "joinRemindOn", "orderNoticeOn", "shipNoticeOn", "noPickLimit", "payoutThru", "birthdayCode", "shipFee", "shipFeeCvs", "freeShipOver", "lineUrl", "notice", "noticeTitle", "noticeImg", "ordersOpen", "requireLine", "shipBarOn", "shipBar", "feeCardPct", "feeCardMin", "feeCardOrder", "feeAtmPct", "feeAtmMin", "feeSplit", "welcomeCode", "welcomeDays", "welcomeRemind", "hotWords", "capital", "pointsOn", "pointRate", "pointMaxPct", "bankInfo", "transferDays", "homeCod", "logiOn", "logiStage", "logiAuto", "senderName", "senderPhone", "senderZip", "senderAddr", "logiSize", "logiFeeCvs", "logiFeeHome", "homeBox", "lowStock",
-      "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
+      "bundles", "giftOn", "giftMin", "giftText", "giftPid", "giftStart", "giftEnd", "fbPixelId", "refOn", "refPts", "refNewPts", "refCap", "invoiceOn", "postFeeBy"].forEach(k => { if (s[k] !== undefined) setSetting_(k, s[k]); });
     if (s.lowStock !== undefined) try { lowStockCheck_(); } catch (e) {}
     if (s.ordersOpen === "TRUE" || s.restockOn === "TRUE") try { restockNotify_(); } catch (e) {}
     if (s.ordersOpen === "TRUE") try { preRelease_(); } catch (e) {}
@@ -3122,7 +3122,7 @@ function myship_(req) {
     if (act === "lineProfiles") { const out = {}; (req.uids || []).slice(0, 80).forEach(u => { if (!/^U[0-9a-f]{32}$/.test(String(u))) return; const r = lineApi_("profile/" + u); out[u] = r ? r.getResponseCode() : 0; }); return { ok: true, codes: out }; } // 12-30：查哪些客人封鎖了官方帳號（404）
     if (act === "lineErrs") return { ok: true, errs: json_(CacheService.getScriptCache().get("LLERR"), []) };
     if (act === "propsCount") return { ok: true, n: Object.keys(PROPS_().getProperties()).length };
-    if (act === "quotaState") return { ok: true, uf: ufToday_(), out: !!CacheService.getScriptCache().get("quotaOut") }; // 12-29 不用 UrlFetch 的額度查詢（監看用）
+    if (act === "quotaState") return { ok: true, uf: ufToday_(), out: !!CacheService.getScriptCache().get("quotaOut"), msg: CacheService.getScriptCache().get("quotaOutMsg") || "" }; // 12-29 不用 UrlFetch 的額度查詢（監看用）
     if (act === "ufStats") { const c = CacheService.getScriptCache(), now = Date.now(), ks = [0, 1, 2].map(i => "ufa:" + Utilities.formatDate(new Date(now - i * 3600000), "Asia/Taipei", "HH")), g = c.getAll(ks), out = {}; ks.forEach(k => { if (g[k]) out[k.slice(4)] = JSON.parse(g[k]); }); return { ok: true, stats: out }; }
     if (act === "loginOk") { p.deleteProperty("MYSHIP_ALERT"); return { ok: true }; } // 12-26 bot 偵測到重新登入：清掉賣貨便紅燈
     if (act === "stationKey") { const k = String(req.newKey || ""); if (k.length < 32) return { ok: false, error: "key" }; p.setProperty("STATION_B_KEY", hash_(k)); return { ok: true }; } // 12-25 老闆感熱機專用金鑰
