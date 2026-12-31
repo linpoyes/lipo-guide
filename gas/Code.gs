@@ -586,7 +586,7 @@ function catalog_() {
     ok: true,
     products: withExtras_(withViews_(withSold_(kitFill_(rows_("products").map(product_)).filter(p => p.active && !p.storeOnly))).sort(bySort)).map(p => { delete p.cost; delete p.splitMode; delete p.costBy; delete p.supplier; delete p.commission; delete p.dims; delete p.weight; delete p.barcode; delete p.storeOnly; return p; }),
     videos: rows_("videos").map(video_).filter(v => v.active && v.src).sort(bySort),
-    settings: { catKick: s.catKick === "TRUE", ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, shipFeeCvs: s.shipFeeCvs, shipFeeCvsBig: s.shipFeeCvsBig, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
+    settings: { catKick: s.catKick === "TRUE", ordersOpen: s.ordersOpen, requireLine: s.requireLine !== "FALSE", payReady: ecpayCfg_().ready, bankInfo: String(s.bankInfo || ""), transferDays: Number(s.transferDays) || 3, homeCod: s.homeCod === "TRUE", payTest: ecpayCfg_().stage, homeOn: s.homeOn !== "FALSE", shipFee: s.shipFee, postFeeBy: json_(s.postFeeBy, {}), shipFeeCvs: s.shipFeeCvs, shipFeeCvsBig: s.shipFeeCvsBig, freeShipOver: s.freeShipOver, lineUrl: s.lineUrl, notice: s.notice, noticeTitle: String(s.noticeTitle || ""), noticeImg: String(s.noticeImg || ""), shipBarOn: bool_(s.shipBarOn), shipBar: s.shipBar, hotWords: s.hotWords, points: pointCfg_(), welcome: (w => w && { label: w.label, minSpend: w.minSpend })(welcomeInfo_()), birthday: !!birthdayInfo_(), now: Date.now(),
       bundles: bundlesOn_(), gift: (g => g && { min: g.min, text: g.text, pid: g.pid, end: g.end })(giftCfg_()), fbPixelId: String(s.fbPixelId || "").replace(/\D/g, "").slice(0, 20), invoiceOn: bool_(s.invoiceOn), refOn: bool_(s.refOn) },
   };
 }
@@ -693,6 +693,8 @@ function partLine_(l, part, qty) {
    貨到付款的代收手續費依代收金額：2,000 內 30／5,000 內 50／10,000 內 80／20,000 內 110（超過 2 萬只能匯款）；使用者：運費都是客人出 → 手續費也加在客人的運費 */
 const POST_COD_MAX = 20000;
 function postCodFee_(amt) { return amt <= 2000 ? 30 : amt <= 5000 ? 50 : amt <= 10000 ? 80 : 110; }
+// 郵局每箱運費：預設 shipFee；購物車有設個別郵局運費的商品就取最高的（12-31）
+function postFeeOf_(s, ids) { const m = json_(s.postFeeBy, {}); return Math.max(Number(s.shipFee) || 0, ...ids.map(id => Number(m[id]) || 0)); }
 function quote_(items, codeStr, shipMethod, mem, usePoints, homePay) {
   // 安全審查 2026-12-03：同一商品拆成多行會繞過逐行的庫存檢查（庫存 3 送 50 行×3 件）、套組單價也會取錯 → 先依商品合併；
   // 數量限 1–99 的整數（1e400＝Infinity、負數、小數一律擋），最多 50 種商品
@@ -768,7 +770,7 @@ function quote_(items, codeStr, shipMethod, mem, usePoints, homePay) {
   // 7-11 每包各算運費：該包有大材積商品就用大材積運費；免運門檻看整車金額（拆單後每包都免運）
   const free = !lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver);
   const split = cvs ? groups.map(g => ({ items: g, ship: free ? 0 : g.some(x => prods[x.id].cvsBig) ? Number(s.shipFeeCvsBig) || 0 : Number(s.shipFeeCvs) || 0 })) : null;
-  let shipping = free ? 0 : cvs ? split.reduce((a, g) => a + g.ship, 0) : s.shipFee * packages;
+  let shipping = free ? 0 : cvs ? split.reduce((a, g) => a + g.ship, 0) : postFeeOf_(s, lines.map(l => l.id)) * packages;
   // 積分折抵：在運費之後扣，最多折到商品金額（折扣後）的 pointMaxPct %
   let pointsDiscount = 0, pointsBalance = 0;
   const pc = pointCfg_();
@@ -2015,6 +2017,9 @@ const ADMIN = {
     const keys = Object.keys(s);
     if (s.bundles !== undefined) s.bundles = cleanBundles_(s.bundles);
     if (s.fbPixelId !== undefined) { s.fbPixelId = String(s.fbPixelId).replace(/\s/g, ""); if (s.fbPixelId && !/^\d{10,20}$/.test(s.fbPixelId)) throw new Error("像素 ID 應為 10–20 位數字"); }
+    // 12-31 使用者：1/14 小綠郵局要 $100 → 個別商品郵局運費 postFeeBy＝{商品編號: 金額}，只收 p 開頭編號與 0–2000 的整數
+    if (s.postFeeBy !== undefined) { const m = typeof s.postFeeBy === "string" ? json_(s.postFeeBy, {}) : (s.postFeeBy || {}), o = {};
+      Object.keys(m).forEach(k => { const n = Math.round(Number(m[k])); if (/^p[0-9a-z]{1,20}$/.test(k) && n > 0 && n <= 2000) o[k] = n; }); s.postFeeBy = JSON.stringify(o); }
     if (s.giftText !== undefined) s.giftText = String(s.giftText).trim().slice(0, 40);
     if (s.giftPid !== undefined) s.giftPid = /^p[0-9a-z]+$/.test(String(s.giftPid)) ? String(s.giftPid) : "";
     // 安全審查 2026-12-03：連結只收 https；公告圖只收網站上的檔案；費率等數字欄存成數字（避免後台屬性注入）
@@ -3419,7 +3424,7 @@ function logiCostOf_(o) {
   if (String(o.channel) === "pos") return 0; // 門市銷售沒有物流
   const list = json_(o.shipments, []), cvs = String(o.shipMethod) === SHIP_CVS;
   // 12-23 使用者：郵局運費客人付給我們、但寄件時我們先付郵局 → 報表要扣這筆。自動取號記的是 EZPost 實際郵資；還沒取號或手動填號碼的照每箱郵局運費（設定 shipFee，預設 80）估，不可套黑貓價
-  const post = String(o.shipMethod) === SHIP_HOME, postFee = Number(getSettings_().shipFee) || 80;
+  const post = String(o.shipMethod) === SHIP_HOME, postFee = postFeeOf_(getSettings_(), json_(o.items, []).map(x => x.id)) || 80;
   if (list.length) return list.reduce((a, x) => a + (Number(x.cost) || (post || x.sub === "POST" ? postFee : logiFee_(x.sub === "UNIMARTC2C" || x.sub === "MYSHIP"))), 0) + (post ? Math.max(0, (Number(o.packages) || 1) - list.length) * postFee : 0);
   return (Number(o.packages) || 1) * (post ? postFee : logiFee_(cvs));
 }
