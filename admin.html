@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-84CySPpyItbWiSos2evUmGMb/rMxauWzU9rSqJfoGXA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-eqGDId2iJAhAqFL4v2XvazG0nw8HDIY+X2xaBJw1q2Q='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202612311910">
+<meta name="build" content="202612312013">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -617,7 +617,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202612311910"></script>
+<script src="shop-core.js?v=202612312013"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -3446,6 +3446,10 @@ async function drawUsers() {
       c.querySelectorAll("[data-pk]").forEach(i => i.disabled = v === "owner");
     }
     if (e.target.matches("[data-pk]")) { c.querySelector("[data-role]").value = "custom"; c.querySelectorAll("[data-rk]").forEach(x => x.setAttribute("aria-pressed", x.dataset.rk === "custom")); }
+    // 12-31 使用者：勾了權限、跳回來又沒勾（沒按儲存就離開或畫面重整）→ 既有帳號的權限／角色一改就自動儲存
+    if (c.dataset.u && e.target.matches("[data-pk],[data-role]")) { clearTimeout(c._ps); c._ps = setTimeout(async () => {
+      try { await admin("admin_saveUser", {name: c.dataset.u, role: c.querySelector("[data-role]").value, perms: permsIn(c), pass: "", title: (c.querySelector("[data-ttl]") || {}).value || ""}); toast("已儲存權限"); }
+      catch (er) { const ee = c.querySelector("[data-err]"); if (ee) ee.textContent = er.message; toast(er.message); } }, 700); }
   };
   box.onclick = e => {
     const c = card(e.target); if (!c) return;
