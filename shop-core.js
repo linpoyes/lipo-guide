@@ -226,7 +226,7 @@ function noticePopup(n, {preview = false, onClose} = {}) {
 .npop2 .nb{overflow-y:auto;-webkit-overflow-scrolling:touch}.npop2 .nb img{display:block;width:100%;height:auto}
 .npop2 .nt{padding:24px 24px 26px;text-align:center}.npop2 .nt.ntnoimg{padding:44px 26px 30px}
 .npop2 .nt h3{margin:0 0 12px;font-size:21px;line-height:1.4;text-wrap:balance}.npop2 .nt h3:last-child{margin:0}
-.npop2 .nt p{margin:0;font-size:16px;line-height:1.85;white-space:pre-wrap;color:var(--dim,#555)}.npop2 .nt p b{color:var(--text,#222)}
+.npop2 .nt p{margin:0;font-size:16px;line-height:1.85;white-space:pre-wrap;text-wrap:pretty;color:var(--dim,#555)}.npop2 .nt p b{color:var(--text,#222)}
 .npop2 .nf{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line,#e5e5e5);flex-shrink:0}
 .npop2 .nf button{border-radius:10px;padding:11px 18px;font-size:15px;font-weight:700;white-space:nowrap}
 .npop2 .nf .h{background:transparent;color:var(--dim,#555);border:1px solid var(--line,#ddd)}.npop2 .nf .ok{background:var(--red,#C9362C);color:#fff;border:0;padding:11px 26px}`; document.head.appendChild(st); }
