@@ -3200,6 +3200,14 @@ function myship_(req) {
         const ok = o.lineUid ? pushTo_(String(o.lineUid), [preConfirmFlex_(o)]) : false; if (ok) { setOrderField_(String(o.orderNo), { preAt: ts_(new Date()) }); PROPS_().deleteProperty("PCR_" + o.orderNo); }
         out.push(o.orderNo + " " + o.name + (ok ? " 已送達" : o.lineUid ? " 傳送失敗" : " 沒有 LINE")); });
       return { ok: true, res: out }; }
+    // 2027-01-01 依 LINE 名稱找好友（客人沒登入過會員、只在官方 LINE 聊天時用）：followers ids → 批次查 profile
+    if (act === "findFollower") { const q = String(req.name || "").trim(); if (!q) return { ok: false }; const tk = PROPS_().getProperty("LINE_TOKEN"), h = { Authorization: "Bearer " + tk };
+      let ids = [], start = ""; for (let i = 0; i < 10; i++) { const r = UrlFetchApp.fetch("https://api.line.me/v2/bot/followers/ids?limit=1000" + (start ? "&start=" + start : ""), { headers: h, muteHttpExceptions: true }); if (r.getResponseCode() !== 200) return { ok: false, code: r.getResponseCode(), body: r.getContentText().slice(0, 200) };
+        const j = JSON.parse(r.getContentText()); ids = ids.concat(j.userIds || []); if (!j.next) break; start = j.next; }
+      const known = {}; rows_("members").forEach(m => known[String(m.uid)] = 1); const cand = ids.filter(u => !known[u]), hit = [];
+      for (let i = 0; i < cand.length; i += 50) { const rs = UrlFetchApp.fetchAll(cand.slice(i, i + 50).map(u => ({ url: "https://api.line.me/v2/bot/profile/" + u, headers: h, muteHttpExceptions: true }))); ufCount_(rs.length);
+        rs.forEach(r => { if (r.getResponseCode() === 200) { const p = JSON.parse(r.getContentText()); if (String(p.displayName || "").indexOf(q) >= 0) hit.push({ uid: p.userId, name: p.displayName }); } }); }
+      return { ok: true, total: ids.length, scanned: cand.length, hit: hit }; }
     if (act === "kvMove") { const pf = String(req.prefix || ""); if (!/^(WELCOMED_|FOL_)$/.test(pf) || !SB_()) return { ok: false, error: "prefix" };
       const pp = PROPS_(), all = pp.getProperties(), ks = Object.keys(all).filter(k => k.indexOf(pf) === 0);
       for (let i = 0; i < ks.length; i += 300) { const part = ks.slice(i, i + 300); sb_("post", "kv?on_conflict=k", part.map(k => ({ k: k, v: String(all[k]) })), "resolution=ignore-duplicates,return=minimal"); } // 12-31：資料庫已有的不覆蓋（另一個專案的屬性可能是舊副本）

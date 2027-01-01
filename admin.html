@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-9l6rCvJKMHTg+z3kgENhyeuP5w0qZZCqEpfqlFvD/90='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-ARZmxpJabOFwgRvkGu8+SNoP2eek2ycPNeEDmI4ToFY='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701011212">
+<meta name="build" content="202701011224">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -623,7 +623,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701011212"></script>
+<script src="shop-core.js?v=202701011224"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -688,7 +688,10 @@ function transferCard(web) {
       ${has("pay") ? `<div class="tracc"><small>匯入帳戶</small>${trAccts().map(a => `<button type="button" class="btn sm ${o.payRef && (!o.payRef.split("｜")[1] || o.payRef.split("｜")[1] === a) ? "ink" : "ghost"}" data-trpaid="${esc(o.orderNo)}" data-acct="${esc(a)}">${esc(a)}</button>`).join("")}</div>` : ""}</div>`).join("")}</div>`;
 }
 // 12-24 使用者：入帳時選是匯到哪個帳戶 → 從「匯款帳戶資訊」的【銀行名】抓選項（沒有就給「已入帳」）
-const trAccts = () => { const m = [...String(data.settings.bankInfo || "").matchAll(/【([^】]{1,12})】/g)].map(x => x[1].replace(/銀行$/, "")); return m.length ? m : ["已入帳"]; };
+// 2027-01-01 使用者：客人帳戶資訊只留玉山，但昨天已有客人匯到中信 → 對帳按鈕＝目前帳戶＋客人回報過／入帳紀錄出現過的帳戶（中信仍可選）
+const trAccts = () => { const m = [...String(data.settings.bankInfo || "").matchAll(/【([^】]{1,12})】/g)].map(x => x[1].replace(/銀行$/, ""));
+  (orders || []).forEach(o => { const a = String(o.payRef || "").split("｜")[1] || o.payAcct; if (a && !m.includes(a)) m.push(String(a).replace(/銀行$/, "")); });
+  if (!m.includes("中國信託")) m.push("中國信託"); return [...new Set(m)].length ? [...new Set(m)] : ["已入帳"]; };
 document.addEventListener("click", e => { const b = e.target.closest("[data-trpaid]"); if (!b) return;
   const acct = b.dataset.acct === "已入帳" ? "" : b.dataset.acct || "", lbl = b.dataset.acct || "已入帳";
   // 12-31 使用者：老闆逐筆核對時按下去版面不能跑 → 按鈕先鎖寬度（文字變長不撐開）；入帳成功只把這一列改成「已入帳 ✓」，不重畫整頁、不跳位置
