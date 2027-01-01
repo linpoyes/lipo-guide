@@ -2331,8 +2331,15 @@ function lineStatus_() {
   const p = PROPS_();
   return { line: { tokenSet: !!p.getProperty("LINE_TOKEN"), users: json_(p.getProperty("LINE_USERS"), []) } };
 }
+// 2027-01-01 使用者：對客人的訊息要有大企業感、並註明由哪個部門通知 → 依標題在結尾加「赤貧軍團 ○○部 敬上」（只比對客人訊息的標題；管理者通知不加）
+const DEPT_ = [[/^【赤貧軍團】(匯款回報提醒|已確認收款|已收到您的匯款資訊)/, "財務部"],
+  [/^【赤貧軍團】(出貨通知|到店通知|取件完成|您的訂單已拆成|預購商品已到貨|提醒：預購商品保留中)/, "物流部"],
+  [/^【赤貧軍團】(訂單成立通知|訂單取消通知|訂單處理完成)/, "訂單服務部"],
+  [/^【赤貧軍團】(歡迎加入會員|加入會員|生日快樂|點數即將到期|入會禮即將到期|新朋友獎勵|推薦好友獎勵|購物車提醒|已幫你登記)/, "會員服務部"]];
+function deptSign_(t) { t = String(t || ""); if (/敬上\s*$/.test(t)) return t; const d = DEPT_.find(x => x[0].test(t)); return d ? t.replace(/\s+$/, "") + "\n\n赤貧軍團 " + d[1] + " 敬上" : t; }
 function lineApi_(path, body) {
   const tk = PROPS_().getProperty("LINE_TOKEN"); if (!tk) return null;
+  if (body && /^message\/(push|reply|multicast|broadcast)/.test(path) && Array.isArray(body.messages)) body.messages = body.messages.map(m => m && m.type === "text" ? Object.assign({}, m, { text: deptSign_(m.text).slice(0, 5000) }) : m);
   const res = UF_.fetch("https://api.line.me/v2/bot/" + path, { method: body ? "post" : "get", contentType: "application/json", muteHttpExceptions: true,
     headers: { Authorization: "Bearer " + tk }, payload: body ? JSON.stringify(body) : undefined });
   return res;
