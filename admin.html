@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-XFxwkOn2qMObWuiwjl96lpELss12XtILTdCLknUB1F0='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-GjEJLNRgNgzlxs418RUX/jPkP7/Gacr8fFEKYgQdUcg='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701011501">
+<meta name="build" content="202701011526">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -452,6 +452,9 @@ details.fold[open] summary i{color:var(--faint)}
 .bulkbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0;padding:8px 0;background:var(--bg)}.bulkbar span{font-weight:800;margin-right:auto}
 .bprice{display:flex;gap:8px}.bprice select{flex:none;width:130px}.bprice input{flex:1;min-width:0}
 .selbar2{position:sticky;bottom:0;z-index:5}
+.osbar .osx{height:36px;padding:0 12px}
+/* 底部選取列：上排 取消｜已選 N 筆｜隱藏個資；下排 全選｜分享 PDF（寬） */
+.osbar{display:grid!important;grid-template-columns:auto 1fr auto;gap:8px 10px}.osbar>span{margin:0}.osbar [data-osall]{grid-column:1/2}.osbar [data-ospdf]{grid-column:2/4}
 /* 進貨（12-11）：帳別標籤；電腦表格、手機卡片（不必縮放；現場勾選＋實取 → 到貨入帳） */
 .bk{display:inline-block;font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;margin-right:6px;vertical-align:1px;border:1px solid}.bk.bkp{color:#2C7A52;border-color:#2C7A52}.bk.bkc{color:#9A5B12;border-color:#9A5B12}
 .bigpk{font-style:normal;margin-left:8px;background:var(--warn);color:#fff;border-radius:6px;padding:1px 8px;font-size:12.5px;font-weight:800}
@@ -624,7 +627,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701011501"></script>
+<script src="shop-core.js?v=202701011526"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1644,10 +1647,12 @@ function oselBar(list) {
   let bar = $("oselBar"); if (!oSel) { if (bar) bar.remove(); return; }
   if (!bar) { bar = document.createElement("div"); bar.id = "oselBar"; bar.className = "selbar2 osbar"; $("main").appendChild(bar); }
   const n = oSel.size, all = list.length && list.every(o => oSel.has(o.orderNo));
-  bar.innerHTML = `<span>已選 <b>${n}</b> 筆</span><label class="osmask"><input type="checkbox" data-osmask ${oSelMask ? "checked" : ""}>隱藏個資</label>
+  // 2027-01-01 使用者：選完想取消要滑回頂端按「取消選取」→ 底部固定列加「取消」（結束選取）
+  bar.innerHTML = `<button type="button" class="btn ghost osx" data-osx aria-label="取消選取">取消</button><span>已選 <b>${n}</b> 筆</span><label class="osmask"><input type="checkbox" data-osmask ${oSelMask ? "checked" : ""}>隱藏個資</label>
     <button type="button" class="btn ghost" data-osall>${all ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-ospdf ${n ? "" : "disabled"}>分享 PDF</button>`;
   bar.onclick = e => {
     if (e.target.closest("[data-osmask]")) { oSelMask = e.target.checked; return; }
+    if (e.target.closest("[data-osx]")) { oSel = null; return drawOrders(); }
     if (e.target.closest("[data-osall]")) { if (all) oSel.clear(); else list.forEach(o => oSel.add(o.orderNo)); return drawOrders(); }
     const b = e.target.closest("[data-ospdf]"); if (!b) return;
     const sel = orders.filter(o => oSel.has(o.orderNo));
