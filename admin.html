@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-DQKynCB1oGqDQG9EpdV0i0Q9cNP3X2MARGYqoqgRjSg='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-bRazb2enFDXMydUfY2pIafIu6f7kKUmQ2+1zp9pvm2Q='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701011947">
+<meta name="build" content="202701011956">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -494,7 +494,9 @@ details.fold[open] summary i{color:var(--faint)}
 .rgroup{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;margin:0 0 6px}.rgroup>details.rfold{margin:0;border:0;border-radius:0;border-top:1px solid var(--line)}.rgroup>details.rfold:first-child{border-top:0}.rgroup>details.rfold[open]{background:var(--bg)}
 .rsec{text-transform:none;font-size:12px!important;letter-spacing:.12em!important;margin:20px 4px 8px!important}
 .capinv{margin:2px 0 4px 12px;padding:0;list-style:none;font-size:12px;color:var(--dim)}.capinv li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
-.rctab{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.rctab th{font-size:12px;color:var(--dim);font-weight:700;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}.rctab td{padding:7px 4px;border-bottom:1px solid var(--line);white-space:nowrap}.rctab td:nth-child(2){white-space:normal}.rctab th:nth-child(n+3),.rctab td:nth-child(n+3){text-align:right}.rctab .tot td{font-weight:800;border-bottom:0}
+.rc3{margin-top:6px}.rc3r{padding:9px 0;border-bottom:1px solid var(--line)}.rc3k{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.rc3k b{font-size:15px}.rc3k small{font-size:12px;color:var(--dim);font-weight:600}
+.rc3v{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:5px}.rc3v span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.rc3v i{display:block;font-style:normal;font-size:11px;color:var(--dim);font-weight:700}
+.rc3r.hl .rc3v span{font-size:17px;font-weight:900}.rc3r.tot{border-top:2px solid var(--ink)}.rc3r.dim .rc3v span{color:var(--dim);font-weight:700}.plh small{margin-left:8px;font-weight:700;color:var(--dim)}.rctab{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.rctab th{font-size:12px;color:var(--dim);font-weight:700;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}.rctab td{padding:7px 4px;border-bottom:1px solid var(--line);white-space:nowrap}.rctab td:nth-child(2){white-space:normal}.rctab th:nth-child(n+3),.rctab td:nth-child(n+3){text-align:right}.rctab .tot td{font-weight:800;border-bottom:0}
 .rcpnl{padding:0 0 4px}.rcpnl .plh{margin-top:4px}
 .rcled{margin:0}.rcled .lgrow.sub{padding:3px 0 3px 14px;font-size:13px;color:var(--dim);border:0}.rcled .lgrow.sub b{font-weight:600}
 .capkpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}.capkpi>div{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);min-width:0}.capkpi small{display:block;font-size:12px;color:var(--dim)}.capkpi b{display:block;font-size:19px;margin-top:2px}.capkpi b.bad{color:var(--bad,#c0392b)}.capkpi b.ok{color:var(--ok,#2C7A52)}.capkpi i{display:block;font-style:normal;font-size:11px;color:var(--dim)}.capkpi .hl{border:2px solid var(--red)}@media (max-width:420px){.capkpi{grid-template-columns:1fr 1fr}.capkpi>div:last-child{grid-column:1/-1}}.capsec{margin:16px 0 4px;font-size:13px;font-weight:800;color:var(--dim);letter-spacing:.06em}.capsec small{font-weight:600;margin-left:6px}.ledger .lgrow.sum{border-top:1px solid var(--text);font-weight:800}
@@ -630,7 +632,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701011947"></script>
+<script src="shop-core.js?v=202701011956"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2740,11 +2742,11 @@ function reconCard(book) {
   const sp = T => `<i>合售 ${money(T.par)}・代售 ${money(T.con)}</i>`;
   return `<div class="card recon"><div class="rchd"><b>賣貨便對帳</b><small>全部期間</small></div>
     <div class="pnl rcpnl">${(() => { const row = (k, v, cls, sub) => `<div class="pl ${cls || ""}"><span>${k}${sub ? `<small>${sub}</small>` : ""}</span><b>${v}</b></div>`, oth = isC ? "par" : "con", on = isC ? "合售" : "代售";
-      return `<div class="plh">賣貨便應收款・${bn}</div>
-      ${row("賣貨便餘額", money(P.waitT[k]), "", `已取貨、待撥款・${P.waitN} 筆${P.thru ? "・已撥款至 " + esc(P.thru.slice(5).replace("-", "/")) : ""}`)}
-      ${row("未取貨金額", money(P.unpaidT[k]), "", `已寄出、客人尚未取貨・${P.unpaidN} 筆`)}
-      <div class="pl tot"><span>應收合計</span><b>${money(P.waitT[k] + P.unpaidT[k])}</b></div>
-      <div class="pls">已撥款入帳 ${money(P.doneT[k])}（${P.doneN} 筆）・${on}應收合計 ${money(P.waitT[oth] + P.unpaidT[oth])}</div>`; })()}
+      // 2027-01-01 使用者：代售與合售的未撥款都要註明清楚 → 合售／代售／合計三欄並列（原本只有目前帳別大字、另一帳別小字）
+      const tr = (k, sub, T, cls) => `<div class="rc3r ${cls || ""}"><div class="rc3k"><b>${k}</b>${sub ? `<small>${sub}</small>` : ""}</div><div class="rc3v"><span><i>合售</i>${money(T.par)}</span><span><i>代售</i>${money(T.con)}</span><span><i>合計</i>${money(T.par + T.con)}</span></div></div>`;
+      const due = {par: P.waitT.par + P.unpaidT.par, con: P.waitT.con + P.unpaidT.con};
+      return `<div class="plh">賣貨便應收款${P.thru ? `<small>已撥款至 ${esc(P.thru.slice(5).replace("-", "/"))}</small>` : ""}</div>
+      <div class="rc3">${tr("未撥款", `已取貨、待撥款・${P.waitN} 筆`, P.waitT, "hl")}${tr("未取貨", `已寄出、客人尚未取貨・${P.unpaidN} 筆`, P.unpaidT)}${tr("應收合計", "未撥款＋未取貨", due, "tot")}${tr("已撥款入帳", `${P.doneN} 筆`, P.doneT, "dim")}</div>`; })()}
       ${P.waitN ? `<details class="fold rsub"><summary><span><b>賣貨便餘額明細</b><small>${P.waitN} 筆・合售 ${money(P.waitT.par)}・代售 ${money(P.waitT.con)}</small></span><i class="rfa" aria-hidden="true"></i></summary>
         <table class="rctab"><tr><th>取貨日</th><th>客人</th><th>合售</th><th>代售</th></tr>${P.waitL.map(o => { const x = splitNet(o); return `<tr><td>${esc(P.day(o).slice(5).replace("-", "/"))}</td><td>${esc(o.name)}</td><td>${x.par ? money(x.par) : "—"}</td><td>${x.con ? money(x.con) : "—"}</td></tr>`; }).join("")}
         <tr class="tot"><td colspan="2">合計</td><td>${money(P.waitT.par)}</td><td>${money(P.waitT.con)}</td></tr></table></details>` : ""}</div>
@@ -3365,7 +3367,7 @@ async function drawReport() {
 
     <div class="rsec">代售</div>
     ${rfold("cpipe", "收款進度", "已收款・等取件・待出貨", pipeCard("consign", r))}
-    ${rfold("crecon", "對帳與結餘", (c => c ? "貨主結餘 " + money(Math.abs(c.left)) + "・賣貨便餘額 " + money(payoutSum().waitT.con) : "")(consignBal()[0]), reconCard("consign"))}
+    ${rfold("crecon", "對帳與結餘", (c => c ? "貨主結餘 " + money(Math.abs(c.left)) + "・未撥款 代售 " + money(payoutSum().waitT.con) + "・未取貨 代售 " + money(payoutSum().unpaidT.con) : "")(consignBal()[0]), reconCard("consign"))}
     ${rfold("csettle", "貨主結算", "本期應付 " + money(S(cl, "payable")), rfTables(consignHtml) || '<div class="card"><div class="empty">此期間沒有代售商品的訂單</div></div>')}
     ${rfold("cdisc", "活動折扣明細", sumD(cl), discCard(cl))}
     ${rfold("cwd", "貨主提領", sumW("consign"), wdCard("consign"))}
@@ -3382,7 +3384,7 @@ async function drawReport() {
     ${keyStrip("partner")}
     <div class="rsec">資金</div>
     ${rfold("pfund", "資金概況", (F => "帳面餘額 " + (F.bal < 0 ? "−" : "") + money(Math.abs(F.bal)) + "・盈餘各半 " + money(Math.round(F.profit / 2)))(fundData()), fundCard())}
-    ${rfold("precon", "賣貨便對帳", "應收合計 " + money(payoutSum().waitT.par + payoutSum().unpaidT.par), reconCard("partner"))}
+    ${rfold("precon", "賣貨便對帳", (P => "未撥款 合售 " + money(P.waitT.par) + "・代售 " + money(P.waitT.con) + "｜未取貨 合售 " + money(P.unpaidT.par) + "・代售 " + money(P.unpaidT.con))(payoutSum()), reconCard("partner"))}
     <div class="rsec">收款</div>
     ${rfold("ppipe", "收款進度", "已收款・等取件・待出貨", pipeCard("partner", r))}
     ${(() => { const thru = String(data.settings.payoutThru || ""), web = (orders || []).filter(o => o.channel !== "pos" && o.payStatus === "paid" && o.status !== "已取消" && o.payMethod !== "Transfer" && o.shipMethod !== "郵局寄送");
