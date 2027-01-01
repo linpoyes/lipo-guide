@@ -4153,7 +4153,7 @@ function auditDetail_(a, r, b, out) {
     case "admin_logiPrintBatch": return [(r.orderNos || []).length + " 筆訂單", (r.orderNos || []).join(",")];
     case "admin_importPurchases": return ["採購單 " + (r.poNo || "") + "・" + (r.items || []).length + " 項・$" + (r.items || []).reduce((t, x) => t + (Number(x.qty) || 0) * (Number(x.unitCost) || 0), 0), String(r.poNo || "")];
     case "admin_savePurchase": { const x = r.purchase || {}; return [(x.item || "") + " ×" + (x.qty || "") + " @" + (x.unitCost || "") + "・到貨 " + (x.arrivals || []).reduce((t, v) => t + (Number(v.qty) || 0), 0), String(x.id || "")]; }
-    case "admin_saveWithdrawal": { const x = r.withdrawal || {}; return [(x.book === "partner" ? "合售・" : "代售・") + (x.who || "") + " $" + (x.amount || "") + (x.method ? "・" + x.method : ""), String(x.id || "")]; }
+    case "admin_saveWithdrawal": { const x = r.withdrawal || {}; return [({ partner: "合售・", prepay: "預收款支付貨款・", invest: "增資・" }[x.book] || "代售・") + (x.who || "") + " $" + (x.amount || "") + (x.method ? "・" + x.method : ""), String(x.id || "")]; }
     case "admin_saveExpense": return [((r.expense || {}).item || "") + " $" + ((r.expense || {}).amount || ""), String((r.expense || {}).id || "")];
     case "admin_saveVideo": return ["「" + ((r.video || {}).title || "") + "」", String((r.video || {}).id || "")];
     case "admin_upload": return [String(r.name || "") + "（" + String(r.mime || "") + "）", ""];
