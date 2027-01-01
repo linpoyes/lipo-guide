@@ -3442,6 +3442,8 @@ function myship_(req) {
     if (s === "shipped" && getSettings_().shipNoticeOn === "TRUE") push("【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n您訂購的商品已寄出。\n7-11 賣貨便寄件代碼：" + sh.no + "\n商品送達取貨門市後，將再次通知您。");
     if (s === "arrived" && getSettings_().arriveNoticeOn === "TRUE") push("【赤貧軍團】到店通知\n訂單編號：" + o.orderNo + "\n商品已送達取貨門市：" + String(o.address).replace(/門市門市/, "門市").replace(/（店號.*?）.*$/, "").replace(/^7-11 /, "") + "\n請於 7 日內攜帶身分證件至門市取貨並付款 $" + Number(o.total).toLocaleString() + "。");
     if (s === "done") reviewInvite_(o); // 12-16：沒有發評價邀請時不再另發「取件完成」（省額度）
+    // 2027-01-01 使用者：退貨寄回單（買家是自己、沒有 LINE）到店時推播給管理者 → kv WATCH_ARR_<訂單編號> 指定追蹤，到店／取件時 App 推播一次
+    if ((s === "arrived" || s === "done") && KV_.getProperty("WATCH_ARR_" + o.orderNo)) { try { appPush_("logi", s === "arrived" ? "退貨包裹已到店" : "退貨包裹已取件", String(o.address).replace(/（店號.*?）.*$/, "") + "・寄件代碼 " + sh.no + "・" + o.orderNo, "admin.html#order=" + o.orderNo); } catch (e) {} if (s === "done") KV_.deleteProperty("WATCH_ARR_" + o.orderNo); }
     if (s === "back" && sh.noPick) { o.shipments = JSON.stringify(list); const n = noPickMap_()(o);
       appPush_("logi", "客人未取貨・包裹退回", o.name + "・累計未取貨 " + n + " 次・" + o.orderNo, "admin.html#order=" + o.orderNo);
       linePush_("【赤貧軍團】客人未取貨（包裹退回）\n訂單編號：" + o.orderNo + "\n客人：" + o.name + "　" + o.phone + (o.lineUid ? "（LINE 會員）" : "（非會員）") + "\n此客人累計未取貨 " + n + " 次\n包裹會退回寄件門市，請留意賣貨便通知取回。\n訂單明細：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo, "logi"); }

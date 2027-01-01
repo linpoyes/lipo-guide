@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-bRazb2enFDXMydUfY2pIafIu6f7kKUmQ2+1zp9pvm2Q='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-kFbLRWPD7IaMlqVeqNTUXFVRnMbbTqu7VszoU0EwY6g='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701011956">
+<meta name="build" content="202701012202">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -632,7 +632,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701011956"></script>
+<script src="shop-core.js?v=202701012202"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1594,7 +1594,7 @@ let opMask = false;
 const TAG_COL = ["#C9362C", "#2C7A52", "#24467F", "#B7791F", "#7B3FA0", "#0E7C86", "#A0522D", "#4A5568"];
 const tagCol = t => { let h = 0; for (const ch of String(t)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return TAG_COL[h % TAG_COL.length]; };
 const tagChip = (t, big) => t ? `<span class="otag${big ? " big" : ""}" style="background:${tagCol(t)}">${esc(t)}</span>` : "";
-const recentTags = () => { const seen = []; (orders || []).slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).forEach(o => { if (o.tag && !seen.includes(o.tag)) seen.push(o.tag); }); return seen.slice(0, 8); };
+const recentTags = () => { const seen = []; (orders || []).slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).forEach(o => { if (o.tag && !/^系統/.test(o.tag) && !seen.includes(o.tag)) seen.push(o.tag); }); return seen.slice(0, 8); }; // 2027-01-01：「系統修改…」是單張訂單的紀錄，不列為快捷標記（使用者以為每張單都被改了）
 function orderCardData(o, mask) {
   const ph = mask ? String(o.phone).replace(/^(\d{4})\d{3}(\d{3})$/, "$1***$2") : String(o.phone);
   let addr = String(o.address || "").replace(/門市門市/, "門市").replace(/^7-11 /, "");
