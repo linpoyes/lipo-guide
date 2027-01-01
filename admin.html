@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-SmC4EVtdVNSeA+McLwm9RUMvs7mkQFzuWIqJaufmS50='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-Iy7zIgK5ilfjiNiko6ryuN03YF6OBaJeuG55Atgl8ZU='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701011659">
+<meta name="build" content="202701011709">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -13,13 +13,13 @@
 :root{
   color-scheme:light; /* 12-02 使用者：電腦深色模式下後台變黑 → 後台也一律淺色（同賣場） */
   /* 2026-11-10 護眼調整（同賣場）：朱紅、綠降飽和；圖表改低彩度色 */
-  --bg:#F5F1EA; --card:#FFFDF9; --line:#E6DED1; --text:#2A2F3A; --dim:#575D69; --faint:#7A7F89;
+  --bg:#F5F1EA; --card:#FFFDF9; --line:#DDD3C3; --lineB:#BFB4A1; --text:#2A2F3A; --dim:#575D69; --faint:#656A74;
   --accent:#1C3F7C; --red:#C9362C; --ink:#2B2F38; --ok:#2C7A52; --warn:#A85A00; --bad:#B3261E;
   --sel:rgba(28,63,124,.10); --wash:rgba(26,33,48,.055);
 }
 @media not all{
   :root{
-    --bg:#15181E; --card:#1D2129; --line:#2C313B; --text:#E6E1D8; --dim:#B4AFA6; --faint:#8C8880;
+    --bg:#15181E; --card:#1D2129; --line:#363C47; --lineB:#535A68; --text:#E6E1D8; --dim:#B4AFA6; --faint:#A39F97;
     --accent:#8FB0E6; --red:#E2584D; --ink:#22262E; --ok:#66C495; --warn:#FFB650; --bad:#F08078;
     --sel:rgba(127,168,236,.17); --wash:rgba(243,236,223,.06);
   }
@@ -135,7 +135,7 @@ details.ikd>summary{cursor:pointer;font-weight:700;color:var(--dim);padding:4px 
 .brow{display:grid;grid-template-columns:minmax(0,1fr) 64px 40px;gap:6px;align-items:center}
 .brow .btn{height:40px;padding:0}.prebox b{display:block}.prebox small{display:block;color:var(--dim);font-size:12px}.prebox.done{border-left-color:var(--ok)}
 .btn{border:0;border-radius:10px;background:var(--red);color:#fff;font-weight:800;padding:9px 16px;white-space:nowrap}
-.btn.ink{background:var(--ink)} .btn.ghost{background:transparent;color:var(--text);border:1.5px solid var(--line)} .btn.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
+.btn.ink{background:var(--ink)} .btn.ghost{background:transparent;color:var(--text);border:1.5px solid var(--lineB)} .btn.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 /* 按鈕一律置中對齊（12-02 使用者：帳號與權限「複製連結」歪一邊）：<a> 與 <button> 同樣式、同高度，文字水平垂直置中 */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;box-sizing:border-box;line-height:1.2;text-align:center;vertical-align:middle}
@@ -483,6 +483,8 @@ details.fold[open] summary i{color:var(--faint)}
 .trrem{height:30px;padding:0 12px;font-size:13px;flex:none}
 .trline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.trlid{flex-basis:100%;font-size:13px;color:var(--dim);font-weight:700;word-break:break-all}
 .preq{width:100%;margin:8px 0;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.prerow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.prerow>div{flex:1;min-width:0}.prerow b{display:block;font-size:15px}.prerow small{color:var(--dim);font-size:12px}.prerow .btn{flex:none;min-height:38px;font-size:13px;padding:0 10px}
+/* 2027-01-01 使用者：標記篩選鈕「色塊套在膠囊裡」不專業 → 改成與其他篩選鈕一致，前面一個色點 */
+.tagf .tdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
 .otag{display:inline-block;color:#fff;font-size:12px;font-weight:800;line-height:1;padding:4px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}.otag.big{font-size:15px;padding:6px 10px}.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tagrow button{min-height:36px;padding:0 12px;border-radius:18px;border:2px solid var(--tc,var(--line));background:var(--bg);color:var(--tc,var(--text));font:inherit;font-size:14px;font-weight:800}.tagrow button[aria-pressed="true"]{background:var(--tc);color:#fff}.tagrow .tagclr{border-style:dashed;color:var(--dim)}.tagnew{display:flex;gap:8px}.tagnew input{flex:1;min-width:0;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}.tagnew .btn{flex:none}
 .skpend{font-style:normal;color:var(--accent,#24467F);font-weight:700;margin-left:4px}
 .recon .rchd{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.recon .rchd b{font-size:17px}.recon .rchd small{color:var(--dim)}.rcsec{border-top:1px solid var(--line);padding:10px 0 4px}.rct{display:block;font-size:13px;font-weight:800;color:var(--dim);margin-bottom:6px}.rcgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rcgrid>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}.rcgrid small{display:block;font-size:12px;color:var(--dim)}.rcgrid b{display:block;font-size:18px;margin:2px 0}.rcgrid i{display:block;font-style:normal;font-size:11px;color:var(--dim);line-height:1.35}.rcgrid .hl{border:2px solid var(--red);background:var(--card)}.rcgrid .hl b{color:var(--red)}.rcgrid .bad b{color:var(--bad,#c0392b)}@media (max-width:420px){.rcgrid{grid-template-columns:1fr 1fr}.rcgrid>div:first-child{grid-column:1/-1}}
@@ -628,7 +630,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701011659"></script>
+<script src="shop-core.js?v=202701011709"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -689,7 +691,7 @@ function transferCard(web) {
   const L = web.filter(o => o.payMethod === "Transfer" && o.payStatus !== "paid" && o.status !== "已取消").sort((a, b) => (!!b.payRef - !!a.payRef) || String(a.createdAt).localeCompare(String(b.createdAt)));
   if (!L.length) return "";
   return `<div class="card trcard"><div class="trh"><b>待對帳</b><small>郵局寄送的匯款訂單・${L.length} 筆・合計 ${money(L.reduce((a, o) => a + o.total, 0))}</small></div>
-    ${L.map(o => `<div class="trrow"><div><b>${money(o.total)}</b><span>${esc(o.name)}・${esc(o.orderNo)}</span><small>${o.payRef ? `末五碼 <em>${esc(o.payRef.split("｜")[0])}</em>${o.payRef.split("｜")[1] ? `・匯入 <em>${esc(o.payRef.split("｜")[1])}</em>` : ""}` : '<i>尚未回報末五碼</i>'}・期限 ${esc(trDue(o))}</small><div class="trline">${!o.payRef && has("pay") ? `<button type="button" class="btn sm ghost trrem" data-trrem="${esc(o.orderNo)}">傳 LINE 提醒</button>` : ""}${o.lineName || o.line ? `<span class="trlid">LINE「${esc(o.lineName || "—")}」${o.line ? `・ID ${esc(o.line)}` : ""}</span>` : ""}</div></div>
+    ${L.map(o => `<div class="trrow"><div><b>${money(o.total)}</b><span>${esc(o.name)}・${esc(o.orderNo)}</span><small>${o.payRef ? `末五碼 <em>${esc(o.payRef.split("｜")[0])}</em>${o.payRef.split("｜")[1] ? `・匯入 <em>${esc(o.payRef.split("｜")[1])}</em>` : ""}` : '<i>尚未回報末五碼</i>'}・期限 ${esc(trDue(o))}</small><div class="trline">${!o.payRef && has("pay") ? `<button type="button" class="btn sm trrem lineb" data-trrem="${esc(o.orderNo)}">傳 LINE 提醒</button>` : ""}${o.lineName || o.line ? `<span class="trlid">LINE「${esc(o.lineName || "—")}」${o.line ? `・ID ${esc(o.line)}` : ""}</span>` : ""}</div></div>
       ${has("pay") ? `<div class="tracc"><small>匯入帳戶</small>${trAccts().map(a => `<button type="button" class="btn sm ${o.payRef && (!o.payRef.split("｜")[1] || o.payRef.split("｜")[1] === a) ? "ink" : "ghost"}" data-trpaid="${esc(o.orderNo)}" data-acct="${esc(a)}">${esc(a)}</button>`).join("")}</div>` : ""}</div>`).join("")}</div>`;
 }
 // 12-24 使用者：入帳時選是匯到哪個帳戶 → 從「匯款帳戶資訊」的【銀行名】抓選項（沒有就給「已入帳」）
@@ -1180,7 +1182,7 @@ async function drawOrders() {
     ${OQ ? `<div class="note" style="margin:-4px 0 10px">找到 ${byStat.length} 筆（全部狀態）</div>` : ""}
     <div class="filters"${okind === "pay" || OQ ? " hidden" : ""}>${["新訂單", "已確認", "已出貨", "已完成", "未取貨", "已取消", "全部"].filter(s => s !== "未取貨" || web.some(o => o.noPick)).map(s => `<button data-f="${s}" aria-pressed="${orderFilter === s}">${s} ${s === "全部" ? web.length : web.filter(o => stOf(o) === s).length}</button>`).join("")}</div>
     ${shOpts.length > 2 ? `<div class="filters shpf"><span>出貨</span>${shOpts.map(n => `<button data-shf="${esc(n)}" aria-pressed="${shipF === n}">${n === "全部" ? "全部" : esc(n) + "出"} ${n === "全部" ? byStat.length : byStat.filter(o => shipOf(o).n === n).length}</button>`).join("")}</div>` : ""}
-    ${tgOpts.length ? `<div class="filters tagf"><span>標記</span><button data-tgf="" aria-pressed="${!window.tagF}">全部 ${list0.length}</button>${tgOpts.map(t => `<button data-tgf="${esc(t)}" aria-pressed="${window.tagF === t}">${tagChip(t)}${list0.filter(o => o.tag === t).length}</button>`).join("")}</div>` : ""}
+    ${tgOpts.length ? `<div class="filters tagf"><span>標記</span><button data-tgf="" aria-pressed="${!window.tagF}">全部 ${list0.length}</button>${tgOpts.map(t => `<button data-tgf="${esc(t)}" aria-pressed="${window.tagF === t}"><i class="tdot" style="background:${tagCol(t)}"></i>${esc(t)} ${list0.filter(o => o.tag === t).length}</button>`).join("")}</div>` : ""}
     <div class="list${oSel ? " osel" : ""}"${okind === "pay" && !orderQ.trim() ? " hidden" : ""}>${list.length ? list.map(o => `<button class="row" data-o="${esc(o.orderNo)}">${oSel ? `<span class="oselck${oSel.has(o.orderNo) ? " on" : ""}"></span>` : ""}
       <div class="info"><b>${tagChip(o.tag)}${esc(o.name)}　${esc(o.phone)}<span class="shptag${shipOf(o).k === "boss" ? " b" : ""}">${esc(shipOf(o).n)}出</span>${splitTag(o)}${myshipWait(o) ? '<span class="npbadge awb">自動取號中</span>' : ""}${o.preHold === "2" && o.status !== "已取消" ? '<span class="npbadge">待客人確認</span>' : ""}${okind === "pre" && o.status !== "已取消" ? (preQ[o.orderNo] ? `<span class="npbadge qok">出貨順序 #${preQ[o.orderNo]}</span>` : '<span class="npbadge">待付款</span>') : ""}${noSend(o) ? '<span class="npbadge">已取消・請勿寄出</span>' : ""}${o.noPick ? '<span class="npbadge">未取貨</span>' : o.noPickN ? `<span class="npbadge">曾未取貨 ${o.noPickN} 次</span>` : ""}${(r => r && !r.retAt ? '<span class="prebadge">退件待取回</span>' : "")(retOf(o))}</b><small>${esc(o.orderNo)}</small><small>${esc(o.createdAt.slice(5).replace("-", "/"))}・${esc(o.shipMethod)}${o.preHold === "1" && o.status !== "已取消" ? '・<span class="prebadge">預購待到貨</span>' : ""}${o.payStatus === "paid" ? "" : `・<span style="color:var(--warn);white-space:nowrap">${o.payStatus === "awaiting" ? "待付款" : o.payStatus === "failed" ? "付款失敗" : "未付款"}</span>`}</small></div>
       <div class="right"><b>${money(o.total)}</b><br><span class="pill ${o.noPick ? "np" : o.status === "新訂單" ? "new" : o.status === "已取消" ? "off" : "on"}">${esc(stOf(o))}</span></div></button>`).join("") : '<div class="empty">尚無訂單</div>'}</div>`;
@@ -1786,7 +1788,7 @@ function openOrder(no) {
     ${shipBlock(o)}
     ${(o.logi || []).length ? `<div class="ship"><div class="hd"><span>物流紀錄</span></div><ol class="lgl">${o.logi.map(x => `<li${/未取|退/.test(x.st) ? ' class="bad"' : ""}><time>${esc(x.at.replace("-", "/"))}</time><span>${esc(x.st)}</span></li>`).join("")}</ol></div>` : ""}
     <button class="btn ghost" data-oprev style="width:100%;margin-top:8px">訂單預覽・分享・列印</button>
-    ${autoShip ? "" : '<button class="btn ghost" data-print style="width:100%;margin-top:8px">列印出貨單（撿貨用）</button>'}
+    ${autoShip ? "" : '<button class="btn ink" data-print style="width:100%;margin-top:8px">列印出貨單（撿貨用）</button>'}
     ${has("ship") ? (myshipWait(o) ? `<div class="autowait"><b>自動取號中，請勿按「已確認」</b><span>系統會自動到賣貨便建立寄件單，完成後自動改為「已出貨」並附上寄件代碼與寄件單；也不要到賣貨便手動建單，以免重複。</span></div>
       <div class="statusbar"><button data-s="已取消" aria-pressed="false">已取消</button></div>` : `<div class="statusbar">${STATUSES.map(s => `<button data-s="${s}" aria-pressed="${o.status === s}">${s}</button>`).join("")}</div>`) : ""}
     <div class="btns">${has("orderDel") ? '<button class="btn danger" data-odel style="flex:none">刪除</button>' : ""}${has("pay") ? `<button class="btn ${o.payStatus === "paid" ? "ghost" : "ink"}" data-pay>${o.payStatus === "paid" ? "改為未付款" : "標記已付款"}</button>` : ""}</div>`;
@@ -2753,7 +2755,7 @@ function reconCard(book) {
         ${W.map(x => `<div class="lgrow sub"><span>${esc(dfmt(x.date))}・${esc(x.method || "現金")}${x.note ? "・" + esc(x.note) : ""}</span><b>−${money(x.amount)}</b></div>`).join("")}
         ${c.heldN ? `<div class="lgrow neg"><span>老闆代收・代售部分<small>郵局匯款 ${c.heldN} 筆共 ${money(c.heldAll)}，其中合售 ${money(c.heldPar)} 列入合售帳</small></span><b>−${money(c.held)}</b></div>` : ""}
         <div class="lgrow tot"><span>＝ ${c.left < 0 ? "老闆應退回" : "未提領餘額"}</span><b class="${c.left >= 0 ? "ok" : "bad"}">${money(Math.abs(c.left))}</b></div></div></div>`; }).join("") : ""}
-    ${has("settings") ? `<div class="payset"><label for="rcThru">賣貨便已撥款至</label><input type="date" id="rcThru" value="${esc(P.thru)}"><button class="btn ghost sm" id="rcSave">儲存</button></div>` : ""}
+    ${has("settings") ? `<div class="payset"><label for="rcThru">賣貨便已撥款至</label><input type="date" id="rcThru" value="${esc(P.thru)}"><button class="btn ink sm" id="rcSave">儲存</button></div>` : ""}
     <div class="note">金額為商品實收、不含運費。賣貨便撥款後，請將「已撥款至」更新為撥款明細涵蓋的最後取貨日。</div></div>`;
 }
 function wdCard(book) {
@@ -2969,7 +2971,7 @@ function purchaseForm(x) {
     <div class="f"><label for="bi">品項</label><input id="bi" value="${esc(p.item)}" placeholder="例：SCANIA 730S 甩尾拖車 標準版"></div>
     <div class="f2"><div class="f"><label for="bq">採購數量</label><input id="bq" type="number" inputmode="numeric" min="1" value="${p.qty}"></div><div class="f"><label for="bu">進貨單價</label><input id="bu" type="number" inputmode="decimal" min="0" value="${p.unitCost}"></div></div>
     <div class="f"><label>到貨紀錄</label><div id="barr">${p.arrivals.map(a => `<div class="f2 arr"><input type="date" value="${esc(a.date)}"><input type="number" inputmode="numeric" min="1" value="${a.qty}" placeholder="到貨數量"></div>`).join("")}</div>
-      <button type="button" class="btn ghost" id="baAdd" style="align-self:flex-start">＋ 登錄到貨</button><span class="note" id="bsum"></span></div>
+      <button type="button" class="btn ink" id="baAdd" style="align-self:flex-start">＋ 登錄到貨</button><span class="note" id="bsum"></span></div>
     <div class="f"><label for="bn">備註（選填）</label><input id="bn" value="${esc(p.note)}"></div>
     <div class="err" id="berr"></div><div class="btns">${x ? '<button class="btn danger" id="bDel" style="flex:none">刪除</button>' : ""}<button class="btn ink" id="bSave">儲存</button></div>`;
   openModal();
@@ -3216,7 +3218,7 @@ function payoutCard() {
   const done = thru ? web.filter(o => day(o) <= thru) : [], wait = web.filter(o => !thru || day(o) > thru), S2 = L => L.reduce((a, o) => a + net(o), 0);
   const dates = [...new Set(wait.map(day))].sort().map(d => d.slice(5).replace("-", "/"));
   return `<div class="card paycard"><div class="payh"><b>賣貨便撥款</b><small>依客人取件付款日判斷，該日（含）以前取件的訂單算已撥款</small></div>
-    ${has("settings") ? `<div class="payset"><label for="payThru">已撥款至</label><input type="date" id="payThru" value="${esc(thru)}"><button class="btn ghost sm" id="paySave">儲存</button></div>` : ""}
+    ${has("settings") ? `<div class="payset"><label for="payThru">已撥款至</label><input type="date" id="payThru" value="${esc(thru)}"><button class="btn ink sm" id="paySave">儲存</button></div>` : ""}
     <div class="paygrid"><div><small>已撥款</small><b>${money(S2(done))}</b><i>${done.length} 筆</i></div><div class="${wait.length ? "warn" : ""}"><small>待撥款</small><b>${money(S2(wait))}</b><i>${wait.length} 筆${dates.length ? "・" + dates.join("、") + " 取件" : ""}</i></div><div><small>合計</small><b>${money(S2(web))}</b><i>商品實收，不含運費</i></div></div></div>`;
 }
 // 12-24 使用者：匯款帳戶是老闆的 → 報表註明「匯款入老闆帳戶」，其餘（賣貨便、郵局貨到付款、門市）都是我方收款／出帳
@@ -3693,7 +3695,7 @@ function drawSettings() {
       <h4 class="ph4">賣場公告</h4>
       <div class="f"><label for="snt">公告標題</label><input id="snt" value="${esc(s.noticeTitle || "")}" placeholder="例：12 月開賣公告"></div>
       <div class="f"><label for="sn">公告內容 <button type="button" class="btn ghost" id="snB" style="height:28px;padding:0 10px;font-size:13px;flex:none;margin-left:6px"><b>B</b> 粗體</button></label><textarea id="sn" rows="5" placeholder="可換行分段；選取文字後按 B 變粗體">${esc(s.notice)}</textarea></div>
-      <div class="f"><label>公告圖片</label><div style="display:flex;gap:8px;align-items:center"><input id="sni" value="${esc(s.noticeImg || "")}" placeholder="上傳或貼上圖片網址" style="flex:1;min-width:0"><button type="button" class="btn ghost" id="sniUp" style="flex:none;height:42px">上傳</button></div>
+      <div class="f"><label>公告圖片</label><div style="display:flex;gap:8px;align-items:center"><input id="sni" value="${esc(s.noticeImg || "")}" placeholder="上傳或貼上圖片網址" style="flex:1;min-width:0"><button type="button" class="btn ink" id="sniUp" style="flex:none;height:42px">上傳</button></div>
         ${s.noticeImg ? `<img src="${esc(imgUrl(s.noticeImg, 600))}" alt="" id="sniPrev" style="margin-top:8px;max-width:100%;max-height:180px;border-radius:10px;object-fit:cover">` : '<img alt="" id="sniPrev" hidden style="margin-top:8px;max-width:100%;max-height:180px;border-radius:10px;object-fit:cover">'}</div>
       <div style="display:flex;gap:8px;margin:-2px 0 10px"><button type="button" class="btn ghost" id="snPrev" style="flex:none;height:40px">預覽公告</button><span class="note" style="align-self:center">開賣場時跳出，8 秒自動關；客人可選「今日不再顯示」</span></div>
       <h4 class="ph4">搜尋與聯絡</h4>
@@ -3707,7 +3709,7 @@ function drawSettings() {
       <div class="f"><label for="swc">LINE 入會禮</label><select id="swc"><option value="">不送</option>${data.codes.map(c => `<option value="${esc(c.code)}" ${String(s.welcomeCode || "").toUpperCase() === c.code.toUpperCase() ? "selected" : ""}>${esc(c.code)}・${c.type === "amount" ? "折 $" + c.value : "打 " + (100 - c.value) + " 折"}${c.minSpend ? "・滿 $" + c.minSpend : ""}${c.active ? "" : "（未啟用）"}</option>`).join("")}</select><span class="note">LINE 登入＋加好友即送，自動傳到會員的 LINE；每位會員限用一次</span>
         <div class="f2" style="margin-top:8px"><div class="f"><label for="swd">有效天數（自領取起算）</label><input id="swd" type="number" inputmode="numeric" value="${esc(s.welcomeDays || 30)}"></div>
           <div class="f"><label for="swr">到期前幾天提醒</label><input id="swr" type="number" inputmode="numeric" value="${esc(s.welcomeRemind || 3)}"></div></div>
-        ${has("codes") ? '<button type="button" class="btn ghost" data-newcode style="margin-top:6px;height:38px;flex:none">＋ 建立新的折扣碼</button>' : ""}</div>
+        ${has("codes") ? '<button type="button" class="btn ink" data-newcode style="margin-top:6px;height:38px;flex:none">＋ 建立新的折扣碼</button>' : ""}</div>
       <div class="f"><label for="sbc">生日禮</label><select id="sbc"><option value="">不送</option>${data.codes.map(c => `<option value="${esc(c.code)}" ${String(s.birthdayCode || "").toUpperCase() === c.code.toUpperCase() ? "selected" : ""}>${esc(c.code)}・${c.type === "amount" ? "折 $" + c.value : "打 " + (100 - c.value) + " 折"}${c.minSpend ? "・滿 $" + c.minSpend : ""}${c.active ? "" : "（未啟用）"}</option>`).join("")}</select><span class="note">會員在會員中心設定生日後，生日當月以 LINE 送出；當月限用一次</span></div>
       <h4 class="ph4">套組優惠</h4>
       <div id="bundleEd"></div>
@@ -4009,7 +4011,7 @@ let cam = null, camLib = null;
 function camLoad() { return camLib || (camLib = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "vendor/html5-qrcode.min.js?v=1"; sc.onload = ok; sc.onerror = () => { camLib = null; no(new Error("相機元件載入失敗")); }; document.head.appendChild(sc); })); }
 function camStop() { const c = cam; cam = null; if (c) c.stop().then(() => c.clear()).catch(() => {}); }
 async function camOpen(onCode, continuous) {
-  $("mPanel").innerHTML = `<div class="mh"><b>${continuous ? "連續掃描" : "掃描條碼"}</b><button type="button" class="btn ghost" data-mclose>完成</button></div><div id="camBox" class="cambox"></div><p class="note" id="camMsg"></p><div id="camLog" class="camlog"></div>`;
+  $("mPanel").innerHTML = `<div class="mh"><b>${continuous ? "連續掃描" : "掃描條碼"}</b><button type="button" class="btn ink" data-mclose>完成</button></div><div id="camBox" class="cambox"></div><p class="note" id="camMsg"></p><div id="camLog" class="camlog"></div>`;
   openModal(); $("mPanel").onclick = e => { if (e.target.closest("[data-mclose]")) closeModal(); };
   try { await camLoad(); } catch (e) { $("camMsg").textContent = e.message; return; }
   const L = window.__Html5QrcodeLibrary__, F = L.Html5QrcodeSupportedFormats;
@@ -4768,7 +4770,7 @@ function drawInvKeys() {
       <label class="check" style="margin-top:0"><input type="checkbox" id="ikS" ${v.stage ? "checked" : ""}>測試模式</label>
       <details class="ikd"><summary>設定正式金鑰</summary><div class="f"><label for="ikM">商店代號</label><input id="ikM" autocomplete="off"></div>
         <div class="f2"><div class="f"><label for="ikK">HashKey</label><input id="ikK" autocomplete="off"></div><div class="f"><label for="ikI">HashIV</label><input id="ikI" autocomplete="off"></div></div></details>
-      <button type="button" class="btn ghost" id="ikSave" style="height:38px;flex:none">儲存發票設定</button>`;
+      <button type="button" class="btn ink" id="ikSave" style="height:38px;flex:none">儲存發票設定</button>`;
     $("ikSave").onclick = e => busy(e.target, async () => { await admin("admin_saveInvoiceKeys", {invoice: {mid: $("ikM").value.trim(), key: $("ikK").value.trim(), iv: $("ikI").value.trim(), stage: $("ikS").checked}}); toast("已儲存"); drawInvKeys(); }).catch(err => toast(err.message));
   }).catch(e => el.innerHTML = `<div class="note">${esc(e.message)}</div>`);
 }
@@ -4781,7 +4783,7 @@ function drawBundleEd() {
       <div class="f2"><div class="f"><label>套組名稱</label><input data-bf="name" maxlength="30" value="${esc(b.name || "")}" placeholder="例：甩尾車＋電池組"></div>
         <div class="f"><label>狀態</label><label class="check" style="margin:6px 0 0"><input type="checkbox" data-bf="on" ${b.on ? "checked" : ""}>啟用</label></div></div>
       ${(b.items || []).map((i, k) => `<div class="brow"><select data-bi="${k}" data-bk="id">${opts(i.id)}</select><input data-bi="${k}" data-bk="qty" type="number" inputmode="numeric" min="1" max="20" value="${esc(i.qty || 1)}" aria-label="數量"><button type="button" class="btn ghost" data-brm="${k}" aria-label="移除">×</button></div>`).join("")}
-      <button type="button" class="btn ghost" data-badd2 style="height:36px;flex:none">＋ 商品</button>
+      <button type="button" class="btn ink" data-badd2 style="height:36px;flex:none">＋ 商品</button>
       <div class="f2" style="margin-top:8px"><div class="f"><label>套組價</label><input data-bf="price" type="number" inputmode="numeric" min="0" value="${esc(b.price || "")}" placeholder="例：2500"></div>
         <div class="f"><label>或折扣 %</label><input data-bf="pct" type="number" inputmode="numeric" min="0" max="90" value="${esc(b.pct || "")}" placeholder="例：10"></div></div>
       <div class="bprev note">${(() => { const ps = (b.items || []).map(i => ({i, p: data.products.find(x => x.id === i.id)})).filter(x => x.p); if (ps.length < 2) return "至少 2 項商品";
