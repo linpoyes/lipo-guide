@@ -3195,6 +3195,11 @@ function myship_(req) {
     // 2027-01-01 後台登入搬到資料庫（兩個後端共用）：把本專案還有效的 SESS_ 複製進 kv（已有的不覆蓋）
     if (act === "sessMove") { const all = PROPS_().getProperties(), now = Date.now(), rows = Object.keys(all).filter(k => /^SESS_[^R]/.test(k) && k.indexOf("SESS_REVOKED_") < 0 && Number(String(all[k]).split("|")[0]) > now).map(k => ({ k: k, v: String(all[k]) }));
       if (rows.length && SB_()) { sb_("post", "kv?on_conflict=k", rows, "resolution=ignore-duplicates,return=minimal"); dbFlush_("kv"); } return { ok: true, moved: rows.length }; }
+    // 2027-01-01 使用者：待確認的預購到貨單重新傳一次 LINE 確認卡（12-31 切換後端時可能沒送到）；確認期限從重傳時重新起算
+    if (act === "preResend") { const out = []; rows_("orders").filter(o => String(o.preHold) === "2" && String(o.status) !== "已取消").forEach(o => {
+        const ok = o.lineUid ? pushTo_(String(o.lineUid), [preConfirmFlex_(o)]) : false; if (ok) { setOrderField_(String(o.orderNo), { preAt: ts_(new Date()) }); PROPS_().deleteProperty("PCR_" + o.orderNo); }
+        out.push(o.orderNo + " " + o.name + (ok ? " 已送達" : o.lineUid ? " 傳送失敗" : " 沒有 LINE")); });
+      return { ok: true, res: out }; }
     if (act === "kvMove") { const pf = String(req.prefix || ""); if (!/^(WELCOMED_|FOL_)$/.test(pf) || !SB_()) return { ok: false, error: "prefix" };
       const pp = PROPS_(), all = pp.getProperties(), ks = Object.keys(all).filter(k => k.indexOf(pf) === 0);
       for (let i = 0; i < ks.length; i += 300) { const part = ks.slice(i, i + 300); sb_("post", "kv?on_conflict=k", part.map(k => ({ k: k, v: String(all[k]) })), "resolution=ignore-duplicates,return=minimal"); } // 12-31：資料庫已有的不覆蓋（另一個專案的屬性可能是舊副本）
