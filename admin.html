@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-X5Kqy2x5LKvUebKTvkm6iHTUQlt35nQgffxfifrIkrY='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-88/5nAniVY9H40KgsMq4+L8c4pLB11DMvwS1e4PkVDk='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701011909">
+<meta name="build" content="202701011912">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -630,7 +630,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701011909"></script>
+<script src="shop-core.js?v=202701011912"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2785,7 +2785,7 @@ function wdCard(book) {
 function wdPrint(sp) { // 代售結算單 PDF 的提領紀錄（全部期間）
   const m = v => money(v), neg = v => v ? "−" + money(v) : money(0);
   const kpis = arr => `<div class="kpi">${arr.map(([k, v, hl]) => `<div class="${hl ? "hl" : ""}"><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
-  const tbl = (head, rows, foot) => `<table><thead><tr>${head.map((h, i) => `<th${i < 3 ? ' class="l"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("").replace(/<td>/g, '<td class="l">').replace(/<td class="l">([^<]*)<\/td><\/tr>/g, "<td>$1</td></tr>") || `<tr><td colspan="${head.length}" class="empty">尚無提領紀錄</td></tr>`}</tbody>${foot ? `<tfoot><tr>${foot.map((x, i) => `<td${i < 3 ? ' class="l"' : ""}>${x}</td>`).join("")}</tr></tfoot>` : ""}</table>`;
+  const tbl = (head, rows, foot) => `<table${rows.length <= 10 ? ' class="short"' : ""}><thead><tr>${head.map((h, i) => `<th${i < 3 ? ' class="l"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("").replace(/<td>/g, '<td class="l">').replace(/<td class="l">([^<]*)<\/td><\/tr>/g, "<td>$1</td></tr>") || `<tr><td colspan="${head.length}" class="empty">尚無提領紀錄</td></tr>`}</tbody>${foot ? `<tfoot><tr>${foot.map((x, i) => `<td${i < 3 ? ' class="l"' : ""}>${x}</td>`).join("")}</tr></tfoot>` : ""}</table>`;
   const W = (withdrawals || []).filter(x => x.book === "consign" && x.who === sp).sort((a, b) => a.date.localeCompare(b.date)), pay = allPaidLines().filter(l => l.supplier === sp && l.mode === "commission").reduce((a, l) => a + l.payable, 0), w = W.reduce((a, x) => a + x.amount, 0);
   // 2027-01-01 月報審查：原本把整張匯款單（含合售商品）都列進代售提領、卡片卻只算代售部分（顯示 $0 但下面列 3 筆）→ 只列含代售商品的單、金額只算代售部分
   const H = isHolder(sp) ? heldOrders().filter(o => splitNet(o).con > 0) : [], held = H.reduce((a, o) => a + splitNet(o).con, 0), left = pay - w - held;
@@ -3140,7 +3140,7 @@ function printReport(r) {
   // 文字欄（商品、品項、項目、訂單編號、日期）靠左，數字欄靠右
   const tbl = (head, rows, foot) => { const L = head.map(h => /商品|品項|項目|訂單編號|日期/.test(h)); const tag = (t, i) => L[i] ? ` class="l"` : "";
     const fix = row => row.replace(/<td>/g, (() => { let i = 0; return () => `<td${tag("", i++)}>`; })());
-    return `<table><thead><tr>${head.map((h, i) => `<th${tag("", i)}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(fix).join("") || `<tr><td colspan="${head.length}" class="empty">本期間無資料</td></tr>`}</tbody>${foot ? `<tfoot><tr>${foot.map((x, i) => `<td${tag("", i)}>${x}</td>`).join("")}</tr></tfoot>` : ""}</table>`; };
+    return `<table${rows.length <= 10 ? ' class="short"' : ""}><thead><tr>${head.map((h, i) => `<th${tag("", i)}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(fix).join("") || `<tr><td colspan="${head.length}" class="empty">本期間無資料</td></tr>`}</tbody>${foot ? `<tfoot><tr>${foot.map((x, i) => `<td${tag("", i)}>${x}</td>`).join("")}</tr></tfoot>` : ""}</table>`; };
   const neg = v => v ? "−" + money(v) : money(0);
   const group = (lines, keys) => Object.values(lines.reduce((o, l) => { const x = o[l.name] = o[l.name] || {name: l.name}; keys.forEach(k => x[k] = (x[k] || 0) + l[k]); return o; }, {}));
   let title, body;
@@ -3182,7 +3182,7 @@ function printReport(r) {
         const row = (k, v, cls) => `<tr class="${cls || ""}"><td class="l">${k}</td><td>${v}</td></tr>`;
         return `<section><h2>本期損益</h2><div class="two"><table class="pl">${row("商品銷售額（已扣折扣）", m(sale - ship))}${row("運費收入", m(ship))}${row("成交金額（含運）", m(sale), "sum")}${row("進貨成本", neg(cogs))}${row("毛利（毛利率 " + gm(sale, cogs) + "）", m(sale - cogs), "sum")}</table>
           <table class="pl">${row("金流手續費", neg(pf))}${row("物流費（寄件運費）", neg(logi))}${row("其他營運費用", neg(oth))}${row("營運費用合計", neg(S(pl, "cost")), "sum")}${row("本期淨利", m(prof), "tot")}</table></div>
-          ${kpis([[BOSS_NAME + "・50%", m(half)], [ME_NAME + "・50%", m(prof - half)], ["已收款訂單", r.os.length + " 筆"], ["平均客單價", r.os.length ? m(Math.round(r.os.reduce((a, o) => a + o.total, 0) / r.os.length)) : "—"]])}</section>`; })()}
+          ${kpis([[BOSS_NAME + "・50%", m(half)], [ME_NAME + "・50%", m(prof - half)], ["已收款訂單（含代售）", r.os.length + " 筆"], ["平均客單價", r.os.length ? m(Math.round(r.os.reduce((a, o) => a + o.total, 0) / r.os.length)) : "—"]])}</section>`; })()}
       <section><h2>資金概況<span>全部期間</span></h2>${kpis([["初始資金", m(F.cap)], ...(F.inv ? [["增資", "＋" + m(F.inv)]] : []), ["進貨金額（已到貨）", neg(F.buy)], ["合售商品實收", m(F.income)], ["營運費用", neg(F.cost)], ...(F.wd ? [["合夥人提領", neg(F.wd)]] : []), ["資金餘額", m(F.bal), 1]])}
         <p class="memo">資金餘額＝初始資金 ＋ 增資 − 已付貨款 ＋ 合售商品實收 − 營運費用 − 合夥人提領。已付貨款 ${m(F.buy)}（已到貨 ${m(F.got)}、預付未到貨 ${m(F.pre)}）；貨到付款待付 ${m(F.due)}（其中已到貨未付 ${m(F.dueGot)}，付清後才扣資金）。代售商品的進貨不計入合售帳。</p>
         ${(() => { const P = payoutSum(), held = P.waitT.par, hp = Math.max(0, heldPar() - F.ppShip), avail = F.bal - held - hp, gap = avail - F.due, half = Math.round(F.profit / 2);
@@ -3215,7 +3215,7 @@ function printReport(r) {
     .per{text-align:right;font-size:11px;color:#555;line-height:1.6}.per b{display:block;font-size:15px;color:#111;font-variant-numeric:tabular-nums}
     .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:6px;margin:12px 0 4px}.kpi div{border:1.2px solid #BDBDBD;border-radius:8px;padding:7px 9px}
     .kpi span{display:block;font-size:10px;color:#555;font-weight:800;letter-spacing:.04em;white-space:nowrap}.kpi b{display:block;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}.kpi .hl{background:#111;border-color:#111;color:#fff}.kpi .hl span{color:#CFCFCF}
-    section{margin-top:14px}h2,h3{break-after:avoid}tr,.kpi,.sign,.two{break-inside:avoid}thead{display:table-header-group}td:not(.l){white-space:nowrap}
+    section{margin-top:14px}h2,h3{break-after:avoid}tr,.kpi,.sign,.two{break-inside:avoid}thead{display:table-header-group}tfoot{display:table-row-group}td:not(.l){white-space:nowrap}table.short{break-inside:avoid}footer{break-before:avoid}
     h3{font-size:12px;margin:12px 0 5px;letter-spacing:.06em}h3 small{font-size:10px;color:#555;font-weight:700;margin-left:8px}
     .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 4px}table.pl td{padding:5px 7px}table.pl tr.sum td{font-weight:800;border-top:1.5px solid #111}table.pl tr.tot td{font-weight:900;background:#111!important;color:#fff}h2{display:flex;align-items:baseline;gap:10px;font-size:13px;letter-spacing:.12em;margin:0 0 6px;padding-left:8px;border-left:4px solid #111}h2 span{font-size:10.5px;color:#555;letter-spacing:.04em;font-weight:700}
     table{width:100%;border-collapse:collapse}th{background:#111;color:#fff;font-size:10.5px;padding:6px 7px;text-align:right;white-space:nowrap}td{padding:6px 7px;border-bottom:1px solid #DDD;text-align:right;font-variant-numeric:tabular-nums}
