@@ -1480,7 +1480,7 @@ const ADMIN = {
     if (String(o.payMethod) !== "Transfer" || String(o.payStatus) === "paid" || String(o.status) === "已取消") throw new Error("此訂單不需提醒");
     if (!o.lineUid) throw new Error("這位客人沒有 LINE，請改用電話聯絡");
     const c = CACHE_(), k = "trm:" + o.orderNo; if (c.get(k)) throw new Error("10 分鐘內已提醒過");
-    const ok = pushTo_(String(o.lineUid), [{ type: "text", text: ["【赤貧軍團】匯款回報提醒", "訂單編號：" + o.orderNo, "應付金額：NT$" + Number(o.total).toLocaleString(), "",
+    const ok = pushTo_(String(o.lineUid), [{ type: "text", text: ["【赤貧軍團】匯款回報提醒", String(o.name || "").trim() + " 您好，", "", "訂單編號：" + o.orderNo, /* 2027-01-01 使用者：依訂單上的姓名稱呼客人 */ "應付金額：NT$" + Number(o.total).toLocaleString(), "",
       "・已匯款：請直接在此對話輸入「帳號末五碼」（例如：12345）", "・尚未匯款：請匯款至下列帳戶，並於 " + transferDue_(o) + " 前完成（逾期訂單將自動取消）", "", String(getSettings_().bankInfo || "").replace(/^匯款帳戶[^\n]*\n+/, "").trim(), "",
       "如有任何問題，請直接於此留言，我們將依序回覆。"].join("\n") }]);
     if (!ok) throw new Error("LINE 傳送失敗（客人可能已封鎖官方帳號）");
