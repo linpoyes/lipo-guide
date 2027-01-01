@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-VMTfrZupJVpN20OoE7Uucn9jqfVbOJvBGWeq0f6D3jo='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-XFxwkOn2qMObWuiwjl96lpELss12XtILTdCLknUB1F0='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701011400">
+<meta name="build" content="202701011501">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -624,7 +624,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701011400"></script>
+<script src="shop-core.js?v=202701011501"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -3234,6 +3234,16 @@ function pipeCard(book, r) {
     <div class="pipeg">${box("paid", "已收款", "客人已取件付款", "ok")}${box("ship", "等客人取件", "已出貨、還沒付款", "mid")}${box("wait", "待出貨", "已下單、還沒寄", "lo")}</div>
     <span class="note">下面的成交、淨利只算「已收款」；客人取件後自動計入</span></div>`;
 }
+// 2027-01-01 使用者：郵局寄件時櫃台實付郵資常跟預估不同（張勝凱 2 箱預估各 $130、客人只付 $80／箱）→ 報表頂端提醒「郵資待確認」，
+// 寄件後回報實付金額，寫進 shipments[].cost 並標 costOk 才消失（1/1 起的郵局單）
+function postCostNote() {
+  const L = (orders || []).filter(o => o.shipMethod === "郵局寄送" && o.status !== "已取消" && String(o.createdAt) >= "2027-01-01"
+    && (o.shipments || []).some(s => s.sub === "POST" && !s.costOk));
+  if (!L.length) return "";
+  return `<div class="card" style="margin-bottom:10px;padding:10px 14px;border-color:var(--warn)"><b>郵局郵資待確認・${L.length} 筆</b>
+    <span class="note" style="display:block">寄件後請回報郵局櫃台實際支付的金額，目前以取號時的預估郵資入帳</span>
+    ${L.map(o => { const P = o.shipments.filter(s => s.sub === "POST"); return `<div class="note" style="display:block;margin-top:4px">${esc(o.name)}・${esc(o.orderNo)}・${P.length} 箱・預估 ${money(P.reduce((a, s) => a + (Number(s.cost) || 0), 0))}・客人付運費 ${money(o.shipping || 0)}</div>`; }).join("")}</div>`;
+}
 async function drawReport() {
   const main = $("main");
   if (!$("bookSeg")) rfMem = {}; // 從別頁進來＝重新打開報表
@@ -3299,6 +3309,7 @@ async function drawReport() {
       <button data-paid aria-pressed="${rpt.withUnpaid}">含未付款</button></div>
     ${rpt.range === "custom" ? `<div class="f2" style="margin-bottom:10px"><div class="f"><label for="rf">開始</label><input id="rf" type="date" value="${rpt.from}"></div><div class="f"><label for="rt">結束</label><input id="rt" type="date" value="${rpt.to}"></div></div>` : ""}
     <div class="rperiod"><b>${dfmt(r.from)} – ${dfmt(r.to)}</b><span>${rpt.withUnpaid ? "含未付款（僅供參考）" : "只算已付款"}・排除已取消</span></div></div>
+    ${postCostNote()}
     ${(n => n ? `<div class="card" style="margin-bottom:10px;padding:10px 14px;border-color:var(--warn)"><b>${n} 筆手續費為估算</b><span class="note" style="display:block">尚未取得綠界實際扣款金額，系統每 30 分鐘自動向綠界查詢後更新</span></div>` : "")(r.os.filter(o => o.payFee && o.feeSrc !== "ecpay" && /^(Credit|ATM)/.test(o.payMethod)).length)}
     ${rpt.book === "consign" ? `
     ${pnlCard("consign", r)}
