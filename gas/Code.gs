@@ -183,7 +183,9 @@ function doPost0_(e) {
         if (h.n >= 5) { c.remove("ho:" + hid); return out_({ ok: true, error: "確認碼錯誤次數過多，請重新以 LINE 登入" }); }
         c.put("ho:" + hid, JSON.stringify(h), 600); return out_({ ok: true, need: "code", wrong: true });
       }
-      c.remove("ho:" + hid); return out_({ ok: true, token: h.token });
+      // 2027-01-01：送出確認碼若回應在路上掉了、前端重送，同一組碼 2 分鐘內仍回同一個權杖（不會變成「等待中」）
+      if (!h.used) { h.used = 1; c.put("ho:" + hid, JSON.stringify(h), 120); }
+      return out_({ ok: true, token: h.token });
     }
     if (a === "login") { const r = login_(req.user, req.pass); audit_({ user: String(req.user || "").normalize("NFKC").trim(), role: r.role || "" }, r.ok ? "login" : "loginFail", req, null); return out_(r); }
     if (a === "track") return out_(track_(req));

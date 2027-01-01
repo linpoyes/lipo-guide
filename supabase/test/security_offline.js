@@ -87,7 +87,11 @@ for (let i = 0; i < 4; i++) r = g.post({ action: "adminHandoff", hid, code: "000
 check("錯 4 次仍要求輸入", r.need === "code" && r.wrong, r);
 r = g.post({ action: "adminHandoff", hid, code: "000000" }); check("錯第 5 次作廢", /錯誤次數過多/.test(r.error || "") && !g.cache["ho:" + hid], r);
 g.cache["ho:" + hid] = JSON.stringify({ token: "TOKEN123", cc: "654321", n: 0 });
-r = g.post({ action: "adminHandoff", hid, code: "654321" }); check("正確確認碼才拿到權杖（一次性）", r.token === "TOKEN123" && !g.cache["ho:" + hid], r);
+r = g.post({ action: "adminHandoff", hid, code: "654321" }); check("正確確認碼才拿到權杖（標記已用）", r.token === "TOKEN123" && JSON.parse(g.cache["ho:" + hid]).used === 1, r);
+// 2027-01-01：回應掉了重送同一組正確碼 → 同一權杖；沒帶碼／錯碼仍拿不到
+r = g.post({ action: "adminHandoff", hid, code: "654321" }); check("重送正確碼 → 同一權杖", r.token === "TOKEN123", r);
+r = g.post({ action: "adminHandoff", hid }); check("已用後沒帶碼 → 不給權杖", !r.token, r);
+r = g.post({ action: "adminHandoff", hid, code: "111111" }); check("已用後錯碼 → 不給權杖", !r.token, r);
 
 console.log("== 綠界回呼");
 g = fresh({ ECPAY_ON: "FALSE" });

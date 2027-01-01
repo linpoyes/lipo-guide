@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-85fL9yUSCXzgDEFe3AkiCx2noVuvtcwHK2X9QjX4DuA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-VMTfrZupJVpN20OoE7Uucn9jqfVbOJvBGWeq0f6D3jo='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701011331">
+<meta name="build" content="202701011350">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -624,7 +624,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701011331"></script>
+<script src="shop-core.js?v=202701011350"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -4836,37 +4836,44 @@ async function openFromHash() {
 const APP_SHELL = /ChipinApp\//.test(navigator.userAgent);
 
 const STANDALONE = !!(APP_SHELL || navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
-function adminLineGo(invite) {
+// 2027-01-01 使用者：App 登出再登入，輸入確認碼時第一次跳回登入頁 → 從 Safari 回到 App 時觸發「有新版自動重新整理」（或 iOS 回收 WebView），
+// 記在記憶體的交接碼不見了。改：①交接進行中設 cpLoginBusy，不自動重新整理 ②交接碼存 localStorage（10 分鐘），頁面重載後自動接續等待／輸入確認碼
+const HO_KEY = "cp-aho";
+function hoSave(o) { try { o ? localStorage.setItem(HO_KEY, JSON.stringify(o)) : localStorage.removeItem(HO_KEY); } catch (e) {} }
+function hoLoad() { try { const o = JSON.parse(localStorage.getItem(HO_KEY) || "null"); return o && o.hid && Date.now() - o.t < 600000 ? o : null; } catch (e) { return null; } }
+function adminLineGo(invite, resume) {
   const rnd = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
   if (STANDALONE) {
-    const hid = rnd() + rnd(), nonce = rnd(), st = "a_h" + hid + "." + nonce + "." + (invite || "");
+    const hid = resume ? resume.hid : rnd() + rnd(), nonce = rnd(), st = "a_h" + hid + "." + nonce + "." + (invite || "");
     const url = "https://access.line.me/oauth2/v2.1/authorize?response_type=code&client_id=2012457738&redirect_uri=" + encodeURIComponent("https://linpoyes.github.io/lipo-guide/shop.html")
       + "&state=" + st + "&scope=openid%20profile&nonce=" + nonce;
+    window.cpLoginBusy = true; if (!resume) hoSave({hid, invite: invite || "", t: Date.now()});
+    const quit = () => { stop = true; window.cpLoginBusy = false; hoSave(null); };
     $("app").innerHTML = `<div style="padding-top:22vh">${cpLoader("等待 LINE 登入")}<p style="text-align:center;color:var(--dim);font-weight:700;padding:0 24px">完成 LINE 登入後回到這裡，會自動進入後台</p>
       <div style="text-align:center"><button type="button" class="btn ghost" id="hoCancel">取消</button></div></div>`;
-    let stop = false; $("hoCancel").onclick = () => { stop = true; drawLogin(); };
-    window.open(url, "_blank") || (location.href = url);
-    const t0 = Date.now();
+    let stop = false; $("hoCancel").onclick = () => { quit(); drawLogin(); };
+    if (!resume) window.open(url, "_blank") || (location.href = url);
+    const t0 = resume ? resume.t : Date.now();
     (async function poll() {
       if (stop) return;
-      if (Date.now() - t0 > 600000) { drawLogin(); $("lerr").textContent = "LINE 登入逾時，請再試一次"; return; }
+      if (Date.now() - t0 > 600000) { quit(); drawLogin(); $("lerr").textContent = "LINE 登入逾時，請再試一次"; return; }
       try { const r = await api({action: "adminHandoff", hid});
         if (r.need === "code") return askCode(); // Safari 驗證完成：輸入 Safari 畫面上的確認碼才交出登入（安全審查 2026-12-03：防釣魚連結）
         if (r.token) return done(r.token);
-        if (r.error) { drawLogin(); $("lerr").textContent = r.error; return; }
+        if (r.error) { quit(); drawLogin(); $("lerr").textContent = r.error; return; }
       } catch (e) {}
-      setTimeout(poll, 2500);
+      setTimeout(poll, 2000);
     })();
-    async function done(t) { token = t; lsSet("cp-admin", token); lsSet("cp-default-pw", ""); await loadAll(); drawApp(); if (invite) toast("已完成 LINE 綁定，之後可直接用 LINE 登入"); }
+    async function done(t) { quit(); token = t; lsSet("cp-admin", token); lsSet("cp-default-pw", ""); await loadAll(); drawApp(); if (invite) toast("已完成 LINE 綁定，之後可直接用 LINE 登入"); }
     function askCode(wrong) {
       $("app").innerHTML = `<div class="wrap login"><img src="badge.png?v=1" alt=""><h1>輸入確認碼</h1><form class="card" id="hoForm">
         <div class="f"><label for="hoCode">Safari 畫面上的 6 位數確認碼</label><input id="hoCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>
         <div class="err" id="hoErr">${wrong ? "確認碼錯誤，請再試一次" : ""}</div><div class="btns"><button type="button" class="btn ghost" id="hoBack">取消</button><button class="btn">登入</button></div></form></div>`;
-      $("hoBack").onclick = () => drawLogin();
+      $("hoBack").onclick = () => { quit(); drawLogin(); };
       $("hoForm").onsubmit = e => { e.preventDefault(); Promise.resolve(busy($("hoForm").querySelector(".btn:not(.ghost)"), async () => {
         const r = await api({action: "adminHandoff", hid, code: $("hoCode").value.normalize("NFKC")});
         if (r.token) return done(r.token);
-        if (r.error) { drawLogin(); $("lerr").textContent = r.error; return; }
+        if (r.error) { quit(); drawLogin(); $("lerr").textContent = r.error; return; }
         askCode(true);
       })).catch(err => { if ($("hoErr")) $("hoErr").textContent = err.message; }); };
       setTimeout(() => $("hoCode") && $("hoCode").focus(), 50);
@@ -4919,6 +4926,7 @@ function inviteFromHash() {
   if (!token && await lsRestore()) token = lsGet("cp-admin", "") || ""; // App 重開：從原生儲存還原登入
   if (await adminLineBack()) return;
   if (inviteFromHash()) return;
+  { const ho = !token && STANDALONE && hoLoad(); if (ho) return adminLineGo(ho.invite, ho); } // 交接中頁面被重載：接續等待／輸入確認碼
   // 2027-01-01 使用者：後台讀取中版面怪 → 載入時先畫好頁首與底部導覽的外框，資料到了只換內容，不會整頁跳動
   if (token) { document.documentElement.classList.add("hasnav"); $("app").innerHTML = '<header class="top"><div class="wrap"><img src="badge.png?v=1" alt=""><b>赤貧軍團</b></div></header><nav class="gnav"><div class="wrap"></div></nav><main class="wrap" id="main">' + cpLoader("後台載入中") + '</main>';
     loadAll().then(async () => { drawApp(); await openFromHash(); }).catch(e => { if (!token) return; $("app").innerHTML = `<div class="empty">${esc(e.message)}<br><br><button class="btn" data-reload>重新整理</button></div>`; }); }
