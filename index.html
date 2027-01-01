@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-LlRlmtSiHvJfIjnaeXSlXkbG4hh6PwD1Bm3R2uZN0Y8=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-O0oJvarx0suAGohKHGkIB1SagLf0smEarRUOtnWfQB8='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://profile.line-scdn.net; media-src 'self'; font-src 'self'; connect-src 'self' https://flbeejzexavjescmonlr.supabase.co https://script.google.com https://script.googleusercontent.com https://api.line.me https://liffsdk.line-scdn.net https://access.line.me https://liff.line.me https://liff-subwindow.line.me; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://emap.presco.com.tw https://payment.ecpay.com.tw https://payment-stage.ecpay.com.tw; script-src 'self' 'sha256-ab0ZmIgiYGXWVqgCYSdwchkRWHtzlFrAaz5tqXh4Des=' 'sha256-LlRlmtSiHvJfIjnaeXSlXkbG4hh6PwD1Bm3R2uZN0Y8=' 'sha256-EgtDeC9+SHHwVybSgI2fuM0WR3OtXf8sbPufhNfCMio=' 'sha256-98+V2wsbb7tZqRVgM1W/azdYlDJvKDAiN01pyUJ50VE='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701011542">
+<meta name="build" content="202701011548">
 <link rel="preconnect" href="https://flbeejzexavjescmonlr.supabase.co" crossorigin>
 <script>
 // 型錄快照一開頁就先抓（2026-12-03），跟圖片、程式並行；shop-core.js 的 loadCatalog() 會接著用這個結果（SB_SNAP 與 shop-core.js 一致）
@@ -31,7 +31,7 @@ if(/ChipinApp\//.test(navigator.userAgent)){document.documentElement.classList.a
   history.replaceState(null,"","./"+location.search+location.hash);
 }catch(e){}})();
 </script>
-<script src="i18n.js?v=202701011542"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
+<script src="i18n.js?v=202701011548"></script><!-- 多國語言（12-09）：要在內容之前載入 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>赤貧軍團｜RC 遙控車玩車商城</title>
 <meta name="description" content="桃園 RC 遙控車店「赤貧軍團」網路賣場：遙控車、甩尾車、拖車、工程車與 RC 鋰電池。7-11 取貨付款，便宜治百病。">
@@ -866,9 +866,9 @@ html:not([lang^=zh]) .slogan b{letter-spacing:.02em;text-indent:0;font-size:clam
 <!-- 影片 -->
 <div class="sheet" id="vSheet" role="dialog" aria-modal="true"><div class="panel" id="vPanel"></div></div>
 
-<script src="track.js?v=202701011542"></script>
-<script src="shop-core.js?v=202701011542"></script>
-<script src="tw-zip.js?v=202701011542"></script>
+<script src="track.js?v=202701011548"></script>
+<script src="shop-core.js?v=202701011548"></script>
+<script src="tw-zip.js?v=202701011548"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {
@@ -1189,7 +1189,7 @@ const canBuy = p => !APP_SHELL && shopOpen() && (!p.preorder || p.preorderOpen);
 const buyable = p => canBuy(p) && (p.stock !== 0 || isPre(p));
 // 這一行在購物車／訂單裡會不會是預購（跟後端 quote_ 同規則：缺貨中，或數量超過庫存）
 const lineIsPre = (p, qty) => !!(p && p.preorderOpen && (p.preorder || (p.stock >= 0 && qty > p.stock)));
-const preTag = p => `預購${p.preorderEta ? "・" + esc(p.preorderEta) + "到貨" : ""}`;
+const preTag = p => `預購${p.preorderEta ? "・" + esc(p.preorderEta) + (/到貨|出貨|寄出/.test(p.preorderEta) ? "" : "到貨") : ""}`; // 2027-01-01：預計到貨本身含「出貨」時不再接「到貨」
 // 商品編號 p<建立時間36進位>：拿來判斷新品與「最新上架」
 const created = p => parseInt(String(p.id).slice(1), 36) || 0;
 const isNew = p => Date.now() - created(p) < 30 * 86400000;
@@ -1507,7 +1507,7 @@ function openProduct(id) {
       ${sb.length > 1 ? `<div class="swatches" role="group" aria-label="款式">${sb.map(q => `<button type="button" data-sib="${esc(q.id)}" aria-pressed="${q.id === p.id}" class="${q.stock === 0 && !isPre(q) ? "out" : ""}">${esc(optName(q))}</button>`).join("")}</div>` : ""}
       ${sale ? `<div class="salebar"><span>限時特價</span>${p.saleEnd ? `<span>剩 <b id="saleCd">${cdText(tpe(p.saleEnd) - Date.now())}</b></span>` : ""}</div>` : ""}
       <div class="price"><b>${money(ep)}</b>${(o => o > ep ? `<s>${money(o)}</s>` : "")(sale ? Math.max(p.price, p.listPrice) : p.listPrice)}<span class="hint">${esc(catName(p.category))}${p.stock > 0 ? `・庫存 ${p.stock}` : ""}</span></div>${popLine(p)}
-      <div class="sizeln"><b>${esc(sizeName(p))}</b><span>${p.cvsOk && !p.cvsBig && p.cvsPer < 0 ? `7-11 取貨・<b class="ptag">一組分兩包寄出</b>${SPLIT2.map(x => x[0]).join("、")}各一包，每包運費 ${money(catalog.settings.shipFeeCvs)}，分別取貨付款` : p.cvsOk && !p.cvsBig ? `7-11 取貨${catalog.settings.shipFeeCvs ? " 運費 " + money(catalog.settings.shipFeeCvs) + (cvsPromo() ? `（${cvsPromo()}）` : "") : "免運"}・一個包裹可放 ${p.cvsPer || 6} 件` : (homeOn() ? `限郵局寄送・運費 ${money(catalog.settings.shipFee)}${homeCodOn() ? "・可貨到付款" : ""}` : "目前暫停郵局寄送")}</span></div>
+      <div class="sizeln"><b>${esc(sizeName(p))}</b><span>${p.cvsOk && !p.cvsBig && p.cvsPer < 0 ? `7-11 取貨・<b class="ptag">一組分兩包寄出</b>${SPLIT2.map(x => x[0]).join("、")}各一包，每包運費 ${money(catalog.settings.shipFeeCvs)}，分別取貨付款` : p.cvsOk && !p.cvsBig ? `7-11 取貨${catalog.settings.shipFeeCvs ? " 運費 " + money(catalog.settings.shipFeeCvs) + (cvsPromo() ? `（${cvsPromo()}）` : "") : "免運"}・一個包裹可放 ${p.cvsPer || 6} 件` : (homeOn() ? `限郵局寄送・運費 ${money(postFee(p.id))}${catalog.settings.homeCod && !isPre(p) ? "・可貨到付款" : ""}` : "目前暫停郵局寄送") /* 2027-01-01 審查：讀個別商品郵局運費；預購品一律先匯款 */}</span></div>
       ${p.tiers.length ? `<table class="tiers"><tr><th>多件優惠</th><th>每件</th></tr>
         <tr class="${u === ep ? "on" : ""}"><td>1 件</td><td>${money(ep)}</td></tr>
         ${p.tiers.map(t => `<tr class="${u === t.price && pQty >= t.qty ? "on" : ""}"><td>${t.qty} 件以上</td><td>${money(t.price)}　<span class="tierhint">${zhe(t.price, ep)}</span></td></tr>`).join("")}</table>` : ""}
@@ -1575,8 +1575,11 @@ function openProduct(id) {
 
 /* ── 購物車 ── */
 let cartSyncT = null, cartSynced = null;
+// 2027-01-01 審查：件數更新原本被誤併進註解（頁首購物車數字不會變）；renderAll 改只更新件數，不動 cp-cart-t（否則雲端購物車永遠不會還原）
+function cartBadge() { const n = cart.reduce((s, l) => s + l.qty, 0) || ""; ["cartCount", "cartCount2"].forEach(k => { if ($(k)) $(k).textContent = n; }); }
 function saveCart() {
-  lsSet("cp-cart", cart); lsSet("cp-cart-t", Date.now()); // 最後一次本機修改時間：雲端購物車比它新才還原 $("cartCount").textContent = $("cartCount2").textContent = cart.reduce((s, l) => s + l.qty, 0) || "";
+  lsSet("cp-cart", cart); lsSet("cp-cart-t", Date.now()); // 最後一次本機修改時間：雲端購物車比它新才還原
+  cartBadge();
   // 會員的購物車同步到後端：放著沒結帳隔天以 LINE 提醒一次（後台可關）
   clearTimeout(cartSyncT);
   cartSyncT = setTimeout(() => { const j = JSON.stringify(cart); if (!memTok || !member || j === cartSynced) return; cartSynced = j; api({action: "cartSync", memberToken: memTok, items: cart}).catch(() => { cartSynced = null; }); }, 2500);
@@ -1689,6 +1692,7 @@ let serverQuote = null, step = "cart", ship = lsGet("cp-ship2", SHIP_CVS), store
 let homePay = lsGet("cp-homepay", "Transfer");
 // 12-31 使用者：預購（CC110）郵局一律先匯款 → 購物車有預購品項就不顯示貨到付款
 const cartHasPre = () => !!catalog && cart.some(l => { const p = catalog.products.find(x => x.id === l.id); return p && p.preorderOpen && (p.preorder || (p.stock >= 0 && l.qty > p.stock)); });
+const postFee = id => Number(((catalog && catalog.settings.postFeeBy) || {})[id]) || Number(catalog && catalog.settings.shipFee) || 0; // 個別商品郵局運費（12-31 postFeeBy）
 const homeCodOn = () => !!(catalog && catalog.settings.homeCod) && !cartHasPre();
 // 12-23 使用者：賣貨便 $38 是到年底的優惠運費 → 運費旁註記；過了期限或改價就自動不顯示
 const CVS_PROMO = {fee: 38, until: "2027-01-31"}; // 2027-01-01 賣貨便後台公告：1/1～1/31 常溫店取優惠運費 38 元
@@ -1784,7 +1788,7 @@ function totals() {
   const shipping = free ? 0 : cvs ? groups.reduce((a, g) => a + (g.some(x => pid[x.id].cvsBig) ? s.shipFeeCvsBig : s.shipFeeCvs), 0) : Math.max(Number(s.shipFee) || 0, ...lq.lines.map(l => Number((s.postFeeBy || {})[l.id]) || 0)) * packages; // 12-31 個別商品郵局運費
   const pointsDiscount = sq && usePts ? sq.pointsDiscount || 0 : 0;
   const codFee = lq.lines.length && !cvs && homePayNow() === "COD" ? postCodFee(after + shipping - pointsDiscount) : 0;
-  return {...lq, codFee, shipping: shipping + codFee, total: after + shipping + codFee - pointsDiscount, shipBase: shipping, codeDiscount, bundleDiscount, bundles: bd.used, giftOk, giftGap, gift: g, shipping, packages, groups: cvs && packages > 1 ? groups.map(gr => gr.map(x => ({p: pid[x.id], qty: x.qty, part: x.part}))) : null, pointsDiscount, total: after + shipping - pointsDiscount, freeShipOver: s.freeShipOver};
+  return {...lq, codFee, shipping: shipping + codFee, total: after + shipping + codFee - pointsDiscount, shipBase: shipping, codeDiscount, bundleDiscount, bundles: bd.used, giftOk, giftGap, gift: g, packages, groups: cvs && packages > 1 ? groups.map(gr => gr.map(x => ({p: pid[x.id], qty: x.qty, part: x.part}))) : null, pointsDiscount, freeShipOver: s.freeShipOver}; // 2027-01-01 審查：原本後面重複的 shipping／total 蓋掉含代收手續費的值，郵局貨到付款畫面應付金額少算手續費
 }
 
 function drawCart() {
@@ -1837,7 +1841,7 @@ function drawCart() {
           <span class="hint" id="phoneHint">取貨簡訊與到店通知會傳到這支手機</span></div>
         <div class="field"><label for="oLine">LINE ID（選填）</label><input id="oLine"></div>
         <div class="field"><label>寄送方式</label><div class="ships" id="ships">
-          ${homeAllowed() ? `<button type="button" data-ship="${SHIP_HOME}" aria-pressed="${shipNow() === SHIP_HOME}">郵局寄送<small>${money(catalog.settings.shipFee)}</small></button>` : ""}
+          ${homeAllowed() ? `<button type="button" data-ship="${SHIP_HOME}" aria-pressed="${shipNow() === SHIP_HOME}">郵局寄送<small>${money(Math.max(Number(catalog.settings.shipFee) || 0, ...cart.map(l => postFee(l.id))))}</small></button>` : ""}
           <button type="button" data-ship="${SHIP_CVS}" aria-pressed="${shipNow() === SHIP_CVS}" ${cvsAllowed() ? "" : "disabled"}>7-11 店到店<small>${catalog.settings.shipFeeCvs ? money(catalog.settings.shipFeeCvs) + (cvsPromo() ? "・優惠價" : "") : "免運"}</small></button></div>
           ${cvsAllowed() ? "" : `<span class="hint" style="color:var(--red)">${cvsBig() ? (homeAllowed() ? "購物車含限郵局寄送的商品，將以郵局寄送" : "購物車含大件商品，目前暫停郵局寄送，請聯絡客服") : "數量超過一個 7-11 包裹，請分開下單或聯絡客服"}</span>`}</div>
         ${shipNow() === SHIP_HOME && homeCodOn() ? `<div class="field"><label>付款方式</label><div class="ships" id="hpays">
@@ -1858,7 +1862,8 @@ function drawCart() {
           <button type="button" data-pay="Credit" aria-pressed="${payM === "Credit"}">信用卡<small>一次付清</small></button>
           <button type="button" data-pay="ATM" aria-pressed="${payM === "ATM"}">ATM 轉帳<small>虛擬帳號・3 日內繳費</small></button></div></div>`
           : `<div class="field"><label>付款方式</label><div class="payinfo">${shipNow() === SHIP_CVS ? "<b>7-11 取貨付款</b><small>商品到店後 7-11 會簡訊通知，取件時付款並核對證件</small>"
-            : "<b>銀行匯款（款項確認後出貨）</b><small>" + (cartHasPre() ? "預購商品需先匯款：下單後 " + (Number(catalog.settings.transferDays) || 3) + " 天內未匯款視同取消，重新預購需重新排隊；依付款完成順序出貨。如有任何問題，請私訊官方 LINE，將依序回覆，造成不便，敬請見諒。" : "") + "下單後會以 LINE 及本頁提供匯款帳號；匯款完成請回報帳號後五碼（直接回覆官方 LINE，或於會員中心「我的訂單」回報），確認入帳即以郵局寄出</small>"}</div></div>`}
+            : homeCodOn() && homePayNow() === "COD" ? "<b>郵局貨到付款</b><small>郵差送達時向收件人收款，代收手續費已含於運費</small>" // 2027-01-01 審查：選貨到付款時原本仍顯示「銀行匯款」
+            : "<b>銀行匯款（款項確認後出貨）</b><small>" + (cartHasPre() ? "預購商品需先匯款。下單後 " + (Number(catalog.settings.transferDays) || 3) + " 天內未完成匯款，訂單將自動取消，重新預購需重新排隊；依付款完成順序出貨。<br>" : "") + "下單後以 LINE 及本頁提供匯款帳號。匯款完成後，請回報帳號末五碼（回覆官方 LINE，或於會員中心「我的訂單」回報），確認入帳後以郵局寄出。</small>"}</div></div>`}
         ${summary}
         ${kitSugg()}${cartSugg("結帳前再看看")}
         <div class="msg bad" id="orderErr"></div>
@@ -2015,7 +2020,7 @@ function drawMC() {
           ${o.payMethod === "Transfer" && o.bankInfo ? transferBox(o, {}) : ""}
           ${o.tracking ? `<p class="note">${o.shipMethod.startsWith("7-11") ? "賣貨便寄件代碼" : o.shipMethod === "郵局寄送" ? "郵件號碼" : "黑貓託運單號"} ${esc(o.tracking)}</p>` : ""}
           ${o.earn && o.status !== "已取消" ? `<p class="note">${o.payStatus === "paid" ? "已獲得" : "付款後可得"} ${o.earn} 點</p>` : ""}
-          <div style="display:flex;gap:8px">${o.status === "已完成" ? `<button type="button" class="btn ${(o.reviewed || []).length >= new Set(o.items.map(i => i.id)).size ? "ghost" : ""}" data-review="${esc(o.orderNo)}">${(o.reviewed || []).length >= new Set(o.items.map(i => i.id)).size ? "已評價" : "評價商品"}</button>` : ""}<button type="button" class="btn ghost" data-rebuy="${esc(o.orderNo)}">再買一次</button></div></div></details>`).join("") : '<div class="empty">還沒有訂單</div>';
+          <div style="display:flex;gap:8px">${o.status === "已完成" ? `<button type="button" class="btn ${(o.reviewed || []).length >= new Set(o.items.map(i => i.id)).size ? "ghost" : ""}" data-review="${esc(o.orderNo)}">${(o.reviewed || []).length >= new Set(o.items.map(i => i.id)).size ? "已評價" : "評價商品"}</button>` : ""}<button type="button" class="btn ghost" data-rebuy="${esc(o.orderNo)}">再買一次</button></div></div></details>`).join("") : '<div class="empty">尚無訂單</div>';
   else if (mcTab === "coupons") body = d.coupons.length ? d.coupons.map(c => { const off = c.used || c.expired; return `<div class="gift${off ? " used" : ""}"><div><b>${esc(c.label)}</b><small>${c.minSpend ? `滿 ${money(c.minSpend)} 可用・` : ""}${c.endAt ? `${esc(c.endAt)} 前有效・` : ""}${esc(c.note || "")}</small><small>折扣碼 <code>${esc(c.code)}</code>${!off && c.daysLeft !== undefined && c.daysLeft <= 3 ? `<span class="soon">・剩 ${c.daysLeft} 天到期</span>` : ""}</small></div>
         <button type="button" data-usecode="${esc(c.code)}" ${off ? "disabled" : ""}>${c.used ? "已使用" : c.expired ? "已過期" : code === c.code ? "已套用" : "套用"}</button></div>`; }).join("") : '<div class="empty">目前沒有可用的優惠券</div>';
   else if (mcTab === "points") body = `<div class="ptsbig"><small>可用積分</small><b>${d.points.balance.toLocaleString()}</b><span>1 點折抵 $1・結帳時勾選使用</span>${d.points.expires ? `<em class="ptexp">${esc(d.points.expires)} 到期・再次消費自動延長一年</em>` : ""}</div>
@@ -2026,7 +2031,7 @@ function drawMC() {
 }
 function favRecent(full) {
   const f = lsGet("cp-fav", []), r = lsGet("cp-recent", []);
-  return (f.length ? `<h4 class="mch">我的收藏</h4>${miniCards(f)}` : full ? '<div class="empty">還沒有收藏商品，在商品頁點愛心即可收藏</div>' : "") + (r.length ? `<h4 class="mch">最近瀏覽</h4>${miniCards(r.slice(0, 6))}` : "");
+  return (f.length ? `<h4 class="mch">我的收藏</h4>${miniCards(f)}` : full ? '<div class="empty">尚無收藏商品，在商品頁點愛心即可收藏</div>' : "") + (r.length ? `<h4 class="mch">最近瀏覽</h4>${miniCards(r.slice(0, 6))}` : "");
 }
 // 會員中心（2026-12-01 使用者：載入要 5 秒）：上次的資料存本機，打開立刻顯示、背景更新；開頁後先在背景預載
 const MC_KEY = "cp-mc";
@@ -2407,7 +2412,7 @@ async function submitOrder() {
   await busy($("submitBtn"), async () => {
     err.textContent = "";
     try {
-      const r = await api({action: "order", clientId, customer: c, items: cart, code: serverQuote && serverQuote.code ? code : "", memberToken: memTok, usePoints: usePts, homePay: homePayNow(), payMethod: catalog.settings.payReady ? payM : "", ref: refCode(), invoice: catalog.settings.invoiceOn ? invoiceData() : undefined}, {tries: 5});
+      const r = await api({action: "order", clientId, customer: c, items: cart, code, /* 2027-01-01 審查：原本試算沒回來／失敗時悄悄拿掉折扣碼 → 一律送出，由後端驗證並回明確錯誤 */ memberToken: memTok, usePoints: usePts, homePay: homePayNow(), payMethod: catalog.settings.payReady ? payM : "", ref: refCode(), invoice: catalog.settings.invoiceOn ? invoiceData() : undefined}, {tries: 2, timeout: 60000} /* 2027-01-01 審查：後端排隊最多 45 秒，原本 25 秒就重送、最多 5 次，人多時同一張單堆成 5 個請求 */);
       lsSet("cp-last", {no: r.orderNo, cid: clientId});
       cpTrack("order", {pid: r.orderNo, n: r.total});
       cpPx("Purchase", {value: r.total, content_ids: cart.map(l => l.id), content_type: "product", num_items: cart.reduce((a, l) => a + l.qty, 0)});
@@ -2443,7 +2448,7 @@ function renderAll() {
   // 免運公告：後台可關閉或自訂文字；空白時依免運門檻自動產生
   $("shipbar").textContent = st && st.shipBarOn !== false ? (st.shipBar || (st.freeShipOver > 0 ? `全站滿 ${money(st.freeShipOver)} 免運` : "")) : "";
   if (st && !(st.noticeUntil && new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Taipei"}) > st.noticeUntil)) noticePopup({title: st.noticeTitle, text: st.notice, img: st.noticeImg}); // 12-31 公告可設顯示到哪天（noticeUntil）
-  renderHot(); renderReels(); refilter(); saveCart();
+  renderHot(); renderReels(); refilter(); cartBadge();
 }
 // LINE 登入網址直接在前端產生（不必先問後端，少一次 Apps Script 往返）；state 回來時比對防 CSRF，nonce 交後端給 LINE 驗 id_token
 function lineAuthUrl(k) {
@@ -2556,13 +2561,17 @@ loadCatalog({tries: 3, timeout: 45000}).then(async d => {
     if (r.items && r.items.length && !cart.length) { cart = r.items.filter(l => catalog.products.some(p => p.id === l.id)); saveCart(); lsSet("cp-afterlogin", "1"); cpTrack("cart", {q: "restore"}); } } catch (e) {} }
   const liffOk = liffP ? await liffP : false;
   if (liffP && !liffOk && !memTok) toast("LINE 登入未完成，請關閉此頁後重新從官方 LINE 開啟；若仍無法登入，請直接於官方 LINE 留言");
-  if (liffOk && LIFF_CPK && !cart.length) try { const r = await api({action: "cartStash", op: "get", k: LIFF_CPK}, {timeout: 15000}); if (r.items && r.items.length) { cart = r.items.filter(l => catalog.products.some(p => p.id === l.id)); saveCart(); } } catch (e) {}
-  if (liffOk && LIFF_CPN) lsSet("cp-afternotify", LIFF_CPN);
+  // 2027-01-01 審查：LINE 裡早已登入過的老客人（cp-mem 還在、不跑 liffLogin）從 FB 轉進來，原本購物車暫存被忽略；LINE 裡有舊購物車時也不還原 → 有會員權杖就還原，併入現有購物車
+  const stashOk = (liffOk || memTok) && (LIFF_CPK || LIFF_CPN) && !sessionStorage.getItem("cp-cpk-" + (LIFF_CPK || LIFF_CPN));
+  if (stashOk && LIFF_CPK) try { sessionStorage.setItem("cp-cpk-" + LIFF_CPK, "1"); const r = await api({action: "cartStash", op: "get", k: LIFF_CPK}, {timeout: 15000});
+    if (r.items && r.items.length) { r.items.filter(l => catalog.products.some(p => p.id === l.id)).forEach(l => { const c = cart.find(x => x.id === l.id); if (c) c.qty = Math.max(c.qty, l.qty); else cart.push(l); }); saveCart(); lsSet("cp-afterlogin", "1"); } } catch (e) {}
+  if (stashOk && LIFF_CPN) { try { sessionStorage.setItem("cp-cpk-" + LIFF_CPN, "1"); } catch (e) {} lsSet("cp-afternotify", LIFF_CPN); }
   if (memTok && LIFF_CPX) hofOffer(LIFF_CPX);
   if (!((lineBack || liffOk) && member)) await loadMember(); // 登入回來時會員資料已隨登入結果帶回，不必再查
   drawMemBtn();
   if (catalog && !catalog.products.length) renderList(); // 即將開賣區塊依會員狀態換文字
-  if (member) { mcData = mcData || mcCached(); setTimeout(() => mcFetch().catch(() => {}), 1500); } // 會員中心背景預載
+  // 2027-01-01 額度：會員中心背景預載每次約 7 次對外連線 → 本機快取 10 分鐘內就不預載（打開會員中心時仍會即時更新）
+  if (member) { mcData = mcData || mcCached(); const mc = lsGet(MC_KEY, null); if (!(mc && mc.tok === memTok && Date.now() - mc.at < 600000)) setTimeout(() => mcFetch().catch(() => {}), 1500); }
   if ((lineBack || liffOk) && member) toast(member.friend ? "登入成功，歡迎 " + (member.name || "會員") : "登入成功，加入官方帳號好友即可下單");
   if (lineBack && member && !lsGet("cp-afterlogin", "") && !/^#(member|orders|coupons|new|cart|lookup|p=.*|review=.*)$/.test(location.hash)) openMember("coupons"); // 登入完直接看到入會禮與會員權益
   if (lsGet("cp-afterlogin", "") && cart.length) { lsSet("cp-afterlogin", ""); cartKeptPop(); }

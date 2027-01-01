@@ -207,14 +207,15 @@ function dbPrefetch_(tables) {
 }
 // 各動作會用到的表（進入點先平行讀）
 const PREFETCH_ = {
-  cron: ["orders", "settings", "products", "carts", "members", "codes", "restock", "linestats", "fbstats", "fbposts", "reviews", "videos"],
-  admin_all: ["products", "orders", "videos", "codes", "settings"], admin_orders: ["orders", "settings"],
-  admin_health: ["orders", "devices", "settings"],
-  admin_dashboard: ["orders", "members", "products", "videos", "settings", "linestats", "fbstats", "fbposts", "codes"],
-  memberCenter: ["orders", "codes", "settings", "members", "reviews"],
+  // 2027-01-01 額度：設定表本身有 10 分鐘快取（settingsRows_），預讀清單拿掉 settings（每個請求省 1 次）；只留 admin_all／admin_saveSettings 要回傳整份設定的
+  cron: ["orders", "products", "carts", "members", "codes", "restock", "linestats", "fbstats", "fbposts", "reviews", "videos"],
+  admin_all: ["products", "orders", "videos", "codes", "settings"], admin_orders: ["orders"],
+  admin_health: ["orders", "devices"],
+  admin_dashboard: ["orders", "members", "products", "videos", "linestats", "fbstats", "fbposts", "codes"],
+  memberCenter: ["orders", "codes", "members", "reviews"],
   // 12-31 LINE 登入加速：登入時要讀的表一次平行讀（原本逐張讀，約 7 秒）
-  lineLogin: ["orders", "codes", "settings", "members", "carts", "kv"], liffLogin: ["orders", "codes", "settings", "members", "carts", "kv"], member: ["orders", "codes", "settings", "members", "carts"], quote: ["settings", "codes"], order: ["settings", "codes"],
-  admin_saveProduct: ["products", "settings", "restock"], admin_saveSettings: ["settings", "products", "restock"], admin_reviews: ["reviews"],
+  lineLogin: ["orders", "codes", "members", "carts", "kv"], liffLogin: ["orders", "codes", "members", "carts", "kv"], member: ["orders", "codes", "members", "carts"], quote: ["codes"], order: ["codes"],
+  admin_saveProduct: ["products", "restock"], admin_saveSettings: ["settings", "products", "restock"], admin_reviews: ["reviews"],
 };
 const CATALOG_TABLES_ = ["products", "videos", "settings", "orders", "reviews", "codes", "members"];
 
@@ -323,8 +324,8 @@ function auditRecent_(n) {
    排程每 30 分鐘也會重建一次。試算表模式照舊只用 CacheService。 */
 const SNAP_ = IS_STG_ ? "stg_" : "";
 let CAT_DIRTY_ = false;
-// 不會改到型錄內容的後台動作：不必標記快照（試算表模式照舊清 CacheService）
-const NO_CAT_ = /^admin_(upload|trashFile|myshipLabel|logiPrint.*|logiCreate|logiProbe|setTracking|saveExpense|deleteExpense|savePurchase|deletePurchase|importPurchases|purchases|trafficPurge|saveUser|deleteUser|renameUser|changeLogin|lineInvite.*|lineUnbindUser|lineBind|lineTest|lineSave|lineUnbind|setLoginSecret|setGithubToken|pushSend|shareAll|invIssue|invVoid|saveInvoiceKeys|invoiceStatus|referrals)$/;
+// 不會改到型錄內容的後台動作：不必標記快照（2027-01-01 額度：補上訂單標記、匯款提醒、送改費用、感熱機、提領、固定費用等）（試算表模式照舊清 CacheService）
+const NO_CAT_ = /^admin_(upload|trashFile|myshipLabel|logiPrint.*|logiCreate|logiProbe|setTracking|saveExpense|deleteExpense|savePurchase|deletePurchase|importPurchases|purchases|trafficPurge|saveUser|deleteUser|renameUser|changeLogin|lineInvite.*|lineUnbindUser|lineBind|lineTest|lineSave|lineUnbind|setLoginSecret|setGithubToken|pushSend|shareAll|invIssue|invVoid|saveInvoiceKeys|invoiceStatus|referrals|setTag|trRemind|modFee|shipPaidBy|savePrinter|printLabels|printStickers|printTest|printPreview.*|stationPush|saveStickerLayout|logiPrintBatch|ezLogin|saveWithdrawal|deleteWithdrawal|saveFixedExp|fixedExpAct|purchasePay|postSent|audit|dashboard|health|me|pushPreview)$/;
 function dropCatalog_(defer, action) {
   try { CACHE_().remove(CAT_KEY_); } catch (e) {}
   if (SB_() && !(action && NO_CAT_.test(action))) CAT_DIRTY_ = true; // 請求結束時只標 dirty（不讓這個請求多等重建）；下一個型錄請求或排程重建
@@ -402,7 +403,7 @@ function doGet(e) {
 }
 function doPost(e) {
   try { const m = String(e && e.postData && e.postData.contents || "").slice(0, 300).match(/"action"\s*:\s*"(\w+)"/), a = m && m[1];
-    CUR_ACT_ = "P " + (a || "") + "(預讀)"; if (a && PREFETCH_[a] && SB_() && !(a === "admin_health" && CacheService.getScriptCache().get("admHealth"))) dbPrefetch_(PREFETCH_[a]); /* 12-30：系統狀態有快取就不必預讀 */ } catch (err) {}
+    CUR_ACT_ = "P " + (a || "") + "(預讀)"; if (a && PREFETCH_[a] && SB_() && !(a === "admin_health" && CacheService.getScriptCache().get("admHealth"))) (a !== "admin_dashboard" || !CacheService.getScriptCache().get("dash:" + ((String(e.postData.contents).match(/"days"\s*:\s*(\d+)/) || [])[1] || 7))) && dbPrefetch_(PREFETCH_[a]); /* 12-30：系統狀態有快取就不必預讀；2027-01-01 儀表板命中快取也不預讀 */ } catch (err) {}
   reqCount_(e, "P"); try { return doPost0_(e); } finally { dbFinish_(); }
 }
 

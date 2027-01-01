@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-5rJxHAfyHVqsxdsx5D3GmgPlX78mQJFiyxvMoKZYGxg='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-LeaCtTTl8PZpZ0iw8rAtCjzvH3U7PtlMXKUStFG+IRo='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701011542">
+<meta name="build" content="202701011548">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -627,7 +627,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701011542"></script>
+<script src="shop-core.js?v=202701011548"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2154,9 +2154,13 @@ function editProduct(id, tpl) {
   const read = () => {
     p.name = $("pn").value.trim(); p.category = $("pc").value; p.price = Number($("pp").value) || 0; p.listPrice = Number($("pl").value) || 0;
     if (!id && $("pplace")) p.sort = placeSort($("pplace").value, p.category, $("pafter").value); // 12-29 老闆上架：新商品直接放到指定位置（預設同分類最後面），不用再去調整順序
-    p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; { const sz = SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz); p.cvsOk = sz[2] !== 0; p.cvsPer = sz[2]; p.cvsBig = sz[0] === "B"; p.homePer = sz[0] === "X" || sz[0] === "L" ? 1 : sz[0] === "D" ? 0.5 : 0; } // 12-23 使用者：1/18 拖車頭跟拖板要分開寄、1/24 頭板跟砂石斗放不進同一箱 → 走郵局時「特大」「大」每件一箱、「分兩包」一件兩箱（homePer 0.5）；中、小、配件跟著同箱 p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked; p.preorderOpen = $("ppoo").checked; p.preorderEta = $("ppoe").value.trim(); p.scale = $("psc").value.trim();
-    p.barcode = bcList($("pbc").value).join(","); // 12-28：可填「店內碼,原廠碼」，不可把逗號濾掉（會黏成一串） p.storeOnly = $("pso").checked;
-    p.cost = Number($("pco").value) || 0; p.splitMode = p.supplier ? "commission" : ($("psm").querySelector('[aria-pressed="true"]') || {dataset: {sm: "profit"}}).dataset.sm; // 有貨主＝代售，一律銷售抽成 p.costBy = $("pcb").value;
+    p.stock = $("ps").value === "" ? -1 : Number($("ps").value); p.desc = $("pd").value; p.active = $("pa").checked; p.hot = $("ph").checked; { const sz = SIZES.find(x => x[0] === ($("pship").querySelector('[aria-pressed="true"]') || {dataset: {sz: "S"}}).dataset.sz); p.cvsOk = sz[2] !== 0; p.cvsPer = sz[2]; p.cvsBig = sz[0] === "B"; p.homePer = sz[0] === "X" || sz[0] === "L" ? 1 : sz[0] === "D" ? 0.5 : 0; } // 12-23 使用者：1/18 拖車頭跟拖板要分開寄、1/24 頭板跟砂石斗放不進同一箱 → 走郵局時「特大」「大」每件一箱、「分兩包」一件兩箱（homePer 0.5）；中、小、配件跟著同箱
+    // 2027-01-01 審查：下面這些欄位從 12-23 起被併進上面那行註解，商品編輯改品牌／貨主／抽成／預購／預計到貨／比例都存不進去 → 拆回獨立一行
+    p.brand = $("pb").value.trim(); p.supplier = $("psu").value.trim(); p.commission = p.supplier ? Number($("pcm").value) || 0 : 0; p.preorder = $("ppo").checked; p.preorderOpen = $("ppoo").checked; p.preorderEta = $("ppoe").value.trim(); p.scale = $("psc").value.trim();
+    p.barcode = bcList($("pbc").value).join(","); // 12-28：可填「店內碼,原廠碼」，不可把逗號濾掉（會黏成一串）
+    p.storeOnly = $("pso").checked;
+    p.cost = Number($("pco").value) || 0; p.splitMode = p.supplier ? "commission" : ($("psm").querySelector('[aria-pressed="true"]') || {dataset: {sm: "profit"}}).dataset.sm; // 有貨主＝代售，一律銷售抽成
+    p.costBy = $("pcb").value;
     { const d = boxDims(), kg = Number($("pkg").value) || 0, bj = boxJudge(d, kg); // 有原盒尺寸就以它為準，覆蓋手動尺寸
       if (bj) { p.cvsOk = bj.cvs > 0; p.cvsPer = bj.cvs; p.cvsBig = false; p.homePer = bj.cvs <= 1 ? 1 : 0; }
       p.dims = bj ? d.join(",") : ""; p.weight = bj ? kg : 0; }

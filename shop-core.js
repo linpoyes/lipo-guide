@@ -18,7 +18,9 @@ function cpMaint(msg) {
   if (document.getElementById("cpMaint")) return;
   const d = document.createElement("div"); d.id = "cpMaint"; d.setAttribute("role", "alert");
   d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:9999;background:#C9362C;color:#fff;font:700 15px/1.4 -apple-system,'PingFang TC',sans-serif;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.25)";
-  d.textContent = "🛠 " + msg + "　商品可以先逛、加入購物車，恢復後再結帳"; document.body.appendChild(d);
+  // 2027-01-01 審查：橫幅會蓋住頁首購物車與會員鈕 → 可關閉；用語專業
+  d.innerHTML = '<span></span><button type="button" aria-label="關閉" style="margin-left:10px;background:none;border:1px solid rgba(255,255,255,.7);color:#fff;border-radius:8px;font:inherit;padding:2px 10px">關閉</button>';
+  d.firstChild.textContent = String(msg).replace(/\s*🙏/g, "") + "　商品可照常瀏覽、加入購物車，恢復後即可結帳"; d.lastChild.onclick = () => d.remove(); document.body.appendChild(d);
 }
 async function api(body, {tries = 1, timeout} = {}) {
   // 12-10：Apps Script 會隨機卡住不回應（正常 2–4 秒）。可重試的請求每次最多等 25 秒就重來，不要卡 60 秒；呼叫端有指定 timeout（如儀表板）照指定

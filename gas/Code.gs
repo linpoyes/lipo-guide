@@ -128,7 +128,7 @@ function doGet0_(e) {
 }
 
 // 12-29：Google 每日額度用完時給客人看的訊息（額度約早上 9:30 重置）
-function maintMsg_() { const t = Utilities.formatDate(new Date(), "Asia/Taipei", "HHmm"); return "系統維護中，預計" + (t < "0930" ? "今天早上 9:30" : t < "1200" ? "今天中午前" : t < "1800" ? "今天稍晚" : "明天早上 9:30") + "恢復，造成不便敬請見諒 🙏"; } // 12-30：過了 9 點原本會寫成「明天」
+function maintMsg_() { const t = Utilities.formatDate(new Date(), "Asia/Taipei", "HHmm"); return "系統維護中，暫停下單與登入，將儘速恢復，造成不便敬請見諒"; } // 2027-01-01 審查：額度是首次呼叫後 24 小時重置、時間不固定，不寫預計恢復時間 // 12-30：過了 9 點原本會寫成「明天」
 function doPost0_(e) {
   // 7-11 電子地圖選完門市後，會把門市資料以表單 POST 回這裡（?cb=711），轉交回賣場
   if (e.parameter && e.parameter.cb === "711") return storeReturn_(e.parameter);
@@ -255,7 +255,7 @@ function settingsRows_() {
   const c = CacheService.getScriptCache(), hit = c.get("settingsV1");
   if (hit) try { return (SETTINGS_ROWS_ = JSON.parse(hit)); } catch (e) {}
   const rows = rows_("settings").map(r => ({ key: String(r.key), value: r.value }));
-  try { const j = JSON.stringify(rows); if (j.length < 90000) c.put("settingsV1", j, 120); } catch (e) {}
+  try { const j = JSON.stringify(rows); if (j.length < 90000) c.put("settingsV1", j, 600); } catch (e) {} // 2027-01-01 額度：120→600 秒（寫入設定時 dbFlush_ 會清快取）
   return (SETTINGS_ROWS_ = rows);
 }
 function getSettings_() {
@@ -1028,7 +1028,7 @@ function splitNotice_(uid, made) {
 }
 const PAY_NAME_ = m => /^Credit/.test(m) ? "信用卡" : /^ATM/.test(m) ? "ATM 轉帳" : m === "COD" ? "取貨付款" : m === "Transfer" ? "銀行轉帳" : m === "Cash" ? "現金" : m === "Mobile" ? "行動支付／轉帳" : "未線上付款";
 // 轉帳單：回給客人的匯款資訊與期限（下單完成頁、會員中心、LINE 都用這份）
-/* 12-20 使用者：匯款提醒 — 郵局寄送（匯款）的未付款訂單，期限前 24 小時內還沒回報後五碼 → LINE 提醒客人一次（附匯款資訊）。cron 每小時跑 */
+/* 12-20 使用者：匯款提醒 — 郵局寄送（匯款）的未付款訂單，期限前 24 小時內還沒回報末五碼 → LINE 提醒客人一次（附匯款資訊）。cron 每小時跑 */
 function remindTransfers_() {
   const now = Date.now(); let n = 0;
   rows_("orders").filter(o => String(o.payMethod) === "Transfer" && String(o.payStatus) !== "paid" && String(o.status) === "新訂單" && o.lineUid && !String(o.payRef || "")).forEach(o => {
@@ -1076,14 +1076,14 @@ function customerOrderNotice_(orderNo) {
 // 2027-01-01：客人看到的帳戶只剩玉山，但昨天的訊息裡「匯入中國信託」按鈕、已匯中信的回報仍要接受 → 接受清單另外保留中信
 function acceptAccts_() { return [...new Set(transferAccts_().concat(["玉山", "中國信託"]))]; }
 function transferAccts_() { return [...String(getSettings_().bankInfo || "").matchAll(/【([^】]{1,12})】/g)].map(x => x[1].replace(/銀行$/, "")); }
-// 客人回報轉帳後五碼：訂單編號＋下單時的 clientId，或本人的會員權杖
+// 客人回報轉帳末五碼：訂單編號＋下單時的 clientId，或本人的會員權杖
 function transferReport_(req) {
   const o = rows_("orders").find(x => String(x.orderNo) === String(req.no || ""));
   const mem = memberOf_(req.memberToken);
   if (!o || !((req.cid && String(o.clientId) === String(req.cid)) || (mem && String(o.lineUid) === mem.uid))) return { ok: false, error: "查無訂單" };
   const v = String(req.last5 || "").normalize("NFKC").replace(/\D/g, "");
-  if (!/^\d{5}$/.test(v)) return { ok: false, error: "請輸入轉帳帳號後五碼" };
-  // 12-28 使用者：後五碼也要知道匯到哪個帳戶（匯款資訊有兩個以上【銀行】時客人要選）→ 存成 payRef「12345｜玉山」
+  if (!/^\d{5}$/.test(v)) return { ok: false, error: "請輸入轉帳帳號末五碼" };
+  // 12-28 使用者：末五碼也要知道匯到哪個帳戶（匯款資訊有兩個以上【銀行】時客人要選）→ 存成 payRef「12345｜玉山」
   const accts = transferAccts_(), acct = String(req.acct || "").normalize("NFKC").trim();
   if (accts.length > 1 && accts.indexOf(acct) < 0) return { ok: false, error: "請選擇匯入的帳戶" };
   const ref = v + (acceptAccts_().indexOf(acct) >= 0 ? "｜" + acct : "");
@@ -1093,9 +1093,9 @@ function transferReport_(req) {
   ck.put(k, String(n + 1), 3600);
   setOrderField_(String(o.orderNo), { payRef: ref });
   const at = ref.indexOf("｜") > 0 ? "・匯入" + acct : "";
-  sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・後五碼 " + v + at + "・$" + o.total, String(o.orderNo));
-  appPush_("pay", "匯款回報 $" + Number(o.total).toLocaleString(), o.name + "・後五碼 " + v + at + "・確認入帳後請標記已付款", "admin.html#order=" + o.orderNo);
-  linePush_(["【赤貧軍團】轉帳回報", "訂單編號：" + o.orderNo, "收件人：" + o.name, "金額：$" + Number(o.total).toLocaleString(), "帳號後五碼：" + v + (at ? "（匯入" + acct + "）" : ""),
+  sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・末五碼 " + v + at + "・$" + o.total, String(o.orderNo));
+  appPush_("pay", "匯款回報 $" + Number(o.total).toLocaleString(), o.name + "・末五碼 " + v + at + "・確認入帳後請標記已付款", "admin.html#order=" + o.orderNo);
+  linePush_(["【赤貧軍團】轉帳回報", "訂單編號：" + o.orderNo, "收件人：" + o.name, "金額：$" + Number(o.total).toLocaleString(), "帳號末五碼：" + v + (at ? "（匯入" + acct + "）" : ""),
     "確認入帳後請到後台標記已付款：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].join("\n"), "pay");
   return { ok: true, payRef: ref };
 }
@@ -2366,7 +2366,7 @@ function digestFlush_(force) {
   const L = {}, A = {}; ks.forEach(k => { const v = json_(all[k], null), box = k[3] === "L" ? L : A; if (v) (box[v.k] = box[v.k] || []).push(v); p.deleteProperty(k); });
   DIGEST_FLUSH_ = true;
   try {
-    // App 彙整用結構化摘要（新訂單筆數與金額、預購各色增加數、寄件代碼期限、匯款後五碼）；LINE 用同一份內容但不限長度
+    // App 彙整用結構化摘要（新訂單筆數與金額、預購各色增加數、寄件代碼期限、匯款末五碼）；LINE 用同一份內容但不限長度
     Object.keys(A).forEach(kind => { const d = digestFmt_(kind, A[kind], 1000); appPush_(kind, d.title, d.body, "admin.html"); });
     Object.keys(L).forEach(kind => { const d = digestFmt_(kind, (A[kind] && A[kind].length ? A[kind] : L[kind].map(x => ({ t: x.t, a: x.a.replace(/^【赤貧軍團】/, "").split("\n")[0], b: x.a.split("\n").slice(1, 4).join("・") }))), 4000);
       linePush_("【赤貧軍團】" + d.title + "\n" + d.body + "\n\n後台：https://pianyi.tw/admin.html?openExternalBrowser=1", kind); });
@@ -2407,7 +2407,7 @@ function digestFmt_(kind, xs, max) {
   }
   if (kind === "pay") {
     const tot = xs.reduce((a, x) => a + amt(x.a), 0);
-    xs.forEach(x => lines.push(hm(x.t) + " " + nm(x.b) + " " + m$(amt(x.a)) + "｜末五碼 " + ((String(x.b).match(/後五碼\s*(\d{5})/) || [])[1] || "—")));
+    xs.forEach(x => lines.push(hm(x.t) + " " + nm(x.b) + " " + m$(amt(x.a)) + "｜末五碼 " + ((String(x.b).match(/[後末]五碼\s*(\d{5})/) || [])[1] || "—")));
     lines.push("請確認入帳後於後台標記已付款");
     return { title: "匯款待確認 " + xs.length + " 筆・" + m$(tot), body: fit() };
   }
@@ -2467,7 +2467,7 @@ function shipFlex_(o, title) {
       ...(w => w ? [{ type: "text", text: w, color: "#FFB4A8", weight: "bold", size: "sm", margin: "sm" }] : [])(noPickLine_(o)),
       { type: "text", text: (cvs ? "7-11 賣貨便" : String(o.shipMethod)) + "・" + (Number(o.packages) || 1) + (cvs ? " 件" : " 箱") + "・" + payTxt, color: "#E6E1D8", size: "sm", margin: "sm", wrap: true }] },
     body: { type: "box", layout: "vertical", paddingAll: "12px", contents: f.map(x => row(x[0], x[1])).reduce((a, r, i) => a.concat(i ? [{ type: "separator", color: "#EEEAE2" }, r] : [r]), []).concat(
-      String(o.payMethod) === "Transfer" ? [{ type: "text", text: "確認入帳後再寄出；客人回報後五碼時會另外通知。", size: "xs", color: "#B4691F", wrap: true, margin: "md" }] : []) },
+      String(o.payMethod) === "Transfer" ? [{ type: "text", text: "確認入帳後再寄出；客人回報末五碼時會另外通知。", size: "xs", color: "#B4691F", wrap: true, margin: "md" }] : []) },
     footer: { type: "box", layout: "horizontal", spacing: "sm", contents: [
       { type: "button", style: "primary", color: "#C9362C", height: "sm", action: { type: "clipboard", label: "全部複製", clipboardText: all.slice(0, 1000) } },
       { type: "button", style: "secondary", height: "sm", action: { type: "uri", label: "填寄件代碼", uri: "https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo } }] } } };
@@ -3498,6 +3498,11 @@ function expireOrders_(force) {
       else if (/^ATM/.test(String(o.payMethod)) && o.vaExpire) deadline = (Date.parse(String(o.vaExpire).replace(/\//g, "-").slice(0, 10) + "T23:59:59+08:00") || made + 3 * 86400000) + 3600000;
       else deadline = made + 2 * 3600000;
       if (now < deadline) return;
+      // 2027-01-01 審查：客人已回報末五碼、只是還沒對帳（連假、老闆忙）→ 不自動取消，改通知管理者對帳（每張單只通知一次）
+      if (tr && /^\d{5}/.test(String(o.payRef || ""))) {
+        const k = "TRDUE_" + o.orderNo; if (!KV_.getProperty(k)) { KV_.setProperty(k, ts_(new Date())); try { appPush_("alert", "匯款已逾期限・待對帳", o.name + "・" + o.orderNo + " 已回報末五碼 " + String(o.payRef).slice(0, 5) + "，請確認入帳", "admin.html"); } catch (e) {} }
+        return;
+      }
       setOrderField_(String(o.orderNo), { status: "已取消" });
       sysLog_("系統", "system", "逾期取消訂單", o.orderNo + "・未於期限內付款，已退回庫存", String(o.orderNo));
       releaseOrder_(o);
@@ -3563,7 +3568,7 @@ function lineEvent_(ev) {
     if (rr && rr.getResponseCode() === 200) try { KV_.setProperty("FOL_" + hash_(uid).replace(/[^A-Za-z0-9]/g, "").slice(0, 16), JSON.stringify({ uid: uid, t: Date.now() })); } catch (e) {}
     return;
   }
-  // 12-28 使用者：LINE 回覆後五碼也要知道匯到哪個帳戶 → 確認訊息附快速回覆按鈕（postback tacc=單號|帳戶），點了把 payRef 補成「12345｜玉山」
+  // 12-28 使用者：LINE 回覆末五碼也要知道匯到哪個帳戶 → 確認訊息附快速回覆按鈕（postback tacc=單號|帳戶），點了把 payRef 補成「12345｜玉山」
   // 12-29 使用者：預購（CC110）要知道客人想要哪個顏色、到貨用官方 LINE 通知 → 推播裡的顏色按鈕（postback rs=商品編號）直接登記到貨通知，跟商品頁「到貨通知我」同一張表
   // 12-29 使用者：客人要能自己改顏色 → 已登記同款別的顏色時，先問「改成這個（取消原本的）」或「兩個都要」；rsx＝改、rs2＝都要
   // 12-30 預購到貨確認：只有下單本人可以按（lineUid 比對），回覆成功才處理
@@ -3612,28 +3617,28 @@ function lineEvent_(ev) {
     const o = rows_("orders").find(x => String(x.orderNo) === no && String(x.lineUid) === uid && String(x.payMethod) === "Transfer" && String(x.payStatus) !== "paid" && String(x.status) !== "已取消");
     if (!o || accts.indexOf(acct) < 0 || !/^\d{5}/.test(String(o.payRef || ""))) return;
     const ref = String(o.payRef).slice(0, 5) + "｜" + acct;
-    const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "已記錄：匯入" + acct + "（後五碼 " + ref.slice(0, 5) + "），確認入帳後儘速寄出，謝謝。" }] });
+    const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [{ type: "text", text: "已記錄：匯入" + acct + "（末五碼 " + ref.slice(0, 5) + "），確認入帳後儘速寄出，謝謝。" }] });
     if (rr && rr.getResponseCode() === 200) { setOrderField_(no, { payRef: ref }); sysLog_(String(o.name), "customer", "回報轉帳", no + "・匯入" + acct + "（LINE 按鈕）", no); }
     return;
   }
-  // 12-20：客人在官方帳號直接回覆匯款帳號後五碼（郵局寄送＝先匯款）→ 記到他最近一張待付款的匯款單，回覆確認（reply 不吃額度）並通知管理者
+  // 12-20：客人在官方帳號直接回覆匯款帳號末五碼（郵局寄送＝先匯款）→ 記到他最近一張待付款的匯款單，回覆確認（reply 不吃額度）並通知管理者
   if (ev.type === "message" && ev.message && ev.message.type === "text") {
     // 12-31：客人常打「末五碼是 12345 謝謝」「已匯款 12345」→ 短訊息（≤40 字）裡只有一組 5 位數字也算；含其他長數字（電話、訂單號）就不猜
-    const t5 = String(ev.message.text).normalize("NFKC").replace(/[\s-]/g, ""), nums = t5.match(/\d+/g) || [];
+    const t5 = String(ev.message.text).normalize("NFKC").replace(/[\s-]/g, ""), nums = t5.replace(/(NT)?\$\d[\d,]*|\d[\d,]*(元|塊)/gi, "").match(/\d+/g) || []; // 2027-01-01 審查：「已匯12000元」這類金額不當成末五碼
     const m5 = t5.match(/^(?:後五碼|末五碼|帳號後五碼|帳號末五碼|後5碼|末5碼)?[:：]?(\d{5})$/) || (t5.length <= 40 && nums.length === 1 && nums[0].length === 5 ? [nums[0], nums[0]] : null);
     if (m5) {
       const o = rows_("orders").filter(x => String(x.lineUid) === uid && String(x.payMethod) === "Transfer" && String(x.payStatus) !== "paid" && String(x.status) !== "已取消")
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
       if (o) {
         const accts = transferAccts_(), ask = accts.length > 1;
-        const msg = { type: "text", text: "【赤貧軍團】已收到您的匯款資訊\n訂單編號：" + o.orderNo + "\n帳號後五碼：" + m5[1] + "\n金額：NT$" + Number(o.total).toLocaleString() + "\n\n" + (ask ? "請點下方按鈕告訴我們匯到哪個帳戶 👇" : "我們確認入帳後將儘速以郵局寄出，寄出時會再通知您郵件號碼，謝謝。") };
+        const msg = { type: "text", text: "【赤貧軍團】已收到您的匯款資訊\n訂單編號：" + o.orderNo + "\n帳號末五碼：" + m5[1] + "\n金額：NT$" + Number(o.total).toLocaleString() + "\n\n" + (ask ? "請點下方按鈕告訴我們匯到哪個帳戶 👇" : "我們確認入帳後將儘速以郵局寄出，寄出時會再通知您郵件號碼，謝謝。") };
         if (ask) msg.quickReply = { items: accts.slice(0, 13).map(a => ({ type: "action", action: { type: "postback", label: a.slice(0, 20), data: "tacc=" + o.orderNo + "|" + a, displayText: "匯入" + a } })) };
         const rr = lineApi_("message/reply", { replyToken: ev.replyToken, messages: [msg] });
         if (rr && rr.getResponseCode() === 200) {
           setOrderField_(String(o.orderNo), { payRef: m5[1] });
-          sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・後五碼 " + m5[1] + "・$" + o.total + "（LINE 回覆）", String(o.orderNo));
-          appPush_("pay", "匯款回報 $" + Number(o.total).toLocaleString(), o.name + "・後五碼 " + m5[1] + "・確認入帳後請標記已付款", "admin.html#order=" + o.orderNo);
-          linePush_(["【赤貧軍團】匯款回報", "訂單編號：" + o.orderNo, "收件人：" + o.name, "金額：NT$" + Number(o.total).toLocaleString(), "帳號後五碼：" + m5[1], "確認入帳後請到後台標記已付款：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].join("\n"), "pay");
+          sysLog_(String(o.name), "customer", "回報轉帳", o.orderNo + "・末五碼 " + m5[1] + "・$" + o.total + "（LINE 回覆）", String(o.orderNo));
+          appPush_("pay", "匯款回報 $" + Number(o.total).toLocaleString(), o.name + "・末五碼 " + m5[1] + "・確認入帳後請標記已付款", "admin.html#order=" + o.orderNo);
+          linePush_(["【赤貧軍團】匯款回報", "訂單編號：" + o.orderNo, "收件人：" + o.name, "金額：NT$" + Number(o.total).toLocaleString(), "帳號末五碼：" + m5[1], "確認入帳後請到後台標記已付款：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo].join("\n"), "pay");
         }
         return;
       }
@@ -3882,9 +3887,9 @@ function health_() {
   // 6 App 推播：有沒有裝置在收
   const dev = rows_("devices"), recent = dev.filter(d => now - (Date.parse(String(d.lastAt || d.at).replace(" ", "T") + "+08:00") || 0) < 30 * 86400000);
   add("push", "App 推播", !dev.length ? "r" : recent.length ? "g" : "y", !dev.length ? "沒有裝置開啟通知（LINE 額度用完時會收不到任何通知）" : recent.length + " 台裝置接收中" + (recent.length < dev.length ? "・" + (dev.length - recent.length) + " 台超過 30 天沒開 App" : ""));
-  // 7 匯款待確認（郵局寄送：客人回報後五碼、還沒標已付款）
+  // 7 匯款待確認（郵局寄送：客人回報末五碼、還沒標已付款）
   const tr = all.filter(o => String(o.payMethod) === "Transfer" && String(o.payStatus) !== "paid" && String(o.status) !== "已取消" && String(o.payRef || ""));
-  add("pay", "匯款待確認", tr.length ? "y" : "g", tr.length ? tr.length + " 筆客人已回報後五碼，確認入帳後請標記已付款" : "沒有待確認的匯款", tr.length ? "order:" + tr[0].orderNo : "");
+  add("pay", "匯款待確認", tr.length ? "y" : "g", tr.length ? tr.length + " 筆客人已回報末五碼，確認入帳後請標記已付款" : "沒有待確認的匯款", tr.length ? "order:" + tr[0].orderNo : "");
   // 8 未取貨／退件（近 7 天）
   const d7 = Utilities.formatDate(new Date(now - 7 * 86400000), "Asia/Taipei", "yyyy-MM-dd"), unc = unclaimed_().filter(x => x.date >= d7 && !x.ret); // 12-24：已標「退件已取回」的不再提醒
   add("back", "未取貨・退件", unc.length ? "y" : "g", unc.length ? "近 7 天 " + unc.length + " 件，記得到門市取回" : "近 7 天沒有", unc.length ? "order:" + unc[unc.length - 1].orderNo : "");
