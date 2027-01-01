@@ -12,7 +12,7 @@
  */
 
 const SHEETS = {
-  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly", "i18n", "cvsBig", "kit"],
+  products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly", "i18n", "cvsBig", "kit", "preMode"],
   videos:   ["id", "title", "src", "poster", "productId", "active", "sort", "updatedAt", "kind"],
   codes:    ["code", "type", "value", "minSpend", "startAt", "endAt", "limit", "used", "active", "note", "member"],
   orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState", "channel", "staff", "cashIn", "refOrder", "splitOf", "payAcct", "shipper", "tag", "modBy"], // modBy：刷機送改（boss／me），12-31
@@ -379,7 +379,7 @@ function product_(r) {
     related: String(r.related || "").split(",").map(x => x.trim()).filter(Boolean), // 搭配推薦（手動指定的商品編號）
     kit: String(r.kit || "").split(",").map(x => x.trim()).filter(x => /^p[0-9a-z]{1,20}$/.test(x)), // 12-27 套裝內容：買 1 組＝各單品扣 1（例：工程五兄弟）
     // 預購收單（2026-12-03）：preorderOpen＝缺貨中／庫存不足時仍可下單（到貨後出貨）；preorderEta＝預計到貨（自由文字，例：12 月中）
-    preorderOpen: bool_(r.preorderOpen), preorderEta: String(r.preorderEta || "").trim(),
+    preorderOpen: bool_(r.preorderOpen), preorderEta: String(r.preorderEta || "").trim(), preMode: preModeOf_(r), // 2027-01-01 預購方式：pay 預購收款／confirm 到貨確認
     // 比例（12-03 規格篩選）：後台可填；空白時從品名／說明的「1:64」自動帶出（舊商品不必回填）。scaleAuto＝目前是自動帶出的
     scale: scale_(r.scale) || scale_(String(r.name || "") + " " + String(r.desc || "")), scaleAuto: !scale_(r.scale),
     // 庫存系統（12-06）：barcode＝條碼（原廠或店內碼）、storeOnly＝門市限定（不上網路賣場、網路不能下單）。兩者只給後台
@@ -728,7 +728,7 @@ function quote_(items, codeStr, shipMethod, mem, usePoints, homePay) {
     if (p.preorder && !pre) errors.push(p.name + " 即將開賣，尚未開放訂購");
     // 供貨商與抽成在下單當下記進訂單（之後改商品設定不影響舊單的報表）
     lines.push(Object.assign({ id: p.id, name: p.name, qty: qty, retail: Number(p.price) || 0, price: effPrice_(p), unit: u, total: u * qty, supplier: p.supplier, commission: p.commission, cost: p.cost, splitMode: p.splitMode, costBy: p.costBy },
-      pre ? { pre: true, eta: p.preorderEta } : {}, p.kit && p.kit.length ? { kit: p.kit.slice() } : {}));
+      pre ? { pre: true, eta: p.preorderEta, pm: preModeOf_(p) } : {}, p.kit && p.kit.length ? { kit: p.kit.slice() } : {}));
     subtotal += u * qty;
     tierSaving += (effPrice_(p) - u) * qty;
   });
@@ -756,7 +756,7 @@ function quote_(items, codeStr, shipMethod, mem, usePoints, homePay) {
   const cvs = shipMethod === SHIP_CVS;
   // 12-23 使用者：大件用賣貨便 $38 寄會超材被退／被罰 → 大材積商品（cvsBig）一律走郵局，不走 7-11
   const cvsOk = id => prods[id].cvsOk && !prods[id].cvsBig;
-  if (cvs) lines.forEach(l => { if (!cvsOk(l.id)) errors.push(l.name + " 無法寄 7-11，請改選郵局寄送"); });
+  if (cvs) lines.forEach(l => { if (!cvsOk(l.id)) errors.push(l.name + " 無法寄 7-11，請改選郵局寄送"); else if (l.pre && l.pm === "pay") errors.push(l.name + " 為預購收款商品，需先匯款，請改選郵局寄送"); });
   const after = base - codeDiscount;
   // 滿額贈（12-03，預設關閉）：折扣後商品金額（扣套組、折扣碼，不扣積分）達門檻就送；贈品是商品時下單扣它的庫存
   const gc = giftCfg_(), giftOk = gc && after >= gc.min && lines.length;
@@ -769,7 +769,7 @@ function quote_(items, codeStr, shipMethod, mem, usePoints, homePay) {
   const packages = cvs ? groups.length : lines.length ? Math.max(1, Math.ceil(share - 1e-9)) : 0;
   if (cvs && packages > 1 && ecpayCfg_().ready) errors.push("數量超過一個 7-11 包裹，請分開下單或聯絡客服"); // 線上付款一單一次刷卡，拆單只支援取貨付款
   // 12-22 使用者：郵局只寄「限郵局」的商品（尺寸特大＝不能 7-11，目前只有 1/18 砂石斗），其他商品一律 7-11 賣貨便
-  if (!cvs && lines.length && !lines.some(l => !cvsOk(l.id))) errors.push("購物車的商品僅提供 7-11 取貨，請改選 7-11 店到店");
+  if (!cvs && lines.length && !lines.some(l => !cvsOk(l.id) || (l.pre && l.pm === "pay"))) errors.push("購物車的商品僅提供 7-11 取貨，請改選 7-11 店到店");
   // 運費＝每包運費 × 包裹數（達免運門檻全免）
   // 7-11 每包各算運費：該包有大材積商品就用大材積運費；免運門檻看整車金額（拆單後每包都免運）
   const free = !lines.length || (s.freeShipOver > 0 && after >= s.freeShipOver);
@@ -785,7 +785,7 @@ function quote_(items, codeStr, shipMethod, mem, usePoints, homePay) {
   // 郵局貨到付款：代收手續費算在運費裡（客人付），依代收金額分級
   let codFee = 0;
   // 12-31 使用者：預購（CC110）郵局一律先匯款，三天內未匯款取消、重新預購要重新排隊 → 購物車有預購品項就不提供貨到付款
-  if (!cvs && homePay === "COD" && lines.some(l => l.pre)) homePay = "Transfer";
+  if (!cvs && homePay === "COD" && lines.some(l => l.pre && l.pm === "pay")) homePay = "Transfer"; // 2027-01-01：只有「預購收款」強制匯款；到貨確認可貨到付款
   // 預購上限 preCap＝{商品編號: 可接單總數}（依叫貨數，避免超賣）：已成立未取消的預購量＋這次 > 上限 → 擋
   { const cap = json_(s.preCap, {}), capIds = lines.filter(l => l.pre && cap[l.id] > 0).map(l => l.id);
     if (capIds.length) { const used = {}; rows_("orders").forEach(o => { if (String(o.status) === "已取消") return; json_(o.items, []).forEach(i => { if (i.pre && capIds.indexOf(String(i.id)) >= 0) used[i.id] = (used[i.id] || 0) + (Number(i.qty) || 0); }); });
@@ -834,11 +834,15 @@ function partnerAllLocked_(no, me, onlyId) {
   C.forEach(it => {
     let pr = P[String(it.id)], st = pr ? Number(pr.stock) : -1, partnerStock = pr && st >= 0 && !String(pr.supplier || "").trim();
     // 12-30 使用者：刷機版也算合售（是拿合售的原廠版去刷）→ 老闆的不限量款改伯彥出貨時，扣同款裡有合售庫存的那一款（例：1/50 挖土機原廠版），不記向老闆採購
-    if (pr && !partnerStock && String(pr.group || "").trim()) { const sib = ALLP.find(x => String(x.id) !== String(pr.id) && String(x.group) === String(pr.group) && !String(x.supplier || "").trim() && Number(x.stock) >= 0);
+    // 2027-01-01 審查：只限「刷機版」找同款原廠版（原本任何同群組都會找，工程五兄弟的挖土機被扣成推土機的庫存）；原廠版優先
+    if (pr && !partnerStock && String(pr.group || "").trim() && /刷機/.test(String(pr.name))) { const sibs = ALLP.filter(x => String(x.id) !== String(pr.id) && String(x.group) === String(pr.group) && !String(x.supplier || "").trim() && Number(x.stock) >= 0 && !/刷機/.test(String(x.name))), sib = sibs.find(x => /原廠/.test(String(x.name))) || sibs[0];
       if (sib) { pr = sib; st = Number(sib.stock); partnerStock = true; } }
     Object.assign(it, { supplier: "", commission: 0, splitMode: "profit", costBy: "us" });
     if (pr && Number(pr.cost)) it.cost = Number(pr.cost);
-    if (live && partnerStock) { const q = Number(it.qty) || 0, nv = st - q; setCell_("products", pr, "stock", String(nv)); taken.push(it.name);
+    // 2027-01-01 審查：同一張單同一商品已因「改合售」扣過庫存就不再扣（1/50 挖土機刷機版 12-30、12-31 各扣一次）
+    const already = live && partnerStock && pr && rowsBy_("invmoves", "ref", [no]).some(m => String(m.productId) === String(pr.id) && Number(m.delta) < 0 && /改伯彥|改合售|算合售/.test(String(m.note || "")));
+    if (already) taken.push(it.name + "（已扣過，不重複扣）");
+    else if (live && partnerStock) { const q = Number(it.qty) || 0, nv = st - q; setCell_("products", pr, "stock", String(nv)); taken.push(it.name);
       try { invLog_([{ productId: pr.id, name: pr.name, delta: -q, after: nv, type: "手動修改", ref: no, note: String(pr.id) === String(it.id) ? (onlyId ? "品項改合售，扣合售庫存" : "出貨人改伯彥（整單合售），扣合售庫存") : "出貨人改伯彥（整單合售）：" + String(it.name).replace(/^.*[｜|]\s*/, "") + "用合售" + String(pr.name).replace(/^.*[｜|]\s*/, "") + "，扣它的庫存", user: (me || {}).user || "" }]); } catch (e) {} }
     else if (live) { bought.push(it);
       upsert_("purchases", "id", { id: "b" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), poNo: "PO" + Utilities.formatDate(new Date(), "Asia/Taipei", "yyMMdd") + "BOSS" + no.slice(-4), date: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd"),
@@ -925,7 +929,7 @@ function placeOrder_(req) {
     const open = rowsBy_("orders", "phone", [c.phone]).filter(o => /^(新訂單|已確認|已出貨)$/.test(String(o.status)) && String(o.payStatus) !== "paid").length;
     if (open >= 5) return { ok: false, error: "此手機尚有 5 筆未完成的訂單，請取貨後再下單或與我們聯絡" };
     const q = quote_(req.items, req.code, c.shipMethod, mem, !!req.usePoints, homeCod ? "COD" : "");
-    if (pay === "COD" && c.shipMethod === SHIP_HOME && (q.lines || []).some(l => l.pre)) pay = "Transfer"; // 12-31 預購郵局一律先匯款
+    if (pay === "COD" && c.shipMethod === SHIP_HOME && (q.lines || []).some(l => l.pre && l.pm === "pay")) pay = "Transfer"; // 12-31 預購郵局先匯款；2027-01-01 只限預購收款
     if (q.split && q.split.length > 8) return { ok: false, error: "數量超過 8 個 7-11 包裹，請分開下單或聯絡客服" };
     if (q.split && open + q.split.length > 5 + 3) return { ok: false, error: "此手機尚有未完成的訂單，請取貨後再下單或與我們聯絡" };
     if (!q.lines.length) return { ok: false, error: q.errors[0] || "購物車是空的" }; // 全部品項都被擋（下架／門市限定）時講原因
@@ -1446,7 +1450,7 @@ const ADMIN = {
       salePrice: String(Math.max(0, Number(p.salePrice) || 0)), saleStart: tpeStr_(p.saleStart), saleEnd: tpeStr_(p.saleEnd),
       related: (Array.isArray(p.related) ? p.related : []).map(String).filter(x => /^p[0-9a-z]+$/.test(x) && x !== id).slice(0, 8).join(","),
       kit: (p.kit === undefined ? String((rowsBy_("products", "id", [id])[0] || {}).kit || "").split(",") : Array.isArray(p.kit) ? p.kit : String(p.kit || "").split(",")).map(x => String(x).trim()).filter(x => /^p[0-9a-z]{1,20}$/.test(x) && x !== id).slice(0, 12).join(","),
-      preorderOpen: p.preorderOpen ? "TRUE" : "FALSE", preorderEta: String(p.preorderEta || "").normalize("NFKC").trim().slice(0, 20),
+      preorderOpen: p.preorderOpen ? "TRUE" : "FALSE", preorderEta: String(p.preorderEta || "").normalize("NFKC").trim().slice(0, 20), preMode: p.preMode === "pay" || p.preMode === "confirm" ? p.preMode : "",
       scale: scale_(p.scale),
       barcode: bc, storeOnly: p.storeOnly === undefined ? undefined : (p.storeOnly ? "TRUE" : "FALSE"),
     });
@@ -4486,18 +4490,24 @@ function refInfo_(uid, all) {
    到貨判定（preRelease_：存商品、改設定、cron 都會跑）：訂單裡每個未配貨的預購品項，商品已取消「缺貨中」且庫存足夠（或不限量）
    → 依下單先後扣庫存、品項標 alloc、清 preHold、記 preAt（之後取號期限以 preAt 起算）→ LINE 通知下單會員「預購商品已到貨」，自動取號沒上線時通知管理者出貨。
    後台也可以對單筆按「預購到貨・開始出貨」（admin_preRelease，強制配貨，庫存最少扣到 0）。 */
+// 2027-01-01 使用者：預購分兩種要區分好 → pay＝預購收款（先匯款、限郵局、依付款順序出貨；例 CC110）／confirm＝到貨確認（免預付、到貨傳 LINE 確認卡 48 小時；例 雙層拖車）
+//   商品沒設定時：只能郵局寄（不可 7-11）→ pay；可 7-11 → confirm（＝原本依寄送方式的行為）
+function preModeOf_(p) { const m = String(p && p.preMode || ""); if (m === "pay" || m === "confirm") return m; return bool_(p && p.cvsOk) && !bool_(p && p.cvsBig) ? "confirm" : "pay"; }
+const itemPreMode_ = (i, o) => i.pm === "pay" || i.pm === "confirm" ? i.pm : String(o && o.payMethod) === "Transfer" ? "pay" : "confirm";
 function preAlloc_(o, prods, force) {
   const items = json_(o.items, []), need = {};
   items.forEach(i => { if (i.pre && !i.alloc) need[i.id] = (need[i.id] || 0) + (Number(i.qty) || 0); });
   const ids = Object.keys(need);
   if (!force && ids.some(id => { const p = prods[id]; return !p || !p.active || p.preorder || (p.stock >= 0 && p.stock < need[id]); })) return false;
+  // 2027-01-01：預購收款的單未付款前不配貨（付款後下一輪再依付款順序配）
+  if (!force && String(o.payStatus) !== "paid" && items.some(i => i.pre && !i.alloc && itemPreMode_(i, o) === "pay")) return false;
   const invL = [];
   ids.forEach(id => { const r = prods[id]; if (r && r.stock >= 0) { const was = r.stock; r.stock = Math.max(0, r.stock - need[id]); setCell_("products", r.raw, "stock", String(r.stock));
     invL.push({ productId: id, name: String(r.raw.name || ""), delta: r.stock - was, after: r.stock, type: "預購配貨", ref: String(o.orderNo), user: "系統" }); } });
   try { invLog_(invL); } catch (e) {}
   items.forEach(i => { if (i.pre) i.alloc = true; });
   // 12-30 使用者：預購到貨先問客人要不要，按確認才取號；48 小時沒回自動取消 → 未付款（貨到付款）的單到貨後 preHold＝2（已保留、待確認），已付款的直接出貨
-  const ask = String(o.payStatus) !== "paid" && getSettings_().preConfirm !== "FALSE";
+  const ask = String(o.payStatus) !== "paid" && getSettings_().preConfirm !== "FALSE" && items.some(i => i.pre && itemPreMode_(i, o) === "confirm");
   setOrderField_(String(o.orderNo), { items: JSON.stringify(items), preHold: ask ? "2" : "", preAt: ts_(new Date()) });
   return true;
 }
@@ -4551,7 +4561,7 @@ function preArrivedNotice_(o) {
 }
 function preRelease_(orderNo, force) {
   const heldOf = () => rows_("orders").filter(o => String(o.preHold) === "1" && ["已取消", "已出貨", "已完成"].indexOf(String(o.status)) < 0 && (!orderNo || String(o.orderNo) === String(orderNo)))
-    .sort((a, b) => String(a.createdAt) < String(b.createdAt) ? -1 : 1);
+    .sort((a, b) => { const k = o => String(o.payStatus) === "paid" && String(o.paidAt || "") ? String(o.paidAt) : String(o.createdAt); return k(a) < k(b) ? -1 : 1; }); // 2027-01-01：已付款的依付款時間（預購收款＝依付款順序出貨），其餘依下單時間
   if (!heldOf().length) return 0;
   const lock = LOCK_(); if (!lock.tryLock(15000)) return 0;
   let n = 0;
