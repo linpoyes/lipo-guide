@@ -3470,7 +3470,7 @@ function myship_(req) {
     const st = String(o.status), upd = { shipments: JSON.stringify(list) };
     if (s === "done" && st !== "已取消") upd.status = "已完成";
     // 取貨付款：客人取件＝已在門市付款 → 標記已付款（會員積分、等級、報表都看已付款）
-    if (s === "done" && String(o.payMethod) === "COD" && String(o.payStatus) !== "paid") { upd.payStatus = "paid"; upd.paidAt = ts_(new Date()); }
+    if (s === "done" && String(o.payMethod) === "COD" && String(o.payStatus) !== "paid") { upd.payStatus = "paid"; upd.paidAt = pickAt_(req.msg) || ts_(new Date()); } // 2027-01-02：收款時間＝7-11 實際取件時間（bot 回報 msg "at=MM/DD HH:MM"）
     if ((s === "shipped" || s === "arrived") && (st === "新訂單" || st === "已確認")) upd.status = "已出貨";
     if (sh.noPick && st !== "已取消") upd.status = "已取消"; // 未取貨退回＝訂單結束（後台顯示「未取貨」），退回庫存與折扣碼次數
     setOrderField_(String(o.orderNo), upd);
@@ -4534,6 +4534,11 @@ function ACTIONS_POSTSENT_(o) { // 郵局已寄出：寄件單標已寄件、訂
     if (first && o.lineUid) try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n已由郵局寄出" + (post.length > 1 ? "（共 " + post.length + " 箱）" : "") + "\n郵件號碼：" + post.map(x => x.no).join("\n") + "\n可至中華郵政郵件查詢網站輸入號碼查詢配送進度：https://postserv.post.gov.tw/pstmail/main_mail.html" }] }); } catch (e) {}
     return { shipments: list, status: ["新訂單", "已確認"].indexOf(String(o.status)) >= 0 ? "已出貨" : String(o.status), notified: first && !!o.lineUid };
 }
+// 「at=12/31 23:10」→「2026-12-31 23:10」（年份：月份大於現在月份＝去年；只接受 45 天內）
+function pickAt_(msg) { const m = String(msg || "").match(/at=(\d{1,2})\/(\d{1,2}) (\d{1,2}):(\d{2})/); if (!m) return "";
+  const now = new Date(), y0 = +Utilities.formatDate(now, "Asia/Taipei", "yyyy"), mo0 = +Utilities.formatDate(now, "Asia/Taipei", "MM"), y = +m[1] > mo0 ? y0 - 1 : y0;
+  const p2 = v => String(v).padStart(2, "0"), v = y + "-" + p2(m[1]) + "-" + p2(m[2]) + " " + p2(m[3]) + ":" + m[4], t = Date.parse(v.replace(" ", "T") + ":00+08:00");
+  return t && t <= now.getTime() + 600000 && now.getTime() - t < 45 * 86400000 ? v : ""; }
 function preModeOf_(p) { const m = String(p && p.preMode || ""); if (m === "pay" || m === "confirm") return m; return bool_(p && p.cvsOk) && !bool_(p && p.cvsBig) ? "confirm" : "pay"; }
 const itemPreMode_ = (i, o) => i.pm === "pay" || i.pm === "confirm" ? i.pm : String(o && o.payMethod) === "Transfer" ? "pay" : "confirm";
 function preAlloc_(o, prods, force) {
