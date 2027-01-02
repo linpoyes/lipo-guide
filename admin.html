@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-nA/LOy6S1okNvgng0yhM9W91jgiX2RwjwMQDaOgb5EA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-EeeA795TjMCZSVp7cqNIIsrwSSvXYeJRKT14U3HkwPk='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701022049">
+<meta name="build" content="202701022052">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -634,7 +634,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701022049"></script>
+<script src="shop-core.js?v=202701022052"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2682,7 +2682,7 @@ function fundCard() {
     <div class="ledger">${ln("累計淨利（已收款）", profit, "合售商品實收 − 進貨成本 − 營運費用", profit < 0 ? "−" : "")}
       ${[BOSS_NAME, ME_NAME].map(n => { const w = wdBy[n] || 0, left = half - w; return `<div class="lgrow"><span>${esc(n)}・累計權益<small>淨利 50% ${sgn(half)}${w ? `・已提領 ${money(w)}` : ""}・已投入營運</small></span><b class="${left >= 0 ? "" : "bad"}">${sgn(left)}</b></div>`; }).join("")}
       ${Object.keys(wdBy).filter(n => n !== BOSS_NAME && n !== ME_NAME).map(n => `<div class="lgrow neg"><span>其他提領・${esc(n)}</span><b>−${money(wdBy[n])}</b></div>`).join("")}</div>
-    <div class="note">2027-01-02 合夥共識：賺的錢不提領，全部再投入進貨，滾動擴大營運。累計權益＝累計淨利 × 50% − 已提領，代表各自在合售帳中的份額。</div>
+    <div class="note">合夥共識：賺的錢不提領，全部再投入進貨，滾動擴大營運。累計權益＝累計淨利 × 50% − 已提領，代表各自在合售帳中的份額。</div>
     <div class="costd" id="costD" hidden><b>營運費用明細（全部期間）</b>
       <div class="cdrow"><span>金流手續費<small>含郵局貨到付款代收手續費</small></span><em>${money(costD.pf)}</em></div>
       <div class="cdrow"><span>物流費<small>賣貨便撥款時扣的運費＋郵局寄件時先付的郵資（含代售訂單）</small></span><em>${money(costD.logi)}</em></div>
