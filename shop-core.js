@@ -3,7 +3,12 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
 // 賣場前台 shop.html 與後台 admin.html 共用：後端呼叫、計價、媒體網址。
 // 計價邏輯必須跟 gas/Code.gs 的 unitPrice_／quote_ 一致——前端只是預覽，成交金額一律以後端為準。
 
-const API = "https://script.google.com/macros/s/AKfycbxtUHvT661QSFsB8ACP0QSMq-8PCR9GIxFzXRFzArl4vswAy2YBd5ZbaSIrfGtcKls/exec"; // 12-30 改到 Workspace 帳號的新後端（額度 5 倍）；舊網址 AKfycbxtUHvT… 保留不刪
+// 2027-01-02 使用者：哪個穩就用哪個 → 主後端＝Gmail 專案（登入不會每天失效），備援＝Workspace 專案（兩邊程式同版、資料同一個資料庫）。
+// 主後端回「系統維護中」（額度用完）或連不上時，自動改打備援並記在 sessionStorage（同一次開啟期間都走備援）
+const API_A = "https://script.google.com/macros/s/AKfycbxtUHvT661QSFsB8ACP0QSMq-8PCR9GIxFzXRFzArl4vswAy2YBd5ZbaSIrfGtcKls/exec";
+const API_B = "https://script.google.com/macros/s/AKfycbxP2DBVCbbuRwotj83_yuENcmueyP3XxsemnDVqsqSAI5sueNiLHPTHZnW4_BGDnGVv/exec";
+let API = (() => { try { return sessionStorage.getItem("cp-api-b") ? API_B : API_A; } catch (e) { return API_A; } })();
+function apiFailover() { if (API === API_B) return false; API = API_B; try { sessionStorage.setItem("cp-api-b", "1"); } catch (e) {} return true; }
 
 const CATEGORIES = [
   ["battery", "鋰電池"], ["car", "遙控車"], ["parts", "改裝配件"], ["wheel", "輪胎輪框"], ["motor", "馬達電變"],
@@ -34,12 +39,13 @@ async function api(body, {tries = 1, timeout} = {}) {
         : await fetch(API + "?action=catalog&_=" + Date.now(), {signal: ctl.signal});
       clearTimeout(t);
       const data = JSON.parse(await res.text());
-      if (data.ok === false && data.error) { if (/^系統維護中/.test(data.error)) cpMaint(data.error); const e = new Error(data.error); e.server = true; throw e; }
+      if (data.ok === false && data.error) { if (/^系統維護中/.test(data.error)) { if (apiFailover()) { i--; continue; } cpMaint(data.error); } const e = new Error(data.error); e.server = true; throw e; }
       return data;
     } catch (e) {
       last = e;
       if (e.server) throw e;
       if (i < tries - 1) await new Promise(r => setTimeout(r, 800 * (i + 1)));
+      else if (e.name !== "AbortError" && apiFailover()) { i--; } // 主後端完全連不上（不是逾時）→ 改打備援再試一次
     }
   }
   throw new Error(last && last.name === "AbortError" ? "連線逾時，請再試一次" : "連線失敗，請再試一次");
