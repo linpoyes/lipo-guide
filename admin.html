@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-K80UW3LSPSCjG/JiNObKjsqf0waVBBRDMwzLJ+YqJFk='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-zOo/Eurka/SZoCUfPfWD33XLNk1g7ExMW5L9LyRDHhE='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701021230">
+<meta name="build" content="202701021630">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -633,7 +633,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701021230"></script>
+<script src="shop-core.js?v=202701021630"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -818,6 +818,7 @@ async function loadOrders() {
 }
 
 function drawApp() {
+  if (tab !== "settings") window.backTo = null;
   if (tab === "audit") tab = "settings", setTab = "audit";
   if (!myTabs().includes(tab)) tab = myTabs()[0];
   const gs = GROUPS.map(g => [g[0], g[1], g[2].filter(t => myTabs().includes(t))]).filter(g => g[2].length), cg = gs.find(g => g[2].includes(tab)) || gs[0];
@@ -825,7 +826,7 @@ function drawApp() {
       <a href="shop.html" data-toshop ${APP_SHELL ? "" : 'target="_blank" rel="noopener"'}>賣場</a></div></header>
     <nav class="gnav"><div class="wrap">
       ${gs.map(([k, n, ts]) => `<button data-tab="${k === "more" ? "more" : ts.includes(tab) ? tab : ts[0]}" aria-pressed="${cg[0] === k}">${gIcon(k)}<span>${n}</span></button>`).join("")}</div></nav>
-    ${cg[0] === "more" ? (tab === "more" ? "" : `<nav class="tabs"><div class="wrap subnav moreback"><button data-tab="more">‹ 更多</button><b>${TABS.find(x => x[0] === tab)[1]}</b></div></nav>`)
+    ${cg[0] === "more" ? (tab === "more" ? "" : `<nav class="tabs"><div class="wrap subnav moreback">${window.backTo && tab === "settings" ? `<button data-tab="${window.backTo[0]}" data-backto>‹ 返回${esc(window.backTo[1])}</button>` : '<button data-tab="more">‹ 更多</button>'}<b>${TABS.find(x => x[0] === tab)[1]}</b></div></nav>`)
       : subTops(cg[2]).length > 1 ? `<nav class="tabs"><div class="wrap subnav">${subTops(cg[2]).map(t => `<button data-tab="${subGo(t)}" aria-pressed="${(SUB_OF[tab] || tab) === t}">${TABS.find(x => x[0] === t)[1]}</button>`).join("")}</div></nav>` : ""}
     ${(seg => seg.length > 1 ? `<div class="wrap"><div class="innerseg">${seg.map(([t, n]) => `<button type="button" data-tab="${t}" aria-pressed="${tab === t}">${n}</button>`).join("")}</div></div>` : "")((SUB_SEG[SUB_OF[tab] || tab] || []).filter(([t]) => myTabs().includes(t)))}
     ${lsGet("cp-default-pw", "") === "1" && role() === "owner" ? '<div class="wrap"><button class="pwwarn" data-gopw>目前為初始密碼，任何人都可能登入，請立即變更 ›</button></div>' : ""}
@@ -1119,7 +1120,7 @@ const retOf = o => (o.shipments || []).find(x => x.noPick || /物流異常|未�
 const noSend = o => o.status === "已取消" && (o.shipments || []).find(x => x.auto && !/已寄件|送達|取件|退|異常|取消/.test(x.st || ""));
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-pbatch]"); if (b) return printBatch(b);
-  if (e.target.closest("[data-prnset]")) { setTab = "printer"; sessionStorage.setItem("cp-settab", "printer"); tab = "settings"; return drawApp(); }
+  if (e.target.closest("[data-prnset]")) { window.backTo = [tab, TABS.find(x => x[0] === tab)?.[1] || "上一頁"]; setTab = "printer"; sessionStorage.setItem("cp-settab", "printer"); tab = "settings"; return drawApp(); } // 2027-01-02 使用者：從訂單點感熱機設定後沒有返回鍵 → 記住來源頁，顯示「‹ 返回訂單」
   const mz = e.target.closest("[data-mysz]"); if (mz) { lsSet("cp-mylbl", mz.dataset.mysz); return prnDraw(); } // 老闆的貼紙尺寸（記在這台電腦）
   const z = e.target.closest("[data-psz]"); if (z) { lsSet("cp-lblsize", z.dataset.psz); return prnDraw(); } // 尺寸記在這台裝置
   // 12-29 使用者：感熱機需要才開 → 按鈕寫 PRINTER_WANT，取號電腦每 5 分鐘看一次、自動啟動／關閉列印程式（3 小時後自動關）
@@ -1283,7 +1284,7 @@ function prnDraw() {
     ${L.length ? `<div class="prnlist">${L.map(o => `<label class="prnrow"><input type="checkbox" data-pck="${esc(o.orderNo)}" ${prnSel.has(o.orderNo) ? "checked" : ""}><span><b>${esc(o.name)}${prnShp(o)}</b><small>${esc(o.shipMethod)}・${esc(o.orderNo)}${isPrinted(o) ? "・已印過" : ""}</small></span></label>`).join("")}</div>
       <div class="prnact"><button type="button" class="btn ghost" data-pall2>${n === L.length ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-pbatch ${n ? "" : "disabled"}>${stn && stn.online ? "列印" : "下載"}勾選的 ${n} 張</button></div>`
       : '<div class="note">目前沒有待寄出的寄件單</div>'}</details>`); return; }
-  prnPut(box, `<details class="card prncard"><summary class="prnsum"><b>感熱機 <span class="prndot ${on ? "on" : ""}"></span>${on ? "已連線" : off ? "已關閉" : "離線"}</b><span>${unp ? `<em>未列印 ${unp} 張</em>` : "沒有待列印"}</span></summary><div class="prnhd"><button type="button" class="btn ghost prnset" data-prnset>設定</button><button type="button" class="btn ${on || (prn && prn.want) ? "ghost" : "ink"} prnset" data-prnon="${on || (prn && prn.want) ? 0 : 1}">${on || (prn && prn.want) ? "關閉感熱機" : "開啟感熱機"}</button><div>
+  prnPut(box, `<details class="card prncard"><summary class="prnsum"><b>感熱機 <span class="prndot ${on ? "on" : ""}"></span>${on ? "已連線" : off ? "已關閉" : prn && prn.want ? "啟動中" : "離線"}</b><span>${unp ? `<em>未列印 ${unp} 張</em>` : "沒有待列印"}</span></summary><div class="prnhd"><button type="button" class="btn ghost prnset" data-prnset>設定</button><button type="button" class="btn ${on || (prn && prn.want) ? "ghost" : "ink"} prnset" data-prnon="${on || (prn && prn.want) ? 0 : 1}">${on || (prn && prn.want) ? "關閉感熱機" : "開啟感熱機"}</button><div>
     <small>${on ? `${esc(String(prn.host || "").split("／")[0])}${prn.queue ? `・列印中 ${prn.queue} 筆` : ""}` : prn && prn.want ? "啟動中，約 5 分鐘內連線" : "平常不開，需要列印時再開"}・${data.settings.labelAuto === "TRUE" ? "取號後自動列印" : "手動列印"}</small></div></div>
     ${L.length ? `<div class="prnlist">${L.map(o => `<label class="prnrow"><input type="checkbox" data-pck="${esc(o.orderNo)}" ${prnSel.has(o.orderNo) ? "checked" : ""}><span><b>${esc(o.name)}${prnShp(o)}</b><small>${esc(o.shipMethod)}・${(o.shipments || []).filter(x => x.auto && x.label).length} 張・${isPrinted(o) ? "已印過" : '<em>未列印</em>'}</small></span></label>`).join("")}</div>
       <div class="prnact"><button type="button" class="btn ghost" data-pall2>${n === L.length ? "全不選" : "全選"}</button><button type="button" class="btn ink" data-pbatch ${n && on ? "" : "disabled"}>列印勾選的 ${n} 張</button></div>`
