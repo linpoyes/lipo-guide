@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-sXgwgIzc5zNhnXMbwbg5HI64lo+bCCMkX78Se4+im+I='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-78DB9cgUss2HGuREiRDfb4e6XlUz4EeQdNJeDCiq8Qw='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701022054">
+<meta name="build" content="202701022108">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -634,7 +634,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701022054"></script>
+<script src="shop-core.js?v=202701022108"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2659,7 +2659,7 @@ function fundCard() {
   const invN = (withdrawals || []).filter(x => x.book === "invest").length;
   return `<div class="card capcard" id="capBox"><div class="caphd"><b>資金概況</b><small style="color:var(--dim);margin-left:6px">全部期間・合售帳</small>${edit}</div>
     <div class="capkpi"><div class="${bal - due < 0 ? "hl" : ""}"><small>全部扣除後帳上資金</small><b class="${bal - due >= 0 ? "ok" : "bad"}">${sgn(bal - due)}</b><i>帳面資金 − 全部應付帳款</i></div><div><small>帳面資金餘額</small><b class="${bal >= 0 ? "" : "bad"}">${sgn(bal)}</b></div><div><small>可動用資金</small><b class="${avail >= 0 ? "ok" : "bad"}">${sgn(avail)}</b><i>扣除賣貨便待撥款與老闆代收</i></div><div class="${gap < 0 ? "hl" : ""}"><small>${gap < 0 ? "建議增資・目前" : "支付應付帳款後餘額"}</small><b class="${gap < 0 ? "bad" : "ok"}">${money(Math.abs(gap))}</b><i>${gap < 0 ? `賣貨便撥款後 ${gapAfter < 0 ? "仍需 " + money(-gapAfter) : "無需增資"}` : due ? "含應付帳款 " + money(due) : "無應付帳款"}</i></div></div>
-    <div class="ledger">${ln("初始資金", cap, "", "")}${inv ? `<button type="button" class="lgrow costbtn" data-drillgo="pinv"><span>增資 ›<small>${invN} 筆・點選查看明細</small></span><b>＋${money(inv)}</b></button>` : ""}
+    <div class="ledger">${inv ? `<button type="button" class="lgrow costbtn" data-drillgo="pinv"><span>投入資金 ›<small>初始 ${money(cap)}＋增資 ${money(inv)}（${invN} 筆）・點選查看明細</small></span><b>${money(cap + inv)}</b></button>` : ln("投入資金", cap, "", "")}
       ${ln("已付貨款", buy, `已到貨 ${money(got)}${pre ? `・預付未到 ${money(pre)}` : ""}`, "−", "neg")}
       ${ppIn ? ln("預收款撥入", ppIn, "以預購預收款支付的貨款（商品未出貨部分）", "＋") : ""}
       ${ln("合售商品實收", income, "含客人付的運費（預購單出貨後才列入）", "＋")}
@@ -2691,7 +2691,7 @@ function fundCard() {
       <div class="cdrow"><span>其他支出<small>${costD.exp.length} 筆，含賣貨便未取件運費</small></span><em>${money(costD.other)}</em></div>
       ${costD.exp.map(x => `<div class="cdrow sub"><span>${esc(dfmt(x.date, 1))}　${esc(x.item)}<small>${esc(payerOf(x))} 付${x.note ? "・" + esc(x.note) : ""}</small></span><em>${money(x.amount)}</em></div>`).join("")}
       <div class="cdrow tot"><span>合計</span><em>${money(cost)}</em></div></div>
-    <div class="note">資金餘額＝初始資金 ＋ 增資 − 已付貨款 ＋ 合售商品實收 − 營運費用 − 合夥人提領；已付清的採購單整張計入，貨到付款的付清後才計入；代售商品的進貨不計入合售帳</div></div>`;
+    <div class="note">資金餘額＝投入資金（初始資金 ＋ 增資）− 已付貨款 ＋ 合售商品實收 − 營運費用 − 合夥人提領；已付清的採購單整張計入，貨到付款的付清後才計入；代售商品的進貨不計入合售帳</div></div>`;
 }
 // 日期顯示統一（12-22 使用者：報表日期格式跑掉）：2026-12-15 → 2026/12/15；short → 12/15。資料本身照舊存 yyyy-MM-dd
 const dfmt = (d, short) => { const m = String(d || "").match(/^(\d{4})-(\d{2})-(\d{2})(.*)$/); return m ? (short ? m[2] + "/" + m[3] : m[1] + "/" + m[2] + "/" + m[3]) + m[4] : String(d || ""); };
@@ -3056,7 +3056,9 @@ const CONSIGN_FEE = true, COSTS_TO_PARTNER = true, CONSIGN_FEE_LINE = "代售訂
 function rptCompute() {
   const [from, to] = rptRange();
   // 2027-01-01 審查：預購單出貨才算銷售 → 期間以配貨時間 preAt 判斷（否則 1 月出貨的單會補進 12 月報表）
-  const rday = o => String((o.items || []).some(i => i.pre) && o.preAt ? o.preAt : o.createdAt).slice(0, 10);
+  // 2027-01-02 使用者：月報每次產出金額都不一樣（12 月寄出、1 月才取件的單被補進 12 月）→ 改依「收款日」入帳：已收款的單用 paidAt（取件付款／匯款入帳日），
+  //   預購單用配貨日 preAt；未收款（含未付款模式）才用下單日。月份結束後該月數字就固定，之後收到的款項算在收款當月
+  const rday = o => String((o.items || []).some(i => i.pre) && o.preAt ? o.preAt : o.payStatus === "paid" && o.paidAt ? o.paidAt : o.createdAt).slice(0, 10);
   const inRange = o => o.status !== "已取消" && rday(o) >= from && rday(o) <= to;
   // 2027-01-01 使用者：預購款是預收款，商品出貨（離開預購待到貨）才算銷售 → preHold 1 的單不進報表銷售
   const os = orders.filter(o => inRange(o) && o.preHold !== "1" && (rpt.withUnpaid || o.payStatus === "paid"));
@@ -3201,8 +3203,8 @@ function printReport(r) {
         return `<section><h2>本期損益</h2><div class="two"><table class="pl">${row("商品銷售額（已扣折扣）", m(sale - ship))}${row("運費收入", m(ship))}${row("成交金額（含運）", m(sale), "sum")}${row("進貨成本", neg(cogs))}${row("毛利（毛利率 " + gm(sale, cogs) + "）", m(sale - cogs), "sum")}</table>
           <table class="pl">${row("金流手續費", neg(pf))}${row("物流費（寄件運費）", neg(logi))}${row("其他營運費用", neg(oth))}${row("營運費用合計", neg(S(pl, "cost")), "sum")}${row("本期淨利", m(prof), "tot")}</table></div>
           ${kpis([[BOSS_NAME + "・50%", m(half)], [ME_NAME + "・50%", m(prof - half)], ["已收款訂單（含代售）", r.os.length + " 筆"], ["平均客單價", r.os.length ? m(Math.round(r.os.reduce((a, o) => a + o.total, 0) / r.os.length)) : "—"]])}</section>`; })()}
-      <section><h2>資金概況<span>全部期間</span></h2>${kpis([["初始資金", m(F.cap)], ...(F.inv ? [["增資", "＋" + m(F.inv)]] : []), ["進貨金額（已到貨）", neg(F.buy)], ["合售商品實收", m(F.income)], ["營運費用", neg(F.cost)], ...(F.wd ? [["合夥人提領", neg(F.wd)]] : []), ["資金餘額", m(F.bal), 1]])}
-        <p class="memo">資金餘額＝初始資金 ＋ 增資 − 已付貨款 ＋ 合售商品實收 − 營運費用 − 合夥人提領。已付貨款 ${m(F.buy)}（已到貨 ${m(F.got)}、預付未到貨 ${m(F.pre)}）；貨到付款待付 ${m(F.due)}（其中已到貨未付 ${m(F.dueGot)}，付清後才扣資金）。代售商品的進貨不計入合售帳。</p>
+      <section><h2>資金概況<span>全部期間</span></h2>${kpis([["投入資金（初始＋增資）", m(F.cap + F.inv)], ["進貨金額（已到貨）", neg(F.buy)], ["合售商品實收", m(F.income)], ["營運費用", neg(F.cost)], ...(F.wd ? [["合夥人提領", neg(F.wd)]] : []), ["資金餘額", m(F.bal), 1]])}
+        <p class="memo">資金餘額＝投入資金（初始資金 ＋ 增資）− 已付貨款 ＋ 合售商品實收 − 營運費用 − 合夥人提領。已付貨款 ${m(F.buy)}（已到貨 ${m(F.got)}、預付未到貨 ${m(F.pre)}）；貨到付款待付 ${m(F.due)}（其中已到貨未付 ${m(F.dueGot)}，付清後才扣資金）。代售商品的進貨不計入合售帳。</p>
         ${(() => { const P = payoutSum(), held = P.waitT.par, hp = Math.max(0, heldPar() - F.ppShip), avail = F.bal - held - hp, gap = avail - F.due, half = Math.round(F.profit / 2);
           const row = (k, v, cls) => `<tr class="${cls || ""}"><td class="l">${k}</td><td>${v}</td></tr>`;
           return `<div class="two"><table class="pl">${row("帳面資金餘額", m(F.bal))}${row("減：賣貨便待撥款（合售）", neg(held))}${row("減：老闆代收（合售）", neg(hp))}${row("可動用資金", m(avail), "sum")}${row("減：應付帳款（採購未付）", neg(F.due))}${row(gap < 0 ? "建議增資・目前" : "支付應付帳款後餘額", m(Math.abs(gap)), "tot")}${row(gap + held < 0 ? "建議增資・賣貨便撥款後" : "賣貨便撥款後餘額", m(Math.abs(gap + held)))}</table>
