@@ -3,12 +3,12 @@ if (window.top !== window.self) { document.documentElement.style.display = "none
 // 賣場前台 shop.html 與後台 admin.html 共用：後端呼叫、計價、媒體網址。
 // 計價邏輯必須跟 gas/Code.gs 的 unitPrice_／quote_ 一致——前端只是預覽，成交金額一律以後端為準。
 
-// 2027-01-02 使用者：哪個穩就用哪個 → 主後端＝Gmail 專案（登入不會每天失效），備援＝Workspace 專案（兩邊程式同版、資料同一個資料庫）。
+// 2027-01-02 使用者：哪個穩就用哪個 → 主後端＝Workspace 付費專案（1-02 使用者：已付費就用它），備援＝Gmail 專案（兩邊程式同版、資料同一個資料庫）。
 // 主後端回「系統維護中」（額度用完）或連不上時，自動改打備援並記在 sessionStorage（同一次開啟期間都走備援）
-const API_A = "https://script.google.com/macros/s/AKfycbxtUHvT661QSFsB8ACP0QSMq-8PCR9GIxFzXRFzArl4vswAy2YBd5ZbaSIrfGtcKls/exec";
-const API_B = "https://script.google.com/macros/s/AKfycbxP2DBVCbbuRwotj83_yuENcmueyP3XxsemnDVqsqSAI5sueNiLHPTHZnW4_BGDnGVv/exec";
-let API = (() => { try { return sessionStorage.getItem("cp-api-b") ? API_B : API_A; } catch (e) { return API_A; } })();
-function apiFailover() { if (API === API_B) return false; API = API_B; try { sessionStorage.setItem("cp-api-b", "1"); } catch (e) {} return true; }
+const API_A = "https://script.google.com/macros/s/AKfycbxP2DBVCbbuRwotj83_yuENcmueyP3XxsemnDVqsqSAI5sueNiLHPTHZnW4_BGDnGVv/exec";
+const API_B = "https://script.google.com/macros/s/AKfycbxtUHvT661QSFsB8ACP0QSMq-8PCR9GIxFzXRFzArl4vswAy2YBd5ZbaSIrfGtcKls/exec";
+let API = (() => { try { return sessionStorage.getItem("cp-api-b2") ? API_B : API_A; } catch (e) { return API_A; } })();
+function apiFailover() { if (API === API_B) return false; API = API_B; try { sessionStorage.setItem("cp-api-b2", "1"); } catch (e) {} return true; }
 
 const CATEGORIES = [
   ["battery", "鋰電池"], ["car", "遙控車"], ["parts", "改裝配件"], ["wheel", "輪胎輪框"], ["motor", "馬達電變"],
