@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-zOo/Eurka/SZoCUfPfWD33XLNk1g7ExMW5L9LyRDHhE='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-XgLJFWKFmC2Y3zK8bsJbwLmiKgzNPKZCQk/rhURqdPo='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701021630">
+<meta name="build" content="202701021632">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -633,7 +633,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701021630"></script>
+<script src="shop-core.js?v=202701021632"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -1258,7 +1258,8 @@ let prn = null, prnSel = null;
 const LBL_SIZES = [["100x150", "10×15 公分"], ["80x120", "8×12 公分"]];
 const lblSize = () => { const v = data.settings.labelSize || "100x150"; return LBL_SIZES.some(x => x[0] === v) ? v : "100x150"; }; // 12-24 使用者：不用每次選 → 一律照「設定 → 感熱機」的標籤尺寸
 // 可列印＝已取號、有寄件單、沒取消、還沒寄出；沒印過的預設勾選
-const printable = () => (orders || []).filter(o => o.channel !== "pos" && o.status !== "已取消" && (o.shipments || []).some(x => x.auto && x.label && !/已寄件|送達|取件|退|異常|取消/.test(x.st || "")));
+// 2027-01-02：郵局件沒有貨態回報，手動改「已出貨」後寄件單仍是「待寄件」→ 列印清單一直出現（林伯勳）；已出貨／已完成的訂單不列入
+const printable = () => (orders || []).filter(o => o.channel !== "pos" && !/^(已取消|已出貨|已完成)$/.test(o.status) && (o.shipments || []).some(x => x.auto && x.label && !/已寄件|送達|取件|退|異常|取消/.test(x.st || "")));
 const isPrinted = o => (o.shipments || []).filter(x => x.auto && x.label).every(x => x.printedAt);
 let stn = null; // 老闆自己的感熱機（Windows 印單小程式）狀態
 const myPrn = () => role() === "owner"; // 12-25：店裡感熱機只給店長；其他帳號（老闆）一律開 PDF 用自己電腦的印表機
