@@ -217,7 +217,7 @@ const PREFETCH_ = {
   lineLogin: ["orders", "codes", "members", "carts", "kv"], liffLogin: ["orders", "codes", "members", "carts", "kv"], member: ["orders", "codes", "members", "carts"], quote: ["codes"], order: ["codes"],
   admin_saveProduct: ["products", "restock"], admin_saveSettings: ["settings", "products", "restock"], admin_reviews: ["reviews"],
 };
-const CATALOG_TABLES_ = ["products", "videos", "settings", "orders", "reviews", "codes", "members"];
+const CATALOG_TABLES_ = ["products", "videos", "settings", "orders", "reviews", "restock"]; // 2027-01-02：拿掉 codes／members（型錄用不到），加 restock（到貨登記人數）
 
 /* ───────────── 對外統一介面 ───────────── */
 function rows_(k) {

@@ -425,6 +425,9 @@ function withViews_(products) {
     });
     products.forEach(p => p.views7 = Object.keys(seen[key[p.id]] || {}).length);
   } catch (e) {}
+  // 2027-01-02 使用者：缺貨商品顯示「已有 N 人登記到貨通知」→ 尚未通知的登記人數（同一人不重複；真實數字）
+  try { const w = {}; rows_("restock").forEach(r => { if (String(r.notifiedAt || "")) return; (w[String(r.productId)] = w[String(r.productId)] || {})[String(r.uid)] = 1; });
+    products.forEach(p => { const n = Object.keys(w[p.id] || {}).length; if (n) p.waitN = n; }); } catch (e) {}
   return products;
 }
 // 一次性資料調整（只跑一次，用指令碼屬性記號）：2026-11-08 建立入會禮折扣碼 WELCOME50（折 $50）並設為 LINE 入會禮
