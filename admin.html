@@ -2,9 +2,9 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-EeeA795TjMCZSVp7cqNIIsrwSSvXYeJRKT14U3HkwPk='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://profile.line-scdn.net https://*.fbcdn.net; media-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://logistics.ecpay.com.tw https://logistics-stage.ecpay.com.tw; script-src 'self' 'sha256-sXgwgIzc5zNhnXMbwbg5HI64lo+bCCMkX78Se4+im+I='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="build" content="202701022052">
+<meta name="build" content="202701022054">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>赤貧軍團｜管理後台</title>
@@ -634,7 +634,7 @@ details.rfold>summary .warnt{font-style:normal;color:var(--warn)}
 <div class="toast" id="toast"></div>
 <input type="file" id="fileIn" hidden>
 
-<script src="shop-core.js?v=202701022052"></script>
+<script src="shop-core.js?v=202701022054"></script>
 <script src="qr.js?v=1"></script><!-- qrcode-generator 1.4.4（MIT，Kazuhiko Arase）：出貨單寄件代碼 QR -->
 <script>
 const $ = id => document.getElementById(id);
@@ -2680,9 +2680,9 @@ function fundCard() {
       <div class="lgrow tot nethl"><span>＝ 全部扣除後帳上資金<small>帳面資金 − 全部應付帳款（賣貨便待撥款、老闆代收都算入）</small></span><b class="${bal - due >= 0 ? "ok" : "bad"}">${sgn(bal - due)}</b></div></div>
     <div class="capsec">盈餘再投資<small>合夥共識：盈餘不提領，持續投入進貨・各 50%</small></div>
     <div class="ledger">${ln("累計淨利（已收款）", profit, "合售商品實收 − 進貨成本 − 營運費用", profit < 0 ? "−" : "")}
-      ${[BOSS_NAME, ME_NAME].map(n => { const w = wdBy[n] || 0, left = half - w; return `<div class="lgrow"><span>${esc(n)}・累計權益<small>淨利 50% ${sgn(half)}${w ? `・已提領 ${money(w)}` : ""}・已投入營運</small></span><b class="${left >= 0 ? "" : "bad"}">${sgn(left)}</b></div>`; }).join("")}
+      ${[BOSS_NAME, ME_NAME].map(n => { const w = wdBy[n] || 0, left = half - w; return `<div class="lgrow"><span>${esc(n)}・可提領<small>應分 50% ${sgn(half)}・已提領 ${money(w)}・目前保留於營運（再投資）</small></span><b class="${left >= 0 ? "" : "bad"}">${sgn(left)}</b></div>`; }).join("")}
       ${Object.keys(wdBy).filter(n => n !== BOSS_NAME && n !== ME_NAME).map(n => `<div class="lgrow neg"><span>其他提領・${esc(n)}</span><b>−${money(wdBy[n])}</b></div>`).join("")}</div>
-    <div class="note">合夥共識：賺的錢不提領，全部再投入進貨，滾動擴大營運。累計權益＝累計淨利 × 50% − 已提領，代表各自在合售帳中的份額。</div>
+    <div class="note">合夥共識：賺的錢不提領，全部再投入進貨，滾動擴大營運。可提領＝累計淨利 × 50% − 已提領：代表各自可提領但目前保留在營運中的金額，方便掌握資金去向；實際提領時請在「合夥人提領」登記。</div>
     <div class="costd" id="costD" hidden><b>營運費用明細（全部期間）</b>
       <div class="cdrow"><span>金流手續費<small>含郵局貨到付款代收手續費</small></span><em>${money(costD.pf)}</em></div>
       <div class="cdrow"><span>物流費<small>賣貨便撥款時扣的運費＋郵局寄件時先付的郵資（含代售訂單）</small></span><em>${money(costD.logi)}</em></div>
@@ -3206,7 +3206,7 @@ function printReport(r) {
         ${(() => { const P = payoutSum(), held = P.waitT.par, hp = Math.max(0, heldPar() - F.ppShip), avail = F.bal - held - hp, gap = avail - F.due, half = Math.round(F.profit / 2);
           const row = (k, v, cls) => `<tr class="${cls || ""}"><td class="l">${k}</td><td>${v}</td></tr>`;
           return `<div class="two"><table class="pl">${row("帳面資金餘額", m(F.bal))}${row("減：賣貨便待撥款（合售）", neg(held))}${row("減：老闆代收（合售）", neg(hp))}${row("可動用資金", m(avail), "sum")}${row("減：應付帳款（採購未付）", neg(F.due))}${row(gap < 0 ? "建議增資・目前" : "支付應付帳款後餘額", m(Math.abs(gap)), "tot")}${row(gap + held < 0 ? "建議增資・賣貨便撥款後" : "賣貨便撥款後餘額", m(Math.abs(gap + held)))}</table>
-            <table class="pl">${row("累計淨利（全部期間）", m(F.profit))}${[BOSS_NAME, ME_NAME].map(n => row(n + " 淨利 50%", m(half)) + row("　已提領", neg((F.wdBy || {})[n] || 0)) + row("　累計權益（已投入營運）", m(half - ((F.wdBy || {})[n] || 0)), "sum")).join("")}${row("全部扣除後帳上資金", m(F.bal - F.due), "tot")}</table></div><p class="memo">合夥共識：盈餘不提領，持續再投入進貨。全部扣除後帳上資金＝帳面資金餘額 − 全部應付帳款（未付採購單），賣貨便待撥款與老闆代收視為合售資金。</p>`; })()}
+            <table class="pl">${row("累計淨利（全部期間）", m(F.profit))}${[BOSS_NAME, ME_NAME].map(n => row(n + " 應分 50%", m(half)) + row("　已提領", neg((F.wdBy || {})[n] || 0)) + row("　可提領（保留於營運）", m(half - ((F.wdBy || {})[n] || 0)), "sum")).join("")}${row("全部扣除後帳上資金", m(F.bal - F.due), "tot")}</table></div><p class="memo">合夥共識：盈餘不提領，持續再投入進貨。全部扣除後帳上資金＝帳面資金餘額 − 全部應付帳款（未付採購單），賣貨便待撥款與老闆代收視為合售資金。</p>`; })()}
         ${(() => { const PP = prepayData(); if (!PP.got && !PP.used) return ""; // 預購預收款（老闆帳戶，出貨後轉列銷售）
           return `<h3>預購預收款<small>老闆帳戶・商品出貨後轉列銷售</small></h3>${tbl(["項目", "筆數", "金額"], PP.banks.map(b => `<tr><td>已收預購款・${esc(b.bank)}</td><td>${b.n} 筆</td><td>${m(b.got)}</td></tr>`).concat(PP.U.map(x => `<tr><td>以預收款支付貨款・${esc(x.method)}（${esc(dfmt(x.date, 1))}${x.note ? "・" + esc(x.note) : ""}）</td><td></td><td>${neg(x.amount)}</td></tr>`)).concat(PP.fromShipped ? [`<tr><td>已出貨訂單沖銷</td><td></td><td>＋${money(PP.fromShipped)}</td></tr>`] : []), ["預收餘額", PP.C.length + " 筆", m(PP.left)])}`; })()}
       </section>
