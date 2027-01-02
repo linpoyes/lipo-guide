@@ -15,7 +15,7 @@ const SHEETS = {
   products: ["id", "name", "category", "price", "listPrice", "desc", "images", "tiers", "stock", "active", "hot", "sort", "updatedAt", "cvsOk", "brand", "supplier", "commission", "preorder", "cvsPer", "homePer", "dims", "weight", "cost", "splitMode", "costBy", "group", "groupLabel", "salePrice", "saleStart", "saleEnd", "related", "preorderOpen", "preorderEta", "scale", "barcode", "storeOnly", "i18n", "cvsBig", "kit", "preMode"],
   videos:   ["id", "title", "src", "poster", "productId", "active", "sort", "updatedAt", "kind"],
   codes:    ["code", "type", "value", "minSpend", "startAt", "endAt", "limit", "used", "active", "note", "member"],
-  orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState", "channel", "staff", "cashIn", "refOrder", "splitOf", "payAcct", "shipper", "tag", "modBy"], // modBy：刷機送改（boss／me），12-31
+  orders:   ["orderNo", "createdAt", "name", "phone", "line", "shipMethod", "address", "note", "items", "subtotal", "tierSaving", "code", "codeDiscount", "shipping", "total", "status", "payStatus", "clientId", "packages", "lineUid", "lineName", "payMethod", "ecpayNo", "payFee", "paidAt", "vaBank", "vaAccount", "vaExpire", "pointsUsed", "shipments", "restocked", "feeSrc", "payRef", "preHold", "preAt", "bundleDiscount", "refBy", "refAt", "refPts", "refNewPts", "invInfo", "invNo", "invDate", "invRand", "invState", "channel", "staff", "cashIn", "refOrder", "splitOf", "payAcct", "shipper", "tag", "modBy", "shipAfter"], // modBy：刷機送改（boss／me），12-31
   settings: ["key", "value"],
   // 流量（2026-11-08）：前台 track.js 送來的事件，一列一筆；ts＝台北時間 yyyy-MM-dd HH:mm:ss
   traffic:  ["ts", "vid", "sid", "type", "page", "pid", "q", "n", "src", "ref", "dev", "os"],
@@ -425,6 +425,9 @@ function withViews_(products) {
     });
     products.forEach(p => p.views7 = Object.keys(seen[key[p.id]] || {}).length);
   } catch (e) {}
+  // 2027-01-02 首批額滿後顯示「第二批預購」：有 preCap 的商品帶 preLeft（首批剩餘台數）
+  try { const cap = json_(getSettings_().preCap, {}), ids = Object.keys(cap); if (ids.length) { const used = {}; rows_("orders").forEach(o => { if (String(o.status) === "已取消") return; json_(o.items, []).forEach(i => { if (i.pre && cap[i.id] > 0) used[i.id] = (used[i.id] || 0) + (Number(i.qty) || 0); }); });
+    products.forEach(p => { if (cap[p.id] > 0) p.preLeft = Math.max(0, cap[p.id] - (used[p.id] || 0)); }); } } catch (e) {}
   // 2027-01-02 使用者：缺貨商品顯示「已有 N 人登記到貨通知」→ 尚未通知的登記人數（同一人不重複；真實數字）
   try { const w = {}; rows_("restock").forEach(r => { if (String(r.notifiedAt || "")) return; (w[String(r.productId)] = w[String(r.productId)] || {})[String(r.uid)] = 1; });
     products.forEach(p => { const n = Object.keys(w[p.id] || {}).length; if (n) p.waitN = n; }); } catch (e) {}
@@ -792,7 +795,8 @@ function quote_(items, codeStr, shipMethod, mem, usePoints, homePay) {
   // 預購上限 preCap＝{商品編號: 可接單總數}（依叫貨數，避免超賣）：已成立未取消的預購量＋這次 > 上限 → 擋
   { const cap = json_(s.preCap, {}), capIds = lines.filter(l => l.pre && cap[l.id] > 0).map(l => l.id);
     if (capIds.length) { const used = {}; rows_("orders").forEach(o => { if (String(o.status) === "已取消") return; json_(o.items, []).forEach(i => { if (i.pre && capIds.indexOf(String(i.id)) >= 0) used[i.id] = (used[i.id] || 0) + (Number(i.qty) || 0); }); });
-      lines.forEach(l => { if (capIds.indexOf(l.id) >= 0 && (used[l.id] || 0) + l.qty > cap[l.id]) { const left = Math.max(0, cap[l.id] - (used[l.id] || 0)); errors.push(l.name + (left ? " 預購剩 " + left + " 台" : " 預購已額滿")); } }); } }
+      // 2027-01-02 使用者：首批額滿後仍可預購（一樣先匯款），到 1 月底依訂單陸續到貨 → 不再擋，品項標 b2（後台區分首批／後續）
+      lines.forEach(l => { if (capIds.indexOf(l.id) >= 0 && (used[l.id] || 0) + l.qty > cap[l.id]) { l.b2 = true; } }); } }
   if (!cvs && homePay === "COD" && lines.length && s.homeCod === "TRUE") {
     codFee = postCodFee_(after + shipping - pointsDiscount);
     if (after + shipping + codFee - pointsDiscount > POST_COD_MAX) errors.push("貨到付款金額上限 NT$20,000，請改選匯款");
@@ -877,6 +881,9 @@ function placeOrder_(req) {
   if (nameErr) return { ok: false, error: nameErr };
   if (!/^09\d{8}$/.test(c.phone)) return { ok: false, error: "手機格式為 09 開頭 10 碼" };
   c.line = String(c.line || "").slice(0, 40); c.address = String(c.address || "").slice(0, 150); c.note = String(c.note || "").slice(0, 300);
+  // 2027-01-02 使用者：客人可指定出貨日（沒選＝盡快）；庫存照常下單即保留，到指定日才取號
+  { const d = String(c.shipAfter || "").trim(), today = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd"), max = Utilities.formatDate(new Date(Date.now() + 30 * 86400000), "Asia/Taipei", "yyyy-MM-dd");
+    c.shipAfter = /^\d{4}-\d{2}-\d{2}$/.test(d) && d > today ? (d > max ? max : d) : ""; }
   if (!Array.isArray(req.items) || req.items.length > 50) return { ok: false, error: "購物車內容有誤" };
   const cache = CACHE_();
   // 頻率限制的計數在鎖內讀寫（安全審查 2026-12-03：鎖外讀、鎖內寫，同時送出的請求會一起繞過）
@@ -969,7 +976,7 @@ function placeOrder_(req) {
       const total = sub - b - cd + g.ship - pt;
       upsert_("orders", "orderNo", {
         orderNo: nos[k], createdAt: now,
-        name: c.name, phone: c.phone, line: c.line || "", shipMethod: c.shipMethod, address: c.address || "", note: c.note || "",
+        name: c.name, phone: c.phone, line: c.line || "", shipMethod: c.shipMethod, address: c.address || "", note: c.note || "", shipAfter: c.shipAfter || "",
         items: JSON.stringify(q.gift && k === 0 ? ls.concat([giftLine_(q.gift)]) : ls), bundleDiscount: b || "", subtotal: sub, tierSaving: tier, code: k === 0 ? q.code : "", codeDiscount: cd,
         shipping: g.ship, packages: q.split ? "1" : String(q.packages || 1), lineUid: mem ? mem.uid : "", lineName: mem ? mem.name : "", total: total, status: "新訂單", payStatus: online ? "awaiting" : "unpaid",
         clientId: req.clientId ? (k ? req.clientId + "#" + (k + 1) : req.clientId) : "",
@@ -1121,7 +1128,7 @@ const ROLES = { owner: "超級管理員", staff: "營運", shipper: "出貨", vi
    其他帳號＝角色預設（ROLE_PERMS）或「自訂」逐項勾選（USERS[name].perms）。前端 PERMS 要跟這裡一致。 */
 const PERMS = [
   ["營運總覽", [["dash", "儀表板", ["admin_dashboard", "admin_health"]], ["report", "報表", ["admin_orders", "admin_expenses", "admin_purchases", "admin_withdrawals", "admin_usage"]], ["expense", "登錄支出與採購", ["admin_expenses", "admin_saveExpense", "admin_deleteExpense", "admin_fixedExps", "admin_saveFixedExp", "admin_fixedExpAct", "admin_purchases", "admin_savePurchase", "admin_deletePurchase", "admin_importPurchases", "admin_purchasePay", "admin_withdrawals", "admin_saveWithdrawal", "admin_deleteWithdrawal"]]]],
-  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_preConfirm", "admin_modFee", "admin_itemPartner", "admin_setTag", "admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_postSent", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_ezLogin", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
+  ["訂單", [["orders", "查看訂單", ["admin_orders"]], ["ship", "出貨處理", ["admin_setShipAfter", "admin_preConfirm", "admin_modFee", "admin_itemPartner", "admin_setTag", "admin_orderStatus", "admin_preRelease", "admin_invIssue", "admin_invVoid", "admin_setTracking", "admin_postSent", "admin_returnCollected", "admin_itemConsign", "admin_setShipper", "admin_consignAll", "admin_logiCreate", "admin_logiPrint", "admin_logiPrintBatch", "admin_myshipLabel", "admin_printLabels", "admin_printStatus", "admin_savePrinter", "admin_printTest", "admin_ezLogin", "admin_printPreview", "admin_printPreviewGet", "admin_shipPaidBy", "admin_stationStatus", "admin_stationPush"]],
             ["pay", "標記付款", ["admin_orderStatus", "admin_trRemind"]], ["orderDel", "刪除訂單", ["admin_deleteOrder"]]]],
   ["商品與行銷", [["products", "商品", ["admin_restockList", "admin_restockPickPush", "admin_restockEdit", "admin_saveProduct", "admin_deleteProduct", "admin_upload", "admin_trashFile", "admin_bulkProducts", "admin_sortProducts"]],
                 ["videos", "影片", ["admin_saveVideo", "admin_deleteVideo", "admin_upload", "admin_trashFile"]], ["codes", "折扣碼", ["admin_saveCode", "admin_deleteCode"]],
@@ -1415,7 +1422,7 @@ const ADMIN = {
       items: json_(o.items, []), subtotal: Number(o.subtotal), tierSaving: Number(o.tierSaving), code: String(o.code),
       codeDiscount: Number(o.codeDiscount), bundleDiscount: Number(o.bundleDiscount) || 0, shipping: Number(o.shipping), packages: Number(o.packages) || 1, total: Number(o.total),
       status: String(o.status), payStatus: String(o.payStatus), lineName: String(o.lineName || ""), lineUid: String(o.lineUid || ""), payMethod: String(o.payMethod || ""), payFee: Number(o.payFee) || 0,
-      feeSrc: String(o.feeSrc || ""), paidAt: String(o.paidAt || ""), vaBank: String(o.vaBank || ""), vaAccount: String(o.vaAccount || ""), vaExpire: String(o.vaExpire || ""), pointsUsed: Number(o.pointsUsed) || 0, shipments: json_(o.shipments, []), logiCost: logiCostOf_(o), preHold: String(o.preHold || ""), preAt: String(o.preAt || ""), refBy: o.refBy ? 1 : 0, refAt: String(o.refAt || ""),
+      feeSrc: String(o.feeSrc || ""), paidAt: String(o.paidAt || ""), shipAfter: String(o.shipAfter || ""), vaBank: String(o.vaBank || ""), vaAccount: String(o.vaAccount || ""), vaExpire: String(o.vaExpire || ""), pointsUsed: Number(o.pointsUsed) || 0, shipments: json_(o.shipments, []), logiCost: logiCostOf_(o), preHold: String(o.preHold || ""), preAt: String(o.preAt || ""), refBy: o.refBy ? 1 : 0, refAt: String(o.refAt || ""),
       invInfo: json_(o.invInfo, null), invNo: String(o.invNo || ""), invDate: String(o.invDate || ""), invState: String(o.invState || ""), payRef: String(o.payRef || ""),
       channel: String(o.channel || ""), staff: String(o.staff || ""), cashIn: Number(o.cashIn) || 0, refOrder: String(o.refOrder || ""), splitOf: String(o.splitOf || ""), payAcct: String(o.payAcct || ""), shipper: String(o.shipper || ""), tag: String(o.tag || ""), modBy: String(o.modBy || ""),
     })).reverse(),
@@ -1493,6 +1500,11 @@ const ADMIN = {
     if (!ok) throw new Error("LINE 傳送失敗（客人可能已封鎖官方帳號）");
     c.put(k, "1", 600); KV_.setProperty("TRREMM_" + o.orderNo, ts_(new Date())); sysLog_(r.me.user, "admin", "匯款回報提醒", o.orderNo + "・" + o.name, String(o.orderNo));
     return { at: ts_(new Date()) };
+  },
+  admin_setShipAfter: r => { // 2027-01-02 後台修改指定出貨日（空＝盡快）
+    const o = rowsBy_("orders", "orderNo", [String(r.orderNo || "")])[0]; if (!o) throw new Error("查無訂單");
+    const d = String(r.date || ""); if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error("日期格式錯誤");
+    setOrderField_(String(o.orderNo), { shipAfter: d }); sysLog_(r.me.user, "admin", "指定出貨日", o.orderNo + "・" + (d || "盡快出貨"), String(o.orderNo)); return { shipAfter: d };
   },
   admin_modFee: r => {
     const o = rowsBy_("orders", "orderNo", [String(r.orderNo || "")])[0]; if (!o) throw new Error("查無訂單");
@@ -1881,6 +1893,8 @@ const ADMIN = {
       if (r.field !== "payStatus" && String(r.value) === "已取消" && String(o.status) !== "已取消") { releaseOrder_(o); if (o.code && o.lineUid && isWelcome_(String(o.code))) try { extendWelcome_(String(o.lineUid)); } catch (e) {} } // 入會禮退回：取消的單不算用過，效期至少再留 7 天
       if (r.field !== "payStatus" && String(r.value) !== "已取消" && String(o.status) === "已取消") reclaimOrder_(o);
       if (r.field !== "payStatus" && String(r.value) === "已完成" && String(o.status) !== "已完成") reviewInvite_(o);
+      // 2027-01-02 使用者：以後不能再這樣（郵局件直接改「已出貨」→ 寄件單停在待寄件、客人沒收到郵件號碼）→ 改已出貨／已完成時，郵局寄件單一併標已寄件並比照「郵局已寄出」通知客人
+      if (r.field !== "payStatus" && /^(已出貨|已完成)$/.test(String(r.value)) && json_(o.shipments, []).some(x => x.sub === "POST" && !x.sentAt)) try { ACTIONS_POSTSENT_(Object.assign({}, o, { status: String(r.value) })); } catch (e) {}
       // 轉帳單確認入帳：通知客人（只在由未付款改成已付款時送一次）
       if (r.field === "payStatus" && String(r.value) === "paid" && String(o.payStatus) !== "paid" && String(o.payMethod) === "Transfer" && o.lineUid)
         try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】已確認收款\n訂單編號：" + o.orderNo + "\n金額：NT$" + Number(o.total).toLocaleString() + (String(o.preHold) === "1" ? "\n感謝您的付款，預購商品將於到貨後依付款完成順序以郵局寄出，寄出後會再通知您郵件號碼。" : "\n感謝您的付款，我們將儘速以郵局寄出，寄出後會再通知您郵件號碼。") }] }); } catch (e) {}
@@ -1914,12 +1928,7 @@ const ADMIN = {
   // 12-29 使用者：郵局的單寄出了還掛在訂單 → 郵局沒有自動貨態，按「郵局已寄出」：郵件號碼標已寄件、訂單改已出貨、LINE 把郵件號碼傳給客人（只傳一次）
   admin_postSent: r => {
     const o = rows_("orders").find(x => String(x.orderNo) === String(r.orderNo)); if (!o) throw new Error("查無訂單");
-    const list = json_(o.shipments, []), post = list.filter(x => x.sub === "POST"); if (!post.length) throw new Error("這張訂單沒有郵局郵件號碼");
-    const first = post.some(x => !x.sentAt), at = ts_(new Date());
-    post.forEach(x => { x.st = "已寄件"; x.sentAt = x.sentAt || at; });
-    setOrderField_(String(o.orderNo), Object.assign({ shipments: JSON.stringify(list) }, ["新訂單", "已確認"].indexOf(String(o.status)) >= 0 ? { status: "已出貨" } : {}));
-    if (first && o.lineUid) try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n已由郵局寄出" + (post.length > 1 ? "（共 " + post.length + " 箱）" : "") + "\n郵件號碼：" + post.map(x => x.no).join("\n") + "\n可至中華郵政郵件查詢網站輸入號碼查詢配送進度：https://postserv.post.gov.tw/pstmail/main_mail.html" }] }); } catch (e) {}
-    return { shipments: list, status: ["新訂單", "已確認"].indexOf(String(o.status)) >= 0 ? "已出貨" : String(o.status), notified: first && !!o.lineUid };
+    return ACTIONS_POSTSENT_(o);
   },
   admin_setTracking: r => {
     const o = rows_("orders").find(x => String(x.orderNo) === String(r.orderNo)); if (!o) throw new Error("查無訂單");
@@ -3097,22 +3106,24 @@ const MYSHIP_KEY_HASH = "fcd2566c4655f9f95aafc658452f78083a3f240a5e821d5b58955c5
 function msQuiet_(t) { if (!SB_()) return false; const c = CacheService.getScriptCache(); return !c.get("msDirty" + t) && !!c.get("msFull" + t); } // t＝C 賣貨便／P 郵局
 function msBegin_(t) { if (SB_()) CacheService.getScriptCache().remove("msDirty" + t); } // 先清記號再讀：讀的期間有新訂單寫入會重新標記
 function msDone_(t, empty) { if (!SB_()) return; const c = CacheService.getScriptCache(); if (empty) c.put("msFull" + t, "1", 1800); else c.remove("msFull" + t); }
-function myshipPending_() { if (msQuiet_("C")) return []; msBegin_("C"); const L = myshipPending0_(); msDone_("C", !L.length); return L; }
+let SHIP_DEFER_ = false; // 有指定出貨日還沒到的單：不可標「空」（否則到日子沒有寫入就一直不取號）
+const shipDue_ = o => { const d = String(o.shipAfter || ""); if (!d) return true; const ok = d <= Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd"); if (!ok) SHIP_DEFER_ = true; return ok; };
+function myshipPending_() { if (msQuiet_("C")) return []; msBegin_("C"); SHIP_DEFER_ = false; const L = myshipPending0_(); msDone_("C", !L.length && !SHIP_DEFER_); return L; }
 function myshipPending0_() {
   const p = PROPS_(), since = Date.now() - 10 * 86400000;
   // 預購單（preHold＝1）等到貨才取號：賣貨便取號後 4 天沒寄就自動取消，不能先取號；到貨（preRelease_）後以到貨時間 preAt 起算
   return rows_("orders").filter(o => String(o.shipMethod) === SHIP_CVS && String(o.payMethod) === "COD" && String(o.status) === "新訂單" && !String(o.preHold || "") &&
-    !json_(o.shipments, []).length && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
-    (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0) > since);
+    !json_(o.shipments, []).length && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 && shipDue_(o) &&
+    (String(o.shipAfter || "") || (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0) > since));
 }
 /* 郵局自動取號（12-23 使用者：郵局也要自動取號，跟賣貨便放在一起）：同一台 Mac 的取號程式操作 EZPost 郵寄便「單筆寄件」。
    先匯款的單＝標記已付款後才取號（沒付錢不建單）；郵局貨到付款要寄件人的郵局帳戶（POST_COD_ACCT，未設定前 homeCod 關閉）。
    託運單只保留 30 天（EZPost 規定），所以寄件期限＝取號後 30 天。 */
-function postPending_() { if (msQuiet_("P")) return []; msBegin_("P"); const L = postPending0_(); msDone_("P", !L.length); return L; }
+function postPending_() { if (msQuiet_("P")) return []; msBegin_("P"); SHIP_DEFER_ = false; const L = postPending0_(); msDone_("P", !L.length && !SHIP_DEFER_); return L; }
 function postPending0_() {
   const p = PROPS_(), since = Date.now() - 10 * 86400000, acct = p.getProperty("POST_COD_ACCT") || "";
   return rows_("orders").filter(o => String(o.shipMethod) === SHIP_HOME && /^(新訂單|已確認)$/.test(String(o.status)) && !String(o.preHold || "") &&
-    postNeed_(o) > 0 && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 &&
+    postNeed_(o) > 0 && String(o.note || "").indexOf("【測試單】") < 0 && Number(p.getProperty("MSF_" + o.orderNo) || 0) < 3 && shipDue_(o) &&
     ((String(o.payMethod) === "Transfer" && String(o.payStatus) === "paid") || (String(o.payMethod) === "COD" && acct)) &&
     (Date.parse(String(o.preAt || o.createdAt).replace(" ", "T").slice(0, 16) + ":00+08:00") || 0) > since);
 }
@@ -3313,6 +3324,14 @@ function myship_(req) {
         const re = ins.post_reactions_by_type_total || {}; return [String(x.created_time).slice(0, 10), ((x.attachments || {}).data || [{}])[0].media_type || "", ins.post_media_view || 0, ins.post_clicks || 0, Object.keys(re).reduce((a, k) => a + re[k], 0), String(x.message || "").slice(0, 24)]; }) }; }
     return { ok: false, error: "unknown act" };
   }
+  // 2027-01-02 使用者：郵局寄件要能及時發現 → Mac 讀 EZPost「已寄郵件」清單（郵件編號＋狀態），回報有郵局寄件單的訂單
+  if (req.op === "postActive") { const out = []; rows_("orders").forEach(o => { if (String(o.status) === "已取消") return;
+      json_(o.shipments, []).forEach(x => { if (x.sub === "POST" && x.no && !/投遞成功|退回/.test(String(x.pst || ""))) out.push({ orderNo: String(o.orderNo), no: String(x.no), st: String(x.st || ""), pst: String(x.pst || ""), at: String(x.at || "") }); }); });
+    // 2027-01-02：取號超過 2 天、郵局清單仍查不到（可能還沒拿去寄、或郵局沒入帳）→ App 推播提醒一次
+    try { const now = Date.now(); out.forEach(w => { if (w.pst) return; const t = Date.parse(String(w.at).replace(" ", "T") + "+08:00") || now; if (now - t < 48 * 3600000) return;
+      const k = "POSTLATE_" + w.no; if (KV_.getProperty(k)) return; KV_.setProperty(k, ts_(new Date()));
+      appPush_("logi", "郵局件尚未查到寄出紀錄", w.orderNo + "・郵件號碼 " + w.no + "・取號已超過 2 天，請確認是否已寄出", "admin.html#order=" + w.orderNo); }); } catch (e) {}
+    return { ok: true, orders: out }; }
   if (req.op === "active") { // 已自動取號、還沒取件完成的單 → Mac 去賣貨便查貨態
     const since = Date.now() - 30 * 86400000, out = [];
     rows_("orders").forEach(o => {
@@ -3356,6 +3375,18 @@ function myship_(req) {
     return { ok: true };
   }
   const o = find(req.orderNo); if (!o) return { ok: false, error: "查無訂單" };
+  if (req.op === "postState") { // {orderNo, no, pst:郵局狀態文字} 狀態變了才回報
+    const list = json_(o.shipments, []), sh = list.find(x => x.sub === "POST" && x.no === String(req.no)); if (!sh) return { ok: false, error: "查無郵件" };
+    const pst = String(req.pst || "").trim().slice(0, 20); if (!pst || sh.pst === pst) return { ok: true, dup: true };
+    sh.pst = pst; sh.upd = ts_(new Date()); setOrderField_(String(o.orderNo), { shipments: JSON.stringify(list) });
+    sysLog_("郵局", "system", "物流狀態", o.orderNo + "・" + pst, String(o.orderNo));
+    const cur = rowsBy_("orders", "orderNo", [String(o.orderNo)])[0] || o;
+    if (!sh.sentAt) try { ACTIONS_POSTSENT_(cur); } catch (e) {} // 郵局已收件＝已寄出：寄件單標已寄件、訂單改已出貨、通知客人郵件號碼
+    if (/投遞成功|已妥投|已領取/.test(pst) && ["已取消", "已完成"].indexOf(String(cur.status)) < 0) { setOrderField_(String(o.orderNo), { status: "已完成" }); try { reviewInvite_(cur); } catch (e) {} }
+    if (/退回|招領逾期|拒收/.test(pst)) { appPush_("logi", "郵局包裹異常", o.name + "・" + pst + "・" + o.orderNo, "admin.html#order=" + o.orderNo);
+      linePush_("【赤貧軍團】郵局物流異常通知\n訂單編號：" + o.orderNo + "\n郵局狀態：" + pst + "\n郵件號碼：" + sh.no + "\n請確認：https://pianyi.tw/admin.html?openExternalBrowser=1#order=" + o.orderNo, "logi"); }
+    return { ok: true };
+  }
   if (req.op === "done") {
     const code = String(req.code || "").replace(/[^0-9A-Za-z]/g, "").slice(0, 20); if (code.length < 8) return { ok: false, error: "代碼格式錯誤" };
     const cur = json_(o.shipments, []); if (cur.some(s => s.no === code)) return { ok: true, dup: true };
@@ -4115,7 +4146,7 @@ function cron_() {
    非超級管理員做了敏感動作（刪除、付款狀態、權限、金流物流設定）會即時推 LINE 給管理者。 */
 const AUDIT_NAME = {
   login: "登入", loginFail: "登入失敗", admin_saveProduct: "儲存商品", admin_deleteProduct: "刪除商品", admin_invReceive: "點貨入庫", admin_ezLogin: "郵局登入（輸入驗證碼）", admin_purchaseArrive: "登記到貨（未建商品）", admin_barcodeAssign: "產生店內條碼", admin_barcodeSet: "設定條碼", admin_stocktakeSave: "儲存盤點單", admin_stocktakeFinish: "完成盤點", admin_stocktakeDelete: "刪除盤點單", admin_posSale: "門市結帳", admin_bulkProducts: "批次編輯商品", admin_posReturn: "門市退貨", admin_posClose: "收銀日結", admin_saveVideo: "儲存短影音", admin_deleteVideo: "刪除短影音",
-  admin_setTag: "訂單標記", admin_modFee: "刷機送改費用", admin_trRemind: "匯款回報提醒", admin_preConfirm: "預購確認／取消", admin_itemPartner: "品項改合售", admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
+  admin_setTag: "訂單標記", admin_modFee: "刷機送改費用", admin_trRemind: "匯款回報提醒", admin_setShipAfter: "指定出貨日", admin_preConfirm: "預購確認／取消", admin_itemPartner: "品項改合售", admin_saveCode: "儲存折扣碼", admin_deleteCode: "刪除折扣碼", admin_orderStatus: "變更訂單", admin_deleteOrder: "刪除訂單", admin_saveSettings: "修改設定",
   admin_saveUser: "帳號權限", admin_deleteUser: "刪除帳號", admin_renameUser: "帳號改名", admin_changeLogin: "變更自己的帳號密碼", admin_saveEcpay: "修改金流設定", admin_upload: "上傳檔案",
   admin_trashFile: "刪除檔案", admin_logiCreate: "建立寄件單", admin_setTracking: "填寄件代碼", admin_postSent: "郵局已寄出", admin_sortProducts: "調整商品順序", admin_returnCollected: "退件已取回", admin_itemConsign: "品項改由老闆出貨（代售）", admin_setShipper: "設定出貨人", admin_consignAll: "整單改由老闆出貨（代售）", admin_preRelease: "預購到貨出貨", admin_invIssue: "開立發票", admin_invVoid: "作廢發票", admin_saveInvoiceKeys: "修改發票金鑰", admin_logiPrint: "列印託運單", admin_myshipLabel: "列印賣貨便寄件單", admin_printLabels: "感熱機列印寄件單", admin_saveFixedExp: "設定固定費用", admin_fixedExpAct: "固定費用略過／停止", admin_stationPush: "老闆感熱機列印寄件單", admin_printStickers: "感熱機列印條碼貼紙", admin_saveStickerLayout: "調整條碼貼紙版面", admin_savePrinter: "修改感熱機設定", admin_printTest: "感熱機測試列印", admin_printPreview: "寄件單預覽", admin_shipPaidBy: "記錄郵資付款人", admin_logiPrintBatch: "批次列印託運單", admin_saveExpense: "登錄／修改支出", admin_saveWithdrawal: "登錄提領", admin_deleteWithdrawal: "刪除提領",
   admin_deleteExpense: "刪除支出", admin_savePurchase: "登錄採購／到貨", admin_deletePurchase: "刪除採購單", admin_importPurchases: "匯入採購單", admin_purchasePay: "採購單付款方式", admin_lineInvite: "產生 LINE 授權邀請", admin_lineInviteSelf: "綁定自己的 LINE", admin_lineUnbindUser: "解除 LINE 綁定", lineBind: "LINE 綁定帳號", lineLogin: "LINE 登入後台", lineLoginFail: "LINE 登入後台失敗", admin_lineSave: "修改 LINE 權杖", admin_lineBind: "產生 LINE 綁定碼", admin_lineUnbind: "移除 LINE 接收者", admin_lineTest: "傳送 LINE 測試",
@@ -4495,6 +4526,14 @@ function refInfo_(uid, all) {
    後台也可以對單筆按「預購到貨・開始出貨」（admin_preRelease，強制配貨，庫存最少扣到 0）。 */
 // 2027-01-01 使用者：預購分兩種要區分好 → pay＝預購收款（先匯款、限郵局、依付款順序出貨；例 CC110）／confirm＝到貨確認（免預付、到貨傳 LINE 確認卡 48 小時；例 雙層拖車）
 //   商品沒設定時：只能郵局寄（不可 7-11）→ pay；可 7-11 → confirm（＝原本依寄送方式的行為）
+function ACTIONS_POSTSENT_(o) { // 郵局已寄出：寄件單標已寄件、訂單改已出貨、第一次通知客人郵件號碼（admin_postSent 與改狀態共用）
+    const list = json_(o.shipments, []), post = list.filter(x => x.sub === "POST"); if (!post.length) throw new Error("這張訂單沒有郵局郵件號碼");
+    const first = post.some(x => !x.sentAt), at = ts_(new Date());
+    post.forEach(x => { x.st = "已寄件"; x.sentAt = x.sentAt || at; });
+    setOrderField_(String(o.orderNo), Object.assign({ shipments: JSON.stringify(list) }, ["新訂單", "已確認"].indexOf(String(o.status)) >= 0 ? { status: "已出貨" } : {}));
+    if (first && o.lineUid) try { lineApi_("message/push", { to: String(o.lineUid), messages: [{ type: "text", text: "【赤貧軍團】出貨通知\n訂單編號：" + o.orderNo + "\n已由郵局寄出" + (post.length > 1 ? "（共 " + post.length + " 箱）" : "") + "\n郵件號碼：" + post.map(x => x.no).join("\n") + "\n可至中華郵政郵件查詢網站輸入號碼查詢配送進度：https://postserv.post.gov.tw/pstmail/main_mail.html" }] }); } catch (e) {}
+    return { shipments: list, status: ["新訂單", "已確認"].indexOf(String(o.status)) >= 0 ? "已出貨" : String(o.status), notified: first && !!o.lineUid };
+}
 function preModeOf_(p) { const m = String(p && p.preMode || ""); if (m === "pay" || m === "confirm") return m; return bool_(p && p.cvsOk) && !bool_(p && p.cvsBig) ? "confirm" : "pay"; }
 const itemPreMode_ = (i, o) => i.pm === "pay" || i.pm === "confirm" ? i.pm : String(o && o.payMethod) === "Transfer" ? "pay" : "confirm";
 function preAlloc_(o, prods, force) {
